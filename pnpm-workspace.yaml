@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+
+onlyBuiltDependencies:
+  - '@swc/core'
+  - better-sqlite3
+  - esbuild
+  - fsevents
+
+peerDependencyRules:
+  allowedVersions:
+    eslint-plugin-react>eslint: ^10.0.0
