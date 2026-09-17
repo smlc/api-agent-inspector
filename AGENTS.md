@@ -74,6 +74,7 @@ Always run `pnpm lint` and `pnpm typecheck` after changes. Run the relevant `tes
 - Lint: `@adonisjs/eslint-config` (+ `react`) in `apps/api`; `@eslint/js` + `typescript-eslint` in the worker and packages. Prettier with `@adonisjs/prettier-config` in `apps/api`, root Prettier elsewhere.
 - **Do not add code comments** unless explicitly requested.
 - Never commit `build/`, `dist/`, `.turbo/`, `.adonisjs/`, or `.env` files.
+- **UI design system:** All UI work must follow the repo design system — read `DESIGN.md` and use tokens from `variables.css` (all in `.opencode/skill/design-system/`). Screen specs live in `docs/api-agent-readiness-ui-spec.md`. The `design-system` skill (`.opencode/skill/design-system/SKILL.md`) must be loaded when creating or modifying any UI.
 
 ## Architecture rules
 
