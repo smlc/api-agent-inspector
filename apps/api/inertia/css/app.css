@@ -31,12 +31,18 @@
   --leading-body: 1.43;
   --text-body-lg: 16px;
   --leading-body-lg: 1.5;
+  --text-body-xl: 18px;
+  --leading-body-xl: 1.56;
   --text-subheading: 20px;
   --leading-subheading: 1.4;
   --text-heading-sm: 24px;
   --leading-heading-sm: 1.33;
   --text-heading: 30px;
   --leading-heading: 1.38;
+  --text-heading-lg: 36px;
+  --leading-heading-lg: 1.11;
+  --text-display: 48px;
+  --leading-display: 1;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -49,13 +55,22 @@
   --spacing-24: 24px;
   --spacing-28: 28px;
   --spacing-32: 32px;
+  --spacing-36: 36px;
   --spacing-40: 40px;
   --spacing-48: 48px;
+  --spacing-56: 56px;
   --spacing-64: 64px;
+  --spacing-80: 80px;
+  --spacing-96: 96px;
+  --spacing-112: 112px;
   --page-max-width: 1200px;
   --section-gap: 64px;
   --card-padding: 16px;
   --element-gap: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-2xl-2: 20px;
   --radius-tags: 9999px;
   --radius-cards: 12px;
   --radius-inputs: 6px;
@@ -63,11 +78,16 @@
   --radius-largecards: 16px;
   --radius-full: 9999px;
   --shadow-subtle: rgba(0, 0, 0, 0.05) 0px 1px 2px 0px;
+  --shadow-sm: rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.1) 0px 2px 4px -2px;
+  --shadow-sm-2: rgba(0, 0, 0, 0.2) 0px 2px 6px 0px inset;
   --shadow-subtle-2: rgba(0, 0, 0, 0.1) 0px 0px 0px 4px;
   --shadow-md: rgba(0, 0, 0, 0.1) 0px 10px 15px -3px, rgba(0, 0, 0, 0.1) 0px 4px 6px -4px;
+  --shadow-lg: rgba(0, 0, 0, 0.09) 0px 20px 20px 0px;
+  --shadow-subtle-3: rgb(255, 255, 255) 0px 0px 0px 3px, rgb(0, 0, 0) 0px 0px 0px 4px;
   --surface-canvas: #ffffff;
   --surface-paper: #f5f5f5;
   --surface-card: #ffffff;
+  --surface-tinted-accent: #dcfce7;
 }
 
 :root {

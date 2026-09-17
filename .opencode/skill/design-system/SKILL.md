@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: Use when creating or modifying any UI — pages, components, layouts, styling, Tailwind classes, or CSS — in this repo. Enforces the project's design system ("Dub-style frosted link dashboard on rice paper") defined in DESIGN.md, tokens.json, and variables.css.
+description: Use when creating or modifying any UI — pages, components, layouts, styling, Tailwind classes, or CSS — in this repo. Enforces the project's design system ("Dub-style frosted link dashboard on rice paper") defined in DESIGN.md, tokens.json, and the CSS variables in apps/api/inertia/css/app.css.
 ---
 
 # Design System: API Agent Inspector UI
@@ -8,7 +8,7 @@ description: Use when creating or modifying any UI — pages, components, layout
 All UI must follow the design system defined in these files:
 
 - `.opencode/skill/design-system/DESIGN.md` — full style reference: tokens, components, do's/don'ts, surfaces, elevation, imagery, layout. **Read it before building any non-trivial UI.**
-- `.opencode/skill/design-system/variables.css` — CSS custom properties (source of truth for styling).
+- `apps/api/inertia/css/app.css` — CSS custom properties (source of truth for styling).
 - `.opencode/skill/design-system/tokens.json` — W3C design tokens (colors, typography, spacing, radius, shadows, surfaces) with role descriptions.
 - `docs/api-agent-readiness-ui-spec.md` — screen-by-screen product UI spec (structure, screens, states).
 
@@ -18,7 +18,7 @@ Quiet, editorial SaaS: near-white canvas held together by **1px hairline borders
 
 ## Non-negotiable rules
 
-1. **Tokens only.** Use the CSS variables from `variables.css`. Never hardcode hex values, ad-hoc font sizes, or off-scale spacing.
+1. **Tokens only.** Use the CSS variables from `apps/api/inertia/css/app.css`. Never hardcode hex values, ad-hoc font sizes, or off-scale spacing.
 2. **Borders over shadows.** Default container: white bg + `1px solid #e5e5e5` (`--color-ash`), no shadow. Shadows only for: subtle 1px lift on primary buttons, 4px outer ring on elevated cards/mockups, layered md/lg on hero showcase.
 3. **Radius vocabulary is closed:** `9999px` (tags/badges/pills), `16px` (large feature cards), `12px` (cards), `8px` (buttons), `6px` (inputs). Nothing else.
 4. **Typography:** Satoshi weight 500 ONLY at 36–48px display headlines. Inter for everything ≤30px (400 body, 500 emphasis/buttons, 600 important labels). Geist Mono for code/technical metadata. Body = 16px/1.5 canonical; 14px dense data; 11–12px micro-labels. Use the `--text-*` / `--leading-*` scale.
@@ -46,5 +46,5 @@ The product is a dashboard app (sidebar + top bar + content). Screen structure, 
 
 1. Read `.opencode/skill/design-system/DESIGN.md` (at minimum: Tokens, Components, Do's and Don'ts) before writing UI code.
 2. Check `docs/api-agent-readiness-ui-spec.md` for the screen being built.
-3. Style exclusively with tokens from `variables.css` (import it or copy its `:root` block into the app's global CSS). The repo currently uses plain CSS — Tailwind is not installed, so don't assume Tailwind utilities are available unless they've been added.
+3. Style exclusively with tokens from `apps/api/inertia/css/app.css`. The repo currently uses plain CSS — Tailwind is not installed, so don't assume Tailwind utilities are available unless they've been added.
 4. Before finishing, self-check against the "Don't" list in `DESIGN.md`: no heavy shadows, no pure-black body text, no blue large fills, no mixed accents on one component, no off-vocabulary radii, no Satoshi below 36px, no decorative gradients on UI.
