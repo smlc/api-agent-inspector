@@ -65,6 +65,25 @@ Testing: **Vitest** for `worker` and the `packages/*`; **Japa** (`node ace test`
 
 Always run `pnpm lint` and `pnpm typecheck` after changes. Run the relevant `test` suite when touching behavior.
 
+## UI validation (required visual feedback loop)
+
+Never ship UI work based on lint/typecheck alone — visually verify the rendered result.
+
+1. Start the dev server: `pnpm --filter api dev` (dashboard UI: http://localhost:3333/dashboard/overview).
+2. Screenshot the rendered page with Playwright + the system Chrome binary (no Playwright browser download needed):
+
+   ```sh
+   node node_modules/.pnpm/playwright@1.63.0/node_modules/screenshot.mjs <url> <output-prefix>
+   # e.g.
+   node node_modules/.pnpm/playwright@1.63.0/node_modules/screenshot.mjs http://localhost:3333/dashboard/overview /tmp/ui-check
+   ```
+
+   Writes `<output-prefix>-viewport.png` and `<output-prefix>-full.png` (full page), and prints any browser console/page errors (treat unexplained errors as failures; a favicon 404 is known and ignorable). The script lives in `apps/api/tmp/` (gitignored) and launches `/Applications/Google Chrome.app`.
+3. Read the screenshot(s) with the image-reading tool and inspect them: layout, spacing, alignment, font loading, badges/status colors, and design-system compliance (tokens-only, hairline borders, no heavy shadows, correct radii).
+4. Fix any issues and re-screenshot until the UI is correct.
+
+Watch out: `apps/api/inertia/css/app.css` contains global element selectors (`button`, `header`, `main`, `input`) that leak into any new screen — prefer `div` wrappers with classes or class-scoped overrides, and always confirm via screenshot that element styles did not leak.
+
 ## Conventions
 
 - **TypeScript end-to-end**, ESM only (`"type": "module"`). Use `.js` extensions in relative imports (NodeNext resolution).
@@ -74,6 +93,7 @@ Always run `pnpm lint` and `pnpm typecheck` after changes. Run the relevant `tes
 - Lint: `@adonisjs/eslint-config` (+ `react`) in `apps/api`; `@eslint/js` + `typescript-eslint` in the worker and packages. Prettier with `@adonisjs/prettier-config` in `apps/api`, root Prettier elsewhere.
 - **Do not add code comments** unless explicitly requested.
 - Never commit `build/`, `dist/`, `.turbo/`, `.adonisjs/`, or `.env` files.
+- **UI design system:** All UI work must follow the repo design system — read `DESIGN.md` and use the CSS tokens in `apps/api/inertia/css/app.css` (the single source of truth; skill docs in `.opencode/skill/design-system/`). Screen specs live in `docs/api-agent-readiness-ui-spec.md`. The `design-system` skill (`.opencode/skill/design-system/SKILL.md`) must be loaded when creating or modifying any UI.
 
 ## Architecture rules
 

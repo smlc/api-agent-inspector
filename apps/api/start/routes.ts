@@ -13,6 +13,10 @@ import router from '@adonisjs/core/services/router'
 
 router.on('/').renderInertia('home', {}).as('home')
 
+router.get('/dashboard', ({ response }) => response.redirect('/dashboard/overview'))
+
+router.on('/dashboard/overview').renderInertia('dashboard/overview', {}).as('dashboard.overview')
+
 router
   .group(() => {
     router.get('signup', [controllers.NewAccount, 'create'])
