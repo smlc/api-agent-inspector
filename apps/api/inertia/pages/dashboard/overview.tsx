@@ -1,0 +1,516 @@
+import { Icon } from '~/layouts/dashboard'
+
+type Trend = 'up' | 'down'
+
+interface Kpi {
+  label: string
+  value: string
+  sub: string
+  trend?: { direction: Trend; text: string }
+  badge?: { variant: 'running' | 'warning'; text: string }
+}
+
+interface ApiRow {
+  name: string
+  description: string
+  initial: string
+  score: number
+  delta: number
+  lastEval: string
+  evaluations: number
+  status: 'Active' | 'Stale'
+}
+
+interface EvaluationRow {
+  id: string
+  api: string
+  status: 'Completed' | 'Running' | 'Failed'
+  score: number | null
+  tasks: string
+  duration: string
+  when: string
+}
+
+interface Issue {
+  severity: 'High' | 'Medium'
+  title: string
+  api: string
+  endpoint: string
+  explanation: string
+  action: string
+}
+
+const kpis: Kpi[] = [
+  {
+    label: 'Agent readiness',
+    value: '78/100',
+    sub: 'Good — most agent tasks pass',
+    trend: { direction: 'up', text: '+6 vs last period' },
+  },
+  {
+    label: 'Evaluations',
+    value: '23',
+    sub: '4 APIs included in scoring',
+    trend: { direction: 'up', text: '+4 vs last period' },
+    badge: { variant: 'running', text: '1 running now' },
+  },
+  {
+    label: 'APIs monitored',
+    value: '4',
+    sub: '3 with recent evaluation data',
+    badge: { variant: 'warning', text: '1 stale · 32d since last eval' },
+  },
+]
+
+const readinessTrend = [
+  64, 65, 63, 66, 68, 67, 70, 69, 71, 73, 72, 70, 74, 76, 75, 77, 76, 74, 73, 75, 76, 78, 77, 79,
+  78, 76, 77, 78, 77, 78,
+]
+
+const chartMeta = {
+  width: 760,
+  height: 260,
+  padLeft: 36,
+  padRight: 16,
+  padTop: 12,
+  padBottom: 28,
+  min: 55,
+  max: 82,
+}
+
+function buildChart(data: number[]) {
+  const { width, padLeft, padRight, padTop, padBottom, min, max } = chartMeta
+  const innerW = width - padLeft - padRight
+  const innerH = chartMeta.height - padTop - padBottom
+  const x = (i: number) => padLeft + (i / (data.length - 1)) * innerW
+  const y = (v: number) => padTop + innerH - ((v - min) / (max - min)) * innerH
+  const line = data
+    .map((v, i) => `${i === 0 ? 'M' : 'L'} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`)
+    .join(' ')
+  const area = `${line} L ${x(data.length - 1).toFixed(1)} ${(padTop + innerH).toFixed(1)} L ${padLeft} ${(padTop + innerH).toFixed(1)} Z`
+  return { x, y, line, area, baseY: padTop + innerH }
+}
+
+const chart = buildChart(readinessTrend)
+const lastPoint = {
+  x: chart.x(readinessTrend.length - 1),
+  y: chart.y(readinessTrend[readinessTrend.length - 1]),
+}
+
+const yTicks = [60, 70, 80]
+const xLabels = [
+  { i: 0, text: 'Aug 18' },
+  { i: Math.floor(readinessTrend.length / 2), text: 'Sep 1' },
+  { i: readinessTrend.length - 1, text: 'Sep 17' },
+]
+
+const apis: ApiRow[] = [
+  {
+    name: 'Acme Payments',
+    description: 'Payment processing & payouts',
+    initial: 'AP',
+    score: 82,
+    delta: 4,
+    lastEval: '2d ago',
+    evaluations: 6,
+    status: 'Active',
+  },
+  {
+    name: 'Acme Communications',
+    description: 'SIP & messaging platform',
+    initial: 'AC',
+    score: 74,
+    delta: -2,
+    lastEval: '1d ago',
+    evaluations: 4,
+    status: 'Active',
+  },
+  {
+    name: 'Acme Identity',
+    description: 'Auth & user management',
+    initial: 'AI',
+    score: 61,
+    delta: 1,
+    lastEval: '9d ago',
+    evaluations: 3,
+    status: 'Active',
+  },
+  {
+    name: 'Acme Search',
+    description: 'Full-text search service',
+    initial: 'AS',
+    score: 45,
+    delta: -6,
+    lastEval: '32d ago',
+    evaluations: 2,
+    status: 'Stale',
+  },
+]
+
+const evaluations: EvaluationRow[] = [
+  {
+    id: 'eval_01J9K2M4',
+    api: 'Acme Payments',
+    status: 'Completed',
+    score: 82,
+    tasks: '9/12 passed',
+    duration: '4m 12s',
+    when: 'Today, 14:02',
+  },
+  {
+    id: 'eval_01J9J8XF',
+    api: 'Acme Communications',
+    status: 'Running',
+    score: null,
+    tasks: '7/12 done',
+    duration: '2m 48s',
+    when: 'Today, 14:18',
+  },
+  {
+    id: 'eval_01J9HZ3Q',
+    api: 'Acme Identity',
+    status: 'Completed',
+    score: 61,
+    tasks: '8/12 passed',
+    duration: '3m 05s',
+    when: 'Yesterday, 09:41',
+  },
+  {
+    id: 'eval_01J9GSD8',
+    api: 'Acme Search',
+    status: 'Failed',
+    score: null,
+    tasks: '4/12 passed',
+    duration: '1m 52s',
+    when: 'Sep 15, 16:30',
+  },
+]
+
+const issues: Issue[] = [
+  {
+    severity: 'High',
+    title: 'Missing pagination information',
+    api: 'Acme Communications',
+    endpoint: 'GET /calls',
+    explanation: 'Agents cannot page through call logs and stop after the first page.',
+    action: 'Add pagination task',
+  },
+  {
+    severity: 'High',
+    title: 'Ambiguous error responses',
+    api: 'Acme Payments',
+    endpoint: 'POST /payments',
+    explanation: '422 responses lack field-level errors, so agents retry blindly.',
+    action: 'Inspect evidence',
+  },
+  {
+    severity: 'Medium',
+    title: 'Authentication docs unclear',
+    api: 'Acme Identity',
+    endpoint: 'POST /oauth/token',
+    explanation: 'Agent needed 3 attempts to obtain a working access token.',
+    action: 'View task results',
+  },
+  {
+    severity: 'Medium',
+    title: 'Inconsistent schema naming',
+    api: 'Acme Search',
+    endpoint: 'GET /search',
+    explanation: 'Responses use camelCase while the docs use snake_case.',
+    action: 'Create recommendation',
+  },
+]
+
+function TrendPill({ direction, text }: { direction: Trend; text: string }) {
+  return (
+    <span className={`trend trend--${direction}`}>
+      {direction === 'up' ? '▲' : '▼'} {text}
+    </span>
+  )
+}
+
+function ReadinessChart() {
+  return (
+    <svg
+      className="chart-svg"
+      viewBox={`0 0 ${chartMeta.width} ${chartMeta.height}`}
+      role="img"
+      aria-label="Overall agent readiness over the last 30 days"
+    >
+      {yTicks.map((tick) => (
+        <g key={tick}>
+          <line
+            className="chart-grid-line"
+            x1={chartMeta.padLeft}
+            x2={chartMeta.width - chartMeta.padRight}
+            y1={chart.y(tick)}
+            y2={chart.y(tick)}
+          />
+          <text
+            className="chart-axis-text"
+            x={chartMeta.padLeft - 8}
+            y={chart.y(tick) + 3}
+            textAnchor="end"
+          >
+            {tick}
+          </text>
+        </g>
+      ))}
+      {xLabels.map((label) => (
+        <text
+          key={label.text}
+          className="chart-axis-text"
+          x={chart.x(label.i)}
+          y={chartMeta.height - 8}
+          textAnchor={
+            label.i === 0 ? 'start' : label.i === readinessTrend.length - 1 ? 'end' : 'middle'
+          }
+        >
+          {label.text}
+        </text>
+      ))}
+      <path className="chart-area" d={chart.area} />
+      <path className="chart-line" d={chart.line} />
+      {readinessTrend.map((v, i) => (
+        <circle key={i} cx={chart.x(i)} cy={chart.y(v)} r="6" fill="transparent" stroke="none">
+          <title>{`Sep readiness: ${v}/100`}</title>
+        </circle>
+      ))}
+      {readinessTrend.map((v, i) =>
+        i % 5 === 0 || i === readinessTrend.length - 1 ? (
+          <circle
+            key={`pt-${i}`}
+            className={`chart-point${i === readinessTrend.length - 1 ? ' chart-point--last' : ''}`}
+            cx={chart.x(i)}
+            cy={chart.y(v)}
+            r="3"
+          >
+            <title>{`${v}/100`}</title>
+          </circle>
+        ) : null
+      )}
+      <text className="chart-axis-text" x={lastPoint.x - 8} y={lastPoint.y - 10} textAnchor="end">
+        78/100
+      </text>
+    </svg>
+  )
+}
+
+export default function Overview() {
+  return (
+    <div className="page-sections">
+      <div className="page-header">
+        <div>
+          <p className="page-header-eyebrow">Workspace / Overview</p>
+          <h1 className="page-header-title">Good morning, team</h1>
+          <p className="page-header-sub">
+            Monitor how your APIs perform with coding agents — readiness, evaluations, and what to
+            fix next.
+          </p>
+        </div>
+        <div className="page-header-actions">
+          <button className="btn-outline" type="button">
+            Last 30 days
+            <span className="btn-outline-chevron">
+              <Icon name="chevron" size={14} />
+            </span>
+          </button>
+          <button className="btn-primary" type="button">
+            <Icon name="plus" size={14} />
+            New evaluation
+          </button>
+        </div>
+      </div>
+
+      <div className="kpi-grid">
+        {kpis.map((kpi) => (
+          <a
+            key={kpi.label}
+            href="#"
+            className="card card--link card--third"
+            onClick={(e) => e.preventDefault()}
+          >
+            <span className="kpi-label">{kpi.label}</span>
+            <div className="kpi-value">{kpi.value}</div>
+            <p className="kpi-sub">{kpi.sub}</p>
+            <div className="kpi-foot">
+              {kpi.trend && <TrendPill direction={kpi.trend.direction} text={kpi.trend.text} />}
+              {kpi.badge && (
+                <span className={`badge badge--${kpi.badge.variant}`}>
+                  <span className="badge-dot" />
+                  {kpi.badge.text}
+                </span>
+              )}
+            </div>
+          </a>
+        ))}
+      </div>
+
+      <section className="card">
+        <div className="card-header">
+          <h2 className="card-title">Readiness trend</h2>
+          <div className="page-header-actions">
+            <button className="btn-ghost" type="button">
+              7D
+            </button>
+            <button
+              className="btn-ghost"
+              type="button"
+              style={{ background: 'var(--color-soft-blue)', color: 'var(--color-charcoal)' }}
+            >
+              30D
+            </button>
+            <button className="btn-ghost" type="button">
+              90D
+            </button>
+          </div>
+        </div>
+        <ReadinessChart />
+      </section>
+
+      <div className="split-grid">
+        <section className="card">
+          <div className="card-header">
+            <h2 className="card-title">Your APIs</h2>
+            <a href="#" className="card-link" onClick={(e) => e.preventDefault()}>
+              View all
+              <Icon name="chevron" size={12} />
+            </a>
+          </div>
+          <table className="table">
+            <thead>
+              <tr>
+                <th>API</th>
+                <th>Readiness</th>
+                <th>Trend</th>
+                <th>Last eval</th>
+                <th>Evals</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {apis.map((api) => (
+                <tr key={api.name} className="table-row--link">
+                  <td>
+                    <span className="api-cell">
+                      <span className="api-avatar">{api.initial}</span>
+                      <span className="api-meta">
+                        <span className="api-name">{api.name}</span>
+                        <span className="api-desc">{api.description}</span>
+                      </span>
+                    </span>
+                  </td>
+                  <td>
+                    <span className="table-num">{api.score}/100</span>
+                  </td>
+                  <td>
+                    <TrendPill
+                      direction={api.delta >= 0 ? 'up' : 'down'}
+                      text={`${api.delta >= 0 ? '+' : ''}${api.delta}`}
+                    />
+                  </td>
+                  <td className="table-muted">{api.lastEval}</td>
+                  <td>
+                    <span className="table-num">{api.evaluations}</span>
+                  </td>
+                  <td>
+                    <span
+                      className={`badge badge--${api.status === 'Active' ? 'completed' : 'warning'}`}
+                    >
+                      <span className="badge-dot" />
+                      {api.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="card">
+          <div className="card-header">
+            <h2 className="card-title">Issues to fix</h2>
+            <span className="badge badge--neutral">
+              <span className="badge-dot" />
+              {issues.length} open
+            </span>
+          </div>
+          <div className="issue-list">
+            {issues.map((issue) => (
+              <div key={issue.title} className="issue-item">
+                <div className="issue-top">
+                  <span className="issue-title">{issue.title}</span>
+                  <span
+                    className={`badge badge--${issue.severity === 'High' ? 'failed' : 'neutral'}`}
+                  >
+                    <span className="badge-dot" />
+                    {issue.severity}
+                  </span>
+                </div>
+                <p className="issue-desc">{issue.explanation}</p>
+                <div className="issue-endpoint">
+                  {issue.api} · {issue.endpoint}
+                </div>
+                <a href="#" className="issue-action" onClick={(e) => e.preventDefault()}>
+                  {issue.action}
+                  <Icon name="chevron" size={12} />
+                </a>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      <section className="card">
+        <div className="card-header">
+          <h2 className="card-title">Recent evaluations</h2>
+          <a href="#" className="card-link" onClick={(e) => e.preventDefault()}>
+            View all
+            <Icon name="chevron" size={12} />
+          </a>
+        </div>
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Evaluation</th>
+              <th>API</th>
+              <th>Status</th>
+              <th>Score</th>
+              <th>Tasks</th>
+              <th>Duration</th>
+              <th>When</th>
+            </tr>
+          </thead>
+          <tbody>
+            {evaluations.map((evaluation) => (
+              <tr key={evaluation.id} className="table-row--link">
+                <td>
+                  <span className="table-num">{evaluation.id}</span>
+                </td>
+                <td className="table-muted">{evaluation.api}</td>
+                <td>
+                  <span className={`badge badge--${evaluation.status.toLowerCase()}`}>
+                    <span className="badge-dot" />
+                    {evaluation.status}
+                  </span>
+                </td>
+                <td>
+                  {evaluation.score === null ? (
+                    <span className="table-muted">—</span>
+                  ) : (
+                    <span className="table-num">{evaluation.score}/100</span>
+                  )}
+                </td>
+                <td className="table-muted">{evaluation.tasks}</td>
+                <td>
+                  <span className="table-num">{evaluation.duration}</span>
+                </td>
+                <td className="table-muted">{evaluation.when}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  )
+}
