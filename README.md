@@ -2,7 +2,7 @@
 
 A TypeScript-based platform that measures whether autonomous coding agents can discover, integrate, test, and use an API to build a real working solution.
 
-See [`api-agent-readiness-technical-design-updated.md`](./api-agent-readiness-technical-design-updated.md) for the full technical design.
+See [`docs/api-agent-readiness-technical-design-updated.md`](./docs/api-agent-readiness-technical-design-updated.md) for the full technical design.
 
 ## Monorepo layout
 
