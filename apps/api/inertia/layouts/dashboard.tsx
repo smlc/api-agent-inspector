@@ -14,6 +14,10 @@ type IconName =
   | 'menu'
   | 'close'
   | 'plus'
+  | 'link'
+  | 'play'
+  | 'chart'
+  | 'arrow'
 
 const iconPaths: Record<IconName, React.ReactNode> = {
   overview: (
@@ -96,6 +100,32 @@ const iconPaths: Record<IconName, React.ReactNode> = {
     <>
       <path d="M12 5v14" />
       <path d="M5 12h14" />
+    </>
+  ),
+  link: (
+    <>
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </>
+  ),
+  play: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M10 8.5l5 3.5-5 3.5z" />
+    </>
+  ),
+  chart: (
+    <>
+      <path d="M12 20V10" />
+      <path d="M18 20V4" />
+      <path d="M6 20v-4" />
+      <path d="M3 20h18" />
+    </>
+  ),
+  arrow: (
+    <>
+      <path d="M5 12h14" />
+      <path d="M13 6l6 6-6 6" />
     </>
   ),
 }

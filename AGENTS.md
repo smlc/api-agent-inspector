@@ -69,13 +69,26 @@ Always run `pnpm lint` and `pnpm typecheck` after changes. Run the relevant `tes
 
 Never ship UI work based on lint/typecheck alone — visually verify the rendered result.
 
-1. Start the dev server: `pnpm --filter api dev` (dashboard UI: http://localhost:3333/dashboard/overview).
+1. Start the dev server (port 3333 is reserved for the user's permanently running
+   dev server — never bind to it and never kill processes listening on it):
+
+   ```sh
+   pnpm --filter api dev:portless   # -> https://api.localhost:1355/dashboard/overview
+   ```
+
+   `dev:portless` runs the app through [portless](https://portless.sh), which
+   assigns a random port via `PORT` and proxies `https://api.localhost` to it —
+   no conflict with the user's server. Run `portless list` to get the active URL
+   (port suffix is `:1355` until the proxy runs with sudo on 443). In git
+   worktrees, the branch name is prepended (e.g. `fix-ui.api.localhost`). When
+   validating through portless, the Vite HMR websocket console error is expected
+   and ignorable (HMR does not route through the proxy).
 2. Screenshot the rendered page with Playwright + the system Chrome binary (no Playwright browser download needed):
 
    ```sh
    node node_modules/.pnpm/playwright@1.63.0/node_modules/screenshot.mjs <url> <output-prefix>
    # e.g.
-   node node_modules/.pnpm/playwright@1.63.0/node_modules/screenshot.mjs http://localhost:3333/dashboard/overview /tmp/ui-check
+   node node_modules/.pnpm/playwright@1.63.0/node_modules/screenshot.mjs https://api.localhost:1355/dashboard/overview /tmp/ui-check
    ```
 
    Writes `<output-prefix>-viewport.png` and `<output-prefix>-full.png` (full page), and prints any browser console/page errors (treat unexplained errors as failures; a favicon 404 is known and ignorable). The script lives in `apps/api/tmp/` (gitignored) and launches `/Applications/Google Chrome.app`.

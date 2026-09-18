@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Icon } from '~/layouts/dashboard'
 
 type Trend = 'up' | 'down'
@@ -296,7 +297,95 @@ function ReadinessChart() {
   )
 }
 
+const isEmpty = true
+
+interface Step {
+  num: number
+  title: string
+  desc: string
+  icon: 'link' | 'play' | 'chart'
+  active?: boolean
+}
+
+const steps: Step[] = [
+  {
+    num: 1,
+    title: 'Add an API',
+    desc: 'Connect your API documentation, sandbox and configuration.',
+    icon: 'link',
+    active: true,
+  },
+  {
+    num: 2,
+    title: 'Run an evaluation',
+    desc: 'Let coding agents (e.g. Claude Code, Codex) complete realistic integration tasks in isolated environments.',
+    icon: 'play',
+  },
+  {
+    num: 3,
+    title: 'See results',
+    desc: 'Get a readiness score, detailed results and recommendations to improve your API.',
+    icon: 'chart',
+  },
+]
+
+function GetStarted() {
+  return (
+    <div className="get-started">
+      <p className="page-header-eyebrow get-started-eyebrow">Workspace / Overview</p>
+      <h1 className="get-started-title">Get started</h1>
+      <p className="get-started-sub">
+        Evaluate your APIs with coding agents in a few simple steps.
+      </p>
+      <div className="get-started-steps">
+        {steps.map((step, index) => (
+          <Fragment key={step.num}>
+            {index > 0 && (
+              <span className="get-started-arrow" aria-hidden="true">
+                <Icon name="arrow" size={20} />
+              </span>
+            )}
+            <div className={`get-started-step${step.active ? ' get-started-step--active' : ''}`}>
+              <span className={`step-num${step.active ? ' step-num--active' : ''}`}>
+                {step.num}
+              </span>
+              <span className={`step-tile${step.active ? ' step-tile--active' : ''}`}>
+                <Icon name={step.icon} size={28} />
+              </span>
+              {step.active ? (
+                <a
+                  href="#"
+                  className="step-title step-title--link"
+                  onClick={(e) => e.preventDefault()}
+                >
+                  {step.title}
+                </a>
+              ) : (
+                <span className="step-title">{step.title}</span>
+              )}
+              <p className="step-desc">{step.desc}</p>
+            </div>
+          </Fragment>
+        ))}
+      </div>
+      <button className="btn-primary get-started-cta" type="button">
+        <Icon name="plus" size={14} />
+        Add your first API
+      </button>
+      <p className="get-started-note">Takes about 2 minutes to set up</p>
+    </div>
+  )
+}
+
 export default function Overview() {
+  if (isEmpty) {
+    return <GetStarted />
+  }
+
+  return <OverviewContent />
+}
+
+function OverviewContent() {
   return (
     <div className="page-sections">
       <div className="page-header">
