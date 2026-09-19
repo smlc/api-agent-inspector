@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
-import { Form } from '@adonisjs/inertia/react'
+import { Form, Link } from '@adonisjs/inertia/react'
 import { usePage } from '@inertiajs/react'
 import { type Data } from '@generated/data'
 import { Icon } from '~/layouts/dashboard'
@@ -436,10 +436,10 @@ function FirstEvaluation({ api }: { api: ApiSummary }) {
           Connected
         </span>
       </div>
-      <button className="btn-primary first-eval-cta" type="button">
+      <Link route="dashboard.evaluations.new" className="btn-primary first-eval-cta">
         <Icon name="play" size={14} />
         Run first evaluation
-      </button>
+      </Link>
       <p className="first-eval-note">
         We&rsquo;ll use your API docs and sandbox to test realistic agent tasks.
       </p>
@@ -568,10 +568,10 @@ function OverviewContent() {
               <Icon name="chevron" size={14} />
             </span>
           </button>
-          <button className="btn-primary" type="button">
+          <Link route="dashboard.evaluations.new" className="btn-primary">
             <Icon name="plus" size={14} />
             New evaluation
-          </button>
+          </Link>
         </div>
       </div>
 
