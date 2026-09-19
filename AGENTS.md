@@ -104,6 +104,33 @@ Never ship UI work based on lint/typecheck alone — visually verify the rendere
 
 Watch out: `apps/api/inertia/css/app.css` contains global element selectors (`button`, `header`, `main`, `input`) that leak into any new screen — prefer `div` wrappers with classes or class-scoped overrides, and always confirm via screenshot that element styles did not leak.
 
+## Testing strategy
+
+Two runners, matched to each tool's strength. Do not migrate one to the other:
+
+- **Japa (`node ace test`) for `apps/api`** — Adonis-specific plugins (`testUtils.db().migrate()`, `apiClient` with CSRF/session/auth cookies, db assertions) make it the only sane choice for controllers, middleware, and models. Never replace this with Vitest.
+- **Vitest (`vitest run`) for `apps/worker` and `packages/*`** — these are framework-agnostic TS libraries; Vitest gives watch mode, mocking (`vi.mock`), snapshots, and coverage.
+
+### Layered approach
+
+| Layer | Tool | Scope |
+|---|---|---|
+| Unit | Vitest | `packages/shared` helpers/contracts, grader scoring logic, pure functions |
+| Unit (backend) | Japa `unit` suite | Models + hooks (e.g. `public_id` generation), services, transformers |
+| Functional (API tests) | Japa `apiClient` | Controllers + middleware + DB via real HTTP requests (`tests/functional`) |
+| Integration | Vitest | Worker orchestrator against fake `ExecutionEnvironment`/`AgentHarness`/`Grader` adapters |
+| Browser (E2E) | Japa browser client | Critical Inertia flows only (signup → login → create API) |
+| Visual | Playwright screenshot loop | UI work per the "UI validation" section above (not part of `pnpm test`) |
+
+### Conventions
+
+- Test depth is proportional to risk: graders (`packages/graders`) and worker retry/idempotency/lease logic get the deepest coverage; controllers get breadth via functional tests; UI gets spot-check browser tests only.
+- Graders and harness adapters are tested against recorded fixtures (`tests/fixtures/` per package), never real agent/API runs in CI.
+- Execution-plane tests hit real Docker only behind `describe.skipIf(!process.env.DOCKER)`.
+- State reset in Japa: standardize on `testUtils.db().truncate()` (or per-test migration where schema churn demands it); pick one pattern per suite.
+- SQLite via `.env.test` is fine for API functional tests, but worker lease/claim semantics and any Postgres-specific SQL must be tested against real Postgres.
+- Each Vitest workspace should have an explicit `vitest.config.ts` (don't rely on defaults).
+
 ## Conventions
 
 - **Public IDs (enforced for all new tables/resources):** every customer-visible entity must have a `public_id` column alongside its auto-increment `id` — `table.string('public_id', 30).notNullable().unique()` — in the format `<resource prefix>_<15-char nanoid>` (e.g. `api_ZsIylPM6qgM`). Generate it in a `beforeCreate` hook on the Lucid model using `api.publicId ??= \`api_${nanoid(15)}\`` (the `??=` allows explicit ids in seeders/factories). The auto-increment `id` is internal only — never expose it in URLs, API responses, logs, artifacts, or worker queue payloads; use `public_id` for anything customer- or agent-visible. When the worker also needs to generate or validate public IDs, add the shared helper/prefix list to `packages/shared` instead of duplicating it.
