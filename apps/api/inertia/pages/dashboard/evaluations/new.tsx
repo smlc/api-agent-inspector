@@ -1,6 +1,9 @@
 import { Fragment, useState } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import { Icon, type IconName } from '~/layouts/dashboard'
+import claudeLogo from '~/assets/claude-log.svg'
+import codexLogo from '~/assets/codex-logo.svg'
+import openCodeLogo from '~/assets/opencode-logo-light.svg'
 
 type ApiSummary = {
   name: string
@@ -56,67 +59,10 @@ const areas: AreaOption[] = [
 const authMethods = ['Bearer token', 'API key', 'OAuth 2.0', 'Basic auth']
 const webhookTriggers = ['Automatically after sandbox transaction', 'Manual via webhook URL']
 
-function CodexMark({ size }: { size: number }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      fill="none"
-      stroke="var(--color-charcoal)"
-      strokeWidth={1.6}
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 2.5 20.23 7.25v9.5L12 21.5l-8.23-4.75v-9.5L12 2.5z" />
-      <path d="M12 7.4v9.2" />
-      <path d="M8.1 9.7l7.8 4.6" />
-      <path d="M15.9 9.7l-7.8 4.6" />
-    </svg>
-  )
-}
-
-function ClaudeMark({ size }: { size: number }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      fill="none"
-      stroke="var(--color-tangerine)"
-      strokeWidth={2.2}
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      {[0, 40, 80, 120, 160, 200, 240, 280, 320].map((angle) => (
-        <line key={angle} x1="12" y1="2.8" x2="12" y2="8.6" transform={`rotate(${angle} 12 12)`} />
-      ))}
-    </svg>
-  )
-}
-
-function OpenCodeMark({ size }: { size: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
-      <rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="var(--color-charcoal)" />
-      <rect
-        x="7.5"
-        y="7.5"
-        width="9"
-        height="9"
-        rx="1.5"
-        fill="none"
-        stroke="var(--color-canvas-white)"
-        strokeWidth={1.8}
-      />
-    </svg>
-  )
-}
-
 function AgentLogo({ id, size = 44 }: { id: string; size?: number }) {
-  if (id === 'claude-code') return <ClaudeMark size={size} />
-  if (id === 'opencode') return <OpenCodeMark size={size} />
-  return <CodexMark size={size} />
+  const src = id === 'claude-code' ? claudeLogo : id === 'opencode' ? openCodeLogo : codexLogo
+
+  return <img src={src} width={size} height={size} alt="" aria-hidden="true" />
 }
 
 function toggleId(list: string[], id: string): string[] {
