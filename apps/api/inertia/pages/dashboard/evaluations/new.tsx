@@ -56,7 +56,7 @@ const areas: AreaOption[] = [
   },
 ]
 
-const authMethods = ['Bearer token', 'API key', 'OAuth 2.0', 'Basic auth']
+const authMethods = ['Bearer token', 'API key', 'Basic auth']
 const webhookTriggers = ['Automatically after sandbox transaction', 'Manual via webhook URL']
 
 function AgentLogo({ id, size = 44 }: { id: string; size?: number }) {
