@@ -1,4 +1,7 @@
-import { Fragment } from 'react'
+import { Fragment, useEffect, useState } from 'react'
+import { Form } from '@adonisjs/inertia/react'
+import { usePage } from '@inertiajs/react'
+import { type Data } from '@generated/data'
 import { Icon } from '~/layouts/dashboard'
 
 type Trend = 'up' | 'down'
@@ -297,8 +300,6 @@ function ReadinessChart() {
   )
 }
 
-const isEmpty = true
-
 interface Step {
   num: number
   title: string
@@ -329,7 +330,7 @@ const steps: Step[] = [
   },
 ]
 
-function GetStarted() {
+function GetStarted({ onAddApi }: { onAddApi: () => void }) {
   return (
     <div className="get-started">
       <p className="page-header-eyebrow get-started-eyebrow">Workspace / Overview</p>
@@ -356,7 +357,10 @@ function GetStarted() {
                 <a
                   href="#"
                   className="step-title step-title--link"
-                  onClick={(e) => e.preventDefault()}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    onAddApi()
+                  }}
                 >
                   {step.title}
                 </a>
@@ -368,7 +372,7 @@ function GetStarted() {
           </Fragment>
         ))}
       </div>
-      <button className="btn-primary get-started-cta" type="button">
+      <button className="btn-primary get-started-cta" type="button" onClick={onAddApi}>
         <Icon name="plus" size={14} />
         Add your first API
       </button>
@@ -377,12 +381,172 @@ function GetStarted() {
   )
 }
 
-export default function Overview() {
-  if (isEmpty) {
-    return <GetStarted />
-  }
+type ApiSummary = {
+  name: string
+  docsUrl: string
+}
 
-  return <OverviewContent />
+function FirstEvaluation({ api }: { api: ApiSummary }) {
+  const { flash } = usePage<Data.SharedProps>()
+  const [bannerOpen, setBannerOpen] = useState(true)
+  const showBanner = bannerOpen && flash.apiCreated
+
+  return (
+    <div className="first-eval">
+      <p className="page-header-eyebrow first-eval-eyebrow">Workspace / Overview</p>
+      {showBanner && (
+        <div className="first-eval-banner" role="status">
+          <span className="first-eval-banner-icon" aria-hidden="true">
+            <Icon name="check" size={14} />
+          </span>
+          <div>
+            <p className="first-eval-banner-title">API created successfully</p>
+            <p className="first-eval-banner-sub">{flash.apiCreated}</p>
+          </div>
+          <button
+            className="first-eval-banner-close"
+            type="button"
+            aria-label="Dismiss"
+            onClick={() => setBannerOpen(false)}
+          >
+            <Icon name="close" size={14} />
+          </button>
+        </div>
+      )}
+      <h1 className="first-eval-title">Run your first evaluation</h1>
+      <p className="first-eval-sub">
+        Your API is ready. Let&rsquo;s run an evaluation with coding agents.
+      </p>
+      <div className="first-eval-card">
+        <span className="first-eval-avatar" aria-hidden="true">
+          {api.name.slice(0, 1).toUpperCase()}
+        </span>
+        <div className="first-eval-card-meta">
+          <span className="first-eval-card-name">{api.name}</span>
+          <a href={api.docsUrl} target="_blank" rel="noreferrer" className="first-eval-card-docs">
+            <Icon name="link" size={14} />
+            {api.docsUrl}
+            <span className="first-eval-docs-external">
+              <Icon name="external" size={12} />
+            </span>
+          </a>
+        </div>
+        <span className="badge badge--completed first-eval-badge">
+          <span className="badge-dot" />
+          Connected
+        </span>
+      </div>
+      <button className="btn-primary first-eval-cta" type="button">
+        <Icon name="play" size={14} />
+        Run first evaluation
+      </button>
+      <p className="first-eval-note">
+        We&rsquo;ll use your API docs and sandbox to test realistic agent tasks.
+      </p>
+    </div>
+  )
+}
+
+export default function Overview({
+  api,
+  hasEvaluations,
+}: {
+  api?: { name: string; docsUrl: string } | null
+  hasEvaluations?: boolean
+}) {
+  const [createOpen, setCreateOpen] = useState(false)
+
+  return (
+    <>
+      {api ? (
+        hasEvaluations ? (
+          <OverviewContent />
+        ) : (
+          <FirstEvaluation api={api} />
+        )
+      ) : (
+        <GetStarted onAddApi={() => setCreateOpen(true)} />
+      )}
+      <CreateApiModal open={createOpen} onClose={() => setCreateOpen(false)} />
+    </>
+  )
+}
+
+function CreateApiModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  if (!open) return null
+
+  return (
+    <>
+      <button className="overlay modal-overlay" aria-label="Close dialog" onClick={onClose} />
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="create-api-title">
+        <div className="modal-header">
+          <div>
+            <h2 className="modal-title" id="create-api-title">
+              Create your API
+            </h2>
+            <p className="modal-sub">Add some basic information to get started.</p>
+          </div>
+          <button className="modal-close" type="button" aria-label="Close" onClick={onClose}>
+            <Icon name="close" size={16} />
+          </button>
+        </div>
+        <Form route="dashboard.apis.store" className="modal-form" onSuccess={() => onClose()}>
+          {({ processing, errors }) => (
+            <>
+              <div className="modal-field">
+                <label className="modal-label" htmlFor="create-api-name">
+                  Name
+                </label>
+                <input
+                  className="modal-input"
+                  id="create-api-name"
+                  name="name"
+                  type="text"
+                  placeholder="Acme Payments"
+                  data-invalid={errors.name ? 'true' : undefined}
+                />
+                {errors.name && <div>{errors.name}</div>}
+              </div>
+              <div className="modal-field">
+                <label className="modal-label" htmlFor="create-api-docs-url">
+                  Documentation URL
+                </label>
+                <input
+                  className="modal-input"
+                  id="create-api-docs-url"
+                  name="docsUrl"
+                  type="url"
+                  placeholder="https://docs.acme.com"
+                  data-invalid={errors.docsUrl ? 'true' : undefined}
+                />
+                {errors.docsUrl && <div>{errors.docsUrl}</div>}
+                <p className="modal-hint">
+                  We&rsquo;ll use this to understand your API and run evaluations.
+                </p>
+              </div>
+              <div className="modal-actions">
+                <button className="btn-outline" type="button" onClick={onClose}>
+                  Cancel
+                </button>
+                <button className="btn-primary" type="submit" disabled={processing}>
+                  {processing ? 'Saving…' : 'Continue'}
+                </button>
+              </div>
+            </>
+          )}
+        </Form>
+      </div>
+    </>
+  )
 }
 
 function OverviewContent() {

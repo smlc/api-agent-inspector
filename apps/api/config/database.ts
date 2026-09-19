@@ -18,8 +18,12 @@ const dbConfig = defineConfig({
       connection: {
         /**
          * Database file location.
+         *
+         * Tests override this (see .env.test) so that test suites —
+         * which reset migrations in their teardown — never touch the
+         * development database.
          */
-        filename: app.tmpPath('db.sqlite3'),
+        filename: env.get('DB_FILE', app.tmpPath('db.sqlite3')),
       },
 
       /**

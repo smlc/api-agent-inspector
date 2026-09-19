@@ -94,11 +94,19 @@ Never ship UI work based on lint/typecheck alone — visually verify the rendere
    Writes `<output-prefix>-viewport.png` and `<output-prefix>-full.png` (full page), and prints any browser console/page errors (treat unexplained errors as failures; a favicon 404 is known and ignorable). The script lives in `apps/api/tmp/` (gitignored) and launches `/Applications/Google Chrome.app`.
 3. Read the screenshot(s) with the image-reading tool and inspect them: layout, spacing, alignment, font loading, badges/status colors, and design-system compliance (tokens-only, hairline borders, no heavy shadows, correct radii).
 4. Fix any issues and re-screenshot until the UI is correct.
+5. When a flow involves Inertia flash messages or authenticated state, verify through
+   the page's actual JSON payload, not just screenshots: the initial page data lives in
+   `<script data-page="app" type="application/json">` (the attribute itself is the
+   mount-id `"app"`, not the JSON — don't try to parse it). Note the dev asset version
+   is always `1` (`X-Inertia-Version`), and `session.flash()` keys other than
+   `success`/`error` must be explicitly exposed in `InertiaMiddleware.flash()`
+   (`apps/api/app/middleware/inertia_middleware.ts`) to reach the client.
 
 Watch out: `apps/api/inertia/css/app.css` contains global element selectors (`button`, `header`, `main`, `input`) that leak into any new screen — prefer `div` wrappers with classes or class-scoped overrides, and always confirm via screenshot that element styles did not leak.
 
 ## Conventions
 
+- **Public IDs (enforced for all new tables/resources):** every customer-visible entity must have a `public_id` column alongside its auto-increment `id` — `table.string('public_id', 30).notNullable().unique()` — in the format `<resource prefix>_<15-char nanoid>` (e.g. `api_ZsIylPM6qgM`). Generate it in a `beforeCreate` hook on the Lucid model using `api.publicId ??= \`api_${nanoid(15)}\`` (the `??=` allows explicit ids in seeders/factories). The auto-increment `id` is internal only — never expose it in URLs, API responses, logs, artifacts, or worker queue payloads; use `public_id` for anything customer- or agent-visible. When the worker also needs to generate or validate public IDs, add the shared helper/prefix list to `packages/shared` instead of duplicating it.
 - **TypeScript end-to-end**, ESM only (`"type": "module"`). Use `.js` extensions in relative imports (NodeNext resolution).
 - Follow `tsconfig.base.json`: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`. Do not weaken these.
 - Package names use the `@api-agent-inspector/*` scope; internal deps use `workspace:*`.

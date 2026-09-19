@@ -7,6 +7,7 @@
 |
 */
 
+import Api from '#models/api'
 import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
@@ -14,8 +15,6 @@ import router from '@adonisjs/core/services/router'
 router.on('/').renderInertia('home', {}).as('home')
 
 router.get('/dashboard', ({ response }) => response.redirect('/dashboard/overview'))
-
-router.on('/dashboard/overview').renderInertia('dashboard/overview', {}).as('dashboard.overview')
 
 router
   .group(() => {
@@ -30,5 +29,17 @@ router
 router
   .group(() => {
     router.post('logout', [controllers.Session, 'destroy'])
+    router.post('dashboard/apis', [controllers.Apis, 'store']).as('dashboard.apis.store')
+
+    router
+      .on('/dashboard/overview')
+      .setHandler(async ({ inertia }) => {
+        const api = await Api.query().orderBy('createdAt', 'desc').first()
+        return inertia.render('dashboard/overview', {
+          api: api ? { name: api.name, docsUrl: api.docsUrl } : null,
+          hasEvaluations: false,
+        })
+      })
+      .as('dashboard.overview')
   })
   .use(middleware.auth())

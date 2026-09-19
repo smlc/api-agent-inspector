@@ -18,6 +18,8 @@ type IconName =
   | 'play'
   | 'chart'
   | 'arrow'
+  | 'check'
+  | 'external'
 
 const iconPaths: Record<IconName, React.ReactNode> = {
   overview: (
@@ -126,6 +128,18 @@ const iconPaths: Record<IconName, React.ReactNode> = {
     <>
       <path d="M5 12h14" />
       <path d="M13 6l6 6-6 6" />
+    </>
+  ),
+  check: (
+    <>
+      <path d="M20 6 9 17l-5-5" />
+    </>
+  ),
+  external: (
+    <>
+      <path d="M14 4h6v6" />
+      <path d="M20 4l-9 9" />
+      <path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5" />
     </>
   ),
 }
