@@ -3,7 +3,7 @@ import Api from '#models/api'
 
 export default class EvaluationsController {
   async create({ inertia, response }: HttpContext) {
-    const api = await Api.query().orderBy('createdAt', 'desc').first()
+    const api = await Api.query().orderBy('id', 'desc').first()
 
     if (!api) {
       return response.redirect().toRoute('dashboard.overview')
