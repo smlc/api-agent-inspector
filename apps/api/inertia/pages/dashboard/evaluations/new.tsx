@@ -4,6 +4,7 @@ import { Icon, type IconName } from '~/layouts/dashboard'
 import claudeLogo from '~/assets/claude-log.svg'
 import codexLogo from '~/assets/codex-logo.svg'
 import openCodeLogo from '~/assets/opencode-logo-light.svg'
+import writingIcon from '~/assets/writing.svg'
 
 type ApiSummary = {
   name: string
@@ -65,6 +66,8 @@ function AgentLogo({ id, size = 44 }: { id: string; size?: number }) {
   return <img src={src} width={size} height={size} alt="" aria-hidden="true" />
 }
 
+const scenarioMaxLength = 2000
+
 function toggleId(list: string[], id: string): string[] {
   return list.includes(id) ? list.filter((item) => item !== id) : [...list, id]
 }
@@ -86,6 +89,7 @@ export default function EvaluationNew({ api }: { api: ApiSummary }) {
   const [webhookEvent, setWebhookEvent] = useState('payment.succeeded')
   const [webhookTrigger, setWebhookTrigger] = useState(webhookTriggers[0])
   const [webhookOpen, setWebhookOpen] = useState(true)
+  const [scenario, setScenario] = useState('')
 
   const webhooksSelected = selectedAreas.includes('webhooks')
 
@@ -113,16 +117,16 @@ export default function EvaluationNew({ api }: { api: ApiSummary }) {
         <div>
           <h1 className="eval-title">Evaluation setup</h1>
           <p className="eval-sub">
-            Choose your coding agents, what to test, and provide a few details.
+            Choose your coding agents, what to test, and provide the details.
           </p>
         </div>
         <ol className="eval-stepper">
-          {[1, 2, 3].map((step, index) => (
-            <Fragment key={step}>
+          {['Setup', 'Run'].map((label, index) => (
+            <Fragment key={label}>
               {index > 0 && <li className="eval-step-line" aria-hidden="true" />}
               <li className={`eval-step${index === 0 ? ' eval-step--current' : ''}`}>
-                <span className="eval-step-num">{step}</span>
-                <span className="eval-step-label">{['Setup', 'Review', 'Run'][index]}</span>
+                <span className="eval-step-num">{index + 1}</span>
+                <span className="eval-step-label">{label}</span>
               </li>
             </Fragment>
           ))}
@@ -191,8 +195,10 @@ export default function EvaluationNew({ api }: { api: ApiSummary }) {
                     <span className="eval-area-icon">
                       <Icon name={area.icon} size={20} />
                     </span>
-                    <span className="eval-area-name">{area.name}</span>
-                    <span className="eval-area-desc">{area.description}</span>
+                    <span className="eval-area-meta">
+                      <span className="eval-area-name">{area.name}</span>
+                      <span className="eval-area-desc">{area.description}</span>
+                    </span>
                   </button>
                 )
               })}
@@ -352,41 +358,69 @@ export default function EvaluationNew({ api }: { api: ApiSummary }) {
                 )}
               </div>
             )}
+          </section>
 
-            <div className="eval-footer">
-              <Link route="dashboard.overview" className="btn-outline">
-                Cancel
-              </Link>
-              <button className="btn-primary" type="button">
-                Continue
-                <Icon name="arrow" size={14} />
-              </button>
+          <section className="card">
+            <div className="eval-card-head">
+              <span className="eval-card-num">4</span>
+              <div>
+                <h2 className="eval-card-title">Describe what you want the agent to build</h2>
+                <p className="eval-card-sub">
+                  Describe your scenario or task. Don&rsquo;t worry about implementation details.
+                </p>
+              </div>
+            </div>
+            <div className="eval-field eval-scenario-field">
+              <div className="eval-textarea-wrap">
+                <textarea
+                  id="eval-scenario"
+                  className="eval-textarea"
+                  rows={4}
+                  maxLength={scenarioMaxLength}
+                  placeholder="Example: Build a small CLI tool that creates a payment, checks the status, and handles webhooks…"
+                  value={scenario}
+                  onChange={(event) => setScenario(event.target.value)}
+                />
+                <span className="eval-textarea-counter" aria-hidden="true">
+                  {scenario.length}/{scenarioMaxLength}
+                </span>
+              </div>
             </div>
           </section>
         </div>
 
         <aside className="eval-summary">
           <h2 className="eval-summary-title">Summary</h2>
-          <p className="eval-summary-sub">Review your configuration before continuing.</p>
+          <p className="eval-summary-sub">
+            Review your configuration before running the evaluation.
+          </p>
 
-          <div className="eval-summary-api">
-            <span className="eval-summary-avatar" aria-hidden="true">
-              {api.name.slice(0, 1).toUpperCase()}
-            </span>
-            <div className="eval-summary-api-meta">
-              <div className="eval-summary-api-row">
-                <span className="eval-summary-api-name">{api.name}</span>
-                <span className="badge badge--completed">
-                  <span className="badge-dot" />
-                  Connected
-                </span>
+          <div className="eval-summary-section">
+            <h3 className="eval-summary-label">API</h3>
+            <div className="eval-summary-api">
+              <span className="eval-summary-avatar" aria-hidden="true">
+                {api.name.slice(0, 1).toUpperCase()}
+              </span>
+              <div className="eval-summary-api-meta">
+                <div className="eval-summary-api-row">
+                  <span className="eval-summary-api-name">{api.name}</span>
+                  <span className="badge badge--completed">
+                    <span className="badge-dot" />
+                    Connected
+                  </span>
+                </div>
+                <a
+                  href={api.docsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="eval-summary-docs"
+                >
+                  {api.docsUrl}
+                  <span className="eval-summary-docs-external">
+                    <Icon name="external" size={12} />
+                  </span>
+                </a>
               </div>
-              <a href={api.docsUrl} target="_blank" rel="noreferrer" className="eval-summary-docs">
-                {api.docsUrl}
-                <span className="eval-summary-docs-external">
-                  <Icon name="external" size={12} />
-                </span>
-              </a>
             </div>
           </div>
 
@@ -451,7 +485,35 @@ export default function EvaluationNew({ api }: { api: ApiSummary }) {
               </dl>
             </div>
           )}
+
+          <div className="eval-summary-section">
+            <h3 className="eval-summary-label">Scenario</h3>
+            <div className="eval-summary-scenario">
+              <span className="eval-summary-scenario-icon">
+                <img src={writingIcon} width={22} height={22} alt="" aria-hidden="true" />
+              </span>
+              <span className="eval-summary-scenario-text">
+                {scenario.trim() ? 'Custom scenario provided' : 'No scenario provided'}
+              </span>
+              {scenario.trim() && (
+                <span className="badge badge--completed">
+                  <Icon name="check" size={10} />
+                  Ready
+                </span>
+              )}
+            </div>
+          </div>
         </aside>
+      </div>
+
+      <div className="eval-footer">
+        <Link route="dashboard.overview" className="btn-outline">
+          Cancel
+        </Link>
+        <button className="btn-primary" type="button">
+          Start evaluation
+          <Icon name="arrow" size={14} />
+        </button>
       </div>
     </div>
   )
