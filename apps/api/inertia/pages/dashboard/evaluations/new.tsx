@@ -387,6 +387,16 @@ export default function EvaluationNew({ api }: { api: ApiSummary }) {
               </div>
             </div>
           </section>
+
+          <div className="eval-footer">
+            <Link route="dashboard.overview" className="btn-outline">
+              Cancel
+            </Link>
+            <button className="btn-primary" type="button">
+              Start evaluation
+              <Icon name="arrow" size={14} />
+            </button>
+          </div>
         </div>
 
         <aside className="eval-summary">
@@ -504,16 +514,6 @@ export default function EvaluationNew({ api }: { api: ApiSummary }) {
             </div>
           </div>
         </aside>
-      </div>
-
-      <div className="eval-footer">
-        <Link route="dashboard.overview" className="btn-outline">
-          Cancel
-        </Link>
-        <button className="btn-primary" type="button">
-          Start evaluation
-          <Icon name="arrow" size={14} />
-        </button>
       </div>
     </div>
   )
