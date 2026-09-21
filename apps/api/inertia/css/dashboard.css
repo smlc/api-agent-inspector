@@ -134,6 +134,15 @@
   background: var(--color-graphite);
 }
 
+.btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-primary:disabled:hover {
+  background: var(--color-primary-action-fill);
+}
+
 .btn-primary--block {
   width: 100%;
 }

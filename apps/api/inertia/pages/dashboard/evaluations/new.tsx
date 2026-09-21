@@ -93,6 +93,11 @@ export default function EvaluationNew({ api }: { api: ApiSummary }) {
 
   const webhooksSelected = selectedAreas.includes('webhooks')
 
+  const canStart =
+    selectedAgents.length > 0 &&
+    selectedAreas.length > 0 &&
+    (!webhooksSelected || webhookEvent.trim() !== '')
+
   const configRows: ConfigRow[] = [
     { label: 'API version', value: apiVersion },
     { label: 'SDK', value: `${sdkName} (${sdkVersion})`, mono: true },
@@ -392,7 +397,7 @@ export default function EvaluationNew({ api }: { api: ApiSummary }) {
             <Link route="dashboard.overview" className="btn-outline">
               Cancel
             </Link>
-            <button className="btn-primary" type="button">
+            <button className="btn-primary" type="button" disabled={!canStart}>
               Start evaluation
               <Icon name="arrow" size={14} />
             </button>
