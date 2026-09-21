@@ -1693,7 +1693,14 @@
   margin-top: var(--spacing-20);
   border: 1px solid var(--color-ash);
   border-radius: var(--radius-cards);
-  background: var(--color-paper-mist);
+  background: var(--surface-canvas);
+}
+
+button.eval-webhook-head,
+button.eval-webhook-head:hover,
+button.eval-webhook-head:focus-visible {
+  background: transparent;
+  color: inherit;
 }
 
 .eval-webhook-head {
