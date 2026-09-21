@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evaluation API Architecture Review</title>
+  <style>
+    :root { --ink:#17202a; --muted:#5f6b76; --paper:#f6f3ed; --card:#fffdf8; --line:#d9d4ca; --blue:#255c7a; --teal:#237a72; --amber:#a66519; --red:#a8443c; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--paper); font:16px/1.55 Inter, ui-sans-serif, system-ui, sans-serif; }
+    main { max-width:1120px; margin:0 auto; padding:56px 24px 80px; }
+    .eyebrow { color:var(--teal); font-size:12px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+    h1 { max-width:780px; margin:10px 0 16px; font:700 clamp(36px,6vw,68px)/.98 Georgia, serif; letter-spacing:-.045em; }
+    h2 { margin:42px 0 14px; font:700 30px/1.1 Georgia, serif; letter-spacing:-.025em; }
+    h3 { margin:0 0 8px; font-size:17px; }
+    p { max-width:780px; }
+    .lede { color:var(--muted); font-size:20px; max-width:720px; }
+    .stamp { color:var(--muted); font-size:13px; }
+    .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:28px 0; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; }
+    .card strong { display:block; margin-bottom:5px; }
+    .good { border-top:4px solid var(--teal); }
+    .warn { border-top:4px solid var(--amber); }
+    .risk { border-top:4px solid var(--red); }
+    .diagram { overflow:auto; background:#1b2830; border-radius:16px; padding:18px; }
+    svg { display:block; min-width:820px; width:100%; height:auto; }
+    .lane { fill:none; stroke:#6f858b; stroke-width:1.5; stroke-dasharray:6 6; }
+    .lane-label { fill:#b7d7d2; font:700 12px ui-sans-serif,system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; }
+    .node { fill:#fffdf8; stroke:#cbd5d8; stroke-width:2; }
+    .node-accent { fill:#eef7f4; stroke:#8dd0c2; }
+    .node-storage { fill:#fff7e9; stroke:#f0bd72; }
+    .node-title { fill:#17202a; font:700 16px ui-sans-serif,system-ui,sans-serif; }
+    .node-copy { fill:#5f6b76; font:13px ui-sans-serif,system-ui,sans-serif; }
+    .flow { stroke:#8dd0c2; stroke-width:3; fill:none; marker-end:url(#arrow); }
+    .queue { stroke:#f0bd72; stroke-dasharray:8 7; }
+    .feedback { stroke:#b7a2dc; stroke-width:2.5; stroke-dasharray:6 6; fill:none; marker-end:url(#purple-arrow); }
+    .sequence-line { stroke:#9aaeb0; stroke-width:1.5; stroke-dasharray:5 6; }
+    .sequence-arrow { stroke:#8dd0c2; stroke-width:2.5; fill:none; marker-end:url(#sequence-arrow); }
+    .sequence-return { stroke:#b7a2dc; stroke-width:2; stroke-dasharray:6 5; fill:none; marker-end:url(#sequence-return); }
+    .sequence-text { fill:#e9f1ef; font:13px ui-sans-serif,system-ui,sans-serif; }
+    .sequence-number { fill:#f0bd72; font:700 12px ui-monospace,monospace; }
+    code { background:#ebe7de; border-radius:5px; padding:2px 5px; font-size:.9em; }
+    pre { overflow:auto; padding:18px; border-radius:12px; background:#202a30; color:#eff6f4; }
+    table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); }
+    th,td { padding:12px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); }
+    th { color:var(--muted); font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
+    tr:last-child td { border-bottom:0; }
+    ul { padding-left:20px; }
+    li { margin:7px 0; }
+    .tag { display:inline-block; margin:3px 4px 3px 0; padding:3px 8px; border-radius:999px; color:#31545b; background:#dcefe9; font-size:12px; font-weight:700; }
+    @media (max-width:720px) { main { padding:34px 16px 60px; } .grid { grid-template-columns:1fr; } h2 { margin-top:32px; } }
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">API Agent Inspector / Architecture review</div>
+  <h1>Build the control-plane API first. Keep execution replaceable.</h1>
+  <p class="lede">The repository's documented boundary is sound: AdonisJS owns state, a Node.js worker orchestrates evaluations, and Cloudflare Sandbox provides isolated execution. The first implementation should turn that boundary into a durable, replayable run protocol rather than a direct HTTP-to-sandbox call.</p>
+  <p class="stamp">Review scope: product brief, technical design, README, current routes/controller/tests, worker and package stubs. No product code was changed.</p>
+
+  <section class="grid">
+    <article class="card good"><h3>Keep</h3><strong>Three-plane boundary</strong><span>Control plane, worker, and execution plane have appropriately different responsibilities.</span></article>
+    <article class="card good"><h3>Keep</h3><strong>Outcome-based grading</strong><span>Deterministic graders and first-class evidence protect the product from plausible-looking code.</span></article>
+    <article class="card warn"><h3>Decide before coding</h3><strong>What is one run?</strong><span>Define the parent evaluation, per-agent/task run, attempt, and validity semantics before queueing work.</span></article>
+  </section>
+
+  <h2>Recommended shape</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1120 690" role="img" aria-label="System design architecture for the evaluation API">
+      <defs>
+        <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#8dd0c2"/></marker>
+        <marker id="purple-arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#b7a2dc"/></marker>
+      </defs>
+
+      <rect class="lane" x="20" y="20" width="1080" height="180" rx="14"/><text class="lane-label" x="42" y="47">CONTROL PLANE</text>
+      <rect class="lane" x="20" y="238" width="1080" height="220" rx="14"/><text class="lane-label" x="42" y="265">ORCHESTRATION + EXECUTION PLANE</text>
+      <rect class="lane" x="20" y="496" width="1080" height="166" rx="14"/><text class="lane-label" x="42" y="523">EXTERNAL SYSTEMS + EVIDENCE</text>
+
+      <rect class="node" x="44" y="78" width="180" height="82" rx="12"/><text class="node-title" x="64" y="111">Dashboard / API client</text><text class="node-copy" x="64" y="136">start, poll, cancel</text>
+      <rect class="node-accent" x="276" y="60" width="270" height="118" rx="12"/><text class="node-title" x="298" y="93">AdonisJS control plane</text><text class="node-copy" x="298" y="119">validate + snapshot config</text><text class="node-copy" x="298" y="139">persist state + outbox</text><text class="node-copy" x="298" y="159">never runs agent processes</text>
+      <rect class="node-storage" x="582" y="78" width="170" height="82" rx="12"/><text class="node-title" x="602" y="111">PostgreSQL</text><text class="node-copy" x="602" y="136">evaluations, runs, results</text>
+      <rect class="node" x="788" y="78" width="132" height="82" rx="12"/><text class="node-title" x="810" y="111">Queue</text><text class="node-copy" x="810" y="136">runId + attempt</text>
+      <rect class="node-accent" x="956" y="60" width="116" height="118" rx="12"/><text class="node-title" x="976" y="93">Worker</text><text class="node-copy" x="976" y="119">claim</text><text class="node-copy" x="976" y="139">lease</text><text class="node-copy" x="976" y="159">retry</text>
+      <path class="flow" d="M224 119 H276"/><path class="flow" d="M546 119 H582"/><path class="queue" d="M752 119 H788"/><path class="flow queue" d="M920 119 H956"/>
+
+      <rect class="node" x="70" y="294" width="230" height="120" rx="12"/><text class="node-title" x="92" y="328">Evaluation orchestrator</text><text class="node-copy" x="92" y="354">load snapshot by ID</text><text class="node-copy" x="92" y="374">launch harness + graders</text><text class="node-copy" x="92" y="394">cleanup in finally</text>
+      <rect class="node-accent" x="350" y="278" width="300" height="152" rx="12"/><text class="node-title" x="374" y="312">ExecutionEnvironment adapter</text><text class="node-copy" x="374" y="338">LocalDockerProvider</text><text class="node-copy" x="374" y="358">CloudflareSandboxProvider</text><text class="node-copy" x="374" y="378">files • exec • credentials</text><text class="node-copy" x="374" y="398">artifacts • timeout • destroy</text>
+      <rect class="node" x="700" y="294" width="230" height="120" rx="12"/><text class="node-title" x="722" y="328">AgentHarness + Graders</text><text class="node-copy" x="722" y="354">Codex / Claude Code</text><text class="node-copy" x="722" y="374">static / API / state / UI</text><text class="node-copy" x="722" y="394">pass, fail, partial + evidence</text>
+      <path class="flow" d="M1014 178 V222 H185 V294"/><path class="flow" d="M300 354 H350"/><path class="flow" d="M650 354 H700"/>
+
+      <rect class="node-accent" x="70" y="548" width="230" height="82" rx="12"/><text class="node-title" x="92" y="581">Coding-agent sandbox</text><text class="node-copy" x="92" y="606">repo • runtime • terminal • browser</text>
+      <rect class="node" x="350" y="548" width="300" height="82" rx="12"/><text class="node-title" x="374" y="581">Customer API sandbox</text><text class="node-copy" x="374" y="606">credentials • fixtures • webhooks • state</text>
+      <rect class="node-storage" x="700" y="548" width="230" height="82" rx="12"/><text class="node-title" x="722" y="581">R2 evidence store</text><text class="node-copy" x="722" y="606">logs • traces • screenshots • artifacts</text>
+      <rect class="node-storage" x="956" y="548" width="116" height="82" rx="12"/><text class="node-title" x="976" y="581">Results</text><text class="node-copy" x="976" y="606">status</text>
+      <path class="flow" d="M185 414 V548"/><path class="flow" d="M500 430 V548"/><path class="flow" d="M815 414 V548"/><path class="feedback" d="M700 589 H650"/><path class="feedback" d="M930 589 H956"/><path class="feedback" d="M1014 548 V222"/>
+    </svg>
+  </div>
+
+  <h2>Evaluation start sequence</h2>
+  <p>This sequence shows what happens when a provider starts one evaluation. The HTTP request creates durable work and returns quickly; the worker performs the long-running sandbox and agent work asynchronously.</p>
+  <div class="diagram">
+    <svg viewBox="0 0 1120 700" role="img" aria-label="Sequence diagram for starting and completing an evaluation">
+      <defs>
+        <marker id="sequence-arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#8dd0c2"/></marker>
+        <marker id="sequence-return" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#b7a2dc"/></marker>
+      </defs>
+      <rect class="node" x="24" y="24" width="142" height="52" rx="12"/><text class="node-title" x="49" y="56">Client</text>
+      <rect class="node-accent" x="196" y="24" width="160" height="52" rx="12"/><text class="node-title" x="217" y="56">Control plane</text>
+      <rect class="node-storage" x="386" y="24" width="142" height="52" rx="12"/><text class="node-title" x="416" y="56">PostgreSQL</text>
+      <rect class="node" x="558" y="24" width="118" height="52" rx="12"/><text class="node-title" x="587" y="56">Queue</text>
+      <rect class="node-accent" x="706" y="24" width="142" height="52" rx="12"/><text class="node-title" x="729" y="56">Worker</text>
+      <rect class="node" x="878" y="24" width="142" height="52" rx="12"/><text class="node-title" x="899" y="56">Sandbox</text>
+
+      <path class="sequence-line" d="M95 76 V660"/><path class="sequence-line" d="M276 76 V660"/><path class="sequence-line" d="M457 76 V660"/><path class="sequence-line" d="M617 76 V660"/><path class="sequence-line" d="M777 76 V660"/><path class="sequence-line" d="M949 76 V660"/>
+
+      <text class="sequence-number" x="34" y="112">01</text><path class="sequence-arrow" d="M95 118 H276"/><text class="sequence-text" x="112" y="110">POST /api/v1/evaluations</text>
+      <text class="sequence-number" x="34" y="155">02</text><path class="sequence-arrow" d="M276 161 H457"/><text class="sequence-text" x="293" y="153">create evaluation + runs</text>
+      <text class="sequence-number" x="34" y="198">03</text><path class="sequence-arrow" d="M276 204 H457"/><text class="sequence-text" x="293" y="196">write config snapshot + outbox</text>
+      <text class="sequence-number" x="34" y="241">04</text><path class="sequence-return" d="M276 247 H95"/><text class="sequence-text" x="112" y="239">202 queued + evaluationId</text>
+      <text class="sequence-number" x="34" y="284">05</text><path class="sequence-arrow" d="M457 290 H617"/><text class="sequence-text" x="476" y="282">publish runId + attempt</text>
+      <text class="sequence-number" x="34" y="327">06</text><path class="sequence-arrow" d="M617 333 H777"/><text class="sequence-text" x="636" y="325">claim run and acquire lease</text>
+      <text class="sequence-number" x="34" y="370">07</text><path class="sequence-arrow" d="M777 376 H949"/><text class="sequence-text" x="796" y="368">create isolated environment</text>
+      <text class="sequence-number" x="34" y="413">08</text><path class="sequence-arrow" d="M949 419 H777"/><text class="sequence-text" x="796" y="411">sandbox handle</text>
+      <text class="sequence-number" x="34" y="456">09</text><path class="sequence-arrow" d="M777 462 H949"/><text class="sequence-text" x="796" y="454">write task + inject scoped credentials</text>
+      <text class="sequence-number" x="34" y="499">10</text><path class="sequence-arrow" d="M777 505 H949"/><text class="sequence-text" x="796" y="497">launch Codex / Claude harness</text>
+      <text class="sequence-number" x="34" y="542">11</text><path class="sequence-return" d="M949 548 H777"/><text class="sequence-text" x="796" y="540">agent output, test results, artifacts</text>
+      <text class="sequence-number" x="34" y="585">12</text><path class="sequence-arrow" d="M777 591 H457"/><text class="sequence-text" x="514" y="583">persist grader results + evidence</text>
+      <text class="sequence-number" x="34" y="628">13</text><path class="sequence-arrow" d="M777 634 H949"/><text class="sequence-text" x="796" y="626">destroy sandbox in finally</text>
+      <text class="sequence-number" x="34" y="671">14</text><path class="sequence-return" d="M276 677 H95"/><text class="sequence-text" x="112" y="669">GET status → completed / invalid</text>
+    </svg>
+  </div>
+
+  <h2>Core resource model</h2>
+  <table><thead><tr><th>Resource</th><th>Purpose</th><th>Important rule</th></tr></thead><tbody>
+    <tr><td><code>Evaluation</code></td><td>Parent request: one API version, task set, agent set, and benchmark snapshot.</td><td>Immutable after start. Has aggregate status only.</td></tr>
+    <tr><td><code>EvaluationRun</code></td><td>One <code>agent x task</code> unit of work.</td><td>Queue and retry this independently. Owns status, validity, score, and evidence.</td></tr>
+    <tr><td><code>ExecutionAttempt</code></td><td>One worker lease and sandbox lifecycle.</td><td>Every retry gets a new attempt; never overwrite prior attempt logs.</td></tr>
+    <tr><td><code>GraderResult</code></td><td>Structured pass, fail, or partial result.</td><td>Must reference expected/observed values and evidence IDs.</td></tr>
+   <tr><td><code>Evidence</code></td><td>Logs, API traces, screenshots, files, state observations.</td><td>Immutable, redacted, content-addressed where practical.</td></tr>
+  </tbody></table>
+
+  <h2>Cardinality and relationships</h2>
+  <p>An <code>Evaluation</code> is the user's benchmark request. It is a parent container, not one agent execution. The system expands the selected agents and tasks into independent <code>EvaluationRun</code> records.</p>
+  <pre>One evaluation with 2 agents and 1 task:
+
+Evaluation eval_123
+├── Run run_001 = Codex × Checkout task
+└── Run run_002 = Claude Code × Checkout task
+
+One evaluation with 2 agents and 5 tasks:
+
+Evaluation eval_123
+├── Codex     × Task 1 → Run run_001
+├── Codex     × Task 2 → Run run_002
+├── Codex     × Task 3 → Run run_003
+├── Codex     × Task 4 → Run run_004
+├── Codex     × Task 5 → Run run_005
+├── Claude    × Task 1 → Run run_006
+├── Claude    × Task 2 → Run run_007
+├── Claude    × Task 3 → Run run_008
+├── Claude    × Task 4 → Run run_009
+└── Claude    × Task 5 → Run run_010
+
+Each run can have retries without becoming a new run:
+Run run_001
+├── Attempt attempt_001  (infrastructure timeout)
+└── Attempt attempt_002  (successful completion)</pre>
+  <table><thead><tr><th>Relationship</th><th>Cardinality</th><th>Meaning</th></tr></thead><tbody>
+    <tr><td>Organization → Evaluation</td><td>1 → many</td><td>An organization can start many evaluations. Every evaluation belongs to exactly one organization.</td></tr>
+    <tr><td>Evaluation → Task</td><td>many ↔ many</td><td>An evaluation selects multiple tasks, and a reusable task can appear in many evaluations. Store the selected task version in the evaluation snapshot.</td></tr>
+    <tr><td>Evaluation → Agent</td><td>many ↔ many</td><td>An evaluation selects multiple agents. Store the harness and version used in the snapshot.</td></tr>
+    <tr><td>Evaluation → Run</td><td>1 → many</td><td>One run is created for every selected <code>agent × task</code> pair.</td></tr>
+    <tr><td>Task + Agent → Run</td><td>1 pair → 1 run per evaluation</td><td>The unique key should be <code>(evaluation_id, task_id, agent_id)</code>. This prevents duplicate matrix cells.</td></tr>
+    <tr><td>Run → Attempt</td><td>1 → many</td><td>Retries create attempts, not new runs. Only one attempt should hold the active lease at a time.</td></tr>
+    <tr><td>Attempt → GraderResult</td><td>1 → many</td><td>Each attempt may run several graders. The final run result is derived from the valid terminal attempt.</td></tr>
+    <tr><td>GraderResult → Evidence</td><td>many ↔ many</td><td>A grader can cite several evidence items, and one log or trace can support several grader results. Use a link table.</td></tr>
+    <tr><td>Run → Score</td><td>1 → 0 or 1</td><td>No score is published for an invalid infrastructure run. The evaluation score aggregates valid run results.</td></tr>
+  </tbody></table>
+  <p><strong>Practical API response:</strong> <code>POST /evaluations</code> returns the parent <code>evaluationId</code> and the created run summaries. Clients then use the evaluation endpoint for aggregate progress and run endpoints for detailed agent/task results.</p>
+
+  <h2>First API surface</h2>
+  <p>Use a versioned control-plane API for machine clients, even if the first caller is the dashboard. The dashboard routes can call the same application service.</p>
+  <pre>POST   /api/v1/evaluations
+GET    /api/v1/evaluations/:evaluationId
+GET    /api/v1/evaluations/:evaluationId/runs
+GET    /api/v1/evaluations/:evaluationId/runs/:runId
+POST   /api/v1/evaluations/:evaluationId/cancel
+POST   /api/v1/evaluations/:evaluationId/rerun       # later, or create a new evaluation
+
+POST   /internal/worker/runs/:runId/heartbeat        # authenticated worker channel
+POST   /internal/worker/runs/:runId/events           # progress and terminal events</pre>
+  <p>The create request should select stable public IDs for an API, API version, task IDs, and agent IDs. The server then writes a configuration snapshot and expands the matrix into runs. Do not accept credentials, raw secrets, or mutable full configuration in the queue message.</p>
+
+  <h2>Lifecycle and invariants</h2>
+  <div class="grid">
+    <article class="card"><h3>1. Create</h3><p>Authorize organization access. Validate that every task, agent, API version, and required credential reference exists. Snapshot versions and grader configuration.</p><span class="tag">idempotency key</span><span class="tag">transaction</span></article>
+    <article class="card"><h3>2. Dispatch</h3><p>Insert evaluation, runs, and an outbox event in one database transaction. A dispatcher publishes one small message per run.</p><span class="tag">outbox</span><span class="tag">at-least-once</span></article>
+    <article class="card"><h3>3. Execute</h3><p>Worker claims a queued run with a lease, creates the environment, injects scoped credentials, launches the harness, grades, uploads evidence, and cleans up in <code>finally</code>.</p><span class="tag">lease</span><span class="tag">timeout</span></article>
+    <article class="card"><h3>4. Finalize</h3><p>Persist terminal result exactly once. Recompute the parent only from valid completed runs. Mark infrastructure-invalid runs separately from task failures.</p><span class="tag">dedupe</span><span class="tag">validity</span></article>
+    <article class="card"><h3>5. Observe</h3><p>Polling is enough for MVP. Expose aggregate status plus per-run details, evidence links, failure categories, and a clear invalid evaluation state.</p><span class="tag">polling</span><span class="tag">explainable</span></article>
+    <article class="card"><h3>6. Cancel</h3><p>Cancellation is a request, not an instant delete. Worker observes it, terminates the agent and sandbox, records partial evidence, then transitions safely.</p><span class="tag">cooperative</span><span class="tag">audited</span></article>
+  </div>
+
+  <h2>Decisions required before implementation</h2>
+  <div class="grid">
+    <article class="card risk"><h3>Sandbox ownership</h3><p>Does the platform provision the customer API sandbox, or does the customer provide a reachable sandbox and reset mechanism? This affects credentials, network policy, and reproducibility.</p></article>
+    <article class="card risk"><h3>Evaluation validity</h3><p>Define when a score is suppressed: worker outage, sandbox outage, harness failure, grader failure, or missing evidence. These are not agent failures.</p></article>
+    <article class="card risk"><h3>Configuration snapshot</h3><p>Decide which document, SDK, API, task, grader, runtime, and harness versions are frozen per evaluation. Re-running live mutable config breaks fairness.</p></article>
+    <article class="card warn"><h3>Queue ownership</h3><p>The design names Cloudflare Queues but the worker is Node.js. Decide whether a bridge or a Node-consumable queue is the source of truth; do not hide this in the adapter.</p></article>
+    <article class="card warn"><h3>Worker callbacks</h3><p>Prefer a narrow authenticated event protocol or a shared persistence service. Never let the worker mutate arbitrary control-plane records.</p></article>
+    <article class="card warn"><h3>Concurrency budget</h3><p>Set limits per organization, API, and queue consumer. Sandbox capacity and provider API rate limits must be part of scheduling, not an accidental failure mode.</p></article>
+  </div>
+
+  <h2>Recommended build sequence</h2>
+  <ol>
+    <li>Define shared contracts and state machines in <code>packages/shared</code>.</li>
+    <li>Implement a local vertical slice with fake queue, <code>LocalDockerProvider</code>, one harness, one task, and one deterministic grader.</li>
+    <li>Persist parent evaluation, run, attempt, result, evidence, and outbox records before adding Cloudflare.</li>
+    <li>Add worker lease, idempotency, retry classification, cancellation, and cleanup tests.</li>
+    <li>Swap only the execution adapter for Cloudflare Sandbox; keep orchestration and domain contracts unchanged.</li>
+    <li>Add the second harness and expand to five tasks after one run is reproducible end to end.</li>
+  </ol>
+
+  <h2>Bottom line</h2>
+  <p>The architecture is ready to implement, with one correction in emphasis: the evaluation API should start a durable evaluation protocol, not directly start a Cloudflare sandbox. The sandbox is a leased implementation detail of a run. If the API creates immutable snapshots, the queue carries only IDs, and invalid infrastructure outcomes are separated from agent failures, the system will remain reproducible, testable locally, and portable to Cloudflare.</p>
+</main>
+</body>
+</html>
