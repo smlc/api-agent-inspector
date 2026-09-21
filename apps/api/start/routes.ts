@@ -32,6 +32,10 @@ router
     router.post('dashboard/apis', [controllers.Apis, 'store']).as('dashboard.apis.store')
 
     router
+      .get('dashboard/evaluations/new', [controllers.Evaluations, 'create'])
+      .as('dashboard.evaluations.new')
+
+    router
       .on('/dashboard/overview')
       .setHandler(async ({ inertia }) => {
         const api = await Api.query().orderBy('createdAt', 'desc').first()

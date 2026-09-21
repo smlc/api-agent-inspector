@@ -1,7 +1,10 @@
 import '../css/dashboard.css'
 import { useState } from 'react'
+import { Link } from '@adonisjs/inertia/react'
+import { usePage } from '@inertiajs/react'
+import { type Data } from '@generated/data'
 
-type IconName =
+export type IconName =
   | 'overview'
   | 'apis'
   | 'evaluations'
@@ -20,6 +23,9 @@ type IconName =
   | 'arrow'
   | 'check'
   | 'external'
+  | 'code'
+  | 'alert'
+  | 'webhook'
 
 const iconPaths: Record<IconName, React.ReactNode> = {
   overview: (
@@ -142,6 +148,29 @@ const iconPaths: Record<IconName, React.ReactNode> = {
       <path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5" />
     </>
   ),
+  code: (
+    <>
+      <path d="M9 7L4.5 12 9 17" />
+      <path d="M15 7l4.5 5L15 17" />
+    </>
+  ),
+  alert: (
+    <>
+      <path d="M12 3.5 2.5 20h19L12 3.5z" />
+      <path d="M12 10v4.5" />
+      <path d="M12 17.2h.01" />
+    </>
+  ),
+  webhook: (
+    <>
+      <circle cx="5.5" cy="17.5" r="2.5" />
+      <circle cx="18.5" cy="17.5" r="2.5" />
+      <circle cx="12" cy="6.5" r="2.5" />
+      <path d="M10.9 8.6 7 15.3" />
+      <path d="M13.1 8.6 17 15.3" />
+      <path d="M8 17.5h8" />
+    </>
+  ),
 }
 
 export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
@@ -162,8 +191,8 @@ export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
   )
 }
 
-const navItems: { label: string; icon: IconName; active?: boolean; count?: number }[] = [
-  { label: 'Overview', icon: 'overview', active: true },
+const navItems: { label: string; icon: IconName; count?: number }[] = [
+  { label: 'Overview', icon: 'overview' },
   { label: 'APIs', icon: 'apis', count: 4 },
   { label: 'Evaluations', icon: 'evaluations', count: 2 },
   { label: 'Tasks', icon: 'tasks' },
@@ -171,8 +200,18 @@ const navItems: { label: string; icon: IconName; active?: boolean; count?: numbe
   { label: 'Settings', icon: 'settings' },
 ]
 
+function activeNavItem(url: string): string {
+  if (url.startsWith('/dashboard/apis')) return 'APIs'
+  if (url.startsWith('/dashboard/evaluations')) return 'Evaluations'
+  if (url.startsWith('/dashboard/tasks')) return 'Tasks'
+  if (url.startsWith('/dashboard/agents')) return 'Agents'
+  if (url.startsWith('/dashboard/settings')) return 'Settings'
+  return 'Overview'
+}
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [navOpen, setNavOpen] = useState(false)
+  const active = activeNavItem(usePage<Data.SharedProps>().url)
 
   return (
     <div className="app-shell">
@@ -202,10 +241,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </button>
 
         <div className="sidebar-cta">
-          <button className="btn-primary btn-primary--block" type="button">
+          <Link route="dashboard.evaluations.new" className="btn-primary btn-primary--block">
             <Icon name="plus" size={14} />
             New evaluation
-          </button>
+          </Link>
         </div>
 
         <span className="sidebar-section-label">Workspace</span>
@@ -215,7 +254,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <a
               key={item.label}
               href="#"
-              className={`sidebar-nav-item${item.active ? ' sidebar-nav-item--active' : ''}`}
+              className={`sidebar-nav-item${item.label === active ? ' sidebar-nav-item--active' : ''}`}
               onClick={(event) => event.preventDefault()}
             >
               <span className="sidebar-nav-icon">
