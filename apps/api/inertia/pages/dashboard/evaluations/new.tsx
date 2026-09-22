@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react'
 import { Link } from '@adonisjs/inertia/react'
+import { router } from '@inertiajs/react'
 import { Icon, type IconName } from '~/layouts/dashboard'
 import claudeLogo from '~/assets/claude-log.svg'
 import codexLogo from '~/assets/codex-logo.svg'
@@ -7,6 +8,7 @@ import openCodeLogo from '~/assets/opencode-logo-light.svg'
 import writingIcon from '~/assets/writing.svg'
 
 type ApiSummary = {
+  id: string
   name: string
   docsUrl: string
 }
@@ -59,6 +61,15 @@ const areas: AreaOption[] = [
 
 const authMethods = ['Bearer token', 'API key', 'Basic auth']
 const webhookTriggers = ['Automatically after sandbox transaction', 'Manual via webhook URL']
+const authMethodValues = {
+  'Bearer token': 'bearer_token',
+  'API key': 'api_key',
+  'Basic auth': 'basic_auth',
+} as const
+const webhookTriggerValues = {
+  'Automatically after sandbox transaction': 'sandbox_transaction',
+  'Manual via webhook URL': 'manual_url',
+} as const
 
 function AgentLogo({ id, size = 44 }: { id: string; size?: number }) {
   const src = id === 'claude-code' ? claudeLogo : id === 'opencode' ? openCodeLogo : codexLogo
@@ -97,6 +108,32 @@ export default function EvaluationNew({ api }: { api: ApiSummary }) {
     selectedAgents.length > 0 &&
     selectedAreas.length > 0 &&
     (!webhooksSelected || webhookEvent.trim() !== '')
+
+  function submitEvaluation() {
+    router.post('/dashboard/evaluations', {
+      apiId: api.id,
+      agentIds: selectedAgents,
+      areaIds: selectedAreas,
+      apiVersion,
+      sdk: {
+        name: sdkName,
+        version: sdkVersion,
+      },
+      authentication: {
+        method: authMethodValues[authMethod as keyof typeof authMethodValues],
+      },
+      sandbox: {
+        url: sandboxUrl,
+      },
+      webhook: webhooksSelected
+        ? {
+            event: webhookEvent,
+            trigger: webhookTriggerValues[webhookTrigger as keyof typeof webhookTriggerValues],
+          }
+        : undefined,
+      scenario: scenario.trim() || undefined,
+    })
+  }
 
   const configRows: ConfigRow[] = [
     { label: 'API version', value: apiVersion },
@@ -397,7 +434,12 @@ export default function EvaluationNew({ api }: { api: ApiSummary }) {
             <Link route="dashboard.overview" className="btn-outline">
               Cancel
             </Link>
-            <button className="btn-primary" type="button" disabled={!canStart}>
+            <button
+              className="btn-primary"
+              type="button"
+              disabled={!canStart}
+              onClick={submitEvaluation}
+            >
               Start evaluation
               <Icon name="arrow" size={14} />
             </button>

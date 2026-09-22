@@ -66,6 +66,7 @@
   },
   "dependencies": {
     "@adonisjs/auth": "^10.1.0",
+    "@api-agent-inspector/shared": "workspace:*",
     "@adonisjs/core": "^7.5.0",
     "@adonisjs/cors": "^3.0.0",
     "@adonisjs/inertia": "^5.0.1",

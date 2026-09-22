@@ -34,6 +34,153 @@ export class ApiSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class EvaluationOutboxSchema extends BaseModel {
+  static $columns = [
+    'createdAt',
+    'evaluationId',
+    'eventType',
+    'id',
+    'payload',
+    'publishedAt',
+    'runId',
+    'updatedAt',
+  ] as const
+  $columns = EvaluationOutboxSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare evaluationId: number
+  @column()
+  declare eventType: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare payload: any
+  @column.dateTime()
+  declare publishedAt: DateTime | null
+  @column()
+  declare runId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class EvaluationRunStatusHistorySchema extends BaseModel {
+  static $columns = [
+    'createdAt',
+    'durationMs',
+    'endedAt',
+    'evaluationRunId',
+    'id',
+    'status',
+    'updatedAt',
+  ] as const
+  $columns = EvaluationRunStatusHistorySchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare durationMs: number | null
+  @column.dateTime()
+  declare endedAt: DateTime | null
+  @column()
+  declare evaluationRunId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class EvaluationRunSchema extends BaseModel {
+  static $columns = [
+    'agentId',
+    'createdAt',
+    'evaluationId',
+    'id',
+    'publicId',
+    'status',
+    'taskKey',
+    'updatedAt',
+  ] as const
+  $columns = EvaluationRunSchema.$columns
+  @column()
+  declare agentId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare evaluationId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare publicId: string
+  @column()
+  declare status: string
+  @column()
+  declare taskKey: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class EvaluationStatusHistorySchema extends BaseModel {
+  static $columns = [
+    'createdAt',
+    'durationMs',
+    'endedAt',
+    'evaluationId',
+    'id',
+    'status',
+    'updatedAt',
+  ] as const
+  $columns = EvaluationStatusHistorySchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare durationMs: number | null
+  @column.dateTime()
+  declare endedAt: DateTime | null
+  @column()
+  declare evaluationId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class EvaluationSchema extends BaseModel {
+  static $columns = [
+    'apiId',
+    'configurationSnapshot',
+    'createdAt',
+    'createdByUserId',
+    'id',
+    'publicId',
+    'runCount',
+    'status',
+    'updatedAt',
+  ] as const
+  $columns = EvaluationSchema.$columns
+  @column()
+  declare apiId: number
+  @column()
+  declare configurationSnapshot: any
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdByUserId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare publicId: string
+  @column()
+  declare runCount: number
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class UserSchema extends BaseModel {
   static $columns = ['createdAt', 'email', 'fullName', 'id', 'password', 'updatedAt'] as const
   $columns = UserSchema.$columns

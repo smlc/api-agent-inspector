@@ -30,6 +30,13 @@ router
   .group(() => {
     router.post('logout', [controllers.Session, 'destroy'])
     router.post('dashboard/apis', [controllers.Apis, 'store']).as('dashboard.apis.store')
+    router
+      .post('dashboard/evaluations', [controllers.Evaluations, 'store'])
+      .as('dashboard.evaluations.store')
+
+    router
+      .post('api/v1/evaluations', [controllers.Evaluations, 'apiStore'])
+      .as('api.v1.evaluations.store')
 
     router
       .get('dashboard/evaluations/new', [controllers.Evaluations, 'create'])

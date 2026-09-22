@@ -1,0 +1,46 @@
+import type { EvaluationRunStatus } from '@api-agent-inspector/shared'
+import db from '@adonisjs/lucid/services/db'
+import { DateTime } from 'luxon'
+import type EvaluationRun from '#models/evaluation_run'
+import EvaluationRunStatusHistory from '#models/evaluation_run_status_history'
+
+export default class TransitionEvaluationRunStatusService {
+  async handle(run: EvaluationRun, status: EvaluationRunStatus) {
+    const trx = await db.transaction()
+
+    try {
+      const currentPeriod = await EvaluationRunStatusHistory.query({ client: trx })
+        .where('evaluationRunId', run.id)
+        .whereNull('endedAt')
+        .orderBy('createdAt', 'desc')
+        .first()
+
+      const now = DateTime.now()
+
+      if (currentPeriod) {
+        currentPeriod.endedAt = now
+        currentPeriod.durationMs = Math.round(now.diff(currentPeriod.createdAt).as('milliseconds'))
+        await currentPeriod.save()
+      }
+
+      run.status = status
+      await run.useTransaction(trx).save()
+
+      const nextPeriod = await EvaluationRunStatusHistory.create(
+        {
+          evaluationRunId: run.id,
+          status,
+          endedAt: null,
+          durationMs: null,
+        },
+        { client: trx }
+      )
+
+      await trx.commit()
+      return nextPeriod
+    } catch (error) {
+      await trx.rollback()
+      throw error
+    }
+  }
+}

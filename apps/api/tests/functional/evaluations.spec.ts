@@ -1,7 +1,17 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
+import Tokens from 'csrf'
 import User from '#models/user'
 import Api from '#models/api'
+import Evaluation from '#models/evaluation'
+import EvaluationRun from '#models/evaluation_run'
+import EvaluationRunStatusHistory from '#models/evaluation_run_status_history'
+import EvaluationStatusHistory from '#models/evaluation_status_history'
+import CreateEvaluationService from '#services/create_evaluation_service'
+import TransitionEvaluationRunStatusService from '#services/transition_evaluation_run_status_service'
+import TransitionEvaluationStatusService from '#services/transition_evaluation_status_service'
+
+const tokens = new Tokens()
 
 function pagePayload(html: string) {
   const match = html.match(/<script[^>]*data-page="app"[^>]*>([\s\S]*?)<\/script>/)
@@ -53,5 +63,136 @@ test.group('Evaluation setup page', (group) => {
     response.assertStatus(200)
     const page = pagePayload(response.text())
     assert.equal(page.props.api.name, 'Acme Search')
+  })
+})
+
+test.group('Create evaluation', (group) => {
+  group.each.setup(() => testUtils.db().migrate())
+
+  test('creates one queued run per agent and selected task area', async ({
+    client,
+    db,
+    assert,
+  }) => {
+    const user = await User.create({ email: 'jane@acme.com', password: 'supersecret' })
+    const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .post('/dashboard/evaluations')
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .form({
+        _csrf: tokens.create(csrfSecret),
+        apiId: api.publicId,
+        agentIds: ['codex', 'claude-code'],
+        areaIds: ['core', 'webhooks'],
+        apiVersion: '2026-08',
+        sdk: { name: '@acme/payments', version: '4.2.0' },
+        authentication: { method: 'bearer_token' },
+        sandbox: { url: 'https://sandbox.acme.com' },
+        webhook: { event: 'payment.succeeded', trigger: 'sandbox_transaction' },
+        scenario: 'Build a checkout flow',
+      })
+      .loginAs(user)
+
+    response.assertStatus(302)
+    response.assertHeader('location', '/dashboard/overview')
+    response.assertFlashMessage('evaluationCreated', 'Evaluation queued')
+    await db.assertCount('evaluations', 1)
+    await db.assertCount('evaluation_runs', 4)
+    await db.assertCount('evaluation_status_history', 1)
+    await db.assertCount('evaluation_run_status_history', 4)
+    await db.assertCount('evaluation_outbox', 4)
+
+    const evaluation = await Evaluation.query().firstOrFail()
+    assert.equal(evaluation.status, 'queued')
+    assert.equal(evaluation.runCount, 4)
+    assert.equal(evaluation.createdByUserId, user.id)
+
+    const runs = await EvaluationRun.query().orderBy('id', 'asc')
+    assert.deepEqual(
+      runs.map((run) => `${run.agentId}:${run.taskKey}`),
+      [
+        'codex:core.create-resource',
+        'codex:webhooks.handle-event',
+        'claude-code:core.create-resource',
+        'claude-code:webhooks.handle-event',
+      ]
+    )
+
+    const evaluationStatus = await EvaluationStatusHistory.query().firstOrFail()
+    assert.equal(evaluationStatus.status, 'queued')
+    assert.isNull(evaluationStatus.endedAt)
+    assert.isNull(evaluationStatus.durationMs)
+
+    const runStatus = await EvaluationRunStatusHistory.query().firstOrFail()
+    assert.equal(runStatus.status, 'queued')
+    assert.isNull(runStatus.endedAt)
+    assert.isNull(runStatus.durationMs)
+  })
+
+  test('rejects a webhook area without webhook configuration', async ({ client, db }) => {
+    const user = await User.create({ email: 'jane@acme.com', password: 'supersecret' })
+    const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .post('/dashboard/evaluations')
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .form({
+        _csrf: tokens.create(csrfSecret),
+        apiId: api.publicId,
+        agentIds: ['codex'],
+        areaIds: ['webhooks'],
+        apiVersion: '2026-08',
+        sdk: { name: '@acme/payments', version: '4.2.0' },
+        authentication: { method: 'bearer_token' },
+        sandbox: { url: 'https://sandbox.acme.com' },
+      })
+      .loginAs(user)
+
+    response.assertStatus(302)
+    await db.assertCount('evaluations', 0)
+  })
+
+  test('records duration when evaluation and run statuses change', async ({ assert }) => {
+    const user = await User.create({ email: 'jane@acme.com', password: 'supersecret' })
+    const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    const { evaluation, runs } = await new CreateEvaluationService().handle(
+      {
+        apiId: api.publicId,
+        agentIds: ['codex'],
+        areaIds: ['core'],
+        apiVersion: '2026-08',
+        sdk: { name: '@acme/payments', version: '4.2.0' },
+        authentication: { method: 'bearer_token' },
+        sandbox: { url: 'https://sandbox.acme.com' },
+      },
+      user.id
+    )
+
+    await new TransitionEvaluationStatusService().handle(evaluation, 'provisioning')
+    await new TransitionEvaluationRunStatusService().handle(runs[0], 'claimed')
+
+    const evaluationPeriods = await EvaluationStatusHistory.query()
+      .where('evaluationId', evaluation.id)
+      .orderBy('createdAt', 'asc')
+    const runPeriods = await EvaluationRunStatusHistory.query()
+      .where('evaluationRunId', runs[0].id)
+      .orderBy('createdAt', 'asc')
+
+    assert.equal(evaluationPeriods[0].status, 'queued')
+    assert.isNotNull(evaluationPeriods[0].endedAt)
+    assert.isNotNull(evaluationPeriods[0].durationMs)
+    assert.equal(evaluationPeriods[1].status, 'provisioning')
+    assert.isNull(evaluationPeriods[1].endedAt)
+
+    assert.equal(runPeriods[0].status, 'queued')
+    assert.isNotNull(runPeriods[0].endedAt)
+    assert.isNotNull(runPeriods[0].durationMs)
+    assert.equal(runPeriods[1].status, 'claimed')
+    assert.isNull(runPeriods[1].endedAt)
   })
 })
