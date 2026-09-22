@@ -15,12 +15,17 @@ export default class TransitionEvaluationStatusService {
         .orderBy('createdAt', 'desc')
         .first()
 
+      if (currentPeriod?.status === status) {
+        await trx.commit()
+        return currentPeriod
+      }
+
       const now = DateTime.now()
 
       if (currentPeriod) {
         currentPeriod.endedAt = now
         currentPeriod.durationMs = Math.round(now.diff(currentPeriod.createdAt).as('milliseconds'))
-        await currentPeriod.save()
+        await currentPeriod.useTransaction(trx).save()
       }
 
       evaluation.status = status
