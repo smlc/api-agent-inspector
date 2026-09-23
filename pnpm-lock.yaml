@@ -50,6 +50,9 @@ importers:
       '@adonisjs/vite':
         specifier: ^6.0.1
         version: 6.0.2(7e4a4412a4697baa6d81eefbb7c4a02b)
+      '@api-agent-inspector/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@inertiajs/core':
         specifier: ^3.7.1
         version: 3.7.1(axios@1.20.0)
