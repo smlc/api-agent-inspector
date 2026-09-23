@@ -27,6 +27,25 @@ This repo is the source of truth for future agents. Whenever you learn something
 
 Keep entries concise, factual, and free of one-off session details that will not help a future agent.
 
+## Linear task tracking (required)
+
+Before starting work on any task, create a Linear issue in the API Agent Inspector project:
+https://linear.app/projectsmarlon/project/api-agent-inspector-bb83aa354eb0
+
+The issue must include:
+- A concise task title.
+- A description of the requested work, relevant context, and acceptance criteria.
+- Links or references to affected files when known.
+
+Before considering the work complete, update the Linear issue with:
+- What was implemented.
+- Tests or verification performed.
+- Any remaining risks, limitations, or follow-up work.
+
+Do not close the issue when implementation is complete. Leave it open until the user explicitly says the task is done, then close it.
+
+Use existing issues in this project as task history. Query them only when you have a question about previous work or decisions.
+
 ## Monorepo layout
 
 ```
