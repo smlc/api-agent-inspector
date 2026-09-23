@@ -89,7 +89,7 @@ interface ConfigRow {
   mono?: boolean
 }
 
-export default function EvaluationNew({ api }: { api: ApiSummary }) {
+export default function EvaluationNew({ api, csrfToken }: { api: ApiSummary; csrfToken: string }) {
   const [selectedAgents, setSelectedAgents] = useState<string[]>(['codex'])
   const [selectedAreas, setSelectedAreas] = useState<string[]>(areas.map((area) => area.id))
   const [apiVersion, setApiVersion] = useState('2026-08')
@@ -110,29 +110,37 @@ export default function EvaluationNew({ api }: { api: ApiSummary }) {
     (!webhooksSelected || webhookEvent.trim() !== '')
 
   function submitEvaluation() {
-    router.post('/dashboard/evaluations', {
-      apiId: api.id,
-      agentIds: selectedAgents,
-      areaIds: selectedAreas,
-      apiVersion,
-      sdk: {
-        name: sdkName,
-        version: sdkVersion,
+    router.post(
+      '/dashboard/evaluations',
+      {
+        apiId: api.id,
+        agentIds: selectedAgents,
+        areaIds: selectedAreas,
+        apiVersion,
+        sdk: {
+          name: sdkName,
+          version: sdkVersion,
+        },
+        authentication: {
+          method: authMethodValues[authMethod as keyof typeof authMethodValues],
+        },
+        sandbox: {
+          url: sandboxUrl,
+        },
+        webhook: webhooksSelected
+          ? {
+              event: webhookEvent,
+              trigger: webhookTriggerValues[webhookTrigger as keyof typeof webhookTriggerValues],
+            }
+          : undefined,
+        scenario: scenario.trim() || undefined,
       },
-      authentication: {
-        method: authMethodValues[authMethod as keyof typeof authMethodValues],
-      },
-      sandbox: {
-        url: sandboxUrl,
-      },
-      webhook: webhooksSelected
-        ? {
-            event: webhookEvent,
-            trigger: webhookTriggerValues[webhookTrigger as keyof typeof webhookTriggerValues],
-          }
-        : undefined,
-      scenario: scenario.trim() || undefined,
-    })
+      {
+        headers: {
+          'x-csrf-token': csrfToken,
+        },
+      }
+    )
   }
 
   const configRows: ConfigRow[] = [

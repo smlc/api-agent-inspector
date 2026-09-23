@@ -16,7 +16,7 @@ function serializeStatusPeriod(period: EvaluationStatusHistory | EvaluationRunSt
 }
 
 export default class EvaluationsController {
-  async create({ inertia, response }: HttpContext) {
+  async create({ inertia, request, response }: HttpContext) {
     const api = await Api.query().orderBy('id', 'desc').first()
 
     if (!api) {
@@ -25,6 +25,7 @@ export default class EvaluationsController {
 
     return inertia.render('dashboard/evaluations/new', {
       api: { id: api.publicId, name: api.name, docsUrl: api.docsUrl },
+      csrfToken: request.csrfToken,
     })
   }
 

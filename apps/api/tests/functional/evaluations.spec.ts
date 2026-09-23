@@ -51,6 +51,7 @@ test.group('Evaluation setup page', (group) => {
     assert.equal(page.component, 'dashboard/evaluations/new')
     assert.equal(page.props.api.name, 'Acme Payments')
     assert.equal(page.props.api.docsUrl, 'https://docs.acme.com')
+    assert.isString(page.props.csrfToken)
   })
 
   test('uses the most recently created API for the setup page', async ({ client, assert }) => {
