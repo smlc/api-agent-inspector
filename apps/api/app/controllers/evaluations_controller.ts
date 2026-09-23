@@ -7,10 +7,13 @@ import EvaluationStatusHistory from '#models/evaluation_status_history'
 import CreateEvaluationService from '#services/create_evaluation_service'
 import { createEvaluationValidator } from '#validators/evaluation'
 import { errors as vineErrors } from '@vinejs/vine'
-import type { CreateEvaluationRequest } from '@api-agent-inspector/shared'
+import type { CreateEvaluationRequest, EvaluationStatus } from '@api-agent-inspector/shared'
 import { type DateTime } from 'luxon'
 
-const evaluationStatusLabels = {
+type EvaluationStatusDisplay =
+  'Queued' | 'Provisioning' | 'Running' | 'Grading' | 'Completed' | 'Failed' | 'Cancelled'
+
+const evaluationStatusLabels: Record<EvaluationStatus, EvaluationStatusDisplay> = {
   queued: 'Queued',
   provisioning: 'Provisioning',
   running: 'Running',
@@ -20,7 +23,7 @@ const evaluationStatusLabels = {
   failed: 'Failed',
   timed_out: 'Failed',
   cancelled: 'Cancelled',
-} as const
+}
 
 function formatDuration(start: DateTime, end: DateTime) {
   const seconds = Math.max(0, Math.round(end.diff(start).as('seconds')))
@@ -31,8 +34,8 @@ function formatDuration(start: DateTime, end: DateTime) {
   return `${minutes}m ${String(remainingSeconds).padStart(2, '0')}s`
 }
 
-function formatEvaluationStatus(status: string) {
-  return evaluationStatusLabels[status as keyof typeof evaluationStatusLabels] ?? status
+function formatEvaluationStatus(status: EvaluationStatus): EvaluationStatusDisplay {
+  return evaluationStatusLabels[status]
 }
 
 function asArray(value: unknown) {
@@ -95,7 +98,7 @@ export default class EvaluationsController {
       return {
         id: evaluation.publicId,
         api: apiForEvaluation?.name ?? 'Unknown API',
-        status: formatEvaluationStatus(evaluation.status),
+        status: formatEvaluationStatus(evaluation.status as EvaluationStatus),
         score: null,
         tasks: `${completedRuns}/${evaluation.runCount} complete`,
         duration: formatDuration(evaluation.createdAt, end),

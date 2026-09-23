@@ -29,7 +29,7 @@ interface ApiRow {
 interface EvaluationRow extends Record<string, JSONDataTypes> {
   id: string
   api: string
-  status: string
+  status: 'Queued' | 'Provisioning' | 'Running' | 'Grading' | 'Completed' | 'Failed' | 'Cancelled'
   score: number | null
   tasks: string
   duration: string
