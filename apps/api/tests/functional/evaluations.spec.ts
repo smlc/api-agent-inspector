@@ -99,7 +99,7 @@ test.group('Create evaluation', (group) => {
 
     response.assertStatus(302)
     response.assertHeader('location', '/dashboard/overview')
-    response.assertFlashMessage('evaluationCreated', 'Evaluation queued')
+    response.assertFlashMessage('success', 'Evaluation queued')
     await db.assertCount('evaluations', 1)
     await db.assertCount('evaluation_runs', 4)
     await db.assertCount('evaluation_status_history', 1)
@@ -155,7 +155,71 @@ test.group('Create evaluation', (group) => {
       .loginAs(user)
 
     response.assertStatus(302)
+    response.assertFlashMessage('inputErrorsBag', {
+      webhook: ['The webhook field must be defined'],
+    })
     await db.assertCount('evaluations', 0)
+  })
+
+  test('rejects a webhook area without webhook configuration over the JSON API', async ({
+    client,
+    db,
+  }) => {
+    const user = await User.create({ email: 'jane@acme.com', password: 'supersecret' })
+    const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .post('/api/v1/evaluations')
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .header('x-csrf-token', tokens.create(csrfSecret))
+      .json({
+        apiId: api.publicId,
+        agentIds: ['codex'],
+        areaIds: ['webhooks'],
+        apiVersion: '2026-08',
+        sdk: { name: '@acme/payments', version: '4.2.0' },
+        authentication: { method: 'bearer_token' },
+        sandbox: { url: 'https://sandbox.acme.com' },
+      })
+      .loginAs(user)
+
+    response.assertStatus(422)
+    response.assertBodyContains({
+      errors: [{ field: 'webhook' }],
+    })
+    await db.assertCount('evaluations', 0)
+  })
+
+  test('accepts a single agent and area from a urlencoded form', async ({ client, db, assert }) => {
+    const user = await User.create({ email: 'jane@acme.com', password: 'supersecret' })
+    const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .post('/dashboard/evaluations')
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .form({
+        _csrf: tokens.create(csrfSecret),
+        apiId: api.publicId,
+        agentIds: ['codex'],
+        areaIds: ['core'],
+        apiVersion: '2026-08',
+        sdk: { name: '@acme/payments', version: '4.2.0' },
+        authentication: { method: 'bearer_token' },
+        sandbox: { url: 'https://sandbox.acme.com' },
+      })
+      .loginAs(user)
+
+    response.assertStatus(302)
+    await db.assertCount('evaluations', 1)
+    await db.assertCount('evaluation_runs', 1)
+
+    const run = await EvaluationRun.query().firstOrFail()
+    assert.equal(run.agentId, 'codex')
+    assert.equal(run.taskKey, 'core.create-resource')
   })
 
   test('records duration when evaluation and run statuses change', async ({ assert }) => {

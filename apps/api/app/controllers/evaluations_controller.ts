@@ -6,6 +6,8 @@ import EvaluationRun from '#models/evaluation_run'
 import EvaluationStatusHistory from '#models/evaluation_status_history'
 import CreateEvaluationService from '#services/create_evaluation_service'
 import { createEvaluationValidator } from '#validators/evaluation'
+import { errors as vineErrors } from '@vinejs/vine'
+import type { CreateEvaluationRequest } from '@api-agent-inspector/shared'
 import { type DateTime } from 'luxon'
 
 const evaluationStatusLabels = {
@@ -30,7 +32,13 @@ function formatDuration(start: DateTime, end: DateTime) {
 }
 
 function formatEvaluationStatus(status: string) {
-  return evaluationStatusLabels[status as keyof typeof evaluationStatusLabels] ?? 'Failed'
+  return evaluationStatusLabels[status as keyof typeof evaluationStatusLabels] ?? status
+}
+
+function asArray(value: unknown) {
+  if (Array.isArray(value)) return value
+  if (value === undefined || value === null) return []
+  return [value]
 }
 
 function serializeStatusPeriod(period: EvaluationStatusHistory | EvaluationRunStatusHistory) {
@@ -58,8 +66,8 @@ export default class EvaluationsController {
   }
 
   async overview({ inertia }: HttpContext) {
-    const api = await Api.query().orderBy('createdAt', 'desc').first()
-    const evaluations = await Evaluation.query().orderBy('createdAt', 'desc').limit(10)
+    const api = await Api.query().orderBy('id', 'desc').first()
+    const evaluations = await Evaluation.query().orderBy('id', 'desc').limit(10)
     const evaluationIds = evaluations.map((evaluation) => evaluation.id)
     const runs = evaluationIds.length
       ? await EvaluationRun.query().whereIn('evaluationId', evaluationIds)
@@ -102,38 +110,59 @@ export default class EvaluationsController {
   }
 
   async store({ auth, request, response, session }: HttpContext) {
-    const payload = await request.validateUsing(createEvaluationValidator)
+    const data = request.all()
+    const payload = await createEvaluationValidator.validate({
+      ...data,
+      agentIds: asArray(data.agentIds),
+      areaIds: asArray(data.areaIds),
+    })
     await new CreateEvaluationService().handle(payload, auth.user!.id)
 
-    session.flash('evaluationCreated', 'Evaluation queued')
+    session.flash('success', 'Evaluation queued')
 
     return response.redirect().toRoute('dashboard.overview')
   }
 
   async apiStore({ auth, request, response }: HttpContext) {
-    const payload = await request.validateUsing(createEvaluationValidator)
+    let payload: CreateEvaluationRequest
+    try {
+      payload = await request.validateUsing(createEvaluationValidator)
+    } catch (error) {
+      if (error instanceof vineErrors.E_VALIDATION_ERROR) {
+        return response.unprocessableEntity({ errors: error.messages })
+      }
+      throw error
+    }
     const { evaluation, runs } = await new CreateEvaluationService().handle(payload, auth.user!.id)
     const statusHistory = await EvaluationStatusHistory.query()
       .where('evaluationId', evaluation.id)
       .orderBy('createdAt', 'asc')
 
-    const serializedRuns = await Promise.all(
-      runs.map(async (run) => {
-        const runStatusHistory = await EvaluationRunStatusHistory.query()
-          .where('evaluationRunId', run.id)
+    const runIds = runs.map((run) => run.id)
+    const runStatusHistory = runIds.length
+      ? await EvaluationRunStatusHistory.query()
+          .whereIn('evaluationRunId', runIds)
           .orderBy('createdAt', 'asc')
+      : []
+    const historyByRun = new Map<number, EvaluationRunStatusHistory[]>()
 
-        return {
-          id: run.publicId,
-          agentId: run.agentId,
-          taskKey: run.taskKey,
-          status: run.status,
-          createdAt: run.createdAt.toISO(),
-          updatedAt: run.updatedAt?.toISO() ?? null,
-          statusHistory: runStatusHistory.map(serializeStatusPeriod),
-        }
-      })
-    )
+    for (const period of runStatusHistory) {
+      const periods = historyByRun.get(period.evaluationRunId) ?? []
+      periods.push(period)
+      historyByRun.set(period.evaluationRunId, periods)
+    }
+
+    const serializedRuns = runs.map((run) => {
+      return {
+        id: run.publicId,
+        agentId: run.agentId,
+        taskKey: run.taskKey,
+        status: run.status,
+        createdAt: run.createdAt.toISO(),
+        updatedAt: run.updatedAt?.toISO() ?? null,
+        statusHistory: (historyByRun.get(run.id) ?? []).map(serializeStatusPeriod),
+      }
+    })
 
     return response.created({
       id: evaluation.publicId,

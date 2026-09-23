@@ -19,10 +19,6 @@ export default class CreateEvaluationService {
     const api = await Api.findByOrFail('publicId', payload.apiId)
     const taskKeys = [...new Set(payload.areaIds.flatMap((areaId) => taskKeysByArea[areaId]))]
 
-    if (payload.areaIds.includes('webhooks') && !payload.webhook) {
-      throw new Error('Webhook configuration is required when webhooks are selected')
-    }
-
     const configurationSnapshot = {
       apiId: api.publicId,
       apiVersion: payload.apiVersion,

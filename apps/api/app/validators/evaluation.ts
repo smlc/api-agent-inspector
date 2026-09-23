@@ -26,6 +26,9 @@ export const createEvaluationValidator = vine.create({
       event: vine.string().trim().minLength(1).maxLength(120),
       trigger: vine.enum(webhookTriggers),
     })
-    .optional(),
+    .optional()
+    .requiredWhen(
+      (field) => Array.isArray(field.data.areaIds) && field.data.areaIds.includes('webhooks')
+    ),
   scenario: vine.string().trim().maxLength(2000).optional(),
 })

@@ -1,7 +1,7 @@
 import type { EvaluationStatus } from '@api-agent-inspector/shared'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
-import type Evaluation from '#models/evaluation'
+import Evaluation from '#models/evaluation'
 import EvaluationStatusHistory from '#models/evaluation_status_history'
 
 export default class TransitionEvaluationStatusService {
@@ -9,6 +9,11 @@ export default class TransitionEvaluationStatusService {
     const trx = await db.transaction()
 
     try {
+      const lockedEvaluation = await Evaluation.query({ client: trx })
+        .where('id', evaluation.id)
+        .forUpdate()
+        .firstOrFail()
+
       const currentPeriod = await EvaluationStatusHistory.query({ client: trx })
         .where('evaluationId', evaluation.id)
         .whereNull('endedAt')
@@ -16,6 +21,7 @@ export default class TransitionEvaluationStatusService {
         .first()
 
       if (currentPeriod?.status === status) {
+        evaluation.status = status
         await trx.commit()
         return currentPeriod
       }
@@ -28,8 +34,9 @@ export default class TransitionEvaluationStatusService {
         await currentPeriod.useTransaction(trx).save()
       }
 
+      lockedEvaluation.status = status
+      await lockedEvaluation.useTransaction(trx).save()
       evaluation.status = status
-      await evaluation.useTransaction(trx).save()
 
       const nextPeriod = await EvaluationStatusHistory.create(
         {
