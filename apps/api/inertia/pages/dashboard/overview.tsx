@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { Form, Link } from '@adonisjs/inertia/react'
 import { usePage } from '@inertiajs/react'
 import { type Data } from '@generated/data'
+import type { JSONDataTypes } from '@adonisjs/core/types/transformers'
 import { Icon } from '~/layouts/dashboard'
 
 type Trend = 'up' | 'down'
@@ -25,10 +26,10 @@ interface ApiRow {
   status: 'Active' | 'Stale'
 }
 
-interface EvaluationRow {
+interface EvaluationRow extends Record<string, JSONDataTypes> {
   id: string
   api: string
-  status: 'Completed' | 'Running' | 'Failed'
+  status: 'Queued' | 'Provisioning' | 'Running' | 'Grading' | 'Completed' | 'Failed' | 'Cancelled'
   score: number | null
   tasks: string
   duration: string
@@ -148,45 +149,6 @@ const apis: ApiRow[] = [
     lastEval: '32d ago',
     evaluations: 2,
     status: 'Stale',
-  },
-]
-
-const evaluations: EvaluationRow[] = [
-  {
-    id: 'eval_01J9K2M4',
-    api: 'Acme Payments',
-    status: 'Completed',
-    score: 82,
-    tasks: '9/12 passed',
-    duration: '4m 12s',
-    when: 'Today, 14:02',
-  },
-  {
-    id: 'eval_01J9J8XF',
-    api: 'Acme Communications',
-    status: 'Running',
-    score: null,
-    tasks: '7/12 done',
-    duration: '2m 48s',
-    when: 'Today, 14:18',
-  },
-  {
-    id: 'eval_01J9HZ3Q',
-    api: 'Acme Identity',
-    status: 'Completed',
-    score: 61,
-    tasks: '8/12 passed',
-    duration: '3m 05s',
-    when: 'Yesterday, 09:41',
-  },
-  {
-    id: 'eval_01J9GSD8',
-    api: 'Acme Search',
-    status: 'Failed',
-    score: null,
-    tasks: '4/12 passed',
-    duration: '1m 52s',
-    when: 'Sep 15, 16:30',
   },
 ]
 
@@ -447,20 +409,20 @@ function FirstEvaluation({ api }: { api: ApiSummary }) {
   )
 }
 
-export default function Overview({
-  api,
-  hasEvaluations,
-}: {
-  api?: { name: string; docsUrl: string } | null
-  hasEvaluations?: boolean
-}) {
+type OverviewProps = Record<string, JSONDataTypes> & {
+  api: { name: string; docsUrl: string } | null
+  recentEvaluations: EvaluationRow[]
+}
+
+export default function Overview({ api, recentEvaluations }: OverviewProps) {
   const [createOpen, setCreateOpen] = useState(false)
+  const hasEvaluations = recentEvaluations.length > 0
 
   return (
     <>
       {api ? (
         hasEvaluations ? (
-          <OverviewContent />
+          <OverviewContent evaluations={recentEvaluations} />
         ) : (
           <FirstEvaluation api={api} />
         )
@@ -549,7 +511,7 @@ function CreateApiModal({ open, onClose }: { open: boolean; onClose: () => void 
   )
 }
 
-function OverviewContent() {
+function OverviewContent({ evaluations }: { evaluations: EvaluationRow[] }) {
   return (
     <div className="page-sections">
       <div className="page-header">

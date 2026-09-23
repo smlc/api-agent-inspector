@@ -7,7 +7,6 @@
 |
 */
 
-import Api from '#models/api'
 import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
@@ -42,15 +41,6 @@ router
       .get('dashboard/evaluations/new', [controllers.Evaluations, 'create'])
       .as('dashboard.evaluations.new')
 
-    router
-      .on('/dashboard/overview')
-      .setHandler(async ({ inertia }) => {
-        const api = await Api.query().orderBy('createdAt', 'desc').first()
-        return inertia.render('dashboard/overview', {
-          api: api ? { name: api.name, docsUrl: api.docsUrl } : null,
-          hasEvaluations: false,
-        })
-      })
-      .as('dashboard.overview')
+    router.get('dashboard/overview', [controllers.Evaluations, 'overview']).as('dashboard.overview')
   })
   .use(middleware.auth())
