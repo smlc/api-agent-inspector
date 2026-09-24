@@ -1,8 +1,8 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Tokens from 'csrf'
-import User from '#models/user'
 import Api from '#models/api'
+import { createTenantWithUser } from '#tests/helpers/tenancy'
 
 const tokens = new Tokens()
 
@@ -26,7 +26,7 @@ test.group('Add API', (group) => {
   })
 
   test('rejects the request when the CSRF token is missing', async ({ client, db }) => {
-    const user = await User.create({ email: 'jane@acme.com', password: 'supersecret' })
+    const { user } = await createTenantWithUser()
 
     const response = await client
       .post('/dashboard/apis')
@@ -47,7 +47,7 @@ test.group('Add API', (group) => {
     db,
     assert,
   }) => {
-    const user = await User.create({ email: 'jane@acme.com', password: 'supersecret' })
+    const { user, run } = await createTenantWithUser()
 
     const csrfSecret = tokens.secretSync()
     const response = await client
@@ -68,12 +68,13 @@ test.group('Add API', (group) => {
       docs_url: 'https://docs.acme.com',
     })
 
-    const api = await Api.query().firstOrFail()
+    const api = await run(() => Api.query().firstOrFail())
     assert.match(api.publicId, /^api_[A-Za-z0-9_-]{15}$/)
+    assert.equal(api.tenantId, user.tenantId)
   })
 
   test('rejects invalid input and does not create the API', async ({ client, db, assert }) => {
-    const user = await User.create({ email: 'jane@acme.com', password: 'supersecret' })
+    const { user } = await createTenantWithUser()
 
     const csrfSecret = tokens.secretSync()
     const response = await client

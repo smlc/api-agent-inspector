@@ -32,6 +32,8 @@ Keep entries concise, factual, and free of one-off session details that will not
 Before starting work on any task, create a Linear issue in the API Agent Inspector project:
 https://linear.app/projectsmarlon/project/api-agent-inspector-bb83aa354eb0
 
+Before creating an issue, check the current branch name and recent commit messages for a Linear identifier, then inspect that issue. Also check Linear for an open issue matching the branch or feature. If an applicable open issue exists, reuse it and update it with new findings, implementation, verification, and remaining follow-ups. Create a new issue only if no applicable open issue exists.
+
 The issue must include:
 - A concise task title.
 - A description of the requested work, relevant context, and acceptance criteria.
@@ -161,6 +163,11 @@ Two runners, matched to each tool's strength. Do not migrate one to the other:
 - **Do not add code comments** unless explicitly requested.
 - Never commit `build/`, `dist/`, `.turbo/`, `.adonisjs/`, or `.env` files.
 - **UI design system:** All UI work must follow the repo design system — read `DESIGN.md` and use the CSS tokens in `apps/api/inertia/css/app.css` (the single source of truth; skill docs in `.opencode/skill/design-system/`). Screen specs live in `docs/api-agent-readiness-ui-spec.md`. The `design-system` skill (`.opencode/skill/design-system/SKILL.md`) must be loaded when creating or modifying any UI.
+- **Multitenancy (shared schema):** every customer table carries `tenant_id` (UUID FK → `tenants.id`, indexed). Tenants use a UUID primary key (no `public_id`; user-approved exception to the nanoid convention). Tenant-scoped models (Api, Evaluation, EvaluationRun, EvaluationStatusHistory, EvaluationRunStatusHistory, EvaluationOutbox) compose `withTenantScope()`, which overrides static `query()` to append `.where('tenant_id', ...)` and stamps `tenant_id` via a `beforeCreate` hook. `users` is NOT read-scoped; `users.tenant_id` is set explicitly during signup.
+- **Tenant context** is ALS-backed (`app/services/tenant_context.ts`), seeded by `tenant_middleware` from `auth.user.tenantId`. Fail-closed: scoped queries/creates without a context throw. Tenant-scoped creates must always require an active tenant context; if a caller supplies `tenantId`, reject it when it differs from the active context. Non-HTTP code (worker, console, tests) must wrap work in `TenantContext.run(tenantId, fn)`.
+- **Lucid 22 has no global scopes** and `@beforeFetch/@beforeFind` hooks do NOT cover `query()` chains; all finders route through static `query()`, which is why the mixin overrides it. Gotchas: decorators are NOT allowed inside class expressions (register mixin hooks imperatively via `TenantScoped.boot()` + `TenantScoped.before(...)`); string/UUID PK models need `static selfAssignPrimaryKey = true` or Lucid overwrites the id with sqlite's rowid.
+- **`database/schema.ts` is AUTO-GENERATED** by `node ace schema:generate` (runs automatically after `node ace migration:run`) — never hand-edit it.
+- **SQLite migrations:** knex-sqlite implements `dropColumn` as full table recreation, which breaks on tables referenced by FKs, and NOT NULL columns can't be added to non-empty tables. Prefer folding schema changes into the original `createTable` migrations while pre-production; don't ship `alterTable` add-column migrations that must round-trip on sqlite.
 
 ## Architecture rules
 

@@ -32,6 +32,10 @@ Evidence, Failure, Recommendation, Score
 - Durable Objects where per-run coordination is useful
 - R2 for large logs, screenshots, traces, and artifacts
 
+## Multitenancy
+
+Single shared schema: every customer table carries a `tenant_id` (UUID FK to `tenants.id`, indexed). Tenants use a UUID primary key instead of the `public_id` nanoid convention. Isolation is enforced in the data layer, not per query: tenant-scoped Lucid models override static `query()` to append the tenant filter and stamp `tenant_id` on create, driven by an AsyncLocalStorage tenant context seeded from the session user via middleware. Scoped creates always require an active tenant context and reject a supplied `tenant_id` that differs from it; scoped queries without a context throw. Queue payloads carry only IDs; the worker will resolve tenant context explicitly when polling the outbox (outbox rows already carry `tenant_id`). Multi-membership workspaces can be layered on later without schema rework.
+
 ## Architectural boundary
 
 ```text

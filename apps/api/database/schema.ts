@@ -15,6 +15,7 @@ export class ApiSchema extends BaseModel {
     'id',
     'name',
     'publicId',
+    'tenantId',
     'updatedAt',
   ] as const
   $columns = ApiSchema.$columns
@@ -30,6 +31,8 @@ export class ApiSchema extends BaseModel {
   declare name: string
   @column()
   declare publicId: string
+  @column()
+  declare tenantId: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
@@ -43,6 +46,7 @@ export class EvaluationOutboxSchema extends BaseModel {
     'payload',
     'publishedAt',
     'runId',
+    'tenantId',
     'updatedAt',
   ] as const
   $columns = EvaluationOutboxSchema.$columns
@@ -60,6 +64,8 @@ export class EvaluationOutboxSchema extends BaseModel {
   declare publishedAt: DateTime | null
   @column()
   declare runId: number
+  @column()
+  declare tenantId: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
@@ -72,6 +78,7 @@ export class EvaluationRunStatusHistorySchema extends BaseModel {
     'evaluationRunId',
     'id',
     'status',
+    'tenantId',
     'updatedAt',
   ] as const
   $columns = EvaluationRunStatusHistorySchema.$columns
@@ -87,6 +94,8 @@ export class EvaluationRunStatusHistorySchema extends BaseModel {
   declare id: number
   @column()
   declare status: string
+  @column()
+  declare tenantId: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
@@ -100,6 +109,7 @@ export class EvaluationRunSchema extends BaseModel {
     'publicId',
     'status',
     'taskKey',
+    'tenantId',
     'updatedAt',
   ] as const
   $columns = EvaluationRunSchema.$columns
@@ -117,6 +127,8 @@ export class EvaluationRunSchema extends BaseModel {
   declare status: string
   @column()
   declare taskKey: string
+  @column()
+  declare tenantId: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
@@ -129,6 +141,7 @@ export class EvaluationStatusHistorySchema extends BaseModel {
     'evaluationId',
     'id',
     'status',
+    'tenantId',
     'updatedAt',
   ] as const
   $columns = EvaluationStatusHistorySchema.$columns
@@ -144,6 +157,8 @@ export class EvaluationStatusHistorySchema extends BaseModel {
   declare id: number
   @column()
   declare status: string
+  @column()
+  declare tenantId: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
@@ -158,6 +173,7 @@ export class EvaluationSchema extends BaseModel {
     'publicId',
     'runCount',
     'status',
+    'tenantId',
     'updatedAt',
   ] as const
   $columns = EvaluationSchema.$columns
@@ -177,12 +193,35 @@ export class EvaluationSchema extends BaseModel {
   declare runCount: number
   @column()
   declare status: string
+  @column()
+  declare tenantId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class TenantSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'name', 'updatedAt'] as const
+  $columns = TenantSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare name: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'fullName', 'id', 'password', 'updatedAt'] as const
+  static $columns = [
+    'createdAt',
+    'email',
+    'fullName',
+    'id',
+    'password',
+    'tenantId',
+    'updatedAt',
+  ] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -194,6 +233,8 @@ export class UserSchema extends BaseModel {
   declare id: number
   @column({ serializeAs: null })
   declare password: string
+  @column()
+  declare tenantId: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

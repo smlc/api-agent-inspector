@@ -1,8 +1,8 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
-import User from '#models/user'
 import Api from '#models/api'
 import CreateEvaluationService from '#services/create_evaluation_service'
+import { createTenantWithUser } from '#tests/helpers/tenancy'
 
 function pagePayload(html: string) {
   const match = html.match(/<script[^>]*data-page="app"[^>]*>([\s\S]*?)<\/script>/)
@@ -16,7 +16,7 @@ test.group('Overview evaluations', (group) => {
   group.each.setup(() => testUtils.db().migrate())
 
   test('returns no recent evaluations when none exist', async ({ client, assert }) => {
-    const user = await User.create({ email: 'jane@acme.com', password: 'supersecret' })
+    const { user } = await createTenantWithUser()
 
     const response = await client.get('/dashboard/overview').loginAs(user)
 
@@ -29,21 +29,24 @@ test.group('Overview evaluations', (group) => {
     client,
     assert,
   }) => {
-    const user = await User.create({ email: 'jane@acme.com', password: 'supersecret' })
-    const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    const { user, run } = await createTenantWithUser()
 
-    await new CreateEvaluationService().handle(
-      {
-        apiId: api.publicId,
-        agentIds: ['codex'],
-        areaIds: ['core'],
-        apiVersion: '2026-08',
-        sdk: { name: '@acme/payments', version: '4.2.0' },
-        authentication: { method: 'bearer_token' },
-        sandbox: { url: 'https://sandbox.acme.com' },
-      },
-      user.id
-    )
+    await run(async () => {
+      const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+
+      await new CreateEvaluationService().handle(
+        {
+          apiId: api.publicId,
+          agentIds: ['codex'],
+          areaIds: ['core'],
+          apiVersion: '2026-08',
+          sdk: { name: '@acme/payments', version: '4.2.0' },
+          authentication: { method: 'bearer_token' },
+          sandbox: { url: 'https://sandbox.acme.com' },
+        },
+        user.id
+      )
+    })
 
     const response = await client.get('/dashboard/overview').loginAs(user)
 

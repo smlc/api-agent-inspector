@@ -15,10 +15,12 @@ export default class extends BaseSchema {
       table.string('status', 40).notNullable()
       table.timestamp('ended_at').nullable()
       table.integer('duration_ms').nullable()
+      table.uuid('tenant_id').notNullable().references('id').inTable('tenants').onDelete('CASCADE')
       table.timestamp('created_at').notNullable()
       table.timestamp('updated_at').nullable()
 
       table.index(['evaluation_run_id', 'created_at'])
+      table.index('tenant_id')
     })
   }
 

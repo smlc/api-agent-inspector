@@ -10,9 +10,12 @@ export default class extends BaseSchema {
       table.string('name', 120).notNullable()
       table.string('description', 500).nullable()
       table.string('docs_url', 500).notNullable()
+      table.uuid('tenant_id').notNullable().references('id').inTable('tenants').onDelete('CASCADE')
 
       table.timestamp('created_at').notNullable()
       table.timestamp('updated_at').nullable()
+
+      table.index('tenant_id')
     })
   }
 

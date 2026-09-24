@@ -44,3 +44,4 @@ router
     router.get('dashboard/overview', [controllers.Evaluations, 'overview']).as('dashboard.overview')
   })
   .use(middleware.auth())
+  .use(middleware.tenant())
