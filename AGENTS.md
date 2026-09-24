@@ -42,7 +42,7 @@ Before considering the work complete, update the Linear issue with:
 - Tests or verification performed.
 - Any remaining risks, limitations, or follow-up work.
 
-Do not close the issue when implementation is complete. Leave it open until the user explicitly says the task is done, then close it.
+Do not close the issue when implementation is complete. Leave it open until the user explicitly says the task is done, then close it. When user ask you to commit the change introduce the Linear issue ticket number into the commit message (e.g PRO-5: Add evaluation)
 
 Use existing issues in this project as task history. Query them only when you have a question about previous work or decisions.
 
