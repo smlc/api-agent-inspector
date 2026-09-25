@@ -174,14 +174,21 @@ Two runners, matched to each tool's strength. Do not migrate one to the other:
 Keep the architectural boundary intact:
 
 ```
-AdonisJS        = Control Plane   (auth, orgs, APIs, tasks, agents, evaluations, results, recommendations, dashboard)
-Node.js worker  = Orchestrator    (harnesses, graders, evidence collection, scoring)
-Cloudflare      = Execution Plane (isolated sandboxes, command execution, artifacts)
+AdonisJS in Cloudflare Containers = Control Plane
+Evaluation Worker in Cloudflare Workers = Orchestrator
+Neon PostgreSQL = Durable system of record; D1 is not used
+Cloudflare Queues = Run dispatch
+Cloudflare Sandbox + R2 = Isolated execution + artifacts
 ```
 
-- The **worker must depend on interfaces, not Cloudflare-specific APIs.** Cloudflare Sandbox SDK access belongs behind the `ExecutionEnvironment` adapter (`packages/execution`).
-- Durable state lives in **PostgreSQL**; the sandbox is ephemeral execution state. Copy logs/artifacts out before teardown.
-- **AdonisJS owns state**, the execution plane owns isolation. Send IDs over the queue, not full config; the worker reloads current state from the DB.
+- The worker's orchestration core must depend on interfaces; isolate Cloudflare Queue, Hyperdrive, and Sandbox bindings in the Worker entrypoint/adapters. Cloudflare Sandbox SDK access belongs behind the `ExecutionEnvironment` adapter (`packages/execution`).
+- The Cloudflare Evaluation Worker coordinates runs but does not execute local child processes. Agent CLIs and other commands run inside Cloudflare Sandbox through `ExecutionEnvironment`.
+- Cloudflare Workers provide a partial Node.js compatibility layer, not a general Node.js process runtime. Queue consumer invocations are limited to 15 minutes; decide whether longer runs need Cloudflare Workflows before relying on one invocation for a full evaluation.
+- Durable state lives in **Neon PostgreSQL**; the sandbox is ephemeral execution state. Copy logs/artifacts to R2 before teardown.
+- **AdonisJS owns control-plane state** and Neon PostgreSQL is the system of record. Send IDs over the queue, not full config; the worker reloads current state from Neon.
+- The control plane commits evaluation/run records to Neon, then directly publishes run-ID messages through Cloudflare Queues HTTP Push API and waits for Queue acceptance. Store its narrowly scoped API token as a backend Container secret. Do not add CDC, `LISTEN`/`NOTIFY`, an outbox relay, or database polling without a new architecture decision.
+- Database commit and Queue publication are not atomic. Use idempotent evaluation submission retries and worker leases/duplicate protection; a run committed but not published requires client retry or manual redispatch.
+- Use Neon’s pooled PostgreSQL endpoint for AdonisJS Container runtime traffic and a direct endpoint for migrations or administration requiring session-level behavior. Give the Evaluation Worker a Hyperdrive binding for Neon access. Keep Neon credentials in backend secrets and never expose them to coding-agent sandboxes.
 - Extend the documented abstractions instead of inventing parallel ones:
   - `ExecutionEnvironment` (`packages/execution`) — create/writeFile/readFile/exec/collectArtifacts/destroy.
   - `AgentHarness` (`packages/agents`) — `run(AgentRunInput): Promise<AgentRunResult>`.

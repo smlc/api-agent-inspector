@@ -55,8 +55,9 @@
 <main>
   <div class="eyebrow">API Agent Inspector / Architecture review</div>
   <h1>Build the control-plane API first. Keep execution replaceable.</h1>
-  <p class="lede">The repository's documented boundary is sound: AdonisJS owns state, a Node.js worker orchestrates evaluations, and Cloudflare Sandbox provides isolated execution. The first implementation should turn that boundary into a durable, replayable run protocol rather than a direct HTTP-to-sandbox call.</p>
+  <p class="lede">The repository's documented boundary is sound: AdonisJS owns control-plane state, a Cloudflare Worker orchestrates evaluations, and Cloudflare Sandbox provides isolated agent execution. The evaluation API creates durable run records and dispatches run IDs asynchronously.</p>
   <p class="stamp">Review scope: product brief, technical design, README, current routes/controller/tests, worker and package stubs. No product code was changed.</p>
+  <p class="stamp"><strong>Architecture decision update — 2026-09-25:</strong> The earlier transactional-outbox recommendation is superseded. Neon PostgreSQL is the system of record; D1 is not used. The AdonisJS Container commits evaluation/run records to Neon, then directly publishes run-ID messages through Cloudflare Queues HTTP Push API and waits for acceptance before returning <code>202</code>. There is no CDC, outbox relay, or database polling. The commit-to-publish gap is handled by idempotent client retry or manual redispatch. A Cloudflare Worker consumes the Queue and orchestrates the run; Cloudflare Sandbox runs the agent CLI in an isolated Container.</p>
 
   <section class="grid">
     <article class="card good"><h3>Keep</h3><strong>Three-plane boundary</strong><span>Control plane, worker, and execution plane have appropriately different responsibilities.</span></article>
@@ -77,11 +78,11 @@
       <rect class="lane" x="20" y="496" width="1080" height="166" rx="14"/><text class="lane-label" x="42" y="523">EXTERNAL SYSTEMS + EVIDENCE</text>
 
       <rect class="node" x="44" y="78" width="180" height="82" rx="12"/><text class="node-title" x="64" y="111">Dashboard / API client</text><text class="node-copy" x="64" y="136">start, poll, cancel</text>
-      <rect class="node-accent" x="276" y="60" width="270" height="118" rx="12"/><text class="node-title" x="298" y="93">AdonisJS control plane</text><text class="node-copy" x="298" y="119">validate + snapshot config</text><text class="node-copy" x="298" y="139">persist state + outbox</text><text class="node-copy" x="298" y="159">never runs agent processes</text>
-      <rect class="node-storage" x="582" y="78" width="170" height="82" rx="12"/><text class="node-title" x="602" y="111">PostgreSQL</text><text class="node-copy" x="602" y="136">evaluations, runs, results</text>
+      <rect class="node-accent" x="276" y="60" width="270" height="118" rx="12"/><text class="node-title" x="298" y="93">AdonisJS Container</text><text class="node-copy" x="298" y="119">validate + snapshot config</text><text class="node-copy" x="298" y="139">commit Neon state + enqueue</text><text class="node-copy" x="298" y="159">never runs agent processes</text>
+      <rect class="node-storage" x="582" y="78" width="170" height="82" rx="12"/><text class="node-title" x="602" y="111">Neon Postgres</text><text class="node-copy" x="602" y="136">evaluations, runs, results</text>
       <rect class="node" x="788" y="78" width="132" height="82" rx="12"/><text class="node-title" x="810" y="111">Queue</text><text class="node-copy" x="810" y="136">runId + attempt</text>
-      <rect class="node-accent" x="956" y="60" width="116" height="118" rx="12"/><text class="node-title" x="976" y="93">Worker</text><text class="node-copy" x="976" y="119">claim</text><text class="node-copy" x="976" y="139">lease</text><text class="node-copy" x="976" y="159">retry</text>
-      <path class="flow" d="M224 119 H276"/><path class="flow" d="M546 119 H582"/><path class="queue" d="M752 119 H788"/><path class="flow queue" d="M920 119 H956"/>
+      <rect class="node-accent" x="956" y="60" width="116" height="118" rx="12"/><text class="node-title" x="976" y="93">Worker</text><text class="node-copy" x="976" y="119">queue consumer</text><text class="node-copy" x="976" y="139">claim + lease</text><text class="node-copy" x="976" y="159">retry</text>
+      <path class="flow" d="M224 119 H276"/><path class="flow" d="M546 119 H582"/><path class="flow queue" d="M546 88 V52 H770 V119 H788"/><path class="flow queue" d="M920 119 H956"/>
 
       <rect class="node" x="70" y="294" width="230" height="120" rx="12"/><text class="node-title" x="92" y="328">Evaluation orchestrator</text><text class="node-copy" x="92" y="354">load snapshot by ID</text><text class="node-copy" x="92" y="374">launch harness + graders</text><text class="node-copy" x="92" y="394">cleanup in finally</text>
       <rect class="node-accent" x="350" y="278" width="300" height="152" rx="12"/><text class="node-title" x="374" y="312">ExecutionEnvironment adapter</text><text class="node-copy" x="374" y="338">LocalDockerProvider</text><text class="node-copy" x="374" y="358">CloudflareSandboxProvider</text><text class="node-copy" x="374" y="378">files • exec • credentials</text><text class="node-copy" x="374" y="398">artifacts • timeout • destroy</text>
@@ -105,28 +106,28 @@
         <marker id="sequence-return" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#b7a2dc"/></marker>
       </defs>
       <rect class="node" x="24" y="24" width="142" height="52" rx="12"/><text class="node-title" x="49" y="56">Client</text>
-      <rect class="node-accent" x="196" y="24" width="160" height="52" rx="12"/><text class="node-title" x="217" y="56">Control plane</text>
-      <rect class="node-storage" x="386" y="24" width="142" height="52" rx="12"/><text class="node-title" x="416" y="56">PostgreSQL</text>
+      <rect class="node-accent" x="196" y="24" width="160" height="52" rx="12"/><text class="node-title" x="217" y="56">Adonis Container</text>
+      <rect class="node-storage" x="386" y="24" width="142" height="52" rx="12"/><text class="node-title" x="400" y="56">Neon Postgres</text>
       <rect class="node" x="558" y="24" width="118" height="52" rx="12"/><text class="node-title" x="587" y="56">Queue</text>
-      <rect class="node-accent" x="706" y="24" width="142" height="52" rx="12"/><text class="node-title" x="729" y="56">Worker</text>
+      <rect class="node-accent" x="706" y="24" width="142" height="52" rx="12"/><text class="node-title" x="729" y="56">Eval Worker</text>
       <rect class="node" x="878" y="24" width="142" height="52" rx="12"/><text class="node-title" x="899" y="56">Sandbox</text>
 
       <path class="sequence-line" d="M95 76 V660"/><path class="sequence-line" d="M276 76 V660"/><path class="sequence-line" d="M457 76 V660"/><path class="sequence-line" d="M617 76 V660"/><path class="sequence-line" d="M777 76 V660"/><path class="sequence-line" d="M949 76 V660"/>
 
       <text class="sequence-number" x="34" y="112">01</text><path class="sequence-arrow" d="M95 118 H276"/><text class="sequence-text" x="112" y="110">POST /api/v1/evaluations</text>
-      <text class="sequence-number" x="34" y="155">02</text><path class="sequence-arrow" d="M276 161 H457"/><text class="sequence-text" x="293" y="153">create evaluation + runs</text>
-      <text class="sequence-number" x="34" y="198">03</text><path class="sequence-arrow" d="M276 204 H457"/><text class="sequence-text" x="293" y="196">write config snapshot + outbox</text>
-      <text class="sequence-number" x="34" y="241">04</text><path class="sequence-return" d="M276 247 H95"/><text class="sequence-text" x="112" y="239">202 queued + evaluationId</text>
-      <text class="sequence-number" x="34" y="284">05</text><path class="sequence-arrow" d="M457 290 H617"/><text class="sequence-text" x="476" y="282">publish runId + attempt</text>
-      <text class="sequence-number" x="34" y="327">06</text><path class="sequence-arrow" d="M617 333 H777"/><text class="sequence-text" x="636" y="325">claim run and acquire lease</text>
-      <text class="sequence-number" x="34" y="370">07</text><path class="sequence-arrow" d="M777 376 H949"/><text class="sequence-text" x="796" y="368">create isolated environment</text>
-      <text class="sequence-number" x="34" y="413">08</text><path class="sequence-arrow" d="M949 419 H777"/><text class="sequence-text" x="796" y="411">sandbox handle</text>
-      <text class="sequence-number" x="34" y="456">09</text><path class="sequence-arrow" d="M777 462 H949"/><text class="sequence-text" x="796" y="454">write task + inject scoped credentials</text>
-      <text class="sequence-number" x="34" y="499">10</text><path class="sequence-arrow" d="M777 505 H949"/><text class="sequence-text" x="796" y="497">launch Codex / Claude harness</text>
-      <text class="sequence-number" x="34" y="542">11</text><path class="sequence-return" d="M949 548 H777"/><text class="sequence-text" x="796" y="540">agent output, test results, artifacts</text>
-      <text class="sequence-number" x="34" y="585">12</text><path class="sequence-arrow" d="M777 591 H457"/><text class="sequence-text" x="514" y="583">persist grader results + evidence</text>
-      <text class="sequence-number" x="34" y="628">13</text><path class="sequence-arrow" d="M777 634 H949"/><text class="sequence-text" x="796" y="626">destroy sandbox in finally</text>
-      <text class="sequence-number" x="34" y="671">14</text><path class="sequence-return" d="M276 677 H95"/><text class="sequence-text" x="112" y="669">GET status → completed / invalid</text>
+      <text class="sequence-number" x="34" y="155">02</text><path class="sequence-arrow" d="M276 161 H457"/><text class="sequence-text" x="293" y="153">create evaluation + run snapshot</text>
+      <text class="sequence-number" x="34" y="198">03</text><path class="sequence-arrow" d="M276 204 H457"/><text class="sequence-text" x="293" y="196">commit Neon transaction</text>
+      <text class="sequence-number" x="34" y="241">04</text><path class="sequence-arrow" d="M276 247 H617"/><text class="sequence-text" x="330" y="239">publish runId + attempt after commit</text>
+      <text class="sequence-number" x="34" y="284">05</text><path class="sequence-return" d="M617 290 H276"/><text class="sequence-text" x="350" y="282">Queue confirms acceptance</text>
+      <text class="sequence-number" x="34" y="327">06</text><path class="sequence-return" d="M276 333 H95"/><text class="sequence-text" x="112" y="325">202 queued + evaluationId</text>
+      <text class="sequence-number" x="34" y="370">07</text><path class="sequence-arrow" d="M617 376 H777"/><text class="sequence-text" x="636" y="368">deliver run message</text>
+      <text class="sequence-number" x="34" y="413">08</text><path class="sequence-arrow" d="M777 419 H457"/><text class="sequence-text" x="514" y="411">claim run + acquire Neon lease</text>
+      <text class="sequence-number" x="34" y="456">09</text><path class="sequence-return" d="M457 462 H777"/><text class="sequence-text" x="514" y="454">run snapshot + lease result</text>
+      <text class="sequence-number" x="34" y="499">10</text><path class="sequence-arrow" d="M777 505 H949"/><text class="sequence-text" x="796" y="497">create isolated environment</text>
+      <text class="sequence-number" x="34" y="542">11</text><path class="sequence-return" d="M949 548 H777"/><text class="sequence-text" x="796" y="540">sandbox ready</text>
+      <text class="sequence-number" x="34" y="585">12</text><path class="sequence-arrow" d="M777 591 H949"/><text class="sequence-text" x="796" y="583">launch harness + run graders</text>
+      <text class="sequence-number" x="34" y="628">13</text><path class="sequence-return" d="M949 634 H777"/><text class="sequence-text" x="796" y="626">agent results + artifacts</text>
+      <text class="sequence-number" x="34" y="671">14</text><path class="sequence-arrow" d="M777 677 H457"/><text class="sequence-text" x="514" y="669">persist terminal results in Neon</text>
     </svg>
   </div>
 
@@ -194,7 +195,7 @@ POST   /internal/worker/runs/:runId/events           # progress and terminal eve
   <h2>Lifecycle and invariants</h2>
   <div class="grid">
     <article class="card"><h3>1. Create</h3><p>Authorize organization access. Validate that every task, agent, API version, and required credential reference exists. Snapshot versions and grader configuration.</p><span class="tag">idempotency key</span><span class="tag">transaction</span></article>
-    <article class="card"><h3>2. Dispatch</h3><p>Insert evaluation, runs, and an outbox event in one database transaction. A dispatcher publishes one small message per run.</p><span class="tag">outbox</span><span class="tag">at-least-once</span></article>
+    <article class="card"><h3>2. Dispatch</h3><p>Commit evaluation and run rows to Neon, then have AdonisJS publish one small message per run and wait for Queue acceptance before returning 202.</p><span class="tag">direct enqueue</span><span class="tag">idempotent retry</span></article>
     <article class="card"><h3>3. Execute</h3><p>Worker claims a queued run with a lease, creates the environment, injects scoped credentials, launches the harness, grades, uploads evidence, and cleans up in <code>finally</code>.</p><span class="tag">lease</span><span class="tag">timeout</span></article>
     <article class="card"><h3>4. Finalize</h3><p>Persist terminal result exactly once. Recompute the parent only from valid completed runs. Mark infrastructure-invalid runs separately from task failures.</p><span class="tag">dedupe</span><span class="tag">validity</span></article>
     <article class="card"><h3>5. Observe</h3><p>Polling is enough for MVP. Expose aggregate status plus per-run details, evidence links, failure categories, and a clear invalid evaluation state.</p><span class="tag">polling</span><span class="tag">explainable</span></article>
@@ -206,7 +207,7 @@ POST   /internal/worker/runs/:runId/events           # progress and terminal eve
     <article class="card risk"><h3>Sandbox ownership</h3><p>Does the platform provision the customer API sandbox, or does the customer provide a reachable sandbox and reset mechanism? This affects credentials, network policy, and reproducibility.</p></article>
     <article class="card risk"><h3>Evaluation validity</h3><p>Define when a score is suppressed: worker outage, sandbox outage, harness failure, grader failure, or missing evidence. These are not agent failures.</p></article>
     <article class="card risk"><h3>Configuration snapshot</h3><p>Decide which document, SDK, API, task, grader, runtime, and harness versions are frozen per evaluation. Re-running live mutable config breaks fairness.</p></article>
-    <article class="card warn"><h3>Queue ownership</h3><p>The design names Cloudflare Queues but the worker is Node.js. Decide whether a bridge or a Node-consumable queue is the source of truth; do not hide this in the adapter.</p></article>
+    <article class="card warn"><h3>Long-run orchestration</h3><p>A Cloudflare Worker is the push-based Queue consumer. Queue consumer invocations are limited to 15 minutes; decide whether longer evaluations should start a durable Cloudflare Workflow that coordinates Sandbox processes.</p></article>
     <article class="card warn"><h3>Worker callbacks</h3><p>Prefer a narrow authenticated event protocol or a shared persistence service. Never let the worker mutate arbitrary control-plane records.</p></article>
     <article class="card warn"><h3>Concurrency budget</h3><p>Set limits per organization, API, and queue consumer. Sandbox capacity and provider API rate limits must be part of scheduling, not an accidental failure mode.</p></article>
   </div>
@@ -215,7 +216,7 @@ POST   /internal/worker/runs/:runId/events           # progress and terminal eve
   <ol>
     <li>Define shared contracts and state machines in <code>packages/shared</code>.</li>
     <li>Implement a local vertical slice with fake queue, <code>LocalDockerProvider</code>, one harness, one task, and one deterministic grader.</li>
-    <li>Persist parent evaluation, run, attempt, result, evidence, and outbox records before adding Cloudflare.</li>
+    <li>Persist parent evaluation, run, attempt, result, and evidence records in Neon; publish each run directly to Cloudflare Queues after the database commit.</li>
     <li>Add worker lease, idempotency, retry classification, cancellation, and cleanup tests.</li>
     <li>Swap only the execution adapter for Cloudflare Sandbox; keep orchestration and domain contracts unchanged.</li>
     <li>Add the second harness and expand to five tasks after one run is reproducible end to end.</li>

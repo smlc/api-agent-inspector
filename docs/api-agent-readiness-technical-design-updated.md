@@ -21,31 +21,36 @@ Evidence, Failure, Recommendation, Score
 ## Recommended stack
 
 - TypeScript end-to-end
-- AdonisJS for the application and control plane
+- AdonisJS for the application and control plane, deployed as a Node.js application in Cloudflare Containers
 - React + Inertia.js + Vite for the dashboard
-- PostgreSQL for durable state
+- Neon PostgreSQL for durable state; D1 is not used
 - pnpm; Turborepo as monorepo
 - Vitest for tests
 - Playwright for browser graders
-- Cloudflare Workers and Cloudflare Sandbox SDK for isolated execution
+- Cloudflare Workers for the Evaluation Worker orchestration runtime
+- Cloudflare Sandbox SDK for isolated agent execution
 - Cloudflare Queues for asynchronous jobs
 - Durable Objects where per-run coordination is useful
 - R2 for large logs, screenshots, traces, and artifacts
 
 ## Multitenancy
 
-Single shared schema: every customer table carries a `tenant_id` (UUID FK to `tenants.id`, indexed). Tenants use a UUID primary key instead of the `public_id` nanoid convention. Isolation is enforced in the data layer, not per query: tenant-scoped Lucid models override static `query()` to append the tenant filter and stamp `tenant_id` on create, driven by an AsyncLocalStorage tenant context seeded from the session user via middleware. Scoped creates always require an active tenant context and reject a supplied `tenant_id` that differs from it; scoped queries without a context throw. Queue payloads carry only IDs; the worker will resolve tenant context explicitly when polling the outbox (outbox rows already carry `tenant_id`). Multi-membership workspaces can be layered on later without schema rework.
+Single shared schema: every customer table carries a `tenant_id` (UUID FK to `tenants.id`, indexed). Tenants use a UUID primary key instead of the `public_id` nanoid convention. Isolation is enforced in the data layer, not per query: tenant-scoped Lucid models override static `query()` to append the tenant filter and stamp `tenant_id` on create, driven by an AsyncLocalStorage tenant context seeded from the session user via middleware. Scoped creates always require an active tenant context and reject a supplied `tenant_id` that differs from it; scoped queries without a context throw. Queue payloads carry only IDs; the worker reloads the run from Neon PostgreSQL and establishes tenant context from the run's `tenant_id`. Multi-membership workspaces can be layered on later without schema rework.
 
 ## Architectural boundary
 
 ```text
-AdonisJS = Control Plane
-Cloudflare = Execution Plane
+AdonisJS in Cloudflare Containers = Control Plane
+Evaluation Worker in Cloudflare Workers = Orchestrator
+Neon PostgreSQL = Durable system of record
+Cloudflare Queues = Run dispatch
+Cloudflare Sandbox = Isolated execution
+R2 = Evidence and artifact storage
 ```
 
-AdonisJS owns authentication, organizations, APIs, tasks, agents, evaluations, results, recommendations, and the dashboard.
+AdonisJS owns authentication, organizations, APIs, tasks, agents, evaluations, results, recommendations, and the dashboard. It runs as a standard Node.js application in a Cloudflare Container.
 
-Cloudflare owns isolated execution environments, command execution, agent processes, browser/test execution, credentials, network policy, logs, and artifact collection.
+The Evaluation Worker runs in the Cloudflare Workers runtime and owns orchestration, harnesses, graders, evidence collection, and scoring. It consumes Cloudflare Queue messages and uses Cloudflare Sandbox for agent CLI execution; R2 stores large artifacts. Neon PostgreSQL is the durable source of truth for control-plane and evaluation state.
 
 ## High-level architecture
 
@@ -53,11 +58,14 @@ Cloudflare owns isolated execution environments, command execution, agent proces
 React Dashboard
       │
       ▼
-AdonisJS Control Plane ───── PostgreSQL
+AdonisJS Container ───────── Neon PostgreSQL
       │
-      │ queue message: { evaluationId, runId, attempt }
+      │ after Neon commit: { evaluationId, runId, attempt }
       ▼
-Node.js Evaluation Worker
+Cloudflare Queue
+      │
+      ▼
+Cloudflare Evaluation Worker ────────── Neon PostgreSQL
       │
       ├── Evaluation Orchestrator
       ├── Agent Harness
@@ -65,7 +73,7 @@ Node.js Evaluation Worker
       └── Evidence Collector
       │
       ▼
-Cloudflare Execution API / Sandbox Worker
+Cloudflare Sandbox SDK / isolated Container
       │
       ▼
 Isolated Coding-Agent Sandbox
@@ -76,29 +84,40 @@ Customer API Sandbox
 
 ## Evaluation Worker decision
 
-For the MVP, use a **separate Node.js Evaluation Worker** rather than putting long-running agent execution inside AdonisJS or immediately forcing it into a Cloudflare Worker.
+For the MVP, use a **separate Cloudflare Evaluation Worker** rather than putting evaluation orchestration inside AdonisJS. The Workers runtime provides Node.js compatibility for orchestration libraries, but it is not a full Node.js process runtime. Agent CLI processes run inside the isolated Cloudflare Sandbox through `ExecutionEnvironment`; the Worker does not launch them with `child_process`.
 
 Reasons:
 
 - Long-running evaluations do not block web requests
-- Easier access to Node.js child processes and agent CLIs
+- Cloudflare Sandbox runs agent CLIs in a full Linux environment while the Worker coordinates each run
 - Easier Codex/Claude Code integration
 - Easier local debugging
 - Clear separation between product state and execution
 - The worker can later be replaced or moved without changing the domain model
 
-The Evaluation Worker should depend on interfaces, not on Cloudflare-specific APIs.
+The evaluation orchestration core should depend on interfaces, not on Cloudflare-specific APIs. Keep Queue, Hyperdrive, and Sandbox bindings in the Cloudflare Worker entrypoint and adapters. Add a Workflow binding if durable orchestration is selected for runs that can exceed the Queue consumer limit.
 
 ## Execution abstraction
 
 ```ts
 export interface ExecutionEnvironment {
-  create(input: CreateEnvironmentInput): Promise<EnvironmentHandle>
-  writeFile(environment: EnvironmentHandle, path: string, content: string | Uint8Array): Promise<void>
-  readFile(environment: EnvironmentHandle, path: string): Promise<Uint8Array>
-  exec(environment: EnvironmentHandle, command: string, options?: ExecOptions): Promise<ExecResult>
-  collectArtifacts(environment: EnvironmentHandle, paths: string[]): Promise<Artifact[]>
-  destroy(environment: EnvironmentHandle): Promise<void>
+  create(input: CreateEnvironmentInput): Promise<EnvironmentHandle>;
+  writeFile(
+    environment: EnvironmentHandle,
+    path: string,
+    content: string | Uint8Array,
+  ): Promise<void>;
+  readFile(environment: EnvironmentHandle, path: string): Promise<Uint8Array>;
+  exec(
+    environment: EnvironmentHandle,
+    command: string,
+    options?: ExecOptions,
+  ): Promise<ExecResult>;
+  collectArtifacts(
+    environment: EnvironmentHandle,
+    paths: string[],
+  ): Promise<Artifact[]>;
+  destroy(environment: EnvironmentHandle): Promise<void>;
 }
 ```
 
@@ -126,7 +145,7 @@ The Cloudflare-specific adapter should encapsulate the Sandbox SDK and provide:
 - Screenshot and artifact collection
 - Cleanup on success, failure, timeout, and cancellation
 
-Treat the sandbox as ephemeral execution state. PostgreSQL is the source of truth. Copy important logs and artifacts out before teardown.
+Treat the sandbox as ephemeral execution state. Neon PostgreSQL is the source of truth. Copy important logs and artifacts to R2 before teardown.
 
 ## Two-environment model
 
@@ -147,7 +166,7 @@ Credentials must be evaluation-scoped, injected securely, redacted from logs, an
 
 ```ts
 export interface AgentHarness {
-  run(input: AgentRunInput): Promise<AgentRunResult>
+  run(input: AgentRunInput): Promise<AgentRunResult>;
 }
 ```
 
@@ -198,8 +217,8 @@ Failure states include `failed`, `timed_out`, and `cancelled`.
 Detailed flow:
 
 1. Provider selects an API, tasks, and agents
-2. AdonisJS creates evaluation and run records
-3. AdonisJS enqueues a job
+2. AdonisJS commits evaluation, run records, and configuration snapshots to Neon PostgreSQL
+3. After commit, AdonisJS publishes one run message per run to Cloudflare Queues and waits for acceptance
 4. Evaluation Worker claims the job
 5. Worker provisions the coding-agent environment
 6. Worker provisions credentials and API access
@@ -219,7 +238,7 @@ Detailed flow:
 
 ## Queue design
 
-The HTTP request must not run an evaluation synchronously.
+The HTTP request must not run an evaluation synchronously. AdonisJS creates the evaluation and its run records in a Neon PostgreSQL transaction, with runs initially marked `queued`. After the transaction commits, AdonisJS directly publishes one message per run through Cloudflare Queues HTTP Push API and waits for Queue acceptance before returning `202 Accepted`. Store a narrowly scoped Queues Edit API token as an AdonisJS Container secret.
 
 ```http
 POST /evaluations
@@ -244,7 +263,49 @@ Queue message:
 }
 ```
 
-Send IDs rather than full configuration. The worker reloads current state from PostgreSQL.
+The Cloudflare Evaluation Worker is the push-based Cloudflare Queue consumer. It runs orchestration code in the Workers runtime and invokes agent CLI processes only through the Cloudflare Sandbox execution adapter.
+
+Messages carry IDs rather than full configuration or credentials. The worker reloads current state from Neon PostgreSQL and establishes tenant context from the run record.
+
+### Queue dispatch sequence
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Client
+    participant API as AdonisJS Container
+    participant Neon as Neon PostgreSQL
+    participant Queue as Cloudflare Queue
+    participant Worker as Cloudflare Evaluation Worker
+    participant Sandbox as Cloudflare Sandbox
+    participant R2 as R2
+
+    Client->>API: POST /evaluations + Idempotency-Key
+    API->>Neon: BEGIN; create evaluation, runs, and config snapshots
+    Neon-->>API: COMMIT
+    API->>Queue: Publish {evaluationId, runId, attempt} per run
+    alt All run messages accepted
+        Queue-->>API: Acceptance confirmation
+        API-->>Client: 202 Accepted
+    else Publish failure or acknowledgement timeout
+        Queue--xAPI: Failure or ambiguous outcome
+        API-->>Client: Retryable error
+        Note over Neon,Queue: Committed runs remain queued; some messages may already be accepted
+        Note over Client,API: Retry with the same idempotency key or manually redispatch
+    end
+    Queue-->>Worker: Deliver accepted run message
+    Worker->>Neon: Load run and claim lease atomically
+    Neon-->>Worker: Run snapshot and claim result
+    Worker->>Sandbox: Provision environment and execute agent
+    Sandbox-->>Worker: Results and artifacts
+    Worker->>R2: Store large artifacts
+    Worker->>Neon: Persist status, attempt, and grader results
+    Worker->>Sandbox: Destroy environment in finally
+```
+
+Database commit and Queue publication are not atomic. This MVP does not use CDC, `LISTEN`/`NOTIFY`, a transactional outbox, an outbox relay, or database polling. If AdonisJS fails after committing a run but before Queue accepts its message, the run can remain queued without a message; recovery is an idempotent client retry or manual redispatch. If Queue accepted a message but the acknowledgement was lost, retries can publish duplicates. Worker claims and result writes must make duplicate messages safe.
+
+The control plane uses an idempotency key for evaluation creation and returns `202 Accepted` only after all messages for the created runs have been accepted by Queue. A failed or ambiguous publish can be retried with the same idempotency key without creating duplicate evaluation/run records.
 
 The worker must be retry-safe and idempotent:
 
@@ -255,6 +316,10 @@ The worker must be retry-safe and idempotent:
 - Duplicate-result protection
 - Cleanup in `finally`
 - Retry infrastructure failures, not ordinary deterministic task failures
+
+### Neon connection management
+
+The AdonisJS Container connects to Neon using Lucid's PostgreSQL driver over TLS. Use Neon’s pooled connection endpoint for runtime traffic and a direct endpoint for schema migrations or administrative operations requiring session-level PostgreSQL behavior. The Cloudflare Evaluation Worker connects through a Hyperdrive binding to Neon using a PostgreSQL driver. Keep Neon connection credentials and the Queue API token in backend secrets; never pass them to coding-agent sandboxes.
 
 ## Internal execution API
 
@@ -277,7 +342,7 @@ Secure them with service-to-service authentication, evaluation-scoped authorizat
 
 ```ts
 export interface Grader {
-  run(input: GraderInput): Promise<GraderResult>
+  run(input: GraderInput): Promise<GraderResult>;
 }
 ```
 
@@ -432,9 +497,10 @@ Provider workflow:
 
 Initial execution:
 
-- Node.js Evaluation Worker
+- AdonisJS control plane in a Cloudflare Container
+- Separate Cloudflare Evaluation Worker for queue consumption and orchestration
 - Cloudflare Sandbox provider
-- PostgreSQL persistence
+- Neon PostgreSQL persistence
 - Queue-based asynchronous execution
 - Polling-based dashboard updates
 - One coding-agent sandbox per run
@@ -510,9 +576,9 @@ AdonisJS, PostgreSQL, Node.js worker, LocalDockerProvider, one sample API, one t
 
 Goal: run one complete evaluation locally.
 
-### Phase 2 — Cloudflare execution
+### Phase 2 — Cloudflare deployment and execution
 
-Cloudflare Sandbox provider, internal execution API, credential injection, artifact collection, cleanup, and network policy.
+Deploy the AdonisJS control plane in a Cloudflare Container; deploy the Evaluation Worker as a Cloudflare Worker Queue consumer with Neon access through Hyperdrive; publish run messages to Cloudflare Queues; and add Cloudflare Sandbox execution, credential injection, artifact collection, cleanup, and network policy.
 
 Goal: run the same evaluation remotely and in isolation.
 
@@ -537,6 +603,7 @@ CI integration, API/docs/SDK change triggers, scheduled evaluations, public badg
 - Which agent CLI versions and permissions are supported?
 - How are agent traces and usage captured?
 - Which workloads fit Cloudflare Sandbox constraints?
+- Will evaluation runs fit within the 15-minute Cloudflare Queue consumer invocation limit, or should the Worker start a Cloudflare Workflow for durable long-running orchestration?
 - How should browser execution be provisioned?
 - How should long-running jobs be handled?
 - Should Durable Objects coordinate individual runs?

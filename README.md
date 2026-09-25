@@ -10,7 +10,7 @@ See [`docs/api-agent-readiness-technical-design-updated.md`](./docs/api-agent-re
 .
 ├── apps/
 │   ├── api/       AdonisJS control plane (React + Inertia + Vite dashboard)
-│   └── worker/    Node.js evaluation worker (skeleton)
+│   └── worker/    Cloudflare Evaluation Worker (skeleton)
 ├── packages/
 │   ├── shared/    Shared types and contracts
 │   ├── execution/ ExecutionEnvironment abstraction (Local Docker / Cloudflare Sandbox)
@@ -22,9 +22,12 @@ See [`docs/api-agent-readiness-technical-design-updated.md`](./docs/api-agent-re
 ## Stack
 
 - TypeScript end-to-end
-- AdonisJS v7 for the application and control plane
+- AdonisJS v7 for the control plane, deployed in a Cloudflare Container
 - React + Inertia.js + Vite for the dashboard
-- PostgreSQL for durable state (SQLite is used by default for local dev/tests)
+- Neon PostgreSQL for durable state (SQLite is used by default for local development and tests)
+- Cloudflare Workers for the separate evaluation orchestrator, with Hyperdrive access to Neon
+- Cloudflare Queues for asynchronous run dispatch
+- Cloudflare Sandbox for isolated agent execution and R2 for artifacts
 - pnpm + Turborepo
 - Vitest for tests in the worker and shared packages (Japa for AdonisJS tests)
 
@@ -61,14 +64,19 @@ pnpm --filter @api-agent-inspector/worker test
 ## Environment
 
 - `apps/api/.env` — control plane configuration (copy from `apps/api/.env.example`)
-- `DB_CONNECTION` — `sqlite` (default, local dev) or `pg` (PostgreSQL per the technical design)
+- `DB_CONNECTION` — `sqlite` (default, local development) or `pg` (Neon PostgreSQL in deployed environments)
+- Neon credentials and the scoped Cloudflare Queue API token are configured as backend secrets. Use Neon’s pooled endpoint for the AdonisJS runtime and a direct endpoint for migrations when required; the Evaluation Worker accesses Neon through Hyperdrive.
 
 ## Architectural boundary
 
 ```
-AdonisJS  = Control Plane  (auth, orgs, APIs, tasks, agents, evaluations, results, dashboard)
-Cloudflare = Execution Plane (isolated sandboxes, command execution, artifacts)
-Node.js worker = Evaluation orchestrator (harnesses, graders, evidence collection)
+AdonisJS Container = Control Plane (auth, orgs, APIs, tasks, agents, evaluations, results, recommendations, dashboard)
+Neon PostgreSQL = Durable system of record
+Cloudflare Queues = Run dispatch
+Cloudflare Evaluation Worker = Orchestration (harnesses, graders, evidence collection)
+Cloudflare Sandbox + R2 = Isolated execution + artifacts
 ```
+
+The Evaluation Worker coordinates runs but does not launch agent CLIs locally. Agent processes execute through the `ExecutionEnvironment` adapter in Cloudflare Sandbox. Queue consumer invocations have a 15-minute limit; Cloudflare Workflows remain an option for longer evaluations.
 
 No product features are implemented yet — this repository is the initialized skeleton only.
