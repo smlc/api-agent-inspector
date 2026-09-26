@@ -125,6 +125,22 @@ Never ship UI work based on lint/typecheck alone — visually verify the rendere
 
 Watch out: `apps/api/inertia/css/app.css` contains global element selectors (`button`, `header`, `main`, `input`) that leak into any new screen — prefer `div` wrappers with classes or class-scoped overrides, and always confirm via screenshot that element styles did not leak.
 
+## Self-verification (feature map + CLI)
+
+Verify UI/flow work with evidence, not lint/typecheck alone. Load the `self-verification`
+skill (`.opencode/skill/self-verification/SKILL.md`).
+
+- `feature-map.json` is the canonical site map (routes, features, selectors, shortcuts,
+  runnable flows). After changing routes/UI run
+  `node .opencode/skill/self-verification/scripts/feature-map.mjs check` (drift), then
+  `sync`/`render`. Never hand-edit `FEATURE-MAP.md`.
+- Drive flows and capture evidence:
+  `node .opencode/skill/self-verification/scripts/verify.mjs feature <id> [--flow <flowId>]`.
+  Mutating flows require `--allow-mutating`. Bundles land in `apps/api/tmp/self-verify/<run>/`
+  (gitignored) and should be attached to the Linear issue as verification.
+- `auth` saves a Playwright storage state; flows with tenant-data preconditions need a fresh
+  `auth` run. Inertia `flash` is top-level in the page payload (`flash.*`), not `props.flash.*`.
+
 ## Testing strategy
 
 Two runners, matched to each tool's strength. Do not migrate one to the other:
