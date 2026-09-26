@@ -1,16 +1,16 @@
-# Graph Report - api-agent-inspector  (2026-09-24)
+# Graph Report - api-agent-inspector  (2026-09-25)
 
 ## Corpus Check
-- 127 files · ~35,404 words
+- 133 files · ~48,633 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 882 nodes · 862 edges · 134 communities (73 shown, 61 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 34 edges (avg confidence: 0.79)
+- 970 nodes · 1052 edges · 137 communities (76 shown, 61 thin omitted)
+- Extraction: 96% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 35 edges (avg confidence: 0.78)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bb1d66de`
+- Built from commit: `78d448c6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -86,7 +86,7 @@
 - validator.ts
 - evaluations.spec.ts
 - tenancy.spec.ts
-- @adonisjs/assembler
+- verify.mjs
 - @adonisjs/prettier-config
 - evaluation_outbox.ts
 - evaluation_run_status_history.ts
@@ -117,18 +117,21 @@
 - youch
 - apis.spec.ts
 - apps_api_adonisjs_server_controllers_controllers
+- Features
+- Self-Verification: Feature Map + Verification CLI
+- @adonisjs/tsconfig
 
 ## God Nodes (most connected - your core abstractions)
 1. `imports` - 19 edges
 2. `compilerOptions` - 19 edges
 3. `API Agent Readiness — Technical Design` - 17 edges
-4. `Evaluation API Architecture Review` - 10 edges
-5. `scripts` - 9 edges
-6. `API Agent Readiness — Product Brief` - 9 edges
-7. `scripts` - 7 edges
-8. `Node.js Evaluation Worker (orchestrator)` - 7 edges
-9. `scripts` - 6 edges
-10. `tasks` - 6 edges
+4. `main()` - 10 edges
+5. `runFlow()` - 10 edges
+6. `commandFeature()` - 10 edges
+7. `main()` - 10 edges
+8. `Evaluation API Architecture Review` - 10 edges
+9. `commandShot()` - 9 edges
+10. `scripts` - 9 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Two-Runner Testing Strategy (Japa vs Vitest)` --conceptually_related_to--> `Node.js Evaluation Worker (orchestrator)`  [INFERRED]
@@ -150,7 +153,7 @@
 - **API → Environment → Tasks → Graders pipeline** — docs_api_agent_readiness_product_brief_md_four_core_primitives, docs_api_agent_readiness_product_brief_md_api_primitive, docs_api_agent_readiness_product_brief_md_environment_primitive, docs_api_agent_readiness_product_brief_md_task_primitive, docs_api_agent_readiness_product_brief_md_grader_primitive [EXTRACTED 1.00]
 - **Durable evaluation run protocol (Evaluation → Run → Attempt → GraderResult)** — docs_evaluation_api_architecture_review_html_evaluation, docs_evaluation_api_architecture_review_html_evaluation_run, docs_evaluation_api_architecture_review_html_execution_attempt, docs_evaluation_api_architecture_review_html_grader_result, docs_evaluation_api_architecture_review_html_outbox_pattern, docs_evaluation_api_architecture_review_html_configuration_snapshot [INFERRED 0.85]
 
-## Communities (134 total, 61 thin omitted)
+## Communities (137 total, 61 thin omitted)
 
 ### Community 0 - "evaluations_controller.ts"
 Cohesion: 0.07
@@ -174,7 +177,7 @@ Nodes (18): ApiRow, apis, ApiSummary, chart, chartMeta, EvaluationRow, Issue, is
 
 ### Community 6 - "devDependencies"
 Cohesion: 0.29
-Nodes (7): @adonisjs/eslint-config, @adonisjs/tsconfig, devDependencies, @adonisjs/eslint-config, @adonisjs/tsconfig, @japa/browser-client, @japa/browser-client
+Nodes (7): @adonisjs/assembler, @adonisjs/eslint-config, devDependencies, @adonisjs/assembler, @adonisjs/eslint-config, @japa/browser-client, @japa/browser-client
 
 ### Community 7 - "agents/package.json"
 Cohesion: 0.08
@@ -316,6 +319,18 @@ Nodes (3): Writing Icon (SVG), Inertia React UI Assets, Pencil-on-Document Writi
 Cohesion: 0.50
 Nodes (3): plugin, $schema, .opencode/plugins/graphify.js
 
+### Community 89 - "verify.mjs"
+Cohesion: 0.08
+Nodes (59): checkMap(), findMatches(), main(), normalizePath(), parseCodeRoutes(), renderMarkdown(), renderToDisk(), resolveFeatureRef() (+51 more)
+
+### Community 134 - "Features"
+Cohesion: 0.17
+Nodes (11): Dashboard shell and sidebar navigation (`shell.sidebar`), Evaluation setup form (`evaluations.new`), Feature Map, Features, Login (`auth.login`), Overview — First evaluation (API, no evaluations) (`overview.first-evaluation`), Overview — Full dashboard (evaluations exist) (`overview.dashboard`), Overview — Get started (no API yet) (`overview.get-started`) (+3 more)
+
+### Community 135 - "Self-Verification: Feature Map + Verification CLI"
+Cohesion: 0.17
+Nodes (11): Authentication, Evidence bundle, Extending the map, Feature Map format (`feature-map.json`), Flow step verbs, Gotchas (learned the hard way), Maintaining the map, Running the app (+3 more)
+
 ## Ambiguous Edges - Review These
 - `Recommendations Engine` → `Configuration Snapshot (frozen versions per evaluation)`  [AMBIGUOUS]
   docs/evaluation-api-architecture-review.html · relation: conceptually_related_to
@@ -323,7 +338,7 @@ Nodes (3): plugin, $schema, .opencode/plugins/graphify.js
   apps/api/inertia/assets/opencode-logo-dark.svg · relation: rationale_for
 
 ## Knowledge Gaps
-- **371 isolated node(s):** `$schema`, `.opencode/plugins/graphify.js`, `EvaluationStatusDisplay`, `evaluationStatusLabels`, `@adonisjs/inertia/types` (+366 more)
+- **392 isolated node(s):** `$schema`, `.opencode/plugins/graphify.js`, `HERE`, `SKILL_DIR`, `COLORS` (+387 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **61 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -334,12 +349,12 @@ _Questions this graph is uniquely positioned to answer:_
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
 - **What is the exact relationship between `OpenCode Brand Logo` and `opencode-logo-dark.svg`?**
   _Edge tagged AMBIGUOUS (relation: rationale_for) - confidence is low._
-- **Why does `devDependencies` connect `devDependencies` to `imports`, `@adonisjs/assembler`, `@adonisjs/prettier-config`, `csrf`, `eslint`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `hot-hook`, `@japa/api-client`, `@japa/assert`, `@japa/plugin-adonisjs`, `@japa/runner`, `pino-pretty`, `@poppinss/ts-exec`, `prettier`, `@types/luxon`, `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `vite`, `@vitejs/plugin-react`, `youch`?**
-  _High betweenness centrality (0.015) - this node is a cross-community bridge._
+- **Why does `devDependencies` connect `devDependencies` to `@adonisjs/tsconfig`, `imports`, `@adonisjs/prettier-config`, `csrf`, `eslint`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `hot-hook`, `@japa/api-client`, `@japa/assert`, `@japa/plugin-adonisjs`, `@japa/runner`, `pino-pretty`, `@poppinss/ts-exec`, `prettier`, `@types/luxon`, `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `vite`, `@vitejs/plugin-react`, `youch`?**
+  _High betweenness centrality (0.012) - this node is a cross-community bridge._
 - **Why does `dependencies` connect `dependencies` to `imports`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
-- **What connects `$schema`, `.opencode/plugins/graphify.js`, `EvaluationStatusDisplay` to the rest of the system?**
-  _371 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _High betweenness centrality (0.012) - this node is a cross-community bridge._
+- **What connects `$schema`, `.opencode/plugins/graphify.js`, `HERE` to the rest of the system?**
+  _392 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `evaluations_controller.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.07196969696969698 - nodes in this community are weakly interconnected._
 - **Should `API Agent Readiness — Technical Design` be split into smaller, more focused modules?**
