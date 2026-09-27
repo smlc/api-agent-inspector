@@ -58,6 +58,7 @@
   <p class="lede">The repository's documented boundary is sound: AdonisJS owns control-plane state, a Cloudflare Worker orchestrates evaluations, and Cloudflare Sandbox provides isolated agent execution. The evaluation API creates durable run records and dispatches run IDs asynchronously.</p>
   <p class="stamp">Review scope: product brief, technical design, README, current routes/controller/tests, worker and package stubs. No product code was changed.</p>
   <p class="stamp"><strong>Architecture decision update — 2026-09-25:</strong> The earlier transactional-outbox recommendation is superseded. Neon PostgreSQL is the system of record; D1 is not used. The AdonisJS Container commits evaluation/run records to Neon, then directly publishes run-ID messages through Cloudflare Queues HTTP Push API and waits for acceptance before returning <code>202</code>. There is no CDC, outbox relay, or database polling. The commit-to-publish gap is handled by idempotent client retry or manual redispatch. A Cloudflare Worker consumes the Queue and orchestrates the run; Cloudflare Sandbox runs the agent CLI in an isolated Container.</p>
+  <p class="stamp"><strong>Architecture decision update — 2026-09-27:</strong> Cloudflare Queues has no HTTP Push API — queues are only reachable from Workers via Queue bindings. Dispatch now flows through two dedicated Workers: a Dispatch Worker (authenticated internal ingress; validates the service token and publishes one message per run via <code>sendBatch</code>, batched as one dispatch request per evaluation) and the Evaluation Worker (queue-only consumer, no public HTTP surface). AdonisJS POSTs one dispatch request per evaluation after the Neon commit and waits for the Dispatch Worker's acceptance before returning <code>202</code>. Commit-to-publish gap handling is unchanged: idempotent client retry or manual redispatch.</p>
 
   <section class="grid">
     <article class="card good"><h3>Keep</h3><strong>Three-plane boundary</strong><span>Control plane, worker, and execution plane have appropriately different responsibilities.</span></article>
@@ -78,10 +79,10 @@
       <rect class="lane" x="20" y="496" width="1080" height="166" rx="14"/><text class="lane-label" x="42" y="523">EXTERNAL SYSTEMS + EVIDENCE</text>
 
       <rect class="node" x="44" y="78" width="180" height="82" rx="12"/><text class="node-title" x="64" y="111">Dashboard / API client</text><text class="node-copy" x="64" y="136">start, poll, cancel</text>
-      <rect class="node-accent" x="276" y="60" width="270" height="118" rx="12"/><text class="node-title" x="298" y="93">AdonisJS Container</text><text class="node-copy" x="298" y="119">validate + snapshot config</text><text class="node-copy" x="298" y="139">commit Neon state + enqueue</text><text class="node-copy" x="298" y="159">never runs agent processes</text>
+      <rect class="node-accent" x="276" y="60" width="270" height="118" rx="12"/><text class="node-title" x="298" y="93">AdonisJS Container</text><text class="node-copy" x="298" y="119">validate + snapshot config</text><text class="node-copy" x="298" y="139">commit Neon + POST dispatch</text><text class="node-copy" x="298" y="159">never runs agent processes</text>
       <rect class="node-storage" x="582" y="78" width="170" height="82" rx="12"/><text class="node-title" x="602" y="111">Neon Postgres</text><text class="node-copy" x="602" y="136">evaluations, runs, results</text>
-      <rect class="node" x="788" y="78" width="132" height="82" rx="12"/><text class="node-title" x="810" y="111">Queue</text><text class="node-copy" x="810" y="136">runId + attempt</text>
-      <rect class="node-accent" x="956" y="60" width="116" height="118" rx="12"/><text class="node-title" x="976" y="93">Worker</text><text class="node-copy" x="976" y="119">queue consumer</text><text class="node-copy" x="976" y="139">claim + lease</text><text class="node-copy" x="976" y="159">retry</text>
+      <rect class="node" x="788" y="78" width="132" height="82" rx="12"/><text class="node-title" x="810" y="111">Queue</text><text class="node-copy" x="810" y="136">runId + attempt</text><text class="node-copy" x="810" y="156">via Dispatch Worker</text>
+      <rect class="node-accent" x="956" y="60" width="116" height="118" rx="12"/><text class="node-title" x="966" y="93">Eval Worker</text><text class="node-copy" x="976" y="119">queue consumer</text><text class="node-copy" x="976" y="139">claim + lease</text><text class="node-copy" x="976" y="159">retry</text>
       <path class="flow" d="M224 119 H276"/><path class="flow" d="M546 119 H582"/><path class="flow queue" d="M546 88 V52 H770 V119 H788"/><path class="flow queue" d="M920 119 H956"/>
 
       <rect class="node" x="70" y="294" width="230" height="120" rx="12"/><text class="node-title" x="92" y="328">Evaluation orchestrator</text><text class="node-copy" x="92" y="354">load snapshot by ID</text><text class="node-copy" x="92" y="374">launch harness + graders</text><text class="node-copy" x="92" y="394">cleanup in finally</text>
@@ -117,8 +118,8 @@
       <text class="sequence-number" x="34" y="112">01</text><path class="sequence-arrow" d="M95 118 H276"/><text class="sequence-text" x="112" y="110">POST /api/v1/evaluations</text>
       <text class="sequence-number" x="34" y="155">02</text><path class="sequence-arrow" d="M276 161 H457"/><text class="sequence-text" x="293" y="153">create evaluation + run snapshot</text>
       <text class="sequence-number" x="34" y="198">03</text><path class="sequence-arrow" d="M276 204 H457"/><text class="sequence-text" x="293" y="196">commit Neon transaction</text>
-      <text class="sequence-number" x="34" y="241">04</text><path class="sequence-arrow" d="M276 247 H617"/><text class="sequence-text" x="330" y="239">publish runId + attempt after commit</text>
-      <text class="sequence-number" x="34" y="284">05</text><path class="sequence-return" d="M617 290 H276"/><text class="sequence-text" x="350" y="282">Queue confirms acceptance</text>
+      <text class="sequence-number" x="34" y="241">04</text><path class="sequence-arrow" d="M276 247 H617"/><text class="sequence-text" x="330" y="239">POST dispatch → sendBatch</text>
+      <text class="sequence-number" x="34" y="284">05</text><path class="sequence-return" d="M617 290 H276"/><text class="sequence-text" x="350" y="282">Queue acceptance via Dispatch Worker</text>
       <text class="sequence-number" x="34" y="327">06</text><path class="sequence-return" d="M276 333 H95"/><text class="sequence-text" x="112" y="325">202 queued + evaluationId</text>
       <text class="sequence-number" x="34" y="370">07</text><path class="sequence-arrow" d="M617 376 H777"/><text class="sequence-text" x="636" y="368">deliver run message</text>
       <text class="sequence-number" x="34" y="413">08</text><path class="sequence-arrow" d="M777 419 H457"/><text class="sequence-text" x="514" y="411">claim run + acquire Neon lease</text>
@@ -195,7 +196,7 @@ POST   /internal/worker/runs/:runId/events           # progress and terminal eve
   <h2>Lifecycle and invariants</h2>
   <div class="grid">
     <article class="card"><h3>1. Create</h3><p>Authorize organization access. Validate that every task, agent, API version, and required credential reference exists. Snapshot versions and grader configuration.</p><span class="tag">idempotency key</span><span class="tag">transaction</span></article>
-    <article class="card"><h3>2. Dispatch</h3><p>Commit evaluation and run rows to Neon, then have AdonisJS publish one small message per run and wait for Queue acceptance before returning 202.</p><span class="tag">direct enqueue</span><span class="tag">idempotent retry</span></article>
+    <article class="card"><h3>2. Dispatch</h3><p>Commit evaluation and run rows to Neon, then have AdonisJS POST one dispatch request per evaluation to the Dispatch Worker, which publishes one small message per run via <code>sendBatch</code>; AdonisJS waits for its acceptance before returning 202.</p><span class="tag">dispatch worker ingress</span><span class="tag">idempotent retry</span></article>
     <article class="card"><h3>3. Execute</h3><p>Worker claims a queued run with a lease, creates the environment, injects scoped credentials, launches the harness, grades, uploads evidence, and cleans up in <code>finally</code>.</p><span class="tag">lease</span><span class="tag">timeout</span></article>
     <article class="card"><h3>4. Finalize</h3><p>Persist terminal result exactly once. Recompute the parent only from valid completed runs. Mark infrastructure-invalid runs separately from task failures.</p><span class="tag">dedupe</span><span class="tag">validity</span></article>
     <article class="card"><h3>5. Observe</h3><p>Polling is enough for MVP. Expose aggregate status plus per-run details, evidence links, failure categories, and a clear invalid evaluation state.</p><span class="tag">polling</span><span class="tag">explainable</span></article>
@@ -216,7 +217,7 @@ POST   /internal/worker/runs/:runId/events           # progress and terminal eve
   <ol>
     <li>Define shared contracts and state machines in <code>packages/shared</code>.</li>
     <li>Implement a local vertical slice with fake queue, <code>LocalDockerProvider</code>, one harness, one task, and one deterministic grader.</li>
-    <li>Persist parent evaluation, run, attempt, result, and evidence records in Neon; publish each run directly to Cloudflare Queues after the database commit.</li>
+    <li>Persist parent evaluation, run, attempt, result, and evidence records in Neon; dispatch each run to Cloudflare Queues through the Dispatch Worker after the database commit.</li>
     <li>Add worker lease, idempotency, retry classification, cancellation, and cleanup tests.</li>
     <li>Swap only the execution adapter for Cloudflare Sandbox; keep orchestration and domain contracts unchanged.</li>
     <li>Add the second harness and expand to five tasks after one run is reproducible end to end.</li>

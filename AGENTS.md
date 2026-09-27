@@ -191,7 +191,8 @@ Keep the architectural boundary intact:
 
 ```
 AdonisJS in Cloudflare Containers = Control Plane
-Evaluation Worker in Cloudflare Workers = Orchestrator
+Dispatch Worker in Cloudflare Workers = Queue ingress (producer)
+Evaluation Worker in Cloudflare Workers = Orchestrator (queue consumer)
 Neon PostgreSQL = Durable system of record; D1 is not used
 Cloudflare Queues = Run dispatch
 Cloudflare Sandbox + R2 = Isolated execution + artifacts
@@ -202,7 +203,7 @@ Cloudflare Sandbox + R2 = Isolated execution + artifacts
 - Cloudflare Workers provide a partial Node.js compatibility layer, not a general Node.js process runtime. Queue consumer invocations are limited to 15 minutes; decide whether longer runs need Cloudflare Workflows before relying on one invocation for a full evaluation.
 - Durable state lives in **Neon PostgreSQL**; the sandbox is ephemeral execution state. Copy logs/artifacts to R2 before teardown.
 - **AdonisJS owns control-plane state** and Neon PostgreSQL is the system of record. Send IDs over the queue, not full config; the worker reloads current state from Neon.
-- The control plane commits evaluation/run records to Neon, then directly publishes run-ID messages through Cloudflare Queues HTTP Push API and waits for Queue acceptance. Store its narrowly scoped API token as a backend Container secret. Do not add CDC, `LISTEN`/`NOTIFY`, an outbox relay, or database polling without a new architecture decision.
+- Cloudflare Queues is only reachable from Workers via Queue bindings — there is no Queues HTTP API. The control plane commits evaluation/run records to Neon, then sends one dispatch request per evaluation (`POST /internal/dispatch` carrying `{evaluationId, runs: [{runId, attempt}]}`) to the **Dispatch Worker**, a dedicated producer Worker that validates the service token and publishes one Queue message per run via `sendBatch()` (100 messages per call); AdonisJS waits for its acceptance confirmation before returning `202`. The Evaluation Worker is a separate deployable, queue-only, with no public HTTP surface. Store the shared dispatch service token as a backend secret in both the Container and the Dispatch Worker. Do not add CDC, `LISTEN`/`NOTIFY`, an outbox relay, or database polling without a new architecture decision.
 - Database commit and Queue publication are not atomic. Use idempotent evaluation submission retries and worker leases/duplicate protection; a run committed but not published requires client retry or manual redispatch.
 - Use Neon’s pooled PostgreSQL endpoint for AdonisJS Container runtime traffic and a direct endpoint for migrations or administration requiring session-level behavior. Give the Evaluation Worker a Hyperdrive binding for Neon access. Keep Neon credentials in backend secrets and never expose them to coding-agent sandboxes.
 - Extend the documented abstractions instead of inventing parallel ones:
