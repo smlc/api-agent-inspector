@@ -35,7 +35,7 @@ Evidence, Failure, Recommendation, Score
 
 ## Multitenancy
 
-Single shared schema: every customer table carries a `tenant_id` (UUID FK to `tenants.id`, indexed). Tenants use a UUID primary key instead of the `public_id` nanoid convention. Isolation is enforced in the data layer, not per query: tenant-scoped Lucid models override static `query()` to append the tenant filter and stamp `tenant_id` on create, driven by an AsyncLocalStorage tenant context seeded from the session user via middleware. Scoped creates always require an active tenant context and reject a supplied `tenant_id` that differs from it; scoped queries without a context throw. Queue payloads carry only IDs; the worker reloads the run from Neon PostgreSQL and establishes tenant context from the run's `tenant_id`. Multi-membership workspaces can be layered on later without schema rework.
+Single shared schema: every customer table carries a `tenant_id` (UUID FK to `tenants.id`, indexed). Tenants use a UUID primary key instead of the `public_id` nanoid convention. Isolation is enforced in the data layer, not per query: tenant-scoped Lucid models override static `query()` to append the tenant filter and stamp `tenant_id` on create, driven by an AsyncLocalStorage tenant context seeded from the session user via middleware. Scoped creates always require an active tenant context and reject a supplied `tenant_id` that differs from it; scoped queries without a context throw. Queue messages carry the short public evaluation/run IDs for customer-facing references and correlation, plus the run's internal database ID and tenant UUID for direct tenant-scoped lookup. The worker establishes tenant context from the message, then validates all identifiers and the run-to-evaluation relationship against Neon before claiming work. This avoids a bootstrap lookup to discover the run ID and tenant, but the worker still loads the configuration snapshot and claims the run in Neon. Multi-membership workspaces can be layered on later without schema rework.
 
 ## Architectural boundary
 
@@ -61,11 +61,11 @@ React Dashboard
       ▼
 AdonisJS Container ───────── Neon PostgreSQL
       │
-      │ after Neon commit: POST /internal/dispatch { evaluationId, runs[] }
+      │ after Neon commit: POST /internal/dispatch { evaluationId, tenantId, runs[] }
       ▼
 Dispatch Worker (queue ingress, producer)
       │
-      │ sendBatch: { runId, attempt } per run
+      │ sendBatch: { evaluationId, tenantId, runId, runInternalId, attempt } per run
       ▼
 Cloudflare Queue
       │
@@ -243,7 +243,7 @@ Detailed flow:
 
 ## Queue design
 
-The HTTP request must not run an evaluation synchronously. AdonisJS creates the evaluation and its run records in a Neon PostgreSQL transaction, with runs initially marked `queued`. After the transaction commits, AdonisJS sends a single dispatch request per evaluation to the Dispatch Worker's authenticated internal endpoint (`POST /internal/dispatch`), carrying `{evaluationId, runs: [{runId, attempt}]}` and nothing else. Cloudflare Queues has no HTTP API — producers must be Workers using Queue bindings — so the Dispatch Worker is the ingress: it validates the service token and publishes one Queue message per run through `sendBatch()` (up to 100 messages per call; each send resolves only after the Queue accepts the message), then returns a single acceptance confirmation. AdonisJS waits for that confirmation before returning `202 Accepted`. Store the shared dispatch service token as a backend secret in both the AdonisJS Container and the Dispatch Worker.
+The HTTP request must not run an evaluation synchronously. AdonisJS creates the evaluation and its run records in a Neon PostgreSQL transaction, with runs initially marked `queued`. After the transaction commits, AdonisJS sends a single dispatch request per evaluation to the Dispatch Worker's authenticated internal endpoint (`POST /internal/dispatch`), carrying `{evaluationId, tenantId, runs: [{runId, runInternalId, attempt}]}` and nothing else. `evaluationId` and `runId` are compact public IDs; `runInternalId` is the database primary key used for direct lookup, and `tenantId` supplies tenant context. Cloudflare Queues has no HTTP API — producers must be Workers using Queue bindings — so the Dispatch Worker is the ingress: it validates the service token and publishes one Queue message per run through `sendBatch()` (up to 100 messages per call; each send resolves only after the Queue accepts the message), copying the evaluation ID, tenant ID, and run identifiers into the message, then returns a single acceptance confirmation. AdonisJS waits for that confirmation before returning `202 Accepted`. Store the shared dispatch service token as a backend secret in both the AdonisJS Container and the Dispatch Worker.
 
 The Dispatch Worker uses the `EVALUATION_RUNS_QUEUE` producer binding for the `api-inspector-evaluations` Cloudflare Queue.
 
@@ -257,7 +257,7 @@ Response:
 
 ```json
 {
-  "id": "evaluation_123",
+  "id": "eval_ZsIylPM6qgM",
   "status": "queued"
 }
 ```
@@ -266,15 +266,17 @@ Queue message:
 
 ```json
 {
-  "evaluationId": "evaluation_123",
-  "runId": "run_456",
+  "evaluationId": "eval_ZsIylPM6qgM",
+  "tenantId": "9b3b41a3-7859-4ea4-9c69-7e53bd1c3810",
+  "runId": "run_Qv8IylPM6qgM",
+  "runInternalId": 123,
   "attempt": 1
 }
 ```
 
 The Cloudflare Evaluation Worker is the push-based Cloudflare Queue consumer. It is queue-only — no public HTTP surface — and runs orchestration code in the Workers runtime, invoking agent CLI processes only through the Cloudflare Sandbox execution adapter.
 
-Messages carry IDs rather than full configuration or credentials. The worker reloads current state from Neon PostgreSQL and establishes tenant context from the run record.
+Messages carry public IDs plus the internal run ID and tenant UUID, not full configuration or credentials. The worker uses `tenantId` to establish tenant context and `runInternalId` for direct lookup, then verifies that `runId`, `evaluationId`, and the tenant match the persisted run and its parent evaluation. It loads the configuration snapshot and claims the run from Neon PostgreSQL. The internal ID is confined to the authenticated backend dispatch/queue path; public IDs remain the customer-facing resource references.
 
 ### Queue dispatch sequence
 
@@ -293,8 +295,8 @@ sequenceDiagram
     Client->>API: POST /evaluations + Idempotency-Key
     API->>Neon: BEGIN; create evaluation, runs, and config snapshots
     Neon-->>API: COMMIT
-    API->>Dispatch: POST /internal/dispatch {evaluationId, runs[]}
-    Dispatch->>Queue: sendBatch {runId, attempt} per run
+    API->>Dispatch: POST /internal/dispatch {evaluationId, tenantId, runs[]}
+    Dispatch->>Queue: sendBatch {evaluationId, tenantId, runId, runInternalId, attempt} per run
     alt All run messages accepted
         Queue-->>Dispatch: Acceptance
         Dispatch-->>API: Acceptance confirmation
@@ -306,7 +308,7 @@ sequenceDiagram
         Note over Client,API: Retry with the same idempotency key or manually redispatch
     end
     Queue-->>Worker: Deliver accepted run message
-    Worker->>Neon: Load run and claim lease atomically
+    Worker->>Neon: Verify IDs and atomically load run snapshot + claim lease
     Neon-->>Worker: Run snapshot and claim result
     Worker->>Sandbox: Provision environment and execute agent
     Sandbox-->>Worker: Results and artifacts

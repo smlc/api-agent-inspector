@@ -20,13 +20,17 @@ export class Dispatcher extends Context.Service<
       const dispatch = Effect.fn("Dispatcher.dispatch")(function* (
         request: DispatchEvaluationRequest,
       ) {
-        const messages = request.runs.map(({ runId, attempt }) => ({
-          body: {
-            evaluationId: request.evaluationId,
-            runId,
-            attempt,
-          },
-        }));
+        const messages = request.runs.map(
+          ({ runId, runInternalId, attempt }) => ({
+            body: {
+              evaluationId: request.evaluationId,
+              tenantId: request.tenantId,
+              runId,
+              runInternalId,
+              attempt,
+            },
+          }),
+        );
 
         for (
           let offset = 0;

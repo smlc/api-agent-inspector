@@ -81,7 +81,7 @@
       <rect class="node" x="44" y="78" width="180" height="82" rx="12"/><text class="node-title" x="64" y="111">Dashboard / API client</text><text class="node-copy" x="64" y="136">start, poll, cancel</text>
       <rect class="node-accent" x="276" y="60" width="270" height="118" rx="12"/><text class="node-title" x="298" y="93">AdonisJS Container</text><text class="node-copy" x="298" y="119">validate + snapshot config</text><text class="node-copy" x="298" y="139">commit Neon + POST dispatch</text><text class="node-copy" x="298" y="159">never runs agent processes</text>
       <rect class="node-storage" x="582" y="78" width="170" height="82" rx="12"/><text class="node-title" x="602" y="111">Neon Postgres</text><text class="node-copy" x="602" y="136">evaluations, runs, results</text>
-      <rect class="node" x="788" y="78" width="132" height="82" rx="12"/><text class="node-title" x="810" y="111">Queue</text><text class="node-copy" x="810" y="136">runId + attempt</text><text class="node-copy" x="810" y="156">via Dispatch Worker</text>
+      <rect class="node" x="788" y="78" width="132" height="82" rx="12"/><text class="node-title" x="810" y="111">Queue</text><text class="node-copy" x="810" y="136">public IDs + runInternalId</text><text class="node-copy" x="810" y="156">tenantId + attempt</text>
       <rect class="node-accent" x="956" y="60" width="116" height="118" rx="12"/><text class="node-title" x="966" y="93">Eval Worker</text><text class="node-copy" x="976" y="119">queue consumer</text><text class="node-copy" x="976" y="139">claim + lease</text><text class="node-copy" x="976" y="159">retry</text>
       <path class="flow" d="M224 119 H276"/><path class="flow" d="M546 119 H582"/><path class="flow queue" d="M546 88 V52 H770 V119 H788"/><path class="flow queue" d="M920 119 H956"/>
 
@@ -191,7 +191,7 @@ POST   /api/v1/evaluations/:evaluationId/rerun       # later, or create a new ev
 
 POST   /internal/worker/runs/:runId/heartbeat        # authenticated worker channel
 POST   /internal/worker/runs/:runId/events           # progress and terminal events</pre>
-  <p>The create request should select stable public IDs for an API, API version, task IDs, and agent IDs. The server then writes a configuration snapshot and expands the matrix into runs. Do not accept credentials, raw secrets, or mutable full configuration in the queue message.</p>
+  <p>The create request should select stable public IDs for an API, API version, task IDs, and agent IDs. The server then writes a configuration snapshot and expands the matrix into runs. Queue messages retain compact public evaluation/run IDs for customer-facing references and correlation, and carry the internal run row ID and tenant UUID for direct lookup. The worker validates all IDs and the parent relationship against Neon. Do not accept credentials, raw secrets, or mutable full configuration in the queue message.</p>
 
   <h2>Lifecycle and invariants</h2>
   <div class="grid">
@@ -224,7 +224,7 @@ POST   /internal/worker/runs/:runId/events           # progress and terminal eve
   </ol>
 
   <h2>Bottom line</h2>
-  <p>The architecture is ready to implement, with one correction in emphasis: the evaluation API should start a durable evaluation protocol, not directly start a Cloudflare sandbox. The sandbox is a leased implementation detail of a run. If the API creates immutable snapshots, the queue carries only IDs, and invalid infrastructure outcomes are separated from agent failures, the system will remain reproducible, testable locally, and portable to Cloudflare.</p>
+  <p>The architecture is ready to implement, with one correction in emphasis: the evaluation API should start a durable evaluation protocol, not directly start a Cloudflare sandbox. The sandbox is a leased implementation detail of a run. If the API creates immutable snapshots, the queue carries public references plus internal run/tenant lookup IDs, and invalid infrastructure outcomes are separated from agent failures, the system will remain reproducible, testable locally, and portable to Cloudflare.</p>
 </main>
 </body>
 </html>

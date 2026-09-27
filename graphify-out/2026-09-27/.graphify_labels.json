@@ -1,5 +1,5 @@
 {
-  "0": "packages_shared_dist_src_index",
+  "0": "EvaluationsController",
   "1": "API Agent Readiness — Technical Design",
   "2": "worker/package.json",
   "3": "SessionController",
@@ -40,7 +40,7 @@
   "38": "ref_eslint_js",
   "39": "vite.ts",
   "40": "1761885935168_create_users_table.ts",
-  "41": "dispatch-worker/src/index.ts",
+  "41": "index.spec.ts",
   "42": "graphify.js",
   "43": "Dub Design Tokens (colors, typography, spacing, radius, shadows, surfaces)",
   "44": "HttpExceptionHandler",
@@ -66,7 +66,7 @@
   "64": "home.tsx",
   "65": "NewAccountController",
   "66": "Api",
-  "67": "main.ts",
+  "67": "packages_shared_dist_src_index",
   "68": "agents/src/index.ts",
   "69": "execution/src/index.ts",
   "70": "graders/src/index.ts",
@@ -135,7 +135,7 @@
   "133": "reflect-metadata",
   "134": "Features",
   "135": "Self-Verification: Feature Map + Verification CLI",
-  "136": "@adonisjs/assembler",
+  "136": "list_recent_evaluations_service.ts",
   "137": "dispatch-worker/tsconfig.json",
   "138": "effect-ts/SKILL.md",
   "139": "FakeDispatchWorker",
@@ -146,5 +146,10 @@
   "144": "@adonisjs/prettier-config",
   "145": "eslint-plugin-boundaries",
   "146": "@japa/browser-client",
-  "147": "dispatch.ts"
+  "147": "dispatch.ts",
+  "148": "dispatch-worker/src/index.ts",
+  "149": "cloudflare_queue.ts",
+  "150": "validators/evaluation.ts",
+  "151": "create_evaluation_service.ts",
+  "152": "@adonisjs/tsconfig"
 }

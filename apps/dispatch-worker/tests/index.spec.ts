@@ -28,9 +28,12 @@ const dispatchRequest = (
     body: init.method === "GET" ? undefined : JSON.stringify(body),
   });
 
+const tenantId = "9b3b41a3-7859-4ea4-9c69-7e53bd1c3810";
+
 const validPayload = {
   evaluationId: "ev_ZsIylPM6qgM",
-  runs: [{ runId: "run_ZsIylPM6qgM", attempt: 1 }],
+  tenantId,
+  runs: [{ runId: "run_ZsIylPM6qgM", runInternalId: 123, attempt: 1 }],
 };
 
 describe("dispatch worker", () => {
@@ -105,18 +108,80 @@ describe("dispatch worker", () => {
       "empty evaluationId",
       { evaluationId: "", runs: [{ runId: "run_x", attempt: 1 }] },
     ],
-    ["missing runs", { evaluationId: "ev_x" }],
-    ["empty runs", { evaluationId: "ev_x", runs: [] }],
-    ["missing runId", { evaluationId: "ev_x", runs: [{ attempt: 1 }] }],
+    [
+      "missing tenantId",
+      {
+        evaluationId: "ev_x",
+        runs: [{ runId: "run_x", runInternalId: 1, attempt: 1 }],
+      },
+    ],
+    [
+      "empty tenantId",
+      {
+        evaluationId: "ev_x",
+        tenantId: "",
+        runs: [{ runId: "run_x", runInternalId: 1, attempt: 1 }],
+      },
+    ],
+    [
+      "invalid tenantId",
+      {
+        evaluationId: "ev_x",
+        tenantId: "tenant-x",
+        runs: [{ runId: "run_x", runInternalId: 1, attempt: 1 }],
+      },
+    ],
+    ["missing runs", { evaluationId: "ev_x", tenantId }],
+    ["empty runs", { evaluationId: "ev_x", tenantId, runs: [] }],
+    [
+      "missing runId",
+      {
+        evaluationId: "ev_x",
+        tenantId,
+        runs: [{ runInternalId: 1, attempt: 1 }],
+      },
+    ],
+    [
+      "missing runInternalId",
+      {
+        evaluationId: "ev_x",
+        tenantId,
+        runs: [{ runId: "run_x", attempt: 1 }],
+      },
+    ],
+    [
+      "zero runInternalId",
+      {
+        evaluationId: "ev_x",
+        tenantId,
+        runs: [{ runId: "run_x", runInternalId: 0, attempt: 1 }],
+      },
+    ],
+    [
+      "non-integer runInternalId",
+      {
+        evaluationId: "ev_x",
+        tenantId,
+        runs: [{ runId: "run_x", runInternalId: 1.5, attempt: 1 }],
+      },
+    ],
     [
       "zero attempt",
-      { evaluationId: "ev_x", runs: [{ runId: "run_x", attempt: 0 }] },
+      {
+        evaluationId: "ev_x",
+        tenantId,
+        runs: [{ runId: "run_x", runInternalId: 1, attempt: 0 }],
+      },
     ],
     [
       "non-integer attempt",
-      { evaluationId: "ev_x", runs: [{ runId: "run_x", attempt: 1.5 }] },
+      {
+        evaluationId: "ev_x",
+        tenantId,
+        runs: [{ runId: "run_x", runInternalId: 1, attempt: 1.5 }],
+      },
     ],
-    ["non-object run", { evaluationId: "ev_x", runs: ["run_x"] }],
+    ["non-object run", { evaluationId: "ev_x", tenantId, runs: ["run_x"] }],
     ["array body", [validPayload]],
   ])("rejects a dispatch request with %s", async (_label, payload) => {
     const response = await worker.fetch(
@@ -133,9 +198,10 @@ describe("dispatch worker", () => {
       dispatchRequest(
         {
           evaluationId: "ev_ZsIylPM6qgM",
+          tenantId,
           runs: [
-            { runId: "run_a", attempt: 1 },
-            { runId: "run_b", attempt: 1 },
+            { runId: "run_a", runInternalId: 101, attempt: 1 },
+            { runId: "run_b", runInternalId: 102, attempt: 1 },
           ],
         },
         { authorization: "Bearer test-dispatch-token" },
@@ -155,14 +221,18 @@ describe("dispatch worker", () => {
       {
         body: {
           evaluationId: "ev_ZsIylPM6qgM",
+          tenantId,
           runId: "run_a",
+          runInternalId: 101,
           attempt: 1,
         },
       },
       {
         body: {
           evaluationId: "ev_ZsIylPM6qgM",
+          tenantId,
           runId: "run_b",
+          runInternalId: 102,
           attempt: 1,
         },
       },
@@ -173,11 +243,12 @@ describe("dispatch worker", () => {
     const batches: QueueMessageRequest[][] = [];
     const runs = Array.from({ length: 201 }, (_, index) => ({
       runId: `run_${index}`,
+      runInternalId: index + 1,
       attempt: 1,
     }));
     const response = await worker.fetch(
       dispatchRequest(
-        { evaluationId: "ev_batch", runs },
+        { evaluationId: "ev_batch", tenantId, runs },
         { authorization: "Bearer test-dispatch-token" },
       ),
       makeEnv(async (messages) => {

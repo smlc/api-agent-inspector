@@ -329,9 +329,14 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
       const evaluationRuns = await EvaluationRun.query().orderBy('id', 'asc')
 
       assert.equal(received.body.evaluationId, evaluation.publicId)
+      assert.equal(received.body.tenantId, evaluation.tenantId)
       assert.deepEqual(
         received.body.runs,
-        evaluationRuns.map((evaluationRun) => ({ runId: evaluationRun.publicId, attempt: 1 }))
+        evaluationRuns.map((evaluationRun) => ({
+          runId: evaluationRun.publicId,
+          runInternalId: evaluationRun.id,
+          attempt: 1,
+        }))
       )
 
       const outbox = await EvaluationOutbox.query()
