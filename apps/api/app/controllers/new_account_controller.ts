@@ -1,7 +1,5 @@
-import User from '#models/user'
-import Tenant from '#models/tenant'
-import db from '@adonisjs/lucid/services/db'
 import { signupValidator } from '#validators/user'
+import CreateAccountService from '#services/create_account_service'
 import type { HttpContext } from '@adonisjs/core/http'
 
 export default class NewAccountController {
@@ -13,11 +11,7 @@ export default class NewAccountController {
     const { passwordConfirmation, organizationName, ...payload } =
       await request.validateUsing(signupValidator)
 
-    const user = await db.transaction(async (trx) => {
-      const tenant = await Tenant.create({ name: organizationName }, { client: trx })
-
-      return User.create({ ...payload, tenantId: tenant.id }, { client: trx })
-    })
+    const user = await new CreateAccountService().handle(payload, organizationName)
 
     await auth.use('web').login(user)
     response.redirect().toRoute('home')

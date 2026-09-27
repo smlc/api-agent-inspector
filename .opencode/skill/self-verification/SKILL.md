@@ -159,6 +159,15 @@ Rules:
 - **Evidence:** save the curl output (body + HTTP status) and vitest output into the Linear issue as verification, the same way screenshots back UI claims. A change to worker behavior is not "done" until a real request through workerd returns the expected response.
 - Also run `pnpm lint` and `pnpm typecheck` at the repo root — Effect code often fails only at typecheck (e.g. `Context.Service` needs **two** type params: `Context.Service<Name, Interface>()("id")`).
 
+## Layer boundary checks (controller vs service)
+
+The controller/service boundary in `apps/api` is lint-enforced — evidence, not convention:
+
+- `eslint-plugin-boundaries` (`boundaries/dependencies`) — services (`app/services`) must not depend on controllers, middleware, or `@adonisjs/core/http`.
+- Custom rules in `apps/api/eslint-rules/boundary.mjs` — `boundary/no-db-transaction-in-controllers` and `boundary/no-http-in-services`.
+- When a change touches controllers or services, run `pnpm --filter api lint` and include its output as verification evidence. If lint fails on a boundary rule, **move the code to the right layer** (transaction/multi-write/external coordination → service; HTTP shape/flash/redirects/view models → controller). Never disable or bypass the rule.
+- Decision test: "would this logic still make sense if it ran from a console command or the worker instead of HTTP?" If yes → service.
+
 ## Gotchas (learned the hard way)
 
 - Adonis Inertia puts **`flash` at the top level** of the page payload, not under `props`.

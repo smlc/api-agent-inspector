@@ -183,6 +183,13 @@ skill (`.opencode/skill/self-verification/SKILL.md`).
 - `auth` saves a Playwright storage state; flows with tenant-data preconditions need a fresh
   `auth` run. Inertia `flash` is top-level in the page payload (`flash.*`), not `props.flash.*`.
 
+## Controller vs service boundary (lint-enforced)
+
+- Controllers (`apps/api/app/controllers`) are HTTP adapters only: validate input, call services, translate results into Inertia/JSON responses (status codes, redirects, flash, view models, formatting). No `db.transaction()` or multi-model writes in controllers.
+- Services (`apps/api/app/services`) own use cases: transactions, multi-model writes, status transitions, external coordination (e.g. dispatch). They must not import from `#controllers/*`, `#middleware/*`, or `@adonisjs/core/http` — no `HttpContext`/request/response/session/inertia in services. They take and return plain data/models.
+- Decision test: if the logic had to run from a console command or the worker instead of HTTP, would it still make sense? If yes, it belongs in a service.
+- Enforced by ESLint: `eslint-plugin-boundaries` (`boundaries/dependencies`) plus two custom rules in `apps/api/eslint-rules/boundary.mjs` (`boundary/no-http-in-services`, `boundary/no-db-transaction-in-controllers`), configured in `apps/api/eslint.config.js`. `pnpm --filter api lint` fails on violations — never bypass these rules to make lint pass; move the code to the right layer instead.
+
 ## Testing strategy
 
 Two runners, matched to each tool's strength. Do not migrate one to the other:
