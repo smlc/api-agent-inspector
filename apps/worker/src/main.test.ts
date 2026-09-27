@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from "vitest";
 
-describe('worker', () => {
-  it('runs', () => {
-    expect(true).toBe(true)
-  })
-})
+describe("worker", () => {
+  it("runs", () => {
+    expect(true).toBe(true);
+  });
+});
