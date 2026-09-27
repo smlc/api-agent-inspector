@@ -1,7 +1,7 @@
 import { configApp } from '@adonisjs/eslint-config'
 import { react } from '@adonisjs/eslint-config/react'
 import boundaries from 'eslint-plugin-boundaries'
-import { boundaryPlugin } from './eslint-rules/boundary.mjs'
+import { boundaryPlugin, httpClientPackages } from './eslint-rules/boundary.mjs'
 
 const boundaryElements = [
   { type: 'controller', pattern: 'app/controllers/**' },
@@ -9,6 +9,7 @@ const boundaryElements = [
   { type: 'model', pattern: 'app/models/**' },
   { type: 'validator', pattern: 'app/validators/**' },
   { type: 'middleware', pattern: 'app/middleware/**' },
+  { type: 'client', pattern: 'app/clients/**' },
 ]
 
 export default configApp(
@@ -36,6 +37,16 @@ export default configApp(
               message:
                 'Services (app/services) must not depend on the HTTP layer (controllers, middleware, @adonisjs/core/http) — services take and return plain data.',
             },
+            {
+              from: { element: { type: '!client' } },
+              disallow: {
+                to: {
+                  module: { origin: 'external', sources: httpClientPackages },
+                },
+              },
+              message:
+                'Only adapters in app/clients may import HTTP client packages. Define a port (abstract class/interface) in app/clients, bind an adapter in providers/, and depend on the port so it can be swapped in tests.',
+            },
           ],
         },
       ],
@@ -47,6 +58,7 @@ export default configApp(
     plugins: { boundary: boundaryPlugin },
     rules: {
       'boundary/no-http-in-services': 'error',
+      'boundary/no-http-client-in-services': 'error',
     },
   },
 

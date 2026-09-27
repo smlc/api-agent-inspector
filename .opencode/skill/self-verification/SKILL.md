@@ -164,7 +164,7 @@ Rules:
 The controller/service boundary in `apps/api` is lint-enforced — evidence, not convention:
 
 - `eslint-plugin-boundaries` (`boundaries/dependencies`) — services (`app/services`) must not depend on controllers, middleware, or `@adonisjs/core/http`.
-- Custom rules in `apps/api/eslint-rules/boundary.mjs` — `boundary/no-db-transaction-in-controllers` and `boundary/no-http-in-services`.
+- Custom rules in `apps/api/eslint-rules/boundary.mjs` — `boundary/no-db-transaction-in-controllers`, `boundary/no-http-in-services`, and `boundary/no-http-client-in-services` (outgoing HTTP must go through a port in `app/clients/` + adapter + provider binding, never a direct `axios`/`fetch` import in services).
 - When a change touches controllers or services, run `pnpm --filter api lint` and include its output as verification evidence. If lint fails on a boundary rule, **move the code to the right layer** (transaction/multi-write/external coordination → service; HTTP shape/flash/redirects/view models → controller). Never disable or bypass the rule.
 - Decision test: "would this logic still make sense if it ran from a console command or the worker instead of HTTP?" If yes → service.
 

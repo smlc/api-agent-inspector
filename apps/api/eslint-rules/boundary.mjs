@@ -1,3 +1,12 @@
+export const httpClientPackages = [
+  'axios',
+  'node-fetch',
+  'got',
+  'undici',
+  'ky',
+  'cross-fetch',
+]
+
 export const boundaryPlugin = {
   rules: {
     'no-db-transaction-in-controllers': {
@@ -51,6 +60,34 @@ export const boundaryPlugin = {
             const isWildcard = source.startsWith('#controllers/') || source.startsWith('#middleware/')
             if (httpSources.has(source) || isWildcard) {
               context.report({ node, messageId: 'httpImport', data: { source } })
+            }
+          },
+        }
+      },
+    },
+    'no-http-client-in-services': {
+      meta: {
+        type: 'problem',
+        docs: { description: 'Forbid direct HTTP client usage in services' },
+        schema: [],
+        messages: {
+          httpClientImport:
+            'Services (app/services) must not import HTTP client packages ({{source}}) directly. Define or use a port in app/clients (e.g. OutboundHttpClient), bind an adapter in providers/, and depend on the interface so it can be swapped in tests.',
+          globalFetch:
+            'Services (app/services) must not call the global fetch(). Define or use a port in app/clients (e.g. OutboundHttpClient), bind an adapter in providers/, and depend on the interface so it can be swapped in tests.',
+        },
+      },
+      create(context) {
+        return {
+          ImportDeclaration(node) {
+            if (httpClientPackages.includes(node.source.value)) {
+              context.report({ node, messageId: 'httpClientImport', data: { source: node.source.value } })
+            }
+          },
+          CallExpression(node) {
+            const callee = node.callee
+            if (callee.type === 'Identifier' && callee.name === 'fetch') {
+              context.report({ node, messageId: 'globalFetch' })
             }
           },
         }

@@ -1,14 +1,19 @@
 import config from '@adonisjs/core/services/config'
 import logger from '@adonisjs/core/services/logger'
+import app from '@adonisjs/core/services/app'
 import type { DispatchEvaluationRequest } from '@api-agent-inspector/shared'
 import { dispatchRequestPath } from '@api-agent-inspector/shared'
 import { DateTime } from 'luxon'
 import type Evaluation from '#models/evaluation'
 import EvaluationOutbox from '#models/evaluation_outbox'
 import type EvaluationRun from '#models/evaluation_run'
+import { OutboundHttpClient } from '#clients/outbound_http_client'
 
 export default class DispatchEvaluationService {
+  constructor(private httpClient?: OutboundHttpClient) {}
+
   async handle(evaluation: Evaluation, runs: EvaluationRun[], attempt = 1) {
+    const httpClient = this.httpClient ?? (await app.container.make(OutboundHttpClient))
     const payload: DispatchEvaluationRequest = {
       evaluationId: evaluation.publicId,
       runs: runs.map((run) => ({ runId: run.publicId, attempt })),
@@ -17,13 +22,14 @@ export default class DispatchEvaluationService {
     const workerUrl = (config.get('dispatch.workerUrl') as string).replace(/\/$/, '')
     const serviceToken = config.get('dispatch.serviceToken') as string
 
-    const response = await fetch(`${workerUrl}${dispatchRequestPath}`, {
-      method: 'POST',
+    const response = await httpClient.request({
+      url: `${workerUrl}${dispatchRequestPath}`,
+      method: 'post',
       headers: {
         'content-type': 'application/json',
         'authorization': `Bearer ${serviceToken}`,
       },
-      body: JSON.stringify(payload),
+      json: payload,
     })
 
     if (!response.ok) {
