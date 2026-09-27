@@ -11,6 +11,7 @@ import { authApiClient } from '@adonisjs/auth/plugins/api_client'
 import { sessionApiClient } from '@adonisjs/session/plugins/api_client'
 import { authBrowserClient } from '@adonisjs/auth/plugins/browser_client'
 import { sessionBrowserClient } from '@adonisjs/session/plugins/browser_client'
+import { fakeDispatchWorker } from '#tests/helpers/fake_dispatch_worker'
 
 /**
  * This file is imported by the "bin/test.ts" entrypoint file
@@ -68,7 +69,18 @@ export const plugins: Config['plugins'] = [
  * The teardown functions are executed after all the tests
  */
 export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
-  setup: [],
+  setup: [
+    /**
+     * The control plane dispatches evaluations to the Dispatch Worker during
+     * tests, pointing at this fake worker (see .env.test DISPATCH_WORKER_URL).
+     */
+    async () => {
+      await fakeDispatchWorker.start()
+      return async () => {
+        await fakeDispatchWorker.stop()
+      }
+    },
+  ],
   teardown: [],
 }
 

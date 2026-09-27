@@ -1,10 +1,12 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import logger from '@adonisjs/core/services/logger'
 import Api from '#models/api'
 import Evaluation from '#models/evaluation'
 import EvaluationRunStatusHistory from '#models/evaluation_run_status_history'
 import EvaluationRun from '#models/evaluation_run'
 import EvaluationStatusHistory from '#models/evaluation_status_history'
 import CreateEvaluationService from '#services/create_evaluation_service'
+import DispatchEvaluationService from '#services/dispatch_evaluation_service'
 import { createEvaluationValidator } from '#validators/evaluation'
 import { errors as vineErrors } from '@vinejs/vine'
 import type { CreateEvaluationRequest, EvaluationStatus } from '@api-agent-inspector/shared'
@@ -119,7 +121,22 @@ export default class EvaluationsController {
       agentIds: asArray(data.agentIds),
       areaIds: asArray(data.areaIds),
     })
-    await new CreateEvaluationService().handle(payload, auth.user!.id)
+    const { evaluation, runs } = await new CreateEvaluationService().handle(payload, auth.user!.id)
+
+    try {
+      await new DispatchEvaluationService().handle(evaluation, runs)
+    } catch (error) {
+      logger.error(
+        { error },
+        `failed to dispatch evaluation ${evaluation.publicId} to the dispatch worker`
+      )
+      session.flash(
+        'error',
+        'Evaluation queued, but the dispatch worker could not be reached. It can be redispatched later.'
+      )
+
+      return response.redirect().toRoute('dashboard.overview')
+    }
 
     session.flash('success', 'Evaluation queued')
 
@@ -137,6 +154,25 @@ export default class EvaluationsController {
       throw error
     }
     const { evaluation, runs } = await new CreateEvaluationService().handle(payload, auth.user!.id)
+
+    try {
+      await new DispatchEvaluationService().handle(evaluation, runs)
+    } catch (error) {
+      logger.error(
+        { error },
+        `failed to dispatch evaluation ${evaluation.publicId} to the dispatch worker`
+      )
+
+      return response.status(502).json({
+        errors: [
+          {
+            message:
+              'Evaluation created, but the dispatch worker could not be reached. It can be redispatched later.',
+          },
+        ],
+      })
+    }
+
     const statusHistory = await EvaluationStatusHistory.query()
       .where('evaluationId', evaluation.id)
       .orderBy('createdAt', 'asc')
@@ -167,7 +203,7 @@ export default class EvaluationsController {
       }
     })
 
-    return response.created({
+    return response.accepted({
       id: evaluation.publicId,
       status: evaluation.status,
       createdAt: evaluation.createdAt.toISO(),
