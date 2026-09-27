@@ -245,6 +245,8 @@ Detailed flow:
 
 The HTTP request must not run an evaluation synchronously. AdonisJS creates the evaluation and its run records in a Neon PostgreSQL transaction, with runs initially marked `queued`. After the transaction commits, AdonisJS sends a single dispatch request per evaluation to the Dispatch Worker's authenticated internal endpoint (`POST /internal/dispatch`), carrying `{evaluationId, runs: [{runId, attempt}]}` and nothing else. Cloudflare Queues has no HTTP API — producers must be Workers using Queue bindings — so the Dispatch Worker is the ingress: it validates the service token and publishes one Queue message per run through `sendBatch()` (up to 100 messages per call; each send resolves only after the Queue accepts the message), then returns a single acceptance confirmation. AdonisJS waits for that confirmation before returning `202 Accepted`. Store the shared dispatch service token as a backend secret in both the AdonisJS Container and the Dispatch Worker.
 
+The Dispatch Worker uses the `EVALUATION_RUNS_QUEUE` producer binding for the `api-inspector-evaluations` Cloudflare Queue.
+
 The Dispatch Worker and the Evaluation Worker are separate deployables. The Evaluation Worker is queue-only, with no public HTTP surface: the only internet-facing internal endpoint in the dispatch path is the Dispatch Worker's single route. This keeps orchestration code unexposed and lets ingress (static after week one) and orchestration (constantly evolving) deploy on independent cadences. The dispatch payload contract lives in `packages/shared` so the control plane, Dispatch Worker, and Evaluation Worker cannot drift.
 
 ```http

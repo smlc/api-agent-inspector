@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 import worker from "../src/index.js";
+import type { Env } from "../src/index.js";
+import type {
+  EvaluationRunQueueMessage,
+  QueueMessageRequest,
+} from "../src/queue_publisher.js";
 
-const env = { DISPATCH_SERVICE_TOKEN: "test-dispatch-token" };
+type SendBatch = (messages: Iterable<QueueMessageRequest>) => Promise<unknown>;
+
+const makeEnv = (sendBatch: SendBatch = async () => undefined): Env => ({
+  DISPATCH_SERVICE_TOKEN: "test-dispatch-token",
+  EVALUATION_RUNS_QUEUE: {
+    sendBatch,
+  } as unknown as Queue<EvaluationRunQueueMessage>,
+});
 
 const dispatchRequest = (
   body: unknown,
@@ -27,7 +39,7 @@ describe("dispatch worker", () => {
   it("identifies itself on GET /", async () => {
     const response = await worker.fetch(
       new Request("https://dispatch.example/"),
-      env,
+      makeEnv(),
     );
 
     expect(response.status).toBe(200);
@@ -39,7 +51,7 @@ describe("dispatch worker", () => {
   it("rejects unknown paths", async () => {
     const response = await worker.fetch(
       new Request("https://dispatch.example/other"),
-      env,
+      makeEnv(),
     );
 
     expect(response.status).toBe(404);
@@ -48,7 +60,7 @@ describe("dispatch worker", () => {
   it("rejects methods other than POST on the dispatch route", async () => {
     const response = await worker.fetch(
       new Request("https://dispatch.example/internal/dispatch"),
-      env,
+      makeEnv(),
     );
 
     expect(response.status).toBe(405);
@@ -56,7 +68,10 @@ describe("dispatch worker", () => {
   });
 
   it("rejects requests without an authorization header", async () => {
-    const response = await worker.fetch(dispatchRequest(validPayload), env);
+    const response = await worker.fetch(
+      dispatchRequest(validPayload),
+      makeEnv(),
+    );
 
     expect(response.status).toBe(401);
   });
@@ -64,7 +79,7 @@ describe("dispatch worker", () => {
   it("rejects requests with a wrong service token", async () => {
     const response = await worker.fetch(
       dispatchRequest(validPayload, { authorization: "Bearer wrong-token" }),
-      env,
+      makeEnv(),
     );
 
     expect(response.status).toBe(401);
@@ -80,7 +95,7 @@ describe("dispatch worker", () => {
         },
         body: "not json",
       }),
-      env,
+      makeEnv(),
     );
 
     expect(response.status).toBe(400);
@@ -108,13 +123,14 @@ describe("dispatch worker", () => {
   ])("rejects a dispatch request with %s", async (_label, payload) => {
     const response = await worker.fetch(
       dispatchRequest(payload, { authorization: "Bearer test-dispatch-token" }),
-      env,
+      makeEnv(),
     );
 
     expect(response.status).toBe(400);
   });
 
-  it("accepts a valid dispatch request and returns 202", async () => {
+  it("publishes one message per run and returns 202", async () => {
+    const batches: QueueMessageRequest[][] = [];
     const response = await worker.fetch(
       dispatchRequest(
         {
@@ -126,7 +142,9 @@ describe("dispatch worker", () => {
         },
         { authorization: "Bearer test-dispatch-token" },
       ),
-      env,
+      makeEnv(async (messages) => {
+        batches.push(Array.from(messages));
+      }),
     );
 
     expect(response.status).toBe(202);
@@ -134,6 +152,90 @@ describe("dispatch worker", () => {
       accepted: true,
       evaluationId: "ev_ZsIylPM6qgM",
       runCount: 2,
+    });
+    expect(batches.flat()).toEqual([
+      {
+        body: {
+          evaluationId: "ev_ZsIylPM6qgM",
+          runId: "run_a",
+          attempt: 1,
+        },
+      },
+      {
+        body: {
+          evaluationId: "ev_ZsIylPM6qgM",
+          runId: "run_b",
+          attempt: 1,
+        },
+      },
+    ]);
+  });
+
+  it("sends runs in batches of at most 100 messages", async () => {
+    const batches: QueueMessageRequest[][] = [];
+    const runs = Array.from({ length: 201 }, (_, index) => ({
+      runId: `run_${index}`,
+      attempt: 1,
+    }));
+    const response = await worker.fetch(
+      dispatchRequest(
+        { evaluationId: "ev_batch", runs },
+        { authorization: "Bearer test-dispatch-token" },
+      ),
+      makeEnv(async (messages) => {
+        batches.push(Array.from(messages));
+      }),
+    );
+
+    expect(response.status).toBe(202);
+    expect(batches.map((batch) => batch.length)).toEqual([100, 100, 1]);
+    expect(batches.flat()).toHaveLength(201);
+  });
+
+  it("waits for Queue acceptance before returning 202", async () => {
+    let resolveBatchStarted!: () => void;
+    const batchStarted = new Promise<void>((resolve) => {
+      resolveBatchStarted = resolve;
+    });
+    let acceptBatch!: () => void;
+    const batchAcceptance = new Promise<void>((resolve) => {
+      acceptBatch = resolve;
+    });
+    const responsePromise = worker.fetch(
+      dispatchRequest(validPayload, {
+        authorization: "Bearer test-dispatch-token",
+      }),
+      makeEnv(async () => {
+        resolveBatchStarted();
+        await batchAcceptance;
+      }),
+    );
+
+    await batchStarted;
+    let responseFinished = false;
+    void responsePromise.then(() => {
+      responseFinished = true;
+    });
+    await Promise.resolve();
+
+    expect(responseFinished).toBe(false);
+    acceptBatch();
+    expect((await responsePromise).status).toBe(202);
+  });
+
+  it("returns 500 when the Queue rejects a batch", async () => {
+    const response = await worker.fetch(
+      dispatchRequest(validPayload, {
+        authorization: "Bearer test-dispatch-token",
+      }),
+      makeEnv(async () => {
+        throw new Error("queue unavailable");
+      }),
+    );
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({
+      error: "failed to publish dispatch request",
     });
   });
 });

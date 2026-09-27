@@ -4,7 +4,15 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-09-27",
   "compatibility_flags": ["nodejs_compat"],
+  "queues": {
+    "producers": [
+      {
+        "binding": "EVALUATION_RUNS_QUEUE",
+        "queue": "api-inspector-evaluations",
+      },
+    ],
+  },
   "observability": {
-    "enabled": true
-  }
+    "enabled": true,
+  },
 }
