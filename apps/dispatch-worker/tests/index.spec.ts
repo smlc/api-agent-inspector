@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { EvaluationRunQueueMessage } from "@api-agent-inspector/shared";
 import worker from "../src/index.js";
 import type { Env } from "../src/index.js";
-import type {
-  EvaluationRunQueueMessage,
-  QueueMessageRequest,
-} from "../src/queue_publisher.js";
+import type { QueueMessageRequest } from "../src/queue_publisher.js";
 
 type SendBatch = (messages: Iterable<QueueMessageRequest>) => Promise<unknown>;
 

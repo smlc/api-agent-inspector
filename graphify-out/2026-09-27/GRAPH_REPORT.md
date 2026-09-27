@@ -1,7 +1,7 @@
 # Graph Report - api-agent-inspector  (2026-09-27)
 
 ## Corpus Check
-- 155 files · ~54,085 words
+- 155 files · ~54,166 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -120,7 +120,7 @@
 - apps_api_adonisjs_server_controllers_controllers
 - Features
 - Self-Verification: Feature Map + Verification CLI
-- @adonisjs/tsconfig
+- @adonisjs/assembler
 - dispatch-worker/tsconfig.json
 - effect-ts/SKILL.md
 - FakeDispatchWorker
@@ -187,7 +187,7 @@ Nodes (18): ApiRow, apis, ApiSummary, chart, chartMeta, EvaluationRow, Issue, is
 
 ### Community 6 - "devDependencies"
 Cohesion: 0.29
-Nodes (7): @adonisjs/assembler, @adonisjs/eslint-config, devDependencies, @adonisjs/assembler, @adonisjs/eslint-config, @types/luxon, @types/luxon
+Nodes (7): @adonisjs/eslint-config, @adonisjs/tsconfig, devDependencies, @adonisjs/eslint-config, @adonisjs/tsconfig, @types/luxon, @types/luxon
 
 ### Community 7 - "agents/package.json"
 Cohesion: 0.08
@@ -383,7 +383,7 @@ _Questions this graph is uniquely positioned to answer:_
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
 - **What is the exact relationship between `OpenCode Brand Logo` and `opencode-logo-dark.svg`?**
   _Edge tagged AMBIGUOUS (relation: rationale_for) - confidence is low._
-- **Why does `devDependencies` connect `devDependencies` to `@adonisjs/tsconfig`, `imports`, `@adonisjs/prettier-config`, `eslint-plugin-boundaries`, `@japa/browser-client`, `csrf`, `eslint`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `hot-hook`, `@japa/api-client`, `@japa/assert`, `@japa/plugin-adonisjs`, `@japa/runner`, `pino-pretty`, `@poppinss/ts-exec`, `prettier`, `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `vite`, `@vitejs/plugin-react`, `youch`?**
+- **Why does `devDependencies` connect `devDependencies` to `@adonisjs/assembler`, `imports`, `@adonisjs/prettier-config`, `eslint-plugin-boundaries`, `@japa/browser-client`, `csrf`, `eslint`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `hot-hook`, `@japa/api-client`, `@japa/assert`, `@japa/plugin-adonisjs`, `@japa/runner`, `pino-pretty`, `@poppinss/ts-exec`, `prettier`, `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `vite`, `@vitejs/plugin-react`, `youch`?**
   _High betweenness centrality (0.015) - this node is a cross-community bridge._
 - **Why does `dependencies` connect `dependencies` to `imports`?**
   _High betweenness centrality (0.013) - this node is a cross-community bridge._

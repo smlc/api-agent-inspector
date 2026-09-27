@@ -1,10 +1,5 @@
 import { Context, Effect, Schema } from "effect";
-
-export interface EvaluationRunQueueMessage {
-  evaluationId: string;
-  runId: string;
-  attempt: number;
-}
+import type { EvaluationRunQueueMessage } from "@api-agent-inspector/shared";
 
 export interface QueueMessageRequest {
   body: EvaluationRunQueueMessage;

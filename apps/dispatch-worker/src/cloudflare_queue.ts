@@ -1,9 +1,9 @@
 import { Effect, Layer } from "effect";
+import type { EvaluationRunQueueMessage } from "@api-agent-inspector/shared";
 import {
   QueuePublishError,
   QueuePublisher,
   type QueueMessageRequest,
-  type EvaluationRunQueueMessage,
 } from "./queue_publisher.js";
 
 type QueueBinding = Pick<Queue<EvaluationRunQueueMessage>, "sendBatch">;

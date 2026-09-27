@@ -135,7 +135,7 @@
   "133": "reflect-metadata",
   "134": "Features",
   "135": "Self-Verification: Feature Map + Verification CLI",
-  "136": "@adonisjs/tsconfig",
+  "136": "@adonisjs/assembler",
   "137": "dispatch-worker/tsconfig.json",
   "138": "effect-ts/SKILL.md",
   "139": "FakeDispatchWorker",

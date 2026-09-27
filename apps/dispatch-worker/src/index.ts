@@ -1,9 +1,11 @@
 import { Effect, Exit, Layer, ManagedRuntime } from "effect";
-import type { DispatchEvaluationRequest } from "@api-agent-inspector/shared";
+import type {
+  DispatchEvaluationRequest,
+  EvaluationRunQueueMessage,
+} from "@api-agent-inspector/shared";
 import { dispatchRequestPath } from "@api-agent-inspector/shared";
 import { makeCloudflareQueueLayer } from "./cloudflare_queue.js";
 import { Dispatcher } from "./dispatcher.js";
-import type { EvaluationRunQueueMessage } from "./queue_publisher.js";
 
 export interface Env {
   DISPATCH_SERVICE_TOKEN: string;
