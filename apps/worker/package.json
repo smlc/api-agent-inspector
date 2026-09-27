@@ -15,7 +15,8 @@
     "@api-agent-inspector/agents": "workspace:*",
     "@api-agent-inspector/execution": "workspace:*",
     "@api-agent-inspector/graders": "workspace:*",
-    "@api-agent-inspector/shared": "workspace:*"
+    "@api-agent-inspector/shared": "workspace:*",
+    "effect": "4.0.0-rc.117"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
