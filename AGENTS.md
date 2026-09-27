@@ -37,11 +37,13 @@ If the current branch name or recent commit messages contain a Linear identifier
 creating a new one.
 
 The issue must include:
+
 - A concise task title.
 - A description of the requested work, relevant context, and acceptance criteria.
 - Links or references to affected files when known.
 
 Before considering the work complete, update the Linear issue with:
+
 - What was implemented.
 - Tests or verification performed.
 - Any remaining risks, limitations, or follow-up work.
@@ -103,6 +105,11 @@ cd apps/dispatch-worker && npx wrangler deploy --dry-run  # validate the bundle 
 - `npx wrangler tail` streams logs from a **deployed** worker only.
 - Use `wrangler dev --port <port>` if 8787 is busy; never bind to 3333 (reserved).
 
+### Dispatch flow local dev
+
+- The control plane (`apps/api`) sends one `POST /internal/dispatch` per created evaluation (`{evaluationId, runs: [{runId, attempt}]}`, Bearer service token) to the Dispatch Worker, which for now logs and accepts it. Local dev needs `DISPATCH_WORKER_URL=http://localhost:8787` + `DISPATCH_SERVICE_TOKEN` in `apps/api/.env` and the same token in `apps/dispatch-worker/.dev.vars` (see `.dev.vars.example`; both gitignored). Without `wrangler dev` running, evaluation creation still commits but flashes a dispatch error. `POST /api/v1/evaluations` returns `202` after dispatch acceptance, `502` when the worker is unreachable.
+- Gotcha: in `ace serve --hmr` dev, request-time `logger.info/error` output from the app process may not appear in the portless `app.log` (HMR supervisor stdio quirk); the same calls do appear in `node ace test` output — verify logging via tests, not the dev log.
+
 ### Local logs, traces, and metrics
 
 While `wrangler dev` runs (wrangler >= 4.118; we pin `^4.141.0`):
@@ -137,6 +144,7 @@ Never ship UI work based on lint/typecheck alone — visually verify the rendere
    worktrees, the branch name is prepended (e.g. `fix-ui.api.localhost`). When
    validating through portless, the Vite HMR websocket console error is expected
    and ignorable (HMR does not route through the proxy).
+
 2. Screenshot the rendered page with Playwright + the system Chrome binary (no Playwright browser download needed):
 
    ```sh
@@ -146,6 +154,7 @@ Never ship UI work based on lint/typecheck alone — visually verify the rendere
    ```
 
    Writes `<output-prefix>-viewport.png` and `<output-prefix>-full.png` (full page), and prints any browser console/page errors (treat unexplained errors as failures; a favicon 404 is known and ignorable). The script lives in `apps/api/tmp/` (gitignored) and launches `/Applications/Google Chrome.app`.
+
 3. Read the screenshot(s) with the image-reading tool and inspect them: layout, spacing, alignment, font loading, badges/status colors, and design-system compliance (tokens-only, hairline borders, no heavy shadows, correct radii).
 4. Fix any issues and re-screenshot until the UI is correct.
 5. When a flow involves Inertia flash messages or authenticated state, verify through
@@ -183,14 +192,14 @@ Two runners, matched to each tool's strength. Do not migrate one to the other:
 
 ### Layered approach
 
-| Layer | Tool | Scope |
-|---|---|---|
-| Unit | Vitest | `packages/shared` helpers/contracts, grader scoring logic, pure functions |
-| Unit (backend) | Japa `unit` suite | Models + hooks (e.g. `public_id` generation), services, transformers |
-| Functional (API tests) | Japa `apiClient` | Controllers + middleware + DB via real HTTP requests (`tests/functional`) |
-| Integration | Vitest | Worker orchestrator against fake `ExecutionEnvironment`/`AgentHarness`/`Grader` adapters |
-| Browser (E2E) | Japa browser client | Critical Inertia flows only (signup → login → create API) |
-| Visual | Playwright screenshot loop | UI work per the "UI validation" section above (not part of `pnpm test`) |
+| Layer                  | Tool                       | Scope                                                                                    |
+| ---------------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
+| Unit                   | Vitest                     | `packages/shared` helpers/contracts, grader scoring logic, pure functions                |
+| Unit (backend)         | Japa `unit` suite          | Models + hooks (e.g. `public_id` generation), services, transformers                     |
+| Functional (API tests) | Japa `apiClient`           | Controllers + middleware + DB via real HTTP requests (`tests/functional`)                |
+| Integration            | Vitest                     | Worker orchestrator against fake `ExecutionEnvironment`/`AgentHarness`/`Grader` adapters |
+| Browser (E2E)          | Japa browser client        | Critical Inertia flows only (signup → login → create API)                                |
+| Visual                 | Playwright screenshot loop | UI work per the "UI validation" section above (not part of `pnpm test`)                  |
 
 ### Conventions
 
@@ -203,7 +212,7 @@ Two runners, matched to each tool's strength. Do not migrate one to the other:
 
 ## Conventions
 
-- **Public IDs (enforced for all new tables/resources):** every customer-visible entity must have a `public_id` column alongside its auto-increment `id` — `table.string('public_id', 30).notNullable().unique()` — in the format `<resource prefix>_<15-char nanoid>` (e.g. `api_ZsIylPM6qgM`). Generate it in a `beforeCreate` hook on the Lucid model using `api.publicId ??= \`api_${nanoid(15)}\`` (the `??=` allows explicit ids in seeders/factories). The auto-increment `id` is internal only — never expose it in URLs, API responses, logs, artifacts, or worker queue payloads; use `public_id` for anything customer- or agent-visible. When the worker also needs to generate or validate public IDs, add the shared helper/prefix list to `packages/shared` instead of duplicating it.
+- **Public IDs (enforced for all new tables/resources):** every customer-visible entity must have a `public_id` column alongside its auto-increment `id` — `table.string('public_id', 30).notNullable().unique()` — in the format `<resource prefix>_<15-char nanoid>` (e.g. `api_ZsIylPM6qgM`). Generate it in a `beforeCreate` hook on the Lucid model using `api.publicId ??= \`api_${nanoid(15)}\``(the`??=`allows explicit ids in seeders/factories). The auto-increment`id`is internal only — never expose it in URLs, API responses, logs, artifacts, or worker queue payloads; use`public_id`for anything customer- or agent-visible. When the worker also needs to generate or validate public IDs, add the shared helper/prefix list to`packages/shared` instead of duplicating it.
 - **TypeScript end-to-end**, ESM only (`"type": "module"`). Use `.js` extensions in relative imports (NodeNext resolution).
 - Follow `tsconfig.base.json`: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`. Do not weaken these.
 - Package names use the `@api-agent-inspector/*` scope; internal deps use `workspace:*`.
@@ -280,6 +289,7 @@ This project has a knowledge graph at graphify-out/ with god nodes, community st
 When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
 
 Rules:
+
 - For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
 - Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.

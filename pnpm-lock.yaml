@@ -177,6 +177,9 @@ importers:
 
   apps/dispatch-worker:
     dependencies:
+      '@api-agent-inspector/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       effect:
         specifier: 4.0.0-rc.117
         version: 4.0.0-rc.117

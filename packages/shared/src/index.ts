@@ -80,6 +80,18 @@ export interface EvaluationRunSummary {
   statusHistory: StatusPeriod<EvaluationRunStatus>[];
 }
 
+export const dispatchRequestPath = "/internal/dispatch";
+
+export interface DispatchRunRequest {
+  runId: string;
+  attempt: number;
+}
+
+export interface DispatchEvaluationRequest {
+  evaluationId: string;
+  runs: DispatchRunRequest[];
+}
+
 export interface CreateEvaluationResponse {
   id: string;
   status: EvaluationStatus;

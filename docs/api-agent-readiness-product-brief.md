@@ -680,15 +680,15 @@ Example:
 
 Possible dimensions:
 
-| Dimension | Score |
-|---|---:|
-| Documentation discoverability | 91 |
-| API correctness | 84 |
-| SDK experience | 72 |
-| Sandbox quality | 63 |
-| Testing experience | 54 |
-| Error recoverability | 88 |
-| End-to-end integration | 79 |
+| Dimension                     | Score |
+| ----------------------------- | ----: |
+| Documentation discoverability |    91 |
+| API correctness               |    84 |
+| SDK experience                |    72 |
+| Sandbox quality               |    63 |
+| Testing experience            |    54 |
+| Error recoverability          |    88 |
+| End-to-end integration        |    79 |
 
 The exact scoring model is still to be designed.
 
@@ -1314,21 +1314,25 @@ The repeated evaluations prove whether the solution worked.
 These are deliberately left open for product/technical design work.
 
 ### Task generation
+
 - Should tasks be manually authored or generated?
 - Should the API provider write tasks or should we provide templates?
 - How do we prevent benchmark tasks from leaking?
 
 ### Ground truth
+
 - How do we define the API contract?
 - How much can be inferred automatically from OpenAPI?
 - What needs explicit configuration from the provider?
 
 ### Agent harnesses
+
 - Which agent interfaces should be supported first?
 - How do we normalize execution across agents?
 - How do we deal with agent-specific permissions and capabilities?
 
 ### Environment
+
 - Containers?
 - MicroVMs?
 - Browser isolation?
@@ -1336,16 +1340,19 @@ These are deliberately left open for product/technical design work.
 - Credential management?
 
 ### Grading
+
 - Which checks can be deterministic?
 - Where is browser automation required?
 - Where, if anywhere, is an LLM judge useful?
 
 ### Scoring
+
 - How should task difficulty affect score?
 - Should all tasks have equal weight?
 - How should partial success be scored?
 
 ### Recommendations
+
 - How do we distinguish an agent weakness from an API weakness?
 - How do we turn repeated observations into reliable recommendations?
 
