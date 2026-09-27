@@ -1,15 +1,19 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
+import config from '@adonisjs/core/services/config'
 import Tokens from 'csrf'
 import Api from '#models/api'
 import Evaluation from '#models/evaluation'
+import EvaluationOutbox from '#models/evaluation_outbox'
 import EvaluationRun from '#models/evaluation_run'
 import EvaluationRunStatusHistory from '#models/evaluation_run_status_history'
 import EvaluationStatusHistory from '#models/evaluation_status_history'
 import CreateEvaluationService from '#services/create_evaluation_service'
+import DispatchEvaluationService from '#services/dispatch_evaluation_service'
 import TransitionEvaluationRunStatusService from '#services/transition_evaluation_run_status_service'
 import TransitionEvaluationStatusService from '#services/transition_evaluation_status_service'
 import { createTenantWithUser } from '#tests/helpers/tenancy'
+import { fakeDispatchWorker } from '#tests/helpers/fake_dispatch_worker'
 
 const tokens = new Tokens()
 
@@ -274,6 +278,219 @@ test.group('Create evaluation', (group) => {
       assert.isNotNull(runPeriods[0].durationMs)
       assert.equal(runPeriods[1].status, 'claimed')
       assert.isNull(runPeriods[1].endedAt)
+    })
+  })
+})
+
+test.group('Dispatch evaluation to the dispatch worker', (group) => {
+  group.each.setup(() => testUtils.db().migrate())
+  group.each.setup(() => fakeDispatchWorker.reset())
+
+  const createApi = (run: <T>(callback: () => T) => T) =>
+    run(() => Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' }))
+
+  test('sends the created evaluation to the dispatch worker over the JSON API', async ({
+    client,
+    db,
+    assert,
+  }) => {
+    const { user, run } = await createTenantWithUser()
+    const api = await createApi(run)
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .post('/api/v1/evaluations')
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .header('x-csrf-token', tokens.create(csrfSecret))
+      .json({
+        apiId: api.publicId,
+        agentIds: ['codex', 'claude-code'],
+        areaIds: ['core'],
+        apiVersion: '2026-08',
+        sdk: { name: '@acme/payments', version: '4.2.0' },
+        authentication: { method: 'bearer_token' },
+        sandbox: { url: 'https://sandbox.acme.com' },
+      })
+      .loginAs(user)
+
+    response.assertStatus(202)
+    await db.assertCount('evaluations', 1)
+    await db.assertCount('evaluation_runs', 2)
+
+    assert.equal(fakeDispatchWorker.requests.length, 1)
+    const received = fakeDispatchWorker.requests[0]
+    assert.equal(received.method, 'POST')
+    assert.equal(received.url, '/internal/dispatch')
+    assert.equal(received.authorization, `Bearer ${config.get('dispatch.serviceToken')}`)
+
+    await run(async () => {
+      const evaluation = await Evaluation.query().firstOrFail()
+      const evaluationRuns = await EvaluationRun.query().orderBy('id', 'asc')
+
+      assert.equal(received.body.evaluationId, evaluation.publicId)
+      assert.deepEqual(
+        received.body.runs,
+        evaluationRuns.map((evaluationRun) => ({ runId: evaluationRun.publicId, attempt: 1 }))
+      )
+
+      const outbox = await EvaluationOutbox.query()
+      assert.lengthOf(outbox, 2)
+      for (const row of outbox) {
+        assert.isNotNull(row.publishedAt)
+      }
+    })
+  })
+
+  test('sends the created evaluation to the dispatch worker from the dashboard form', async ({
+    client,
+    assert,
+  }) => {
+    const { user, run } = await createTenantWithUser()
+    const api = await createApi(run)
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .post('/dashboard/evaluations')
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .form({
+        _csrf: tokens.create(csrfSecret),
+        apiId: api.publicId,
+        agentIds: ['codex'],
+        areaIds: ['core'],
+        apiVersion: '2026-08',
+        sdk: { name: '@acme/payments', version: '4.2.0' },
+        authentication: { method: 'bearer_token' },
+        sandbox: { url: 'https://sandbox.acme.com' },
+      })
+      .loginAs(user)
+
+    response.assertStatus(302)
+    response.assertFlashMessage('success', 'Evaluation queued')
+    assert.equal(fakeDispatchWorker.requests.length, 1)
+    assert.equal(fakeDispatchWorker.requests[0].url, '/internal/dispatch')
+  })
+
+  test('returns 502 when the dispatch worker rejects the request', async ({
+    client,
+    db,
+    assert,
+  }) => {
+    fakeDispatchWorker.statusCode = 503
+    const { user, run } = await createTenantWithUser()
+    const api = await createApi(run)
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .post('/api/v1/evaluations')
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .header('x-csrf-token', tokens.create(csrfSecret))
+      .json({
+        apiId: api.publicId,
+        agentIds: ['codex'],
+        areaIds: ['core'],
+        apiVersion: '2026-08',
+        sdk: { name: '@acme/payments', version: '4.2.0' },
+        authentication: { method: 'bearer_token' },
+        sandbox: { url: 'https://sandbox.acme.com' },
+      })
+      .loginAs(user)
+
+    response.assertStatus(502)
+    await db.assertCount('evaluations', 1)
+    await db.assertCount('evaluation_runs', 1)
+    assert.equal(fakeDispatchWorker.requests.length, 1)
+
+    await run(async () => {
+      const outbox = await EvaluationOutbox.query()
+      assert.lengthOf(outbox, 1)
+      assert.isNull(outbox[0].publishedAt)
+    })
+  })
+
+  test('flashes an error when the dispatch worker rejects a dashboard submission', async ({
+    client,
+    db,
+    assert,
+  }) => {
+    fakeDispatchWorker.statusCode = 500
+    const { user, run } = await createTenantWithUser()
+    const api = await createApi(run)
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .post('/dashboard/evaluations')
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .form({
+        _csrf: tokens.create(csrfSecret),
+        apiId: api.publicId,
+        agentIds: ['codex'],
+        areaIds: ['core'],
+        apiVersion: '2026-08',
+        sdk: { name: '@acme/payments', version: '4.2.0' },
+        authentication: { method: 'bearer_token' },
+        sandbox: { url: 'https://sandbox.acme.com' },
+      })
+      .loginAs(user)
+
+    response.assertStatus(302)
+    response.assertFlashMessage(
+      'error',
+      'Evaluation queued, but the dispatch worker could not be reached. It can be redispatched later.'
+    )
+    await db.assertCount('evaluations', 1)
+    assert.equal(fakeDispatchWorker.requests.length, 1)
+  })
+
+  test('marks outbox rows published only for the dispatched evaluation', async ({ assert }) => {
+    const { user, run } = await createTenantWithUser()
+
+    await run(async () => {
+      const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+
+      const first = await new CreateEvaluationService().handle(
+        {
+          apiId: api.publicId,
+          agentIds: ['codex'],
+          areaIds: ['core'],
+          apiVersion: '2026-08',
+          sdk: { name: '@acme/payments', version: '4.2.0' },
+          authentication: { method: 'bearer_token' },
+          sandbox: { url: 'https://sandbox.acme.com' },
+        },
+        user.id
+      )
+      const second = await new CreateEvaluationService().handle(
+        {
+          apiId: api.publicId,
+          agentIds: ['claude-code'],
+          areaIds: ['core'],
+          apiVersion: '2026-08',
+          sdk: { name: '@acme/payments', version: '4.2.0' },
+          authentication: { method: 'bearer_token' },
+          sandbox: { url: 'https://sandbox.acme.com' },
+        },
+        user.id
+      )
+
+      await new DispatchEvaluationService().handle(first.evaluation, first.runs)
+
+      const publishedOutbox = await EvaluationOutbox.query().where(
+        'evaluationId',
+        first.evaluation.id
+      )
+      assert.lengthOf(publishedOutbox, 1)
+      assert.isNotNull(publishedOutbox[0].publishedAt)
+
+      const unpublishedOutbox = await EvaluationOutbox.query().where(
+        'evaluationId',
+        second.evaluation.id
+      )
+      assert.lengthOf(unpublishedOutbox, 1)
+      assert.isNull(unpublishedOutbox[0].publishedAt)
     })
   })
 })

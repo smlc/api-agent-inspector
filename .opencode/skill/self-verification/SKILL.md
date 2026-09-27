@@ -83,23 +83,23 @@ Prefer, in order: **role + accessible name → id → aria-label → semantic cl
 
 ### Flow step verbs
 
-| `do` | Fields | Meaning |
-| --- | --- | --- |
-| `goto` | `path` | Navigate to `baseUrl + path`. |
-| `setViewport` | `width`, `height` | Resize. |
-| `fill` / `type` | `target`, `value` | Fill an input. |
-| `select` | `target`, `value` | Choose a `<select>` option. |
-| `click` | `target`, `position?` | Click; waits for URL change. Use `position` `{x,y}` when the element's center is covered (e.g. a full-screen overlay behind a centered modal). |
-| `press` | `keys`, `target?` | Keyboard press (`Escape`, `Enter`). |
-| `wait` | `ms` | Pause. |
-| `assertVisible` | `target`, `state?` | Visible. `state` asserts the class name contains the token (e.g. `open` → `sidebar--open`). |
-| `assertHidden` | `target` | Hidden. |
-| `assertText` | `text`, `target?` | Body or element contains text. |
-| `assertUrl` | `path` | URL contains path. |
-| `expectInertia` | `path`, `equals?` | Dot-path into the Inertia payload. **Flash is top-level**: `flash.success`, not `props.flash.success`. |
-| `expectResponse` | `urlIncludes`, `status?` | A recorded network response matches. |
-| `expectNoConsoleErrors` | — | No non-ignorable console/page errors. |
-| `screenshot` | `name`, `full?` | Full-page screenshot into the bundle. |
+| `do`                    | Fields                   | Meaning                                                                                                                                        |
+| ----------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `goto`                  | `path`                   | Navigate to `baseUrl + path`.                                                                                                                  |
+| `setViewport`           | `width`, `height`        | Resize.                                                                                                                                        |
+| `fill` / `type`         | `target`, `value`        | Fill an input.                                                                                                                                 |
+| `select`                | `target`, `value`        | Choose a `<select>` option.                                                                                                                    |
+| `click`                 | `target`, `position?`    | Click; waits for URL change. Use `position` `{x,y}` when the element's center is covered (e.g. a full-screen overlay behind a centered modal). |
+| `press`                 | `keys`, `target?`        | Keyboard press (`Escape`, `Enter`).                                                                                                            |
+| `wait`                  | `ms`                     | Pause.                                                                                                                                         |
+| `assertVisible`         | `target`, `state?`       | Visible. `state` asserts the class name contains the token (e.g. `open` → `sidebar--open`).                                                    |
+| `assertHidden`          | `target`                 | Hidden.                                                                                                                                        |
+| `assertText`            | `text`, `target?`        | Body or element contains text.                                                                                                                 |
+| `assertUrl`             | `path`                   | URL contains path.                                                                                                                             |
+| `expectInertia`         | `path`, `equals?`        | Dot-path into the Inertia payload. **Flash is top-level**: `flash.success`, not `props.flash.success`.                                         |
+| `expectResponse`        | `urlIncludes`, `status?` | A recorded network response matches.                                                                                                           |
+| `expectNoConsoleErrors` | —                        | No non-ignorable console/page errors.                                                                                                          |
+| `screenshot`            | `name`, `full?`          | Full-page screenshot into the bundle.                                                                                                          |
 
 `target` is `@elementId` (resolved from the feature's `elements`), a CSS string, or `{ "role": "...", "name": "..." }`. Values support tokens: `{{unique}}`, `{{timestamp}}`, `{{runId}}`, `{{baseUrl}}`, `{{env:NAME}}`.
 
@@ -152,11 +152,21 @@ Workers are not part of the feature map (no UI); verify them with this loop inst
    ```
 
 Rules:
+
 - `wrangler dev` needs no Cloudflare login (local workerd); local binding state persists in `.wrangler/state` — delete it to reset (e.g. stuck local Queues).
 - `wrangler dev --remote` requires `wrangler login`; `wrangler tail` streams logs from a **deployed** worker only.
 - Never bind to 3333; if 8787 is busy use `wrangler dev --port <port>`. Run `wrangler dev` in the background, `curl` the endpoint, then kill it before finishing.
 - **Evidence:** save the curl output (body + HTTP status) and vitest output into the Linear issue as verification, the same way screenshots back UI claims. A change to worker behavior is not "done" until a real request through workerd returns the expected response.
 - Also run `pnpm lint` and `pnpm typecheck` at the repo root — Effect code often fails only at typecheck (e.g. `Context.Service` needs **two** type params: `Context.Service<Name, Interface>()("id")`).
+
+## Layer boundary checks (controller vs service)
+
+The controller/service boundary in `apps/api` is lint-enforced — evidence, not convention:
+
+- `eslint-plugin-boundaries` (`boundaries/dependencies`) — services (`app/services`) must not depend on controllers, middleware, or `@adonisjs/core/http`.
+- Custom rules in `apps/api/eslint-rules/boundary.mjs` — `boundary/no-db-transaction-in-controllers`, `boundary/no-http-in-services`, and `boundary/no-http-client-in-services` (outgoing HTTP must go through a port in `app/clients/` + adapter + provider binding, never a direct `axios`/`fetch` import in services).
+- When a change touches controllers or services, run `pnpm --filter api lint` and include its output as verification evidence. If lint fails on a boundary rule, **move the code to the right layer** (transaction/multi-write/external coordination → service; HTTP shape/flash/redirects/view models → controller). Never disable or bypass the rule.
+- Decision test: "would this logic still make sense if it ran from a console command or the worker instead of HTTP?" If yes → service.
 
 ## Gotchas (learned the hard way)
 

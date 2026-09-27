@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@api-agent-inspector/shared": "workspace:*",
     "effect": "4.0.0-rc.117"
   },
   "devDependencies": {
