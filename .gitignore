@@ -12,6 +12,9 @@ out/
 # AdonisJS
 .adonisjs/
 
+# Cloudflare
+.wrangler/
+
 # Environment
 .env
 .env.local

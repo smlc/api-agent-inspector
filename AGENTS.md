@@ -56,6 +56,7 @@ Use existing issues in this project as task history. Query them only when you ha
 apps/
   api/        AdonisJS control plane + React/Inertia dashboard
   worker/     Node.js evaluation worker (orchestrator)
+  dispatch-worker/  Cloudflare Dispatch Worker (queue producer); wrangler + Effect (ManagedRuntime)
 packages/
   shared/     Shared types and contracts
   execution/  ExecutionEnvironment abstraction (Local Docker / Cloudflare Sandbox)
@@ -84,9 +85,39 @@ pnpm --filter api dev
 pnpm --filter @api-agent-inspector/worker test
 ```
 
-Testing: **Vitest** for `worker` and the `packages/*`; **Japa** (`node ace test`) for `apps/api`.
+Testing: **Vitest** for `worker`, `dispatch-worker`, and the `packages/*`; **Japa** (`node ace test`) for `apps/api`.
 
 Always run `pnpm lint` and `pnpm typecheck` after changes. Run the relevant `test` suite when touching behavior.
+
+## Cloudflare Worker local development (`apps/dispatch-worker`)
+
+```sh
+pnpm --filter @api-agent-inspector/dispatch-worker dev    # wrangler dev -> http://localhost:8787 (hot reload, no login needed)
+curl http://localhost:8787/                               # exercise the worker
+pnpm --filter @api-agent-inspector/dispatch-worker test   # vitest run (fast, no workerd)
+cd apps/dispatch-worker && npx wrangler deploy --dry-run  # validate the bundle without deploying
+```
+
+- `wrangler dev` runs on real workerd locally; local binding state (future Queues, etc.) persists in `.wrangler/state` — delete that directory to reset.
+- `wrangler dev --remote` runs against real Cloudflare bindings (requires `wrangler login`).
+- `npx wrangler tail` streams logs from a **deployed** worker only.
+- Use `wrangler dev --port <port>` if 8787 is busy; never bind to 3333 (reserved).
+
+### Local logs, traces, and metrics
+
+While `wrangler dev` runs (wrangler >= 4.118; we pin `^4.141.0`):
+
+- **Console logs** stream to the terminal running `wrangler dev` — run it in the background with output redirected to a file, then grep the file (Effect `Effect.log*` output lands there).
+- **Local Explorer API** (agent-facing): `http://localhost:<port>/cdn-cgi/local/explorer/api` serves an OpenAPI schema, and `POST /cdn-cgi/local/explorer/api/local/observability/query` runs a **read-only SQL query** (`{"sql": "...", "params": [...]}`) over the local trace store — `spans` (trace_id, span_id, parent_id, name, kind, start_ms, duration_ms, outcome, error, JSONB `attributes` incl. HTTP status / cpu_time_ms) and `logs` (trace_id, ts_ms, level, message). Read JSONB attributes with `json(attributes)`; root invocation spans have `parent_id IS NULL`. Example:
+
+  ```sh
+  curl -s -X POST http://localhost:8787/cdn-cgi/local/explorer/api/local/observability/query \
+    -H 'content-type: application/json' \
+    -d '{"sql":"SELECT name, outcome, duration_ms, json(attributes) AS attrs FROM spans WHERE parent_id IS NULL ORDER BY start_ms DESC LIMIT 3"}'
+  ```
+
+- Press `e` in the `wrangler dev` terminal for the Local Explorer UI (human-facing traces/logs); `D` opens Chrome DevTools.
+- Local tracing is automatic — the `observability.enabled` setting in `wrangler.jsonc` applies to the **deployed** worker only.
 
 ## UI validation (required visual feedback loop)
 

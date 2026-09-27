@@ -133,6 +133,31 @@ node .opencode/skill/self-verification/scripts/feature-map.mjs render   # regene
 3. Run `check`; fix until in sync.
 4. Run the new flow and confirm it passes.
 
+## Verifying Cloudflare Workers (`apps/dispatch-worker`)
+
+Workers are not part of the feature map (no UI); verify them with this loop instead:
+
+1. **Unit-test the handler** (fast, no workerd):
+   ```sh
+   pnpm --filter @api-agent-inspector/dispatch-worker test   # vitest run
+   ```
+2. **Run on real workerd and exercise with curl**:
+   ```sh
+   pnpm --filter @api-agent-inspector/dispatch-worker dev   # wrangler dev -> http://localhost:8787
+   curl -s -w "\nHTTP %{http_code}\n" http://localhost:8787/ # assert body + status
+   ```
+3. **Validate the bundle** without deploying:
+   ```sh
+   cd apps/dispatch-worker && npx wrangler deploy --dry-run
+   ```
+
+Rules:
+- `wrangler dev` needs no Cloudflare login (local workerd); local binding state persists in `.wrangler/state` — delete it to reset (e.g. stuck local Queues).
+- `wrangler dev --remote` requires `wrangler login`; `wrangler tail` streams logs from a **deployed** worker only.
+- Never bind to 3333; if 8787 is busy use `wrangler dev --port <port>`. Run `wrangler dev` in the background, `curl` the endpoint, then kill it before finishing.
+- **Evidence:** save the curl output (body + HTTP status) and vitest output into the Linear issue as verification, the same way screenshots back UI claims. A change to worker behavior is not "done" until a real request through workerd returns the expected response.
+- Also run `pnpm lint` and `pnpm typecheck` at the repo root — Effect code often fails only at typecheck (e.g. `Context.Service` needs **two** type params: `Context.Service<Name, Interface>()("id")`).
+
 ## Gotchas (learned the hard way)
 
 - Adonis Inertia puts **`flash` at the top level** of the page payload, not under `props`.
