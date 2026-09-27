@@ -29,10 +29,12 @@ Keep entries concise, factual, and free of one-off session details that will not
 
 ## Linear task tracking (required)
 
-Before starting work on any task, create a Linear issue in the API Agent Inspector project:
-https://linear.app/projectsmarlon/project/api-agent-inspector-bb83aa354eb0
+Before starting work on any task, ask the user whether to track it in a Linear issue (in the API Agent Inspector project:
+https://linear.app/projectsmarlon/project/api-agent-inspector-bb83aa354eb0). Only search for or create an issue if the user
+confirms or explicitly asks for it — do not proactively search Linear for matching issues, as it consumes too much context.
 
-Before creating an issue, check the current branch name and recent commit messages for a Linear identifier, then inspect that issue. Also check Linear for an open issue matching the branch or feature. If an applicable open issue exists, reuse it and update it with new findings, implementation, verification, and remaining follow-ups. Create a new issue only if no applicable open issue exists.
+If the current branch name or recent commit messages contain a Linear identifier, inspect that issue and update it instead of
+creating a new one.
 
 The issue must include:
 - A concise task title.
