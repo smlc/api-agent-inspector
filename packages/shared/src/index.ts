@@ -92,6 +92,10 @@ export interface DispatchEvaluationRequest {
   runs: DispatchRunRequest[];
 }
 
+export interface EvaluationRunQueueMessage extends DispatchRunRequest {
+  evaluationId: string;
+}
+
 export interface CreateEvaluationResponse {
   id: string;
   status: EvaluationStatus;

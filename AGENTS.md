@@ -107,7 +107,9 @@ cd apps/dispatch-worker && npx wrangler deploy --dry-run  # validate the bundle 
 
 ### Dispatch flow local dev
 
-- The control plane (`apps/api`) sends one `POST /internal/dispatch` per created evaluation (`{evaluationId, runs: [{runId, attempt}]}`, Bearer service token) to the Dispatch Worker, which for now logs and accepts it. Local dev needs `DISPATCH_WORKER_URL=http://localhost:8787` + `DISPATCH_SERVICE_TOKEN` in `apps/api/.env` and the same token in `apps/dispatch-worker/.dev.vars` (see `.dev.vars.example`; both gitignored). Without `wrangler dev` running, evaluation creation still commits but flashes a dispatch error. `POST /api/v1/evaluations` returns `202` after dispatch acceptance, `502` when the worker is unreachable.
+- Keep `EVALUATION_RUNS_QUEUE` in `apps/dispatch-worker/wrangler.jsonc` bound to the existing `api-inspector-evaluations` Cloudflare Queue.
+
+- The control plane (`apps/api`) sends one `POST /internal/dispatch` per created evaluation (`{evaluationId, runs: [{runId, attempt}]}`, Bearer service token) to the Dispatch Worker, which validates the token and publishes one message per run to the `api-inspector-evaluations` Cloudflare Queue before accepting it. Local dev needs `DISPATCH_WORKER_URL=http://localhost:8787` + `DISPATCH_SERVICE_TOKEN` in `apps/api/.env` and the same token in `apps/dispatch-worker/.dev.vars` (see `.dev.vars.example`; both gitignored). Without `wrangler dev` running, evaluation creation still commits but flashes a dispatch error. `POST /api/v1/evaluations` returns `202` after dispatch acceptance, `502` when the worker is unreachable.
 - Gotcha: in `ace serve --hmr` dev, request-time `logger.info/error` output from the app process may not appear in the portless `app.log` (HMR supervisor stdio quirk); the same calls do appear in `node ace test` output — verify logging via tests, not the dev log.
 
 ### Local logs, traces, and metrics

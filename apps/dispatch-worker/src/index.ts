@@ -1,13 +1,23 @@
-import { Effect, Exit, ManagedRuntime } from "effect";
-import type { DispatchEvaluationRequest } from "@api-agent-inspector/shared";
+import { Effect, Exit, Layer, ManagedRuntime } from "effect";
+import type {
+  DispatchEvaluationRequest,
+  EvaluationRunQueueMessage,
+} from "@api-agent-inspector/shared";
 import { dispatchRequestPath } from "@api-agent-inspector/shared";
+import { makeCloudflareQueueLayer } from "./cloudflare_queue.js";
 import { Dispatcher } from "./dispatcher.js";
 
 export interface Env {
   DISPATCH_SERVICE_TOKEN: string;
+  EVALUATION_RUNS_QUEUE: Queue<EvaluationRunQueueMessage>;
 }
 
-const runtime = ManagedRuntime.make(Dispatcher.layer);
+const makeRuntime = (env: Env) =>
+  ManagedRuntime.make(
+    Dispatcher.layer.pipe(
+      Layer.provide(makeCloudflareQueueLayer(env.EVALUATION_RUNS_QUEUE)),
+    ),
+  );
 
 const json = (body: unknown, status: number) =>
   new Response(JSON.stringify(body), {
@@ -122,7 +132,14 @@ const handleRequest = Effect.fn("handleRequest")(function* (
   }
 
   const dispatcher = yield* Dispatcher;
-  yield* dispatcher.dispatch(dispatchRequest);
+  const dispatchExit = yield* Effect.exit(dispatcher.dispatch(dispatchRequest));
+
+  if (Exit.isFailure(dispatchExit)) {
+    yield* Effect.logError(
+      `failed to publish dispatch request for evaluation ${dispatchRequest.evaluationId}`,
+    );
+    return json({ error: "failed to publish dispatch request" }, 500);
+  }
 
   return json(
     {
@@ -135,8 +152,15 @@ const handleRequest = Effect.fn("handleRequest")(function* (
 });
 
 export default {
-  fetch: (request: Request, env: Env): Promise<Response> =>
-    runtime
-      .runPromise(handleRequest(request, env))
-      .catch(() => new Response("internal server error", { status: 500 })),
+  fetch: async (request: Request, env: Env): Promise<Response> => {
+    const runtime = makeRuntime(env);
+
+    try {
+      return await runtime.runPromise(handleRequest(request, env));
+    } catch {
+      return new Response("internal server error", { status: 500 });
+    } finally {
+      await runtime.dispose();
+    }
+  },
 };

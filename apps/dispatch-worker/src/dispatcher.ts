@@ -1,21 +1,49 @@
 import { Context, Effect, Layer } from "effect";
 import type { DispatchEvaluationRequest } from "@api-agent-inspector/shared";
+import { QueuePublisher, type QueuePublishError } from "./queue_publisher.js";
+
+const queueBatchSize = 100;
 
 export class Dispatcher extends Context.Service<
   Dispatcher,
   {
-    dispatch: (request: DispatchEvaluationRequest) => Effect.Effect<void>;
+    dispatch: (
+      request: DispatchEvaluationRequest,
+    ) => Effect.Effect<void, QueuePublishError>;
   }
 >()("dispatch-worker/Dispatcher") {
-  static readonly layer = Layer.succeed(
+  static readonly layer = Layer.effect(
     Dispatcher,
-    Dispatcher.of({
-      dispatch: (request) =>
-        Effect.gen(function* () {
-          yield* Effect.logInfo(
-            `received dispatch request: ${JSON.stringify(request)}`,
+    Effect.gen(function* () {
+      const queuePublisher = yield* QueuePublisher;
+
+      const dispatch = Effect.fn("Dispatcher.dispatch")(function* (
+        request: DispatchEvaluationRequest,
+      ) {
+        const messages = request.runs.map(({ runId, attempt }) => ({
+          body: {
+            evaluationId: request.evaluationId,
+            runId,
+            attempt,
+          },
+        }));
+
+        for (
+          let offset = 0;
+          offset < messages.length;
+          offset += queueBatchSize
+        ) {
+          yield* queuePublisher.sendBatch(
+            messages.slice(offset, offset + queueBatchSize),
           );
-        }),
+        }
+
+        yield* Effect.logInfo(
+          `published ${messages.length} run messages for evaluation ${request.evaluationId}`,
+        );
+      });
+
+      return Dispatcher.of({ dispatch });
     }),
   );
 }
