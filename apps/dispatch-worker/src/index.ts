@@ -25,6 +25,9 @@ const json = (body: unknown, status: number) =>
     headers: { "content-type": "application/json" },
   });
 
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 function timingSafeEqual(a: string, b: string) {
   const encoder = new TextEncoder();
   const aBytes = encoder.encode(a);
@@ -49,9 +52,13 @@ function parseDispatchRequest(body: unknown): DispatchEvaluationRequest | null {
     return null;
   }
 
-  const { evaluationId, runs } = body as Record<string, unknown>;
+  const { evaluationId, tenantId, runs } = body as Record<string, unknown>;
 
   if (typeof evaluationId !== "string" || evaluationId.length === 0) {
+    return null;
+  }
+
+  if (typeof tenantId !== "string" || !uuidPattern.test(tenantId)) {
     return null;
   }
 
@@ -66,9 +73,13 @@ function parseDispatchRequest(body: unknown): DispatchEvaluationRequest | null {
       return null;
     }
 
-    const { runId, attempt } = run as Record<string, unknown>;
+    const { runId, runInternalId, attempt } = run as Record<string, unknown>;
 
     if (typeof runId !== "string" || runId.length === 0) {
+      return null;
+    }
+
+    if (!Number.isSafeInteger(runInternalId) || (runInternalId as number) < 1) {
       return null;
     }
 
@@ -76,10 +87,14 @@ function parseDispatchRequest(body: unknown): DispatchEvaluationRequest | null {
       return null;
     }
 
-    parsedRuns.push({ runId, attempt: attempt as number });
+    parsedRuns.push({
+      runId,
+      runInternalId: runInternalId as number,
+      attempt: attempt as number,
+    });
   }
 
-  return { evaluationId, runs: parsedRuns };
+  return { evaluationId, tenantId, runs: parsedRuns };
 }
 
 const handleRequest = Effect.fn("handleRequest")(function* (
@@ -125,7 +140,7 @@ const handleRequest = Effect.fn("handleRequest")(function* (
     return json(
       {
         error:
-          "invalid dispatch request: expected { evaluationId, runs: [{ runId, attempt }] }",
+          "invalid dispatch request: expected { evaluationId, tenantId, runs: [{ runId, runInternalId, attempt }] }",
       },
       400,
     );

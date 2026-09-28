@@ -90,6 +90,8 @@ export default class CreateEvaluationService {
               payload: {
                 evaluationId: evaluation.publicId,
                 runId: run.publicId,
+                runInternalId: run.id,
+                tenantId: evaluation.tenantId,
                 attempt: 1,
               },
             },

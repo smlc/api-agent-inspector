@@ -16,7 +16,12 @@ export default class DispatchEvaluationService {
     const httpClient = this.httpClient ?? (await app.container.make(OutboundHttpClient))
     const payload: DispatchEvaluationRequest = {
       evaluationId: evaluation.publicId,
-      runs: runs.map((run) => ({ runId: run.publicId, attempt })),
+      tenantId: evaluation.tenantId,
+      runs: runs.map((run) => ({
+        runId: run.publicId,
+        runInternalId: run.id,
+        attempt,
+      })),
     }
 
     const workerUrl = (config.get('dispatch.workerUrl') as string).replace(/\/$/, '')
