@@ -47,6 +47,8 @@ test.group('CreateEvaluationService', (group) => {
       assert.deepEqual(payload, {
         evaluationId: evaluation.publicId,
         runId: persistedRuns[0].publicId,
+        runInternalId: persistedRuns[0].id,
+        tenantId: user.tenantId,
         attempt: 1,
       })
       assert.equal(persistedRuns[0].tenantId, user.tenantId)
