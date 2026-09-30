@@ -1,44 +1,119 @@
-import type { EvaluationRunQueueMessage } from "@api-agent-inspector/shared";
 import { Layer, Logger, ManagedRuntime } from "effect";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EvaluationRunConsumer } from "./evaluation_run_consumer.js";
+import type {
+  EvaluationRunRepository,
+  PersistedEvaluationRun,
+} from "./evaluation_run_repository.js";
 import worker, { handleBatch } from "./main.js";
 
+const tenantId = "00000000-0000-4000-8000-000000000001";
+
+const message = (overrides: Record<string, unknown> = {}) =>
+  ({
+    evaluationId: "eval_123456789012345",
+    tenantId,
+    runId: "run_123456789012345",
+    runInternalId: 101,
+    attempt: 1,
+    ...overrides,
+  }) as {
+    evaluationId: string;
+    tenantId: string;
+    runId: string;
+    runInternalId: number;
+    attempt: number;
+  };
+
+const persistedRun = (
+  overrides: Partial<PersistedEvaluationRun> = {},
+): PersistedEvaluationRun => ({
+  runId: "run_123456789012345",
+  evaluationId: "eval_123456789012345",
+  runTenantId: tenantId,
+  evaluationTenantId: tenantId,
+  configurationSnapshot: {
+    apiVersion: "v1",
+    authentication: { token: "must-not-be-logged" },
+  },
+  ...overrides,
+});
+
+const makeRuntime = (
+  repository: EvaluationRunRepository,
+  logger?: ReturnType<typeof Logger.make<unknown, void>>,
+) =>
+  ManagedRuntime.make(
+    logger
+      ? Layer.merge(
+          EvaluationRunConsumer.layer(repository),
+          Logger.layer([logger]),
+        )
+      : EvaluationRunConsumer.layer(repository),
+  );
+
 describe("evaluation run queue consumer", () => {
-  it("logs the safe identifiers for every message in a batch", async () => {
+  it("validates, loads persisted state, and logs only safe identifiers", async () => {
     const logs: unknown[] = [];
-    const logger = Logger.make<unknown, void>(({ message }) => {
-      logs.push(message);
+    const logger = Logger.make<unknown, void>(({ message: logMessage }) => {
+      logs.push(logMessage);
     });
     const messages = [
-      {
-        evaluationId: "eval_01",
-        tenantId: "tenant-secret",
-        runId: "run_01",
-        runInternalId: 101,
-        attempt: 1,
-      },
-      {
-        evaluationId: "eval_02",
-        tenantId: "tenant-secret",
-        runId: "run_02",
+      message(),
+      message({
+        evaluationId: "eval_223456789012345",
+        runId: "run_223456789012345",
         runInternalId: 102,
         attempt: 2,
-      },
-    ] satisfies EvaluationRunQueueMessage[];
-
-    const runtime = ManagedRuntime.make(
-      Layer.merge(
-        EvaluationRunConsumer.layer,
-        Logger.layer([logger]),
+      }),
+    ];
+    const repository: EvaluationRunRepository = {
+      loadByInternalIdAndTenant: vi.fn(
+        async (runInternalId, requestedTenantId) =>
+          persistedRun({
+            runId:
+              runInternalId === 101 ? messages[0].runId : messages[1].runId,
+            evaluationId:
+              runInternalId === 101
+                ? messages[0].evaluationId
+                : messages[1].evaluationId,
+            runTenantId: requestedTenantId,
+            evaluationTenantId: requestedTenantId,
+            configurationSnapshot: {
+              apiVersion: runInternalId === 101 ? "v1" : "v2",
+              authentication: { token: "must-not-be-logged" },
+            },
+          }),
       ),
-    );
+    };
+    const runtime = makeRuntime(repository, logger);
 
     try {
-      await runtime.runPromise(
-        handleBatch({
-          messages: messages.map((body) => ({ body })),
-        }),
+      const loadedRuns = await runtime.runPromise(
+        handleBatch({ messages: messages.map((body) => ({ body })) }),
+      );
+
+      expect(
+        loadedRuns.map(({ persistedRun: run }) => run.configurationSnapshot),
+      ).toEqual([
+        {
+          apiVersion: "v1",
+          authentication: { token: "must-not-be-logged" },
+        },
+        {
+          apiVersion: "v2",
+          authentication: { token: "must-not-be-logged" },
+        },
+      ]);
+      expect(repository.loadByInternalIdAndTenant).toHaveBeenNthCalledWith(
+        1,
+        101,
+        tenantId,
+      );
+      expect(repository.loadByInternalIdAndTenant).toHaveBeenNthCalledWith(
+        2,
+        102,
+        tenantId,
       );
     } finally {
       await runtime.dispose();
@@ -47,13 +122,115 @@ describe("evaluation run queue consumer", () => {
     expect(logs).toEqual([
       [
         "Consumed evaluation run queue message",
-        { evaluationId: "eval_01", runId: "run_01", attempt: 1 },
+        {
+          evaluationId: "eval_123456789012345",
+          runId: "run_123456789012345",
+          attempt: 1,
+        },
       ],
       [
         "Consumed evaluation run queue message",
-        { evaluationId: "eval_02", runId: "run_02", attempt: 2 },
+        {
+          evaluationId: "eval_223456789012345",
+          runId: "run_223456789012345",
+          attempt: 2,
+        },
       ],
     ]);
+    expect(JSON.stringify(logs)).not.toContain("must-not-be-logged");
+  });
+
+  it.each([
+    ["non-object body", null],
+    ["invalid evaluation ID", message({ evaluationId: "eval_short" })],
+    ["invalid tenant ID", message({ tenantId: "not-a-uuid" })],
+    ["invalid internal ID", message({ runInternalId: 1.5 })],
+    ["invalid attempt", message({ attempt: 0 })],
+    [
+      "unexpected configuration field",
+      message({ configurationSnapshot: { credentials: "secret" } }),
+    ],
+  ])("rejects %s before database access", async (_name, body) => {
+    const repository: EvaluationRunRepository = {
+      loadByInternalIdAndTenant: vi.fn(async () => persistedRun()),
+    };
+    const runtime = makeRuntime(repository);
+
+    try {
+      await expect(
+        runtime.runPromise(handleBatch({ messages: [{ body }] })),
+      ).rejects.toThrow("Invalid evaluation run queue message");
+    } finally {
+      await runtime.dispose();
+    }
+
+    expect(repository.loadByInternalIdAndTenant).not.toHaveBeenCalled();
+  });
+
+  it("validates every message in a batch before querying persisted state", async () => {
+    const repository: EvaluationRunRepository = {
+      loadByInternalIdAndTenant: vi.fn(async () => persistedRun()),
+    };
+    const runtime = makeRuntime(repository);
+
+    try {
+      await expect(
+        runtime.runPromise(
+          handleBatch({
+            messages: [
+              { body: message() },
+              { body: message({ configurationSnapshot: { token: "secret" } }) },
+            ],
+          }),
+        ),
+      ).rejects.toThrow("Invalid evaluation run queue message");
+    } finally {
+      await runtime.dispose();
+    }
+
+    expect(repository.loadByInternalIdAndTenant).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["run ID", { runId: "run_223456789012345" }],
+    ["evaluation ID", { evaluationId: "eval_223456789012345" }],
+    ["run tenant", { runTenantId: "00000000-0000-4000-8000-000000000002" }],
+    [
+      "evaluation tenant",
+      { evaluationTenantId: "00000000-0000-4000-8000-000000000002" },
+    ],
+  ])("rejects a persisted %s mismatch", async (_name, mismatch) => {
+    const repository: EvaluationRunRepository = {
+      loadByInternalIdAndTenant: vi.fn(async () => persistedRun(mismatch)),
+    };
+    const runtime = makeRuntime(repository);
+
+    try {
+      await expect(
+        runtime.runPromise(handleBatch({ messages: [{ body: message() }] })),
+      ).rejects.toThrow(
+        "Evaluation run queue message does not match persisted state",
+      );
+    } finally {
+      await runtime.dispose();
+    }
+  });
+
+  it("rejects a run that cannot be found for the supplied tenant", async () => {
+    const repository: EvaluationRunRepository = {
+      loadByInternalIdAndTenant: vi.fn(async () => null),
+    };
+    const runtime = makeRuntime(repository);
+
+    try {
+      await expect(
+        runtime.runPromise(handleBatch({ messages: [{ body: message() }] })),
+      ).rejects.toThrow(
+        "Evaluation run queue message does not match persisted state",
+      );
+    } finally {
+      await runtime.dispose();
+    }
   });
 
   it("is exported as the Cloudflare queue handler", () => {
