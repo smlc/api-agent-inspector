@@ -152,6 +152,6 @@
   "150": "validators/evaluation.ts",
   "151": "create_evaluation_service.ts",
   "152": "@japa/api-client",
-  "153": "@adonisjs/prettier-config",
+  "153": "@adonisjs/assembler",
   "154": "worker/vitest.config.ts"
 }
