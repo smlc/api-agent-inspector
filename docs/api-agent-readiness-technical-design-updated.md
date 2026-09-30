@@ -341,7 +341,9 @@ For local project setup, link by project ID and branch, and pass `--no-env-pull`
 
 The worker owns the `EvaluationRunRepository` port in `apps/worker/src/evaluation_run_repository.ts`; its Neon implementation is an adapter under `apps/worker/src/adapters/neon/` and receives its connection string from the Hyperdrive binding. The port returns a typed `EvaluationConfigurationSnapshot` after tenant-scoped lookup and identifier validation.
 
-`packages/execution` owns the platform-neutral `ExecutionEnvironment`, command, environment-handle, and artifact contracts. `packages/agents` owns `AgentHarness` and run inputs/results, depending on the execution package. `packages/graders` owns `Grader`, `GraderInput`, and structured `GraderResult`/evidence contracts. `packages/shared` owns `EvaluationConfigurationSnapshot`, JSON-safe values, and Cloudflare-neutral artifact references.
+`packages/execution` owns the platform-neutral `ExecutionEnvironment`, command, environment-handle, and artifact contracts. `packages/agents` owns `AgentHarness` and run inputs/results, depending on the execution package. `packages/graders` owns `Grader`, `GraderInput`, and structured `GraderResult`/evidence contracts. `packages/shared` owns `EvaluationConfigurationSnapshot`, JSON-safe values, and artifact references.
+
+Artifact references include a `storage` implementation identifier (such as `r2`) so consumers can distinguish the backing store, plus a generic `key`, content type, and size; provider-specific addressing and storage operations remain inside the adapter.
 
 Cloudflare-specific bindings are composed in worker adapters: `HYPERDRIVE` for PostgreSQL, `RUN_SANDBOXES` for the Sandbox Durable Object/container, and `EVIDENCE_BUCKET` for R2. The Sandbox Durable Object starts a container from the worker Dockerfile with internet access disabled by default; the R2 adapter stores artifacts under tenant/evaluation/run/attempt-scoped keys. `apps/worker/wrangler.jsonc` declares the Hyperdrive config ID and R2 bucket name for the current Cloudflare account; update both values when targeting another account.
 

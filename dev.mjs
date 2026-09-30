@@ -179,7 +179,7 @@ const startLocalServices = async () => {
       "dev",
       "--filter=api",
       "--filter=@api-agent-inspector/worker",
-      "--filter=local-postgres",
+      "--filter=@api-agent-inspector/local-postgres",
     ],
     {
       cwd: root,
