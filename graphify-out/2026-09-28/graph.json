@@ -6164,26 +6164,26 @@
       "norm_label": "taskkeysbyarea"
     },
     {
-      "label": "@adonisjs/tsconfig",
+      "label": "@adonisjs/assembler",
       "file_type": "code",
       "source_file": "apps/api/package.json",
-      "source_location": "L45",
+      "source_location": "L42",
       "_origin": "ast",
-      "id": "apps_api_package_devdependencies_adonisjs_tsconfig",
+      "id": "apps_api_package_devdependencies_adonisjs_assembler",
       "community": 152,
-      "community_name": "@adonisjs/tsconfig",
-      "norm_label": "@adonisjs/tsconfig"
+      "community_name": "@adonisjs/assembler",
+      "norm_label": "@adonisjs/assembler"
     },
     {
-      "label": "@adonisjs/tsconfig",
+      "label": "@adonisjs/assembler",
       "file_type": "concept",
       "source_file": "apps/api/package.json",
-      "source_location": "L45",
+      "source_location": "L42",
       "_origin": "ast",
-      "id": "adonisjs_tsconfig",
+      "id": "adonisjs_assembler",
       "community": 152,
-      "community_name": "@adonisjs/tsconfig",
-      "norm_label": "@adonisjs/tsconfig"
+      "community_name": "@adonisjs/assembler",
+      "norm_label": "@adonisjs/assembler"
     },
     {
       "label": "@adonisjs/prettier-config",
@@ -9508,17 +9508,6 @@
       "norm_label": "devdependencies"
     },
     {
-      "label": "@adonisjs/assembler",
-      "file_type": "code",
-      "source_file": "apps/api/package.json",
-      "source_location": "L42",
-      "_origin": "ast",
-      "id": "apps_api_package_devdependencies_adonisjs_assembler",
-      "community": 6,
-      "community_name": "devDependencies",
-      "norm_label": "@adonisjs/assembler"
-    },
-    {
       "label": "@adonisjs/eslint-config",
       "file_type": "code",
       "source_file": "apps/api/package.json",
@@ -9528,6 +9517,17 @@
       "community": 6,
       "community_name": "devDependencies",
       "norm_label": "@adonisjs/eslint-config"
+    },
+    {
+      "label": "@adonisjs/tsconfig",
+      "file_type": "code",
+      "source_file": "apps/api/package.json",
+      "source_location": "L45",
+      "_origin": "ast",
+      "id": "apps_api_package_devdependencies_adonisjs_tsconfig",
+      "community": 6,
+      "community_name": "devDependencies",
+      "norm_label": "@adonisjs/tsconfig"
     },
     {
       "label": "@types/luxon",
@@ -9541,17 +9541,6 @@
       "norm_label": "@types/luxon"
     },
     {
-      "label": "@adonisjs/assembler",
-      "file_type": "concept",
-      "source_file": "apps/api/package.json",
-      "source_location": "L42",
-      "_origin": "ast",
-      "id": "adonisjs_assembler",
-      "community": 6,
-      "community_name": "devDependencies",
-      "norm_label": "@adonisjs/assembler"
-    },
-    {
       "label": "@adonisjs/eslint-config",
       "file_type": "concept",
       "source_file": "apps/api/package.json",
@@ -9561,6 +9550,17 @@
       "community": 6,
       "community_name": "devDependencies",
       "norm_label": "@adonisjs/eslint-config"
+    },
+    {
+      "label": "@adonisjs/tsconfig",
+      "file_type": "concept",
+      "source_file": "apps/api/package.json",
+      "source_location": "L45",
+      "_origin": "ast",
+      "id": "adonisjs_tsconfig",
+      "community": 6,
+      "community_name": "devDependencies",
+      "norm_label": "@adonisjs/tsconfig"
     },
     {
       "label": "@types/luxon",
@@ -25502,7 +25502,7 @@
       "relation": "indirect_call",
       "confidence": "INFERRED",
       "source_file": "apps/worker/src/main.ts",
-      "source_location": "L29",
+      "source_location": "L27",
       "weight": 1.0,
       "_origin": "ast",
       "context": "collection",

@@ -65,19 +65,6 @@
       "norm_label": "evaluationscontroller"
     },
     {
-      "label": "SubmitEvaluationService",
-      "file_type": "code",
-      "source_file": "apps/api/app/services/submit_evaluation_service.ts",
-      "source_location": "L5",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_api_app_services_submit_evaluation_service_submitevaluationservice",
-      "community": 0,
-      "community_name": "EvaluationsController",
-      "norm_label": "submitevaluationservice"
-    },
-    {
       "label": "AxiosOutboundHttpClient",
       "file_type": "code",
       "source_file": "apps/api/app/clients/axios_outbound_http_client.ts",
@@ -312,17 +299,30 @@
       "norm_label": "createaccountservice"
     },
     {
-      "label": "DispatchEvaluationService",
+      "label": "TransitionEvaluationRunStatusService",
       "file_type": "code",
-      "source_file": "apps/api/app/services/dispatch_evaluation_service.ts",
-      "source_location": "L12",
+      "source_file": "apps/api/app/services/transition_evaluation_run_status_service.ts",
+      "source_location": "L7",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
-      "id": "apps_api_app_services_dispatch_evaluation_service_dispatchevaluationservice",
+      "id": "apps_api_app_services_transition_evaluation_run_status_service_transitionevaluationrunstatusservice",
       "community": 144,
-      "community_name": "DispatchEvaluationService",
-      "norm_label": "dispatchevaluationservice"
+      "community_name": "transition_evaluation_run_status_service.ts",
+      "norm_label": "transitionevaluationrunstatusservice"
+    },
+    {
+      "label": "QueueBinding",
+      "file_type": "code",
+      "source_file": "apps/dispatch-worker/src/cloudflare_queue.ts",
+      "source_location": "L9",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_dispatch_worker_src_cloudflare_queue_queuebinding",
+      "community": 148,
+      "community_name": "dispatch-worker/src/index.ts",
+      "norm_label": "queuebinding"
     },
     {
       "label": "Dispatcher",
@@ -338,19 +338,6 @@
       "norm_label": "dispatcher"
     },
     {
-      "label": "QueueBinding",
-      "file_type": "code",
-      "source_file": "apps/dispatch-worker/src/cloudflare_queue.ts",
-      "source_location": "L9",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_dispatch_worker_src_cloudflare_queue_queuebinding",
-      "community": 149,
-      "community_name": "cloudflare_queue.ts",
-      "norm_label": "queuebinding"
-    },
-    {
       "label": "QueueMessageRequest",
       "file_type": "code",
       "source_file": "apps/dispatch-worker/src/queue_publisher.ts",
@@ -359,8 +346,8 @@
       "_callable_class": true,
       "_origin": "ast",
       "id": "apps_dispatch_worker_src_queue_publisher_queuemessagerequest",
-      "community": 149,
-      "community_name": "cloudflare_queue.ts",
+      "community": 148,
+      "community_name": "dispatch-worker/src/index.ts",
       "norm_label": "queuemessagerequest"
     },
     {
@@ -372,8 +359,8 @@
       "_callable_class": true,
       "_origin": "ast",
       "id": "apps_dispatch_worker_src_queue_publisher_queuepublisher",
-      "community": 149,
-      "community_name": "cloudflare_queue.ts",
+      "community": 148,
+      "community_name": "dispatch-worker/src/index.ts",
       "norm_label": "queuepublisher"
     },
     {
@@ -385,8 +372,8 @@
       "_callable_class": true,
       "_origin": "ast",
       "id": "apps_dispatch_worker_src_queue_publisher_queuepublisherror",
-      "community": 149,
-      "community_name": "cloudflare_queue.ts",
+      "community": 148,
+      "community_name": "dispatch-worker/src/index.ts",
       "norm_label": "queuepublisherror"
     },
     {
@@ -401,6 +388,19 @@
       "community": 151,
       "community_name": "create_evaluation_service.ts",
       "norm_label": "createevaluationservice"
+    },
+    {
+      "label": "SubmitEvaluationService",
+      "file_type": "code",
+      "source_file": "apps/api/app/services/submit_evaluation_service.ts",
+      "source_location": "L5",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_api_app_services_submit_evaluation_service_submitevaluationservice",
+      "community": 151,
+      "community_name": "create_evaluation_service.ts",
+      "norm_label": "submitevaluationservice"
     },
     {
       "label": "CreateEvaluationRequest",
@@ -1066,23 +1066,36 @@
       "norm_label": "api"
     },
     {
-      "label": "TransitionEvaluationRunStatusService",
+      "label": "DispatchEvaluationService",
       "file_type": "code",
-      "source_file": "apps/api/app/services/transition_evaluation_run_status_service.ts",
-      "source_location": "L7",
+      "source_file": "apps/api/app/services/dispatch_evaluation_service.ts",
+      "source_location": "L12",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
-      "id": "apps_api_app_services_transition_evaluation_run_status_service_transitionevaluationrunstatusservice",
+      "id": "apps_api_app_services_dispatch_evaluation_service_dispatchevaluationservice",
       "community": 67,
       "community_name": "packages_shared_dist_src_index",
-      "norm_label": "transitionevaluationrunstatusservice"
+      "norm_label": "dispatchevaluationservice"
+    },
+    {
+      "label": "EvaluationRunConsumer",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_consumer.ts",
+      "source_location": "L4",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer",
+      "community": 67,
+      "community_name": "packages_shared_dist_src_index",
+      "norm_label": "evaluationrunconsumer"
     },
     {
       "label": "EvaluationRunBatch",
       "file_type": "code",
       "source_file": "apps/worker/src/main.ts",
-      "source_location": "L10",
+      "source_location": "L12",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
@@ -1095,7 +1108,7 @@
       "label": "EvaluationRunQueueDelivery",
       "file_type": "code",
       "source_file": "apps/worker/src/main.ts",
-      "source_location": "L5",
+      "source_location": "L7",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
@@ -1319,18 +1332,6 @@
       "community": 0,
       "community_name": "EvaluationsController",
       "norm_label": ".store()"
-    },
-    {
-      "label": ".handle()",
-      "file_type": "code",
-      "source_file": "apps/api/app/services/submit_evaluation_service.ts",
-      "source_location": "L6",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_api_app_services_submit_evaluation_service_submitevaluationservice_handle",
-      "community": 0,
-      "community_name": "EvaluationsController",
-      "norm_label": ".handle()"
     },
     {
       "label": "Signup()",
@@ -1573,27 +1574,15 @@
       "norm_label": ".handle()"
     },
     {
-      "label": ".constructor()",
-      "file_type": "code",
-      "source_file": "apps/api/app/services/dispatch_evaluation_service.ts",
-      "source_location": "L13",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_api_app_services_dispatch_evaluation_service_dispatchevaluationservice_constructor",
-      "community": 144,
-      "community_name": "DispatchEvaluationService",
-      "norm_label": ".constructor()"
-    },
-    {
       "label": ".handle()",
       "file_type": "code",
-      "source_file": "apps/api/app/services/dispatch_evaluation_service.ts",
-      "source_location": "L15",
+      "source_file": "apps/api/app/services/transition_evaluation_run_status_service.ts",
+      "source_location": "L8",
       "_callable": true,
       "_origin": "ast",
-      "id": "apps_api_app_services_dispatch_evaluation_service_dispatchevaluationservice_handle",
+      "id": "apps_api_app_services_transition_evaluation_run_status_service_transitionevaluationrunstatusservice_handle",
       "community": 144,
-      "community_name": "DispatchEvaluationService",
+      "community_name": "transition_evaluation_run_status_service.ts",
       "norm_label": ".handle()"
     },
     {
@@ -1676,6 +1665,18 @@
       "_callable": true,
       "_origin": "ast",
       "id": "apps_api_app_services_create_evaluation_service_createevaluationservice_handle",
+      "community": 151,
+      "community_name": "create_evaluation_service.ts",
+      "norm_label": ".handle()"
+    },
+    {
+      "label": ".handle()",
+      "file_type": "code",
+      "source_file": "apps/api/app/services/submit_evaluation_service.ts",
+      "source_location": "L6",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_api_app_services_submit_evaluation_service_submitevaluationservice_handle",
       "community": 151,
       "community_name": "create_evaluation_service.ts",
       "norm_label": ".handle()"
@@ -2293,28 +2294,40 @@
       "norm_label": ".assignpublicid()"
     },
     {
-      "label": ".handle()",
+      "label": ".constructor()",
       "file_type": "code",
-      "source_file": "apps/api/app/services/transition_evaluation_run_status_service.ts",
-      "source_location": "L8",
+      "source_file": "apps/api/app/services/dispatch_evaluation_service.ts",
+      "source_location": "L13",
       "_callable": true,
       "_origin": "ast",
-      "id": "apps_api_app_services_transition_evaluation_run_status_service_transitionevaluationrunstatusservice_handle",
+      "id": "apps_api_app_services_dispatch_evaluation_service_dispatchevaluationservice_constructor",
+      "community": 67,
+      "community_name": "packages_shared_dist_src_index",
+      "norm_label": ".constructor()"
+    },
+    {
+      "label": ".handle()",
+      "file_type": "code",
+      "source_file": "apps/api/app/services/dispatch_evaluation_service.ts",
+      "source_location": "L15",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_api_app_services_dispatch_evaluation_service_dispatchevaluationservice_handle",
       "community": 67,
       "community_name": "packages_shared_dist_src_index",
       "norm_label": ".handle()"
     },
     {
-      "label": "consumeEvaluationRuns()",
+      "label": "makeRuntime()",
       "file_type": "code",
       "source_file": "apps/worker/src/main.ts",
-      "source_location": "L14",
+      "source_location": "L23",
       "_callable": true,
       "_origin": "ast",
-      "id": "apps_worker_src_main_consumeevaluationruns",
+      "id": "apps_worker_src_main_makeruntime",
       "community": 67,
       "community_name": "packages_shared_dist_src_index",
-      "norm_label": "consumeevaluationruns()"
+      "norm_label": "makeruntime()"
     },
     {
       "label": ".assignPublicId()",
@@ -3214,17 +3227,6 @@
       "community": 0,
       "community_name": "EvaluationsController",
       "norm_label": "evaluations_controller.ts"
-    },
-    {
-      "label": "submit_evaluation_service.ts",
-      "file_type": "code",
-      "source_file": "apps/api/app/services/submit_evaluation_service.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_api_app_services_submit_evaluation_service",
-      "community": 0,
-      "community_name": "EvaluationsController",
-      "norm_label": "submit_evaluation_service.ts"
     },
     {
       "label": "shared/package.json",
@@ -5768,15 +5770,15 @@
       "norm_label": "create_account_service.ts"
     },
     {
-      "label": "dispatch_evaluation_service.ts",
+      "label": "transition_evaluation_run_status_service.ts",
       "file_type": "code",
-      "source_file": "apps/api/app/services/dispatch_evaluation_service.ts",
+      "source_file": "apps/api/app/services/transition_evaluation_run_status_service.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "apps_api_app_services_dispatch_evaluation_service",
+      "id": "apps_api_app_services_transition_evaluation_run_status_service",
       "community": 144,
-      "community_name": "DispatchEvaluationService",
-      "norm_label": "dispatch_evaluation_service.ts"
+      "community_name": "transition_evaluation_run_status_service.ts",
+      "norm_label": "transition_evaluation_run_status_service.ts"
     },
     {
       "label": "eslint-plugin-boundaries",
@@ -5834,6 +5836,28 @@
       "norm_label": "dispatch.ts"
     },
     {
+      "label": "cloudflare_queue.ts",
+      "file_type": "code",
+      "source_file": "apps/dispatch-worker/src/cloudflare_queue.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_dispatch_worker_src_cloudflare_queue",
+      "community": 148,
+      "community_name": "dispatch-worker/src/index.ts",
+      "norm_label": "cloudflare_queue.ts"
+    },
+    {
+      "label": "dispatcher.ts",
+      "file_type": "code",
+      "source_file": "apps/dispatch-worker/src/dispatcher.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_dispatch_worker_src_dispatcher",
+      "community": 148,
+      "community_name": "dispatch-worker/src/index.ts",
+      "norm_label": "dispatcher.ts"
+    },
+    {
       "label": "dispatch-worker/src/index.ts",
       "file_type": "code",
       "source_file": "apps/dispatch-worker/src/index.ts",
@@ -5856,37 +5880,37 @@
       "norm_label": "handlerequest"
     },
     {
-      "label": "cloudflare_queue.ts",
-      "file_type": "code",
-      "source_file": "apps/dispatch-worker/src/cloudflare_queue.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_dispatch_worker_src_cloudflare_queue",
-      "community": 149,
-      "community_name": "cloudflare_queue.ts",
-      "norm_label": "cloudflare_queue.ts"
-    },
-    {
-      "label": "dispatcher.ts",
-      "file_type": "code",
-      "source_file": "apps/dispatch-worker/src/dispatcher.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_dispatch_worker_src_dispatcher",
-      "community": 149,
-      "community_name": "cloudflare_queue.ts",
-      "norm_label": "dispatcher.ts"
-    },
-    {
       "label": "queue_publisher.ts",
       "file_type": "code",
       "source_file": "apps/dispatch-worker/src/queue_publisher.ts",
       "source_location": "L1",
       "_origin": "ast",
       "id": "apps_dispatch_worker_src_queue_publisher",
-      "community": 149,
-      "community_name": "cloudflare_queue.ts",
+      "community": 148,
+      "community_name": "dispatch-worker/src/index.ts",
       "norm_label": "queue_publisher.ts"
+    },
+    {
+      "label": "@adonisjs/tsconfig",
+      "file_type": "code",
+      "source_file": "apps/api/package.json",
+      "source_location": "L45",
+      "_origin": "ast",
+      "id": "apps_api_package_devdependencies_adonisjs_tsconfig",
+      "community": 149,
+      "community_name": "@adonisjs/tsconfig",
+      "norm_label": "@adonisjs/tsconfig"
+    },
+    {
+      "label": "@adonisjs/tsconfig",
+      "file_type": "concept",
+      "source_file": "apps/api/package.json",
+      "source_location": "L45",
+      "_origin": "ast",
+      "id": "adonisjs_tsconfig",
+      "community": 149,
+      "community_name": "@adonisjs/tsconfig",
+      "norm_label": "@adonisjs/tsconfig"
     },
     {
       "label": "tsconfig.base.json",
@@ -6164,6 +6188,17 @@
       "norm_label": "taskkeysbyarea"
     },
     {
+      "label": "submit_evaluation_service.ts",
+      "file_type": "code",
+      "source_file": "apps/api/app/services/submit_evaluation_service.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_api_app_services_submit_evaluation_service",
+      "community": 151,
+      "community_name": "create_evaluation_service.ts",
+      "norm_label": "submit_evaluation_service.ts"
+    },
+    {
       "label": "@adonisjs/assembler",
       "file_type": "code",
       "source_file": "apps/api/package.json",
@@ -6184,28 +6219,6 @@
       "community": 152,
       "community_name": "@adonisjs/assembler",
       "norm_label": "@adonisjs/assembler"
-    },
-    {
-      "label": "@adonisjs/prettier-config",
-      "file_type": "code",
-      "source_file": "apps/api/package.json",
-      "source_location": "L44",
-      "_origin": "ast",
-      "id": "apps_api_package_devdependencies_adonisjs_prettier_config",
-      "community": 153,
-      "community_name": "@adonisjs/prettier-config",
-      "norm_label": "@adonisjs/prettier-config"
-    },
-    {
-      "label": "@adonisjs/prettier-config",
-      "file_type": "concept",
-      "source_file": "apps/api/package.json",
-      "source_location": "L44",
-      "_origin": "ast",
-      "id": "adonisjs_prettier_config",
-      "community": 153,
-      "community_name": "@adonisjs/prettier-config",
-      "norm_label": "@adonisjs/prettier-config"
     },
     {
       "label": "worker/vitest.config.ts",
@@ -9519,15 +9532,15 @@
       "norm_label": "@adonisjs/eslint-config"
     },
     {
-      "label": "@adonisjs/tsconfig",
+      "label": "@adonisjs/prettier-config",
       "file_type": "code",
       "source_file": "apps/api/package.json",
-      "source_location": "L45",
+      "source_location": "L44",
       "_origin": "ast",
-      "id": "apps_api_package_devdependencies_adonisjs_tsconfig",
+      "id": "apps_api_package_devdependencies_adonisjs_prettier_config",
       "community": 6,
       "community_name": "devDependencies",
-      "norm_label": "@adonisjs/tsconfig"
+      "norm_label": "@adonisjs/prettier-config"
     },
     {
       "label": "@types/luxon",
@@ -9552,15 +9565,15 @@
       "norm_label": "@adonisjs/eslint-config"
     },
     {
-      "label": "@adonisjs/tsconfig",
+      "label": "@adonisjs/prettier-config",
       "file_type": "concept",
       "source_file": "apps/api/package.json",
-      "source_location": "L45",
+      "source_location": "L44",
       "_origin": "ast",
-      "id": "adonisjs_tsconfig",
+      "id": "adonisjs_prettier_config",
       "community": 6,
       "community_name": "devDependencies",
-      "norm_label": "@adonisjs/tsconfig"
+      "norm_label": "@adonisjs/prettier-config"
     },
     {
       "label": "@types/luxon",
@@ -9783,15 +9796,26 @@
       "norm_label": "beforecreate"
     },
     {
-      "label": "transition_evaluation_run_status_service.ts",
+      "label": "dispatch_evaluation_service.ts",
       "file_type": "code",
-      "source_file": "apps/api/app/services/transition_evaluation_run_status_service.ts",
+      "source_file": "apps/api/app/services/dispatch_evaluation_service.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "apps_api_app_services_transition_evaluation_run_status_service",
+      "id": "apps_api_app_services_dispatch_evaluation_service",
       "community": 67,
       "community_name": "packages_shared_dist_src_index",
-      "norm_label": "transition_evaluation_run_status_service.ts"
+      "norm_label": "dispatch_evaluation_service.ts"
+    },
+    {
+      "label": "evaluation_run_consumer.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_consumer.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_consumer",
+      "community": 67,
+      "community_name": "packages_shared_dist_src_index",
+      "norm_label": "evaluation_run_consumer.ts"
     },
     {
       "label": "main.ts",
@@ -9803,6 +9827,17 @@
       "community": 67,
       "community_name": "packages_shared_dist_src_index",
       "norm_label": "main.ts"
+    },
+    {
+      "label": "handleBatch",
+      "file_type": "code",
+      "source_file": "apps/worker/src/main.ts",
+      "source_location": "L16",
+      "_origin": "ast",
+      "id": "apps_worker_src_main_handlebatch",
+      "community": 67,
+      "community_name": "packages_shared_dist_src_index",
+      "norm_label": "handlebatch"
     },
     {
       "label": "main.test.ts",
@@ -12576,18 +12611,6 @@
       "id": "pnpm_workspace_yaml"
     },
     {
-      "label": "packages_shared_dist_src_index_createevaluationrequest",
-      "community": 0,
-      "community_name": "EvaluationsController",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_createevaluationrequest",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_createevaluationrequest"
-    },
-    {
       "label": "apps_api_adonisjs_server_controllers_controllers",
       "community": 125,
       "community_name": "apps_api_adonisjs_server_controllers_controllers",
@@ -12660,6 +12683,18 @@
       "id": "packages_shared_dist_src_index_evaluationstatus"
     },
     {
+      "label": "packages_shared_dist_src_index_evaluationrunstatus",
+      "community": 144,
+      "community_name": "transition_evaluation_run_status_service.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_evaluationrunstatus",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_evaluationrunstatus"
+    },
+    {
       "label": "packages_shared_dist_src_index_evaluationagentids",
       "community": 150,
       "community_name": "validators/evaluation.ts",
@@ -12706,6 +12741,18 @@
       "type": "external",
       "_origin": "semantic",
       "id": "packages_shared_dist_src_index_webhooktriggers"
+    },
+    {
+      "label": "packages_shared_dist_src_index_createevaluationrequest",
+      "community": 151,
+      "community_name": "create_evaluation_service.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_createevaluationrequest",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_createevaluationrequest"
     },
     {
       "label": "packages_shared_dist_src_index_evaluationareaid",
@@ -12874,18 +12921,6 @@
       "type": "external",
       "_origin": "semantic",
       "id": "packages_shared_dist_src_index"
-    },
-    {
-      "label": "packages_shared_dist_src_index_evaluationrunstatus",
-      "community": 67,
-      "community_name": "packages_shared_dist_src_index",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_evaluationrunstatus",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_evaluationrunstatus"
     }
   ],
   "links": [
@@ -14250,7 +14285,7 @@
       "context": "export",
       "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/main.ts",
-      "source_location": "L3",
+      "source_location": "L5",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_main",
@@ -16073,12 +16108,36 @@
       "relation": "imports",
       "context": "import",
       "confidence": "EXTRACTED",
-      "source_file": "apps/worker/src/main.test.ts",
+      "source_file": "apps/worker/src/main.ts",
       "source_location": "L3",
       "weight": 1.0,
       "_origin": "ast",
+      "source": "apps_worker_src_main",
+      "target": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/main.test.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast",
       "source": "apps_worker_src_main_test",
-      "target": "apps_worker_src_main_consumeevaluationruns",
+      "target": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/main.test.ts",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_main_test",
+      "target": "apps_worker_src_main_handlebatch",
       "confidence_score": 1.0
     },
     {
@@ -17213,6 +17272,30 @@
       "relation": "imports_from",
       "context": "import",
       "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/evaluation_run_consumer.ts",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_evaluation_run_consumer",
+      "target": "packages_shared_dist_src_index",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/main.ts",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_main",
+      "target": "apps_worker_src_evaluation_run_consumer",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/main.test.ts",
       "source_location": "L1",
       "weight": 1.0,
@@ -17226,7 +17309,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/main.test.ts",
-      "source_location": "L2",
+      "source_location": "L3",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_main_test",
@@ -17238,7 +17321,19 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/main.test.ts",
-      "source_location": "L3",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_main_test",
+      "target": "apps_worker_src_evaluation_run_consumer",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/main.test.ts",
+      "source_location": "L5",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_main_test",
@@ -21558,8 +21653,19 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/evaluation_run_consumer.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_evaluation_run_consumer",
+      "target": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/main.ts",
-      "source_location": "L10",
+      "source_location": "L12",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_main",
@@ -21570,7 +21676,29 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/main.ts",
-      "source_location": "L5",
+      "source_location": "L16",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_main",
+      "target": "apps_worker_src_main_handlebatch",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/main.ts",
+      "source_location": "L23",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_main",
+      "target": "apps_worker_src_main_makeruntime",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/main.ts",
+      "source_location": "L7",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_main",
@@ -25499,18 +25627,6 @@
       "confidence_score": 0.5
     },
     {
-      "relation": "indirect_call",
-      "confidence": "INFERRED",
-      "source_file": "apps/worker/src/main.ts",
-      "source_location": "L27",
-      "weight": 1.0,
-      "_origin": "ast",
-      "context": "collection",
-      "source": "apps_worker_src_main",
-      "target": "apps_worker_src_main_consumeevaluationruns",
-      "confidence_score": 0.5
-    },
-    {
       "relation": "conceptually_related_to",
       "confidence": "AMBIGUOUS",
       "confidence_score": 0.2,
@@ -26614,5 +26730,5 @@
       "source_file": "docs/evaluation-api-architecture-review.html"
     }
   ],
-  "built_at_commit": "42dd625a89509f7372cfe2aca5eec69be90f7afd"
+  "built_at_commit": "dc35325a02c2722a7d5bf6d83bdc52bfeb859fb9"
 }

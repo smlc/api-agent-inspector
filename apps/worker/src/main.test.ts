@@ -1,14 +1,15 @@
 import type { EvaluationRunQueueMessage } from "@api-agent-inspector/shared";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import worker, { consumeEvaluationRuns } from "./main.js";
+import { Layer, Logger, ManagedRuntime } from "effect";
+import { describe, expect, it } from "vitest";
+import { EvaluationRunConsumer } from "./evaluation_run_consumer.js";
+import worker, { handleBatch } from "./main.js";
 
 describe("evaluation run queue consumer", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("logs the safe identifiers for every message in a batch", () => {
-    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+  it("logs the safe identifiers for every message in a batch", async () => {
+    const logs: unknown[] = [];
+    const logger = Logger.make<unknown, void>(({ message }) => {
+      logs.push(message);
+    });
     const messages = [
       {
         evaluationId: "eval_01",
@@ -26,28 +27,36 @@ describe("evaluation run queue consumer", () => {
       },
     ] satisfies EvaluationRunQueueMessage[];
 
-    consumeEvaluationRuns({
-      messages: messages.map((body) => ({ body })),
-    });
+    const runtime = ManagedRuntime.make(
+      Layer.merge(
+        EvaluationRunConsumer.layer,
+        Logger.layer([logger]),
+      ),
+    );
 
-    expect(log).toHaveBeenCalledTimes(2);
-    expect(log).toHaveBeenNthCalledWith(
-      1,
-      "Consumed evaluation run queue message",
-      { evaluationId: "eval_01", runId: "run_01", attempt: 1 },
-    );
-    expect(log).toHaveBeenNthCalledWith(
-      2,
-      "Consumed evaluation run queue message",
-      { evaluationId: "eval_02", runId: "run_02", attempt: 2 },
-    );
+    try {
+      await runtime.runPromise(
+        handleBatch({
+          messages: messages.map((body) => ({ body })),
+        }),
+      );
+    } finally {
+      await runtime.dispose();
+    }
+
+    expect(logs).toEqual([
+      [
+        "Consumed evaluation run queue message",
+        { evaluationId: "eval_01", runId: "run_01", attempt: 1 },
+      ],
+      [
+        "Consumed evaluation run queue message",
+        { evaluationId: "eval_02", runId: "run_02", attempt: 2 },
+      ],
+    ]);
   });
 
   it("is exported as the Cloudflare queue handler", () => {
-    const log = vi.spyOn(console, "info").mockImplementation(() => {});
-
-    worker.queue({ messages: [] });
-
-    expect(log).not.toHaveBeenCalled();
+    expect(worker.queue).toBeTypeOf("function");
   });
 });

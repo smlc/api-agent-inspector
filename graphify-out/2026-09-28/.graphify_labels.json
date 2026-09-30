@@ -151,7 +151,7 @@
   "149": "cloudflare_queue.ts",
   "150": "validators/evaluation.ts",
   "151": "create_evaluation_service.ts",
-  "152": "@adonisjs/tsconfig",
+  "152": "@adonisjs/assembler",
   "153": "@adonisjs/prettier-config",
   "154": "worker/vitest.config.ts"
 }
