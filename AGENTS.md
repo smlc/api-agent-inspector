@@ -103,10 +103,10 @@ cd apps/dispatch-worker && npx wrangler deploy --dry-run  # validate the bundle 
 - `wrangler dev` runs on real workerd locally; local binding state (future Queues, etc.) persists in `.wrangler/state` — delete that directory to reset.
 - `wrangler dev --remote` runs against real Cloudflare bindings (requires `wrangler login`).
 - `npx wrangler tail` streams logs from a **deployed** worker only.
-- Use `wrangler dev --port <port>` if 8787 is busy; never bind to 3333 (reserved).
+- Use `wrangler dev --port <port>` if 8787 is busy; never bind a Worker to 3333, which the user's root `pnpm dev` API owns.
 - `neon link` normally pulls branch environment variables, including `DATABASE_URL`, into local `.env`; use `--no-env-pull` for project linking and `neon deploy --no-env-pull` to keep database credentials out of the working tree. Scope Neon MCP configuration with `--project-id <project-id>`.
 - If Wrangler cannot find Docker while Docker Desktop is running on macOS, add `/Applications/Docker.app/Contents/Resources/bin` to `PATH` and set `WRANGLER_DOCKER_BIN` to `/Applications/Docker.app/Contents/Resources/bin/docker` for the Wrangler command.
-- Root `pnpm dev` starts the Compose PostgreSQL service, applies API migrations, runs the API through portless, and launches Dispatch plus Evaluation Workers in one multi-config Wrangler session. It creates `apps/dispatch-worker/.dev.vars` from the example if missing. Queue and R2 use local Wrangler state by default; Hyperdrive uses `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` to connect directly to PostgreSQL, bypassing Hyperdrive pooling and caching. Sandbox containers build and run through Docker. Ctrl-C stops PostgreSQL but retains its named volume. Use `docker compose down --volumes` to reset PostgreSQL and remove `.wrangler/state` to reset local Worker bindings.
+- Root `pnpm dev` starts Compose PostgreSQL, runs API migrations, binds the user API to `http://localhost:3333`, and opens Turbo TUI tiles for PostgreSQL, API, and the combined Dispatch/Evaluation Wrangler session. Keep both Workers in one Wrangler process so the local Queue is shared. Code-agent UI runs use `pnpm --filter api dev:portless` so Portless assigns a worktree-prefixed URL and avoids colliding with the user API.
 
 The Evaluation Worker is a queue-only Cloudflare Worker. Run `pnpm --filter @api-agent-inspector/worker dev` to start its local consumer; queue delivery logs appear in that Wrangler terminal.
 

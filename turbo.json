@@ -25,6 +25,7 @@
         "HOST",
         "LOG_LEVEL",
         "NODE_ENV",
+        "PORT",
         "SESSION_DRIVER",
         "TZ"
       ]

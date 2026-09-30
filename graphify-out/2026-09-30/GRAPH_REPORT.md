@@ -1,16 +1,16 @@
 # Graph Report - api-agent-inspector  (2026-09-30)
 
 ## Corpus Check
-- 200 files · ~98,366 words
+- 201 files · ~98,392 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1546 nodes · 1722 edges · 185 communities (113 shown, 72 thin omitted)
+- 1571 nodes · 1746 edges · 185 communities (116 shown, 69 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 36 edges (avg confidence: 0.78)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1377fb14`
+- Built from commit: `e498b308`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -35,7 +35,7 @@
 - shared/src/index.ts
 - encryption.ts
 - bootstrap.ts
-- tasks
+- passThroughEnv
 - kernel.ts
 - inertia_middleware.ts
 - TenantContext
@@ -105,7 +105,7 @@
 - eslint-plugin-react
 - eslint-plugin-react-hooks
 - eslint-plugin-boundaries
-- packages_shared_dist_src_index
+- cloudflare_queue.ts
 - @japa/assert
 - @japa/plugin-adonisjs
 - @japa/runner
@@ -131,11 +131,11 @@
 - evaluation_response_service.ts
 - OutboundHttpClientProvider
 - CreateAccountService
-- DispatchEvaluationService
+- packages_shared_dist_src_index
 - @adonisjs/prettier-config
 - @japa/browser-client
 - dispatch-worker/src/index.ts
-- @adonisjs/tsconfig
+- index.spec.ts
 - validators/evaluation.ts
 - create_evaluation_service.ts
 - @adonisjs/assembler
@@ -150,7 +150,7 @@
 - Function Triggers
 - Lakebase Postgres
 - Sentry (errors, logs, and traces)
-- r2_artifact_store.ts
+- local-postgres/package.json
 - Production hardening for Neon Functions
 - Semantic Vector Search
 - Mastra agents with Mastra Studio observability
@@ -163,7 +163,7 @@
 - Full-Text Search with BM25 Ranking
 - Setup Flow
 - Troubleshooting and Neon-Specific Performance
-- transition_evaluation_run_status_service.ts
+- @japa/api-client
 - Logs: CLI, Loki, and SDK pagination
 - neon/references/function-triggers.md
 - parse-env.md
@@ -175,11 +175,11 @@
 3. `compilerOptions` - 19 edges
 4. `API Agent Readiness — Technical Design` - 17 edges
 5. `EvaluationSandboxDurableObject` - 16 edges
-6. `Neon Object Storage` - 15 edges
-7. `Neon AI Gateway` - 14 edges
-8. `Lakebase Postgres` - 14 edges
-9. `Lakebase Postgres Branching` - 12 edges
-10. `Neon` - 12 edges
+6. `passThroughEnv` - 16 edges
+7. `Neon Object Storage` - 15 edges
+8. `Neon AI Gateway` - 14 edges
+9. `Lakebase Postgres` - 14 edges
+10. `Lakebase Postgres Branching` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Two-Runner Testing Strategy (Japa vs Vitest)` --conceptually_related_to--> `Node.js Evaluation Worker (orchestrator)`  [INFERRED]
@@ -201,7 +201,11 @@
 - **API → Environment → Tasks → Graders pipeline** — docs_api_agent_readiness_product_brief_md_four_core_primitives, docs_api_agent_readiness_product_brief_md_api_primitive, docs_api_agent_readiness_product_brief_md_environment_primitive, docs_api_agent_readiness_product_brief_md_task_primitive, docs_api_agent_readiness_product_brief_md_grader_primitive [EXTRACTED 1.00]
 - **Durable evaluation run protocol (Evaluation → Run → Attempt → GraderResult)** — docs_evaluation_api_architecture_review_html_evaluation, docs_evaluation_api_architecture_review_html_evaluation_run, docs_evaluation_api_architecture_review_html_execution_attempt, docs_evaluation_api_architecture_review_html_grader_result, docs_evaluation_api_architecture_review_html_outbox_pattern, docs_evaluation_api_architecture_review_html_configuration_snapshot [INFERRED 0.85]
 
-## Communities (185 total, 72 thin omitted)
+## Communities (185 total, 69 thin omitted)
+
+### Community 0 - "EvaluationsController"
+Cohesion: 0.20
+Nodes (4): asArray(), EvaluationsController, SubmitEvaluationService, packages_shared_dist_src_index_createevaluationrequest
 
 ### Community 1 - "API Agent Readiness — Technical Design"
 Cohesion: 0.08
@@ -221,7 +225,7 @@ Nodes (18): ApiRow, apis, ApiSummary, chart, chartMeta, EvaluationRow, Issue, is
 
 ### Community 6 - "devDependencies"
 Cohesion: 0.29
-Nodes (7): @adonisjs/eslint-config, devDependencies, @adonisjs/eslint-config, @japa/api-client, @types/luxon, @japa/api-client, @types/luxon
+Nodes (7): @adonisjs/eslint-config, @adonisjs/tsconfig, devDependencies, @adonisjs/eslint-config, @adonisjs/tsconfig, @types/luxon, @types/luxon
 
 ### Community 7 - "agents/package.json"
 Cohesion: 0.06
@@ -275,9 +279,9 @@ Nodes (3): @adonisjs/core/types, encryptionConfig, EncryptorsList
 Cohesion: 0.12
 Nodes (6): APP_ROOT, APP_ROOT, APP_ROOT, plugins, runnerHooks, ref_node_net
 
-### Community 21 - "tasks"
-Cohesion: 0.13
-Nodes (17): .adonisjs/**, ^build, dependsOn, outputs, cache, persistent, dist/**, $schema (+9 more)
+### Community 21 - "passThroughEnv"
+Cohesion: 0.06
+Nodes (38): .adonisjs/**, APP_KEY, APP_URL, ^build, CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE, DB_CONNECTION, DB_DATABASE, DB_HOST (+30 more)
 
 ### Community 23 - "inertia_middleware.ts"
 Cohesion: 0.29
@@ -324,8 +328,8 @@ Cohesion: 0.29
 Nodes (5): @adonisjs/core/http, ApiSerializer, HttpContext, serialize, serializer
 
 ### Community 41 - "dev.mjs"
-Cohesion: 0.12
-Nodes (17): apiEnv, apiServerEnv, commandPath, database, dispatchToken, dispatchTokenLine, dispatchVarsExamplePath, dispatchVarsPath (+9 more)
+Cohesion: 0.13
+Nodes (16): apiEnv, commandPath, database, dispatchToken, dispatchTokenLine, dispatchVarsExamplePath, dispatchVarsPath, dockerDesktopCli (+8 more)
 
 ### Community 42 - "graphify.js"
 Cohesion: 0.40
@@ -372,8 +376,8 @@ Cohesion: 0.60
 Nodes (3): boundaryElements, boundaryPlugin, httpClientPackages
 
 ### Community 67 - "EvaluationSandboxDurableObject"
-Cohesion: 0.06
-Nodes (24): CloudflareEvaluationWorkerEnvironment, CloudflareExecutionEnvironment, EvaluationSandboxDurableObject, normalizeWorkspacePath(), createCloudflareWorkerAdapters(), EvaluationRunRow, PostgresEvaluationRunRepository, EvaluationRunConsumer (+16 more)
+Cohesion: 0.05
+Nodes (28): CloudflareEvaluationWorkerEnvironment, CloudflareExecutionEnvironment, EvaluationSandboxDurableObject, normalizeWorkspacePath(), artifactPathSegments(), R2ArtifactStore, createCloudflareWorkerAdapters(), EvaluationRunRow (+20 more)
 
 ### Community 68 - "agents/src/index.ts"
 Cohesion: 0.33
@@ -395,9 +399,9 @@ Nodes (59): checkMap(), findMatches(), main(), normalizePath(), parseCodeRoutes(
 Cohesion: 0.06
 Nodes (33): dependencies, @api-agent-inspector/shared, effect, devDependencies, @cloudflare/workers-types, eslint, @eslint/js, typescript (+25 more)
 
-### Community 106 - "packages_shared_dist_src_index"
-Cohesion: 0.27
-Nodes (7): QueueBinding, QueueMessageRequest, QueuePublisher, QueuePublishError, SendBatch, validPayload, packages_shared_dist_src_index
+### Community 106 - "cloudflare_queue.ts"
+Cohesion: 0.52
+Nodes (4): QueueBinding, QueueMessageRequest, QueuePublisher, QueuePublishError
 
 ### Community 113 - "axios_outbound_http_client.ts"
 Cohesion: 0.46
@@ -423,17 +427,25 @@ Nodes (13): compilerOptions, outDir, tsBuildInfoFile, types, exclude, extends, i
 Cohesion: 0.29
 Nodes (3): FakeDispatchWorker, fakeDispatchWorkerPort, RecordedDispatchRequest
 
+### Community 144 - "packages_shared_dist_src_index"
+Cohesion: 0.22
+Nodes (4): DispatchEvaluationService, TransitionEvaluationRunStatusService, packages_shared_dist_src_index, packages_shared_dist_src_index_evaluationrunstatus
+
 ### Community 148 - "dispatch-worker/src/index.ts"
-Cohesion: 0.31
-Nodes (9): makeCloudflareQueueLayer(), Dispatcher, Env, handleRequest, isAuthorized(), json(), makeRuntime(), parseDispatchRequest() (+1 more)
+Cohesion: 0.36
+Nodes (8): makeCloudflareQueueLayer(), Dispatcher, handleRequest, isAuthorized(), json(), makeRuntime(), parseDispatchRequest(), timingSafeEqual()
+
+### Community 149 - "index.spec.ts"
+Cohesion: 0.33
+Nodes (3): Env, SendBatch, validPayload
 
 ### Community 150 - "validators/evaluation.ts"
 Cohesion: 0.33
 Nodes (5): createEvaluationValidator, packages_shared_dist_src_index_evaluationagentids, packages_shared_dist_src_index_evaluationareaids, packages_shared_dist_src_index_evaluationauthmethods, packages_shared_dist_src_index_webhooktriggers
 
 ### Community 151 - "create_evaluation_service.ts"
-Cohesion: 0.22
-Nodes (5): CreateEvaluationService, taskKeysByArea, SubmitEvaluationService, packages_shared_dist_src_index_createevaluationrequest, packages_shared_dist_src_index_evaluationareaid
+Cohesion: 0.40
+Nodes (3): CreateEvaluationService, taskKeysByArea, packages_shared_dist_src_index_evaluationareaid
 
 ### Community 155 - "Neon"
 Cohesion: 0.05
@@ -475,9 +487,9 @@ Nodes (13): Autoscaling, Branching, Connection Pooling, Gotchas, Instant Restore
 Cohesion: 0.20
 Nodes (10): 1. Initialize before anything else, 2. Provide the DSN as a deploy-time secret, 3. Create the request span and catch route errors, 4. Errors are for failures; logs are for the story, 5. Trace the agent itself, Environment variables, Other Node integrations, Sentry error monitoring on Neon Functions (+2 more)
 
-### Community 165 - "r2_artifact_store.ts"
-Cohesion: 0.33
-Nodes (4): artifactPathSegments(), R2ArtifactStore, ArtifactScope, ArtifactStore
+### Community 165 - "local-postgres/package.json"
+Cohesion: 0.40
+Nodes (4): name, private, scripts, dev
 
 ### Community 166 - "Production hardening for Neon Functions"
 Cohesion: 0.22
@@ -534,9 +546,9 @@ Nodes (6): Choose CLI or MCP, Inspect Neon Cache Behavior Per Query, Interpret R
   apps/api/inertia/assets/opencode-logo-dark.svg · relation: rationale_for
 
 ## Knowledge Gaps
-- **713 isolated node(s):** `$schema`, `.opencode/plugins/graphify.js`, `type`, `url`, `HERE` (+708 more)
+- **732 isolated node(s):** `$schema`, `.opencode/plugins/graphify.js`, `type`, `url`, `HERE` (+727 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **72 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **69 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
@@ -545,12 +557,12 @@ _Questions this graph is uniquely positioned to answer:_
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
 - **What is the exact relationship between `OpenCode Brand Logo` and `opencode-logo-dark.svg`?**
   _Edge tagged AMBIGUOUS (relation: rationale_for) - confidence is low._
-- **Why does `devDependencies` connect `devDependencies` to `imports`, `@adonisjs/prettier-config`, `@japa/browser-client`, `@adonisjs/tsconfig`, `@adonisjs/assembler`, `hot-hook`, `csrf`, `eslint`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `eslint-plugin-boundaries`, `@japa/assert`, `@japa/plugin-adonisjs`, `@japa/runner`, `pino-pretty`, `@poppinss/ts-exec`, `prettier`, `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `vite`, `@vitejs/plugin-react`, `youch`?**
+- **Why does `devDependencies` connect `devDependencies` to `imports`, `@adonisjs/prettier-config`, `@japa/browser-client`, `@adonisjs/assembler`, `hot-hook`, `@japa/api-client`, `csrf`, `eslint`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `eslint-plugin-boundaries`, `@japa/assert`, `@japa/plugin-adonisjs`, `@japa/runner`, `pino-pretty`, `@poppinss/ts-exec`, `prettier`, `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `vite`, `@vitejs/plugin-react`, `youch`?**
   _High betweenness centrality (0.007) - this node is a cross-community bridge._
 - **Why does `dependencies` connect `dependencies` to `imports`?**
   _High betweenness centrality (0.005) - this node is a cross-community bridge._
 - **What connects `$schema`, `.opencode/plugins/graphify.js`, `type` to the rest of the system?**
-  _713 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _732 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `API Agent Readiness — Technical Design` be split into smaller, more focused modules?**
   _Cohesion score 0.08350951374207188 - nodes in this community are weakly interconnected._
 - **Should `worker/package.json` be split into smaller, more focused modules?**

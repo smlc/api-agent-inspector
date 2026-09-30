@@ -40,7 +40,7 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` starts local PostgreSQL, applies API migrations, serves the API at `https://api.localhost:1355`, and runs the Dispatch and Evaluation Workers together under Wrangler. Wrangler simulates Queues and R2 locally. The Hyperdrive binding connects directly to local PostgreSQL, so local Hyperdrive pooling and caching are not exercised. Sandbox containers run through Docker.
+`pnpm dev` starts local PostgreSQL, applies API migrations, serves the user API at `http://localhost:3333`, and opens Turbo's multiplexed view with three tiles: PostgreSQL logs, API, and Dispatch/Evaluation Workers. The Workers share one Wrangler dev session so they can use the local Queue. Wrangler simulates Queues and R2 locally; Hyperdrive connects directly to local PostgreSQL, so local pooling and caching are not exercised. Sandbox containers run through Docker. Coding-agent UI sessions should use `pnpm --filter api dev:portless` for a worktree-aware URL that avoids the user API port.
 
 PostgreSQL data persists in a Docker volume. Reset it with `docker compose down --volumes`. Wrangler binding state is in `.wrangler/state`.
 

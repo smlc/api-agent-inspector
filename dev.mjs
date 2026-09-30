@@ -37,6 +37,7 @@ const database = {
   name: process.env.LOCAL_PG_DATABASE ?? "api_agent_inspector",
   port: Number(process.env.LOCAL_PG_PORT ?? "5432"),
 };
+const apiPort = Number(process.env.LOCAL_API_PORT ?? "3333");
 
 if (
   !Number.isInteger(database.port) ||
@@ -44,6 +45,9 @@ if (
   database.port > 65535
 ) {
   throw new Error("LOCAL_PG_PORT must be an integer from 1 to 65535");
+}
+if (!Number.isInteger(apiPort) || apiPort < 1 || apiPort > 65535) {
+  throw new Error("LOCAL_API_PORT must be an integer from 1 to 65535");
 }
 
 const localDatabaseUrl = `postgresql://${encodeURIComponent(database.user)}:${encodeURIComponent(database.password)}@127.0.0.1:${database.port}/${encodeURIComponent(database.name)}`;
@@ -94,7 +98,7 @@ const apiEnv = {
   APP_KEY:
     process.env.LOCAL_APP_KEY ??
     "api-agent-inspector-local-dev-key-not-for-production",
-  APP_URL: process.env.LOCAL_APP_URL ?? "https://api.localhost:1355",
+  APP_URL: process.env.LOCAL_APP_URL ?? `http://localhost:${apiPort}`,
   SESSION_DRIVER: "cookie",
   DB_CONNECTION: "pg",
   DB_HOST: "127.0.0.1",
@@ -106,7 +110,7 @@ const apiEnv = {
   DISPATCH_SERVICE_TOKEN: dispatchToken,
 };
 
-const migrationEnv = { ...apiEnv, PORT: "3333" };
+const migrationEnv = { ...apiEnv, PORT: String(apiPort) };
 
 const turboEnv = {
   ...inheritedEnv,
@@ -121,6 +125,7 @@ const turboEnv = {
   LOG_LEVEL: process.env.LOCAL_LOG_LEVEL ?? "info",
   APP_KEY: apiEnv.APP_KEY,
   APP_URL: apiEnv.APP_URL,
+  PORT: String(apiPort),
   SESSION_DRIVER: "cookie",
   DB_CONNECTION: "pg",
   DB_HOST: "127.0.0.1",

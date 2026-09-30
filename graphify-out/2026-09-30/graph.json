@@ -65,6 +65,19 @@
       "norm_label": "evaluationscontroller"
     },
     {
+      "label": "SubmitEvaluationService",
+      "file_type": "code",
+      "source_file": "apps/api/app/services/submit_evaluation_service.ts",
+      "source_location": "L5",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_api_app_services_submit_evaluation_service_submitevaluationservice",
+      "community": 0,
+      "community_name": "EvaluationsController",
+      "norm_label": "submitevaluationservice"
+    },
+    {
       "label": "QueueBinding",
       "file_type": "code",
       "source_file": "apps/dispatch-worker/src/cloudflare_queue.ts",
@@ -74,7 +87,7 @@
       "_origin": "ast",
       "id": "apps_dispatch_worker_src_cloudflare_queue_queuebinding",
       "community": 106,
-      "community_name": "packages_shared_dist_src_index",
+      "community_name": "cloudflare_queue.ts",
       "norm_label": "queuebinding"
     },
     {
@@ -87,7 +100,7 @@
       "_origin": "ast",
       "id": "apps_dispatch_worker_src_queue_publisher_queuemessagerequest",
       "community": 106,
-      "community_name": "packages_shared_dist_src_index",
+      "community_name": "cloudflare_queue.ts",
       "norm_label": "queuemessagerequest"
     },
     {
@@ -100,7 +113,7 @@
       "_origin": "ast",
       "id": "apps_dispatch_worker_src_queue_publisher_queuepublisher",
       "community": 106,
-      "community_name": "packages_shared_dist_src_index",
+      "community_name": "cloudflare_queue.ts",
       "norm_label": "queuepublisher"
     },
     {
@@ -113,21 +126,8 @@
       "_origin": "ast",
       "id": "apps_dispatch_worker_src_queue_publisher_queuepublisherror",
       "community": 106,
-      "community_name": "packages_shared_dist_src_index",
+      "community_name": "cloudflare_queue.ts",
       "norm_label": "queuepublisherror"
-    },
-    {
-      "label": "SendBatch",
-      "file_type": "code",
-      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
-      "source_location": "L7",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_dispatch_worker_tests_index_spec_sendbatch",
-      "community": 106,
-      "community_name": "packages_shared_dist_src_index",
-      "norm_label": "sendbatch"
     },
     {
       "label": "AxiosOutboundHttpClient",
@@ -373,8 +373,21 @@
       "_origin": "ast",
       "id": "apps_api_app_services_dispatch_evaluation_service_dispatchevaluationservice",
       "community": 144,
-      "community_name": "DispatchEvaluationService",
+      "community_name": "packages_shared_dist_src_index",
       "norm_label": "dispatchevaluationservice"
+    },
+    {
+      "label": "TransitionEvaluationRunStatusService",
+      "file_type": "code",
+      "source_file": "apps/api/app/services/transition_evaluation_run_status_service.ts",
+      "source_location": "L7",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_api_app_services_transition_evaluation_run_status_service_transitionevaluationrunstatusservice",
+      "community": 144,
+      "community_name": "packages_shared_dist_src_index",
+      "norm_label": "transitionevaluationrunstatusservice"
     },
     {
       "label": "Dispatcher",
@@ -398,9 +411,22 @@
       "_callable_class": true,
       "_origin": "ast",
       "id": "apps_dispatch_worker_src_index_env",
-      "community": 148,
-      "community_name": "dispatch-worker/src/index.ts",
+      "community": 149,
+      "community_name": "index.spec.ts",
       "norm_label": "env"
+    },
+    {
+      "label": "SendBatch",
+      "file_type": "code",
+      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
+      "source_location": "L7",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_dispatch_worker_tests_index_spec_sendbatch",
+      "community": 149,
+      "community_name": "index.spec.ts",
+      "norm_label": "sendbatch"
     },
     {
       "label": "CreateEvaluationService",
@@ -414,71 +440,6 @@
       "community": 151,
       "community_name": "create_evaluation_service.ts",
       "norm_label": "createevaluationservice"
-    },
-    {
-      "label": "SubmitEvaluationService",
-      "file_type": "code",
-      "source_file": "apps/api/app/services/submit_evaluation_service.ts",
-      "source_location": "L5",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_api_app_services_submit_evaluation_service_submitevaluationservice",
-      "community": 151,
-      "community_name": "create_evaluation_service.ts",
-      "norm_label": "submitevaluationservice"
-    },
-    {
-      "label": "R2ArtifactStore",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/r2_artifact_store.ts",
-      "source_location": "L17",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_r2_artifact_store_r2artifactstore",
-      "community": 165,
-      "community_name": "r2_artifact_store.ts",
-      "norm_label": "r2artifactstore"
-    },
-    {
-      "label": "ArtifactScope",
-      "file_type": "code",
-      "source_file": "apps/worker/src/artifact_store.ts",
-      "source_location": "L4",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_artifact_store_artifactscope",
-      "community": 165,
-      "community_name": "r2_artifact_store.ts",
-      "norm_label": "artifactscope"
-    },
-    {
-      "label": "ArtifactStore",
-      "file_type": "code",
-      "source_file": "apps/worker/src/artifact_store.ts",
-      "source_location": "L11",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_artifact_store_artifactstore",
-      "community": 165,
-      "community_name": "r2_artifact_store.ts",
-      "norm_label": "artifactstore"
-    },
-    {
-      "label": "TransitionEvaluationRunStatusService",
-      "file_type": "code",
-      "source_file": "apps/api/app/services/transition_evaluation_run_status_service.ts",
-      "source_location": "L7",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_api_app_services_transition_evaluation_run_status_service_transitionevaluationrunstatusservice",
-      "community": 179,
-      "community_name": "transition_evaluation_run_status_service.ts",
-      "norm_label": "transitionevaluationrunstatusservice"
     },
     {
       "label": "ArtifactReference",
@@ -1196,6 +1157,19 @@
       "norm_label": "evaluationsandboxdurableobject"
     },
     {
+      "label": "R2ArtifactStore",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/r2_artifact_store.ts",
+      "source_location": "L17",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_r2_artifact_store_r2artifactstore",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": "r2artifactstore"
+    },
+    {
       "label": "EvaluationRunRow",
       "file_type": "code",
       "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.ts",
@@ -1220,6 +1194,32 @@
       "community": 67,
       "community_name": "EvaluationSandboxDurableObject",
       "norm_label": "postgresevaluationrunrepository"
+    },
+    {
+      "label": "ArtifactScope",
+      "file_type": "code",
+      "source_file": "apps/worker/src/artifact_store.ts",
+      "source_location": "L4",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_artifact_store_artifactscope",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": "artifactscope"
+    },
+    {
+      "label": "ArtifactStore",
+      "file_type": "code",
+      "source_file": "apps/worker/src/artifact_store.ts",
+      "source_location": "L11",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_artifact_store_artifactstore",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": "artifactstore"
     },
     {
       "label": "EvaluationRunConsumer",
@@ -1724,6 +1724,18 @@
       "norm_label": ".store()"
     },
     {
+      "label": ".handle()",
+      "file_type": "code",
+      "source_file": "apps/api/app/services/submit_evaluation_service.ts",
+      "source_location": "L6",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_api_app_services_submit_evaluation_service_submitevaluationservice_handle",
+      "community": 0,
+      "community_name": "EvaluationsController",
+      "norm_label": ".handle()"
+    },
+    {
       "label": "Signup()",
       "file_type": "code",
       "source_file": "apps/api/inertia/pages/auth/signup.tsx",
@@ -1734,30 +1746,6 @@
       "community": 100,
       "community_name": "signup.tsx",
       "norm_label": "signup()"
-    },
-    {
-      "label": "dispatchRequest()",
-      "file_type": "code",
-      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
-      "source_location": "L16",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_dispatch_worker_tests_index_spec_dispatchrequest",
-      "community": 106,
-      "community_name": "packages_shared_dist_src_index",
-      "norm_label": "dispatchrequest()"
-    },
-    {
-      "label": "makeEnv()",
-      "file_type": "code",
-      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
-      "source_location": "L9",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_dispatch_worker_tests_index_spec_makeenv",
-      "community": 106,
-      "community_name": "packages_shared_dist_src_index",
-      "norm_label": "makeenv()"
     },
     {
       "label": ".request()",
@@ -1996,7 +1984,7 @@
       "_origin": "ast",
       "id": "apps_api_app_services_dispatch_evaluation_service_dispatchevaluationservice_constructor",
       "community": 144,
-      "community_name": "DispatchEvaluationService",
+      "community_name": "packages_shared_dist_src_index",
       "norm_label": ".constructor()"
     },
     {
@@ -2008,7 +1996,19 @@
       "_origin": "ast",
       "id": "apps_api_app_services_dispatch_evaluation_service_dispatchevaluationservice_handle",
       "community": 144,
-      "community_name": "DispatchEvaluationService",
+      "community_name": "packages_shared_dist_src_index",
+      "norm_label": ".handle()"
+    },
+    {
+      "label": ".handle()",
+      "file_type": "code",
+      "source_file": "apps/api/app/services/transition_evaluation_run_status_service.ts",
+      "source_location": "L8",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_api_app_services_transition_evaluation_run_status_service_transitionevaluationrunstatusservice_handle",
+      "community": 144,
+      "community_name": "packages_shared_dist_src_index",
       "norm_label": ".handle()"
     },
     {
@@ -2084,6 +2084,30 @@
       "norm_label": "timingsafeequal()"
     },
     {
+      "label": "dispatchRequest()",
+      "file_type": "code",
+      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
+      "source_location": "L16",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_dispatch_worker_tests_index_spec_dispatchrequest",
+      "community": 149,
+      "community_name": "index.spec.ts",
+      "norm_label": "dispatchrequest()"
+    },
+    {
+      "label": "makeEnv()",
+      "file_type": "code",
+      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
+      "source_location": "L9",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_dispatch_worker_tests_index_spec_makeenv",
+      "community": 149,
+      "community_name": "index.spec.ts",
+      "norm_label": "makeenv()"
+    },
+    {
       "label": ".handle()",
       "file_type": "code",
       "source_file": "apps/api/app/services/create_evaluation_service.ts",
@@ -2094,66 +2118,6 @@
       "community": 151,
       "community_name": "create_evaluation_service.ts",
       "norm_label": ".handle()"
-    },
-    {
-      "label": ".handle()",
-      "file_type": "code",
-      "source_file": "apps/api/app/services/submit_evaluation_service.ts",
-      "source_location": "L6",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_api_app_services_submit_evaluation_service_submitevaluationservice_handle",
-      "community": 151,
-      "community_name": "create_evaluation_service.ts",
-      "norm_label": ".handle()"
-    },
-    {
-      "label": "artifactPathSegments()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/r2_artifact_store.ts",
-      "source_location": "L5",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_r2_artifact_store_artifactpathsegments",
-      "community": 165,
-      "community_name": "r2_artifact_store.ts",
-      "norm_label": "artifactpathsegments()"
-    },
-    {
-      "label": ".constructor()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/r2_artifact_store.ts",
-      "source_location": "L18",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_r2_artifact_store_r2artifactstore_constructor",
-      "community": 165,
-      "community_name": "r2_artifact_store.ts",
-      "norm_label": ".constructor()"
-    },
-    {
-      "label": ".store()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/r2_artifact_store.ts",
-      "source_location": "L20",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_r2_artifact_store_r2artifactstore_store",
-      "community": 165,
-      "community_name": "r2_artifact_store.ts",
-      "norm_label": ".store()"
-    },
-    {
-      "label": ".store()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/artifact_store.ts",
-      "source_location": "L12",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_artifact_store_artifactstore_store",
-      "community": 165,
-      "community_name": "r2_artifact_store.ts",
-      "norm_label": ".store()"
     },
     {
       "label": "setup()",
@@ -2190,18 +2154,6 @@
       "community": 17,
       "community_name": "app.tsx",
       "norm_label": "render()"
-    },
-    {
-      "label": ".handle()",
-      "file_type": "code",
-      "source_file": "apps/api/app/services/transition_evaluation_run_status_service.ts",
-      "source_location": "L8",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_api_app_services_transition_evaluation_run_status_service_transitionevaluationrunstatusservice_handle",
-      "community": 179,
-      "community_name": "transition_evaluation_run_status_service.ts",
-      "norm_label": ".handle()"
     },
     {
       "label": "IMPORTER()",
@@ -2483,7 +2435,7 @@
       "label": "runCommand()",
       "file_type": "code",
       "source_file": "dev.mjs",
-      "source_location": "L120",
+      "source_location": "L137",
       "_callable": true,
       "_origin": "ast",
       "id": "dev_runcommand",
@@ -2495,7 +2447,7 @@
       "label": "startLocalServices()",
       "file_type": "code",
       "source_file": "dev.mjs",
-      "source_location": "L150",
+      "source_location": "L167",
       "_callable": true,
       "_origin": "ast",
       "id": "dev_startlocalservices",
@@ -2507,7 +2459,7 @@
       "label": "stopDatabase()",
       "file_type": "code",
       "source_file": "dev.mjs",
-      "source_location": "L142",
+      "source_location": "L159",
       "_callable": true,
       "_origin": "ast",
       "id": "dev_stopdatabase",
@@ -3008,6 +2960,42 @@
       "norm_label": "normalizeworkspacepath()"
     },
     {
+      "label": "artifactPathSegments()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/r2_artifact_store.ts",
+      "source_location": "L5",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_r2_artifact_store_artifactpathsegments",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": "artifactpathsegments()"
+    },
+    {
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/r2_artifact_store.ts",
+      "source_location": "L18",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_r2_artifact_store_r2artifactstore_constructor",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": ".constructor()"
+    },
+    {
+      "label": ".store()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/r2_artifact_store.ts",
+      "source_location": "L20",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_r2_artifact_store_r2artifactstore_store",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": ".store()"
+    },
+    {
       "label": "createCloudflareWorkerAdapters()",
       "file_type": "code",
       "source_file": "apps/worker/src/adapters/cloudflare/worker_adapters.ts",
@@ -3054,6 +3042,18 @@
       "community": 67,
       "community_name": "EvaluationSandboxDurableObject",
       "norm_label": ".loadbyinternalidandtenant()"
+    },
+    {
+      "label": ".store()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/artifact_store.ts",
+      "source_location": "L12",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_artifact_store_artifactstore_store",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": ".store()"
     },
     {
       "label": ".layer()",
@@ -4147,6 +4147,17 @@
       "norm_label": "evaluations_controller.ts"
     },
     {
+      "label": "submit_evaluation_service.ts",
+      "file_type": "code",
+      "source_file": "apps/api/app/services/submit_evaluation_service.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_api_app_services_submit_evaluation_service",
+      "community": 0,
+      "community_name": "EvaluationsController",
+      "norm_label": "submit_evaluation_service.ts"
+    },
+    {
       "label": "shared/package.json",
       "file_type": "code",
       "source_file": "packages/shared/package.json",
@@ -4561,7 +4572,7 @@
       "_origin": "ast",
       "id": "apps_dispatch_worker_src_cloudflare_queue",
       "community": 106,
-      "community_name": "packages_shared_dist_src_index",
+      "community_name": "cloudflare_queue.ts",
       "norm_label": "cloudflare_queue.ts"
     },
     {
@@ -4572,7 +4583,7 @@
       "_origin": "ast",
       "id": "apps_dispatch_worker_src_dispatcher",
       "community": 106,
-      "community_name": "packages_shared_dist_src_index",
+      "community_name": "cloudflare_queue.ts",
       "norm_label": "dispatcher.ts"
     },
     {
@@ -4583,30 +4594,8 @@
       "_origin": "ast",
       "id": "apps_dispatch_worker_src_queue_publisher",
       "community": 106,
-      "community_name": "packages_shared_dist_src_index",
+      "community_name": "cloudflare_queue.ts",
       "norm_label": "queue_publisher.ts"
-    },
-    {
-      "label": "index.spec.ts",
-      "file_type": "code",
-      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_dispatch_worker_tests_index_spec",
-      "community": 106,
-      "community_name": "packages_shared_dist_src_index",
-      "norm_label": "index.spec.ts"
-    },
-    {
-      "label": "validPayload",
-      "file_type": "code",
-      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
-      "source_location": "L33",
-      "_origin": "ast",
-      "id": "apps_dispatch_worker_tests_index_spec_validpayload",
-      "community": 106,
-      "community_name": "packages_shared_dist_src_index",
-      "norm_label": "validpayload"
     },
     {
       "label": "@japa/assert",
@@ -6783,8 +6772,19 @@
       "_origin": "ast",
       "id": "apps_api_app_services_dispatch_evaluation_service",
       "community": 144,
-      "community_name": "DispatchEvaluationService",
+      "community_name": "packages_shared_dist_src_index",
       "norm_label": "dispatch_evaluation_service.ts"
+    },
+    {
+      "label": "transition_evaluation_run_status_service.ts",
+      "file_type": "code",
+      "source_file": "apps/api/app/services/transition_evaluation_run_status_service.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_api_app_services_transition_evaluation_run_status_service",
+      "community": 144,
+      "community_name": "packages_shared_dist_src_index",
+      "norm_label": "transition_evaluation_run_status_service.ts"
     },
     {
       "label": "@adonisjs/prettier-config",
@@ -6864,26 +6864,26 @@
       "norm_label": "handlerequest"
     },
     {
-      "label": "@adonisjs/tsconfig",
+      "label": "index.spec.ts",
       "file_type": "code",
-      "source_file": "apps/api/package.json",
-      "source_location": "L45",
+      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
+      "source_location": "L1",
       "_origin": "ast",
-      "id": "apps_api_package_devdependencies_adonisjs_tsconfig",
+      "id": "apps_dispatch_worker_tests_index_spec",
       "community": 149,
-      "community_name": "@adonisjs/tsconfig",
-      "norm_label": "@adonisjs/tsconfig"
+      "community_name": "index.spec.ts",
+      "norm_label": "index.spec.ts"
     },
     {
-      "label": "@adonisjs/tsconfig",
-      "file_type": "concept",
-      "source_file": "apps/api/package.json",
-      "source_location": "L45",
+      "label": "validPayload",
+      "file_type": "code",
+      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
+      "source_location": "L33",
       "_origin": "ast",
-      "id": "adonisjs_tsconfig",
+      "id": "apps_dispatch_worker_tests_index_spec_validpayload",
       "community": 149,
-      "community_name": "@adonisjs/tsconfig",
-      "norm_label": "@adonisjs/tsconfig"
+      "community_name": "index.spec.ts",
+      "norm_label": "validpayload"
     },
     {
       "label": "tsconfig.base.json",
@@ -7159,17 +7159,6 @@
       "community": 151,
       "community_name": "create_evaluation_service.ts",
       "norm_label": "taskkeysbyarea"
-    },
-    {
-      "label": "submit_evaluation_service.ts",
-      "file_type": "code",
-      "source_file": "apps/api/app/services/submit_evaluation_service.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_api_app_services_submit_evaluation_service",
-      "community": 151,
-      "community_name": "create_evaluation_service.ts",
-      "norm_label": "submit_evaluation_service.ts"
     },
     {
       "label": "@adonisjs/assembler",
@@ -9878,37 +9867,59 @@
       "norm_label": "verifying the wiring"
     },
     {
-      "label": "r2_artifact_store.ts",
+      "label": "local-postgres/package.json",
       "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/r2_artifact_store.ts",
+      "source_file": "apps/local-postgres/package.json",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_r2_artifact_store",
+      "id": "apps_local_postgres_package",
       "community": 165,
-      "community_name": "r2_artifact_store.ts",
-      "norm_label": "r2_artifact_store.ts"
+      "community_name": "local-postgres/package.json",
+      "norm_label": "local-postgres/package.json"
     },
     {
-      "label": "r2_artifact_store.test.ts",
+      "label": "name",
       "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/r2_artifact_store.test.ts",
-      "source_location": "L1",
+      "source_file": "apps/local-postgres/package.json",
+      "source_location": "L2",
       "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_r2_artifact_store_test",
+      "id": "apps_local_postgres_package_name",
       "community": 165,
-      "community_name": "r2_artifact_store.ts",
-      "norm_label": "r2_artifact_store.test.ts"
+      "community_name": "local-postgres/package.json",
+      "norm_label": "name"
     },
     {
-      "label": "artifact_store.ts",
+      "label": "private",
       "file_type": "code",
-      "source_file": "apps/worker/src/artifact_store.ts",
-      "source_location": "L1",
+      "source_file": "apps/local-postgres/package.json",
+      "source_location": "L3",
       "_origin": "ast",
-      "id": "apps_worker_src_artifact_store",
+      "id": "apps_local_postgres_package_private",
       "community": 165,
-      "community_name": "r2_artifact_store.ts",
-      "norm_label": "artifact_store.ts"
+      "community_name": "local-postgres/package.json",
+      "norm_label": "private"
+    },
+    {
+      "label": "scripts",
+      "file_type": "code",
+      "source_file": "apps/local-postgres/package.json",
+      "source_location": "L4",
+      "_origin": "ast",
+      "id": "apps_local_postgres_package_scripts",
+      "community": 165,
+      "community_name": "local-postgres/package.json",
+      "norm_label": "scripts"
+    },
+    {
+      "label": "dev",
+      "file_type": "code",
+      "source_file": "apps/local-postgres/package.json",
+      "source_location": "L5",
+      "_origin": "ast",
+      "id": "apps_local_postgres_package_scripts_dev",
+      "community": 165,
+      "community_name": "local-postgres/package.json",
+      "norm_label": "dev"
     },
     {
       "label": "Choose the caller shape",
@@ -11011,15 +11022,26 @@
       "norm_label": "troubleshooting and neon-specific performance"
     },
     {
-      "label": "transition_evaluation_run_status_service.ts",
+      "label": "@japa/api-client",
       "file_type": "code",
-      "source_file": "apps/api/app/services/transition_evaluation_run_status_service.ts",
-      "source_location": "L1",
+      "source_file": "apps/api/package.json",
+      "source_location": "L46",
       "_origin": "ast",
-      "id": "apps_api_app_services_transition_evaluation_run_status_service",
+      "id": "apps_api_package_devdependencies_japa_api_client",
       "community": 179,
-      "community_name": "transition_evaluation_run_status_service.ts",
-      "norm_label": "transition_evaluation_run_status_service.ts"
+      "community_name": "@japa/api-client",
+      "norm_label": "@japa/api-client"
+    },
+    {
+      "label": "@japa/api-client",
+      "file_type": "concept",
+      "source_file": "apps/api/package.json",
+      "source_location": "L46",
+      "_origin": "ast",
+      "id": "japa_api_client",
+      "community": 179,
+      "community_name": "@japa/api-client",
+      "norm_label": "@japa/api-client"
     },
     {
       "label": "shared/src/index.ts",
@@ -11902,6 +11924,28 @@
       "norm_label": "runnerhooks"
     },
     {
+      "label": "passThroughEnv",
+      "file_type": "code",
+      "source_file": "turbo.json",
+      "source_location": "L33",
+      "_origin": "ast",
+      "id": "turbo_api_agent_inspector_worker_dev_passthroughenv",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "passthroughenv"
+    },
+    {
+      "label": "passThroughEnv",
+      "file_type": "code",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "turbo_api_dev_passthroughenv",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "passthroughenv"
+    },
+    {
       "label": "dependsOn",
       "file_type": "code",
       "source_file": "turbo.json",
@@ -11909,7 +11953,7 @@
       "_origin": "ast",
       "id": "turbo_build_dependson",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": "dependson"
     },
     {
@@ -11920,7 +11964,7 @@
       "_origin": "ast",
       "id": "turbo_build_outputs",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": "outputs"
     },
     {
@@ -11931,7 +11975,7 @@
       "_origin": "ast",
       "id": "turbo_dev_cache",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": "cache"
     },
     {
@@ -11942,7 +11986,7 @@
       "_origin": "ast",
       "id": "turbo_dev_persistent",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": "persistent"
     },
     {
@@ -11953,7 +11997,7 @@
       "_origin": "ast",
       "id": "turbo_json_turbo",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": "turbo.json"
     },
     {
@@ -11964,7 +12008,7 @@
       "_origin": "ast",
       "id": "turbo_schema",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": "$schema"
     },
     {
@@ -11975,8 +12019,30 @@
       "_origin": "ast",
       "id": "turbo_tasks",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": "tasks"
+    },
+    {
+      "label": "@api-agent-inspector/worker#dev",
+      "file_type": "code",
+      "source_file": "turbo.json",
+      "source_location": "L32",
+      "_origin": "ast",
+      "id": "turbo_tasks_api_agent_inspector_worker_dev",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "@api-agent-inspector/worker#dev"
+    },
+    {
+      "label": "api#dev",
+      "file_type": "code",
+      "source_file": "turbo.json",
+      "source_location": "L13",
+      "_origin": "ast",
+      "id": "turbo_tasks_api_dev",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "api#dev"
     },
     {
       "label": "build",
@@ -11986,7 +12052,7 @@
       "_origin": "ast",
       "id": "turbo_tasks_build",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": "build"
     },
     {
@@ -11997,62 +12063,62 @@
       "_origin": "ast",
       "id": "turbo_tasks_dev",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": "dev"
     },
     {
       "label": "lint",
       "file_type": "code",
       "source_file": "turbo.json",
-      "source_location": "L13",
+      "source_location": "L38",
       "_origin": "ast",
       "id": "turbo_tasks_lint",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": "lint"
     },
     {
       "label": "test",
       "file_type": "code",
       "source_file": "turbo.json",
-      "source_location": "L17",
+      "source_location": "L42",
       "_origin": "ast",
       "id": "turbo_tasks_test",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": "test"
     },
     {
       "label": "typecheck",
       "file_type": "code",
       "source_file": "turbo.json",
-      "source_location": "L14",
+      "source_location": "L39",
       "_origin": "ast",
       "id": "turbo_tasks_typecheck",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": "typecheck"
     },
     {
       "label": "dependsOn",
       "file_type": "code",
       "source_file": "turbo.json",
-      "source_location": "L18",
+      "source_location": "L43",
       "_origin": "ast",
       "id": "turbo_test_dependson",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": "dependson"
     },
     {
       "label": "dependsOn",
       "file_type": "code",
       "source_file": "turbo.json",
-      "source_location": "L15",
+      "source_location": "L40",
       "_origin": "ast",
       "id": "turbo_typecheck_dependson",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": "dependson"
     },
     {
@@ -12063,7 +12129,7 @@
       "_origin": "ast",
       "id": "turbo_ui",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": "ui"
     },
     {
@@ -12074,8 +12140,30 @@
       "_origin": "ast",
       "id": "ref_adonisjs",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": ".adonisjs/**"
+    },
+    {
+      "label": "APP_KEY",
+      "file_type": "concept",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "ref_app_key",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "app_key"
+    },
+    {
+      "label": "APP_URL",
+      "file_type": "concept",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "ref_app_url",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "app_url"
     },
     {
       "label": "^build",
@@ -12085,8 +12173,173 @@
       "_origin": "ast",
       "id": "ref_build",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": "^build"
+    },
+    {
+      "label": "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE",
+      "file_type": "concept",
+      "source_file": "turbo.json",
+      "source_location": "L33",
+      "_origin": "ast",
+      "id": "ref_cloudflare_hyperdrive_local_connection_string_hyperdrive",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "cloudflare_hyperdrive_local_connection_string_hyperdrive"
+    },
+    {
+      "label": "DB_CONNECTION",
+      "file_type": "concept",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "ref_db_connection",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "db_connection"
+    },
+    {
+      "label": "DB_DATABASE",
+      "file_type": "concept",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "ref_db_database",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "db_database"
+    },
+    {
+      "label": "DB_HOST",
+      "file_type": "concept",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "ref_db_host",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "db_host"
+    },
+    {
+      "label": "DB_PASSWORD",
+      "file_type": "concept",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "ref_db_password",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "db_password"
+    },
+    {
+      "label": "DB_PORT",
+      "file_type": "concept",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "ref_db_port",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "db_port"
+    },
+    {
+      "label": "DB_USER",
+      "file_type": "concept",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "ref_db_user",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "db_user"
+    },
+    {
+      "label": "DISPATCH_SERVICE_TOKEN",
+      "file_type": "concept",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "ref_dispatch_service_token",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "dispatch_service_token"
+    },
+    {
+      "label": "DISPATCH_WORKER_URL",
+      "file_type": "concept",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "ref_dispatch_worker_url",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "dispatch_worker_url"
+    },
+    {
+      "label": "HOST",
+      "file_type": "concept",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "ref_host",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "host"
+    },
+    {
+      "label": "LOG_LEVEL",
+      "file_type": "concept",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "ref_log_level",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "log_level"
+    },
+    {
+      "label": "NODE_ENV",
+      "file_type": "concept",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "ref_node_env",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "node_env"
+    },
+    {
+      "label": "SESSION_DRIVER",
+      "file_type": "concept",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "ref_session_driver",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "session_driver"
+    },
+    {
+      "label": "TZ",
+      "file_type": "concept",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "ref_tz",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "tz"
+    },
+    {
+      "label": "WRANGLER_DOCKER_BIN",
+      "file_type": "concept",
+      "source_file": "turbo.json",
+      "source_location": "L33",
+      "_origin": "ast",
+      "id": "ref_wrangler_docker_bin",
+      "community": 21,
+      "community_name": "passThroughEnv",
+      "norm_label": "wrangler_docker_bin"
     },
     {
       "label": "dist/**",
@@ -12096,7 +12349,7 @@
       "_origin": "ast",
       "id": "turbo_json_ref_dist",
       "community": 21,
-      "community_name": "tasks",
+      "community_name": "passThroughEnv",
       "norm_label": "dist/**"
     },
     {
@@ -13552,17 +13805,6 @@
       "norm_label": "apienv"
     },
     {
-      "label": "apiServerEnv",
-      "file_type": "code",
-      "source_file": "dev.mjs",
-      "source_location": "L110",
-      "_origin": "ast",
-      "id": "dev_apiserverenv",
-      "community": 41,
-      "community_name": "dev.mjs",
-      "norm_label": "apiserverenv"
-    },
-    {
       "label": "commandPath",
       "file_type": "code",
       "source_file": "dev.mjs",
@@ -13684,15 +13926,15 @@
       "norm_label": "root"
     },
     {
-      "label": "wranglerEnv",
+      "label": "turboEnv",
       "file_type": "code",
       "source_file": "dev.mjs",
-      "source_location": "L113",
+      "source_location": "L111",
       "_origin": "ast",
-      "id": "dev_wranglerenv",
+      "id": "dev_turboenv",
       "community": 41,
       "community_name": "dev.mjs",
-      "norm_label": "wranglerenv"
+      "norm_label": "turboenv"
     },
     {
       "label": "graphify.js",
@@ -14069,15 +14311,15 @@
       "norm_label": "@adonisjs/eslint-config"
     },
     {
-      "label": "@japa/api-client",
+      "label": "@adonisjs/tsconfig",
       "file_type": "code",
       "source_file": "apps/api/package.json",
-      "source_location": "L46",
+      "source_location": "L45",
       "_origin": "ast",
-      "id": "apps_api_package_devdependencies_japa_api_client",
+      "id": "apps_api_package_devdependencies_adonisjs_tsconfig",
       "community": 6,
       "community_name": "devDependencies",
-      "norm_label": "@japa/api-client"
+      "norm_label": "@adonisjs/tsconfig"
     },
     {
       "label": "@types/luxon",
@@ -14102,15 +14344,15 @@
       "norm_label": "@adonisjs/eslint-config"
     },
     {
-      "label": "@japa/api-client",
+      "label": "@adonisjs/tsconfig",
       "file_type": "concept",
       "source_file": "apps/api/package.json",
-      "source_location": "L46",
+      "source_location": "L45",
       "_origin": "ast",
-      "id": "japa_api_client",
+      "id": "adonisjs_tsconfig",
       "community": 6,
       "community_name": "devDependencies",
-      "norm_label": "@japa/api-client"
+      "norm_label": "@adonisjs/tsconfig"
     },
     {
       "label": "@types/luxon",
@@ -14377,6 +14619,28 @@
       "norm_label": "evaluation_sandbox_durable_object.ts"
     },
     {
+      "label": "r2_artifact_store.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/r2_artifact_store.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_r2_artifact_store",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": "r2_artifact_store.ts"
+    },
+    {
+      "label": "r2_artifact_store.test.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/r2_artifact_store.test.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_r2_artifact_store_test",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": "r2_artifact_store.test.ts"
+    },
+    {
       "label": "worker_adapters.ts",
       "file_type": "code",
       "source_file": "apps/worker/src/adapters/cloudflare/worker_adapters.ts",
@@ -14397,6 +14661,17 @@
       "community": 67,
       "community_name": "EvaluationSandboxDurableObject",
       "norm_label": "postgres_evaluation_run_repository.ts"
+    },
+    {
+      "label": "artifact_store.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/artifact_store.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_artifact_store",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": "artifact_store.ts"
     },
     {
       "label": "evaluation_run_consumer.ts",
@@ -17478,16 +17753,16 @@
       "id": "pnpm_workspace_yaml"
     },
     {
-      "label": "packages_shared_dist_src_index",
-      "community": 106,
-      "community_name": "packages_shared_dist_src_index",
+      "label": "packages_shared_dist_src_index_createevaluationrequest",
+      "community": 0,
+      "community_name": "EvaluationsController",
       "external": true,
       "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index",
+      "norm_label": "packages_shared_dist_src_index_createevaluationrequest",
       "source_file": "",
       "type": "external",
       "_origin": "semantic",
-      "id": "packages_shared_dist_src_index"
+      "id": "packages_shared_dist_src_index_createevaluationrequest"
     },
     {
       "label": "apps_api_adonisjs_server_controllers_controllers",
@@ -17562,6 +17837,30 @@
       "id": "packages_shared_dist_src_index_evaluationstatus"
     },
     {
+      "label": "packages_shared_dist_src_index",
+      "community": 144,
+      "community_name": "packages_shared_dist_src_index",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index"
+    },
+    {
+      "label": "packages_shared_dist_src_index_evaluationrunstatus",
+      "community": 144,
+      "community_name": "packages_shared_dist_src_index",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_evaluationrunstatus",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_evaluationrunstatus"
+    },
+    {
       "label": "packages_shared_dist_src_index_evaluationagentids",
       "community": 150,
       "community_name": "validators/evaluation.ts",
@@ -17608,18 +17907,6 @@
       "type": "external",
       "_origin": "semantic",
       "id": "packages_shared_dist_src_index_webhooktriggers"
-    },
-    {
-      "label": "packages_shared_dist_src_index_createevaluationrequest",
-      "community": 151,
-      "community_name": "create_evaluation_service.ts",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_createevaluationrequest",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_createevaluationrequest"
     },
     {
       "label": "packages_shared_dist_src_index_evaluationareaid",
@@ -17680,18 +17967,6 @@
       "type": "external",
       "_origin": "semantic",
       "id": "ref_generated_data"
-    },
-    {
-      "label": "packages_shared_dist_src_index_evaluationrunstatus",
-      "community": 179,
-      "community_name": "transition_evaluation_run_status_service.ts",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_evaluationrunstatus",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_evaluationrunstatus"
     },
     {
       "label": "ref_node_net",
@@ -18168,7 +18443,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "dev.mjs",
-      "source_location": "L231",
+      "source_location": "L222",
       "weight": 1.0,
       "_origin": "ast",
       "source": "dev_startlocalservices",
@@ -18180,7 +18455,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "dev.mjs",
-      "source_location": "L143",
+      "source_location": "L160",
       "weight": 1.0,
       "_origin": "ast",
       "source": "dev_stopdatabase",
@@ -19979,6 +20254,210 @@
       "relation": "extends",
       "confidence": "EXTRACTED",
       "source_file": "turbo.json",
+      "source_location": "L33",
+      "weight": 1.0,
+      "context": "import",
+      "_origin": "ast",
+      "source": "turbo_api_agent_inspector_worker_dev_passthroughenv",
+      "target": "ref_cloudflare_hyperdrive_local_connection_string_hyperdrive",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L33",
+      "weight": 1.0,
+      "context": "import",
+      "_origin": "ast",
+      "source": "turbo_api_agent_inspector_worker_dev_passthroughenv",
+      "target": "ref_wrangler_docker_bin",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "context": "import",
+      "_origin": "ast",
+      "source": "turbo_api_dev_passthroughenv",
+      "target": "ref_app_key",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "context": "import",
+      "_origin": "ast",
+      "source": "turbo_api_dev_passthroughenv",
+      "target": "ref_app_url",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "context": "import",
+      "_origin": "ast",
+      "source": "turbo_api_dev_passthroughenv",
+      "target": "ref_db_connection",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "context": "import",
+      "_origin": "ast",
+      "source": "turbo_api_dev_passthroughenv",
+      "target": "ref_db_database",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "context": "import",
+      "_origin": "ast",
+      "source": "turbo_api_dev_passthroughenv",
+      "target": "ref_db_host",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "context": "import",
+      "_origin": "ast",
+      "source": "turbo_api_dev_passthroughenv",
+      "target": "ref_db_password",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "context": "import",
+      "_origin": "ast",
+      "source": "turbo_api_dev_passthroughenv",
+      "target": "ref_db_port",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "context": "import",
+      "_origin": "ast",
+      "source": "turbo_api_dev_passthroughenv",
+      "target": "ref_db_user",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "context": "import",
+      "_origin": "ast",
+      "source": "turbo_api_dev_passthroughenv",
+      "target": "ref_dispatch_service_token",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "context": "import",
+      "_origin": "ast",
+      "source": "turbo_api_dev_passthroughenv",
+      "target": "ref_dispatch_worker_url",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "context": "import",
+      "_origin": "ast",
+      "source": "turbo_api_dev_passthroughenv",
+      "target": "ref_host",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "context": "import",
+      "_origin": "ast",
+      "source": "turbo_api_dev_passthroughenv",
+      "target": "ref_log_level",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "context": "import",
+      "_origin": "ast",
+      "source": "turbo_api_dev_passthroughenv",
+      "target": "ref_node_env",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "context": "import",
+      "_origin": "ast",
+      "source": "turbo_api_dev_passthroughenv",
+      "target": "ref_session_driver",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "context": "import",
+      "_origin": "ast",
+      "source": "turbo_api_dev_passthroughenv",
+      "target": "ref_tz",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "extends",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
       "source_location": "L6",
       "weight": 1.0,
       "context": "import",
@@ -20027,7 +20506,7 @@
       "relation": "extends",
       "confidence": "EXTRACTED",
       "source_file": "turbo.json",
-      "source_location": "L18",
+      "source_location": "L43",
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
@@ -20039,7 +20518,7 @@
       "relation": "extends",
       "confidence": "EXTRACTED",
       "source_file": "turbo.json",
-      "source_location": "L15",
+      "source_location": "L40",
       "weight": 1.0,
       "context": "import",
       "_origin": "ast",
@@ -30377,6 +30856,50 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "apps/local-postgres/package.json",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_local_postgres_package",
+      "target": "apps_local_postgres_package_name",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/local-postgres/package.json",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_local_postgres_package",
+      "target": "apps_local_postgres_package_private",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/local-postgres/package.json",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_local_postgres_package",
+      "target": "apps_local_postgres_package_scripts",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/local-postgres/package.json",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_local_postgres_package_scripts",
+      "target": "apps_local_postgres_package_scripts_dev",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "apps/worker/package.json",
       "source_location": "L15",
       "weight": 1.0,
@@ -31115,29 +31638,18 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "dev.mjs",
-      "source_location": "L110",
+      "source_location": "L111",
       "weight": 1.0,
       "_origin": "ast",
       "source": "dev",
-      "target": "dev_apiserverenv",
+      "target": "dev_turboenv",
       "confidence_score": 1.0
     },
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "dev.mjs",
-      "source_location": "L113",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "dev",
-      "target": "dev_wranglerenv",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "dev.mjs",
-      "source_location": "L120",
+      "source_location": "L137",
       "weight": 1.0,
       "_origin": "ast",
       "source": "dev",
@@ -31159,7 +31671,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "dev.mjs",
-      "source_location": "L142",
+      "source_location": "L159",
       "weight": 1.0,
       "_origin": "ast",
       "source": "dev",
@@ -31170,7 +31682,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "dev.mjs",
-      "source_location": "L150",
+      "source_location": "L167",
       "weight": 1.0,
       "_origin": "ast",
       "source": "dev",
@@ -34375,6 +34887,28 @@
       "weight": 1.0,
       "_origin": "ast",
       "source": "turbo_tasks",
+      "target": "turbo_tasks_api_dev",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L32",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "turbo_tasks",
+      "target": "turbo_tasks_api_agent_inspector_worker_dev",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L38",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "turbo_tasks",
       "target": "turbo_tasks_lint",
       "confidence_score": 1.0
     },
@@ -34382,7 +34916,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "turbo.json",
-      "source_location": "L14",
+      "source_location": "L39",
       "weight": 1.0,
       "_origin": "ast",
       "source": "turbo_tasks",
@@ -34393,7 +34927,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "turbo.json",
-      "source_location": "L17",
+      "source_location": "L42",
       "weight": 1.0,
       "_origin": "ast",
       "source": "turbo_tasks",
@@ -34420,6 +34954,28 @@
       "_origin": "ast",
       "source": "turbo_tasks",
       "target": "turbo_tasks_dev",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L33",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "turbo_tasks_api_agent_inspector_worker_dev",
+      "target": "turbo_api_agent_inspector_worker_dev_passthroughenv",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "turbo.json",
+      "source_location": "L14",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "turbo_tasks_api_dev",
+      "target": "turbo_api_dev_passthroughenv",
       "confidence_score": 1.0
     },
     {
@@ -34470,7 +35026,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "turbo.json",
-      "source_location": "L18",
+      "source_location": "L43",
       "weight": 1.0,
       "_origin": "ast",
       "source": "turbo_tasks_test",
@@ -34481,7 +35037,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "turbo.json",
-      "source_location": "L15",
+      "source_location": "L40",
       "weight": 1.0,
       "_origin": "ast",
       "source": "turbo_tasks_typecheck",
@@ -37182,5 +37738,5 @@
       "source_file": "docs/evaluation-api-architecture-review.html"
     }
   ],
-  "built_at_commit": "1377fb141f07934bce00a2e9e29377ddc1aa8f1e"
+  "built_at_commit": "e498b3083631c37efad208ffa1439531ff01cd81"
 }
