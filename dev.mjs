@@ -107,12 +107,29 @@ const apiEnv = {
 };
 
 const migrationEnv = { ...apiEnv, PORT: "3333" };
-const apiServerEnv = { ...apiEnv };
-delete apiServerEnv.PORT;
 
-const wranglerEnv = {
+const turboEnv = {
   ...inheritedEnv,
   PATH: commandPath,
+  LOCAL_PG_USER: database.user,
+  LOCAL_PG_PASSWORD: database.password,
+  LOCAL_PG_DATABASE: database.name,
+  LOCAL_PG_PORT: String(database.port),
+  NODE_ENV: "development",
+  TZ: "UTC",
+  HOST: "localhost",
+  LOG_LEVEL: process.env.LOCAL_LOG_LEVEL ?? "info",
+  APP_KEY: apiEnv.APP_KEY,
+  APP_URL: apiEnv.APP_URL,
+  SESSION_DRIVER: "cookie",
+  DB_CONNECTION: "pg",
+  DB_HOST: "127.0.0.1",
+  DB_PORT: String(database.port),
+  DB_USER: database.user,
+  DB_PASSWORD: database.password,
+  DB_DATABASE: database.name,
+  DISPATCH_WORKER_URL: "http://localhost:8787",
+  DISPATCH_SERVICE_TOKEN: dispatchToken,
   WRANGLER_DOCKER_BIN: dockerCli,
   CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: localDatabaseUrl,
 };
@@ -148,58 +165,28 @@ const stopDatabase = async () => {
 };
 
 const startLocalServices = async () => {
-  const commands = [
+  const child = spawn(
+    "pnpm",
     [
-      "pnpm",
-      [
-        "--filter",
-        "@api-agent-inspector/worker",
-        "exec",
-        "wrangler",
-        "dev",
-        "--local",
-        "--config",
-        "../dispatch-worker/wrangler.jsonc",
-        "--config",
-        "wrangler.jsonc",
-      ],
-      wranglerEnv,
+      "exec",
+      "turbo",
+      "run",
+      "dev",
+      "--filter=api",
+      "--filter=@api-agent-inspector/worker",
+      "--filter=local-postgres",
     ],
-    ["pnpm", ["--filter", "api", "dev:portless"], apiServerEnv],
-  ];
-
-  const children = commands.map(([command, args, env]) =>
-    spawn(command, args, {
+    {
       cwd: root,
-      env,
+      env: turboEnv,
       stdio: "inherit",
       detached: process.platform !== "win32",
-    }),
+    },
   );
 
-  const exits = children.map(
-    (child) =>
-      new Promise((resolve) => {
-        child.once("error", (error) => {
-          console.error(error.message);
-          resolve({ code: 1, signal: null });
-        });
-        child.once("exit", (code, signal) => resolve({ code, signal }));
-      }),
-  );
-
-  let stopping = false;
   let receivedSignal = false;
-  let exitCode = 0;
-  const terminateChildren = (signal) => {
-    if (stopping) {
-      return;
-    }
-    stopping = true;
-    for (const child of children) {
-      if (!child.pid) {
-        continue;
-      }
+  const terminateTurbo = (signal) => {
+    if (child.pid) {
       try {
         process.kill(
           process.platform === "win32" ? child.pid : -child.pid,
@@ -212,7 +199,7 @@ const startLocalServices = async () => {
   };
   const handleSignal = (signal) => {
     receivedSignal = true;
-    terminateChildren(signal);
+    terminateTurbo(signal);
   };
 
   const onSigint = () => handleSignal("SIGINT");
@@ -220,16 +207,19 @@ const startLocalServices = async () => {
   process.once("SIGINT", onSigint);
   process.once("SIGTERM", onSigterm);
 
-  const firstExit = await Promise.race(exits);
-  if (!stopping) {
-    exitCode = firstExit.code ?? 1;
-    terminateChildren("SIGTERM");
-  }
-  await Promise.all(exits);
+  const result = await new Promise((resolve) => {
+    child.once("error", (error) => resolve({ code: 1, error }));
+    child.once("exit", (code, signal) => resolve({ code, signal }));
+  });
   process.removeListener("SIGINT", onSigint);
   process.removeListener("SIGTERM", onSigterm);
+  if ("error" in result) {
+    console.error(result.error.message);
+    process.exitCode = 1;
+  } else {
+    process.exitCode = receivedSignal ? 0 : (result.code ?? 1);
+  }
   await stopDatabase();
-  process.exitCode = receivedSignal ? 0 : exitCode;
 };
 
 try {
@@ -251,9 +241,7 @@ try {
     ["exec", "prettier", "--write", "apps/api/database/schema.ts"],
     migrationEnv,
   );
-  console.info(
-    "Starting the API, Dispatch Worker, and Evaluation Worker with local Queue, R2, and Sandbox bindings.",
-  );
+  console.info("Starting the local services in the Turbo multiplex view.");
   await startLocalServices();
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

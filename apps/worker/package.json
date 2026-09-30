@@ -5,7 +5,7 @@
   "type": "module",
   "main": "./dist/main.js",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --local --config ../dispatch-worker/wrangler.jsonc --config wrangler.jsonc",
     "deploy": "wrangler deploy",
     "build": "tsc -p tsconfig.json --noEmit false --outDir dist",
     "typecheck": "tsc --noEmit",

@@ -1,11 +1,11 @@
 # Graph Report - api-agent-inspector  (2026-09-30)
 
 ## Corpus Check
-- 199 files · ~97,388 words
+- 200 files · ~98,366 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1528 nodes · 1703 edges · 185 communities (113 shown, 72 thin omitted)
+- 1546 nodes · 1722 edges · 185 communities (113 shown, 72 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 36 edges (avg confidence: 0.78)
 - Token cost: 0 input · 0 output
 
@@ -54,7 +54,7 @@
 - api_provider.ts
 - ref_eslint_js
 - vite.ts
-- index.spec.ts
+- dev.mjs
 - graphify.js
 - Dub Design Tokens (colors, typography, spacing, radius, shadows, surfaces)
 - HttpExceptionHandler
@@ -138,7 +138,7 @@
 - @adonisjs/tsconfig
 - validators/evaluation.ts
 - create_evaluation_service.ts
-- @japa/api-client
+- @adonisjs/assembler
 - hot-hook
 - Neon
 - Managed Better Auth: implement login
@@ -221,7 +221,7 @@ Nodes (18): ApiRow, apis, ApiSummary, chart, chartMeta, EvaluationRow, Issue, is
 
 ### Community 6 - "devDependencies"
 Cohesion: 0.29
-Nodes (7): @adonisjs/assembler, @adonisjs/eslint-config, devDependencies, @adonisjs/assembler, @adonisjs/eslint-config, @types/luxon, @types/luxon
+Nodes (7): @adonisjs/eslint-config, devDependencies, @adonisjs/eslint-config, @japa/api-client, @types/luxon, @japa/api-client, @types/luxon
 
 ### Community 7 - "agents/package.json"
 Cohesion: 0.06
@@ -323,9 +323,9 @@ Nodes (6): apps_api_inertia_css_dashboard, activeNavItem(), DashboardLayout(), I
 Cohesion: 0.29
 Nodes (5): @adonisjs/core/http, ApiSerializer, HttpContext, serialize, serializer
 
-### Community 41 - "index.spec.ts"
-Cohesion: 0.33
-Nodes (3): Env, SendBatch, validPayload
+### Community 41 - "dev.mjs"
+Cohesion: 0.12
+Nodes (17): apiEnv, apiServerEnv, commandPath, database, dispatchToken, dispatchTokenLine, dispatchVarsExamplePath, dispatchVarsPath (+9 more)
 
 ### Community 42 - "graphify.js"
 Cohesion: 0.40
@@ -396,8 +396,8 @@ Cohesion: 0.06
 Nodes (33): dependencies, @api-agent-inspector/shared, effect, devDependencies, @cloudflare/workers-types, eslint, @eslint/js, typescript (+25 more)
 
 ### Community 106 - "packages_shared_dist_src_index"
-Cohesion: 0.50
-Nodes (5): QueueBinding, QueueMessageRequest, QueuePublisher, QueuePublishError, packages_shared_dist_src_index
+Cohesion: 0.27
+Nodes (7): QueueBinding, QueueMessageRequest, QueuePublisher, QueuePublishError, SendBatch, validPayload, packages_shared_dist_src_index
 
 ### Community 113 - "axios_outbound_http_client.ts"
 Cohesion: 0.46
@@ -424,8 +424,8 @@ Cohesion: 0.29
 Nodes (3): FakeDispatchWorker, fakeDispatchWorkerPort, RecordedDispatchRequest
 
 ### Community 148 - "dispatch-worker/src/index.ts"
-Cohesion: 0.36
-Nodes (8): makeCloudflareQueueLayer(), Dispatcher, handleRequest, isAuthorized(), json(), makeRuntime(), parseDispatchRequest(), timingSafeEqual()
+Cohesion: 0.31
+Nodes (9): makeCloudflareQueueLayer(), Dispatcher, Env, handleRequest, isAuthorized(), json(), makeRuntime(), parseDispatchRequest() (+1 more)
 
 ### Community 150 - "validators/evaluation.ts"
 Cohesion: 0.33
@@ -534,7 +534,7 @@ Nodes (6): Choose CLI or MCP, Inspect Neon Cache Behavior Per Query, Interpret R
   apps/api/inertia/assets/opencode-logo-dark.svg · relation: rationale_for
 
 ## Knowledge Gaps
-- **699 isolated node(s):** `$schema`, `.opencode/plugins/graphify.js`, `type`, `url`, `HERE` (+694 more)
+- **713 isolated node(s):** `$schema`, `.opencode/plugins/graphify.js`, `type`, `url`, `HERE` (+708 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **72 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -545,12 +545,12 @@ _Questions this graph is uniquely positioned to answer:_
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
 - **What is the exact relationship between `OpenCode Brand Logo` and `opencode-logo-dark.svg`?**
   _Edge tagged AMBIGUOUS (relation: rationale_for) - confidence is low._
-- **Why does `devDependencies` connect `devDependencies` to `imports`, `@adonisjs/prettier-config`, `@japa/browser-client`, `@adonisjs/tsconfig`, `@japa/api-client`, `hot-hook`, `csrf`, `eslint`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `eslint-plugin-boundaries`, `@japa/assert`, `@japa/plugin-adonisjs`, `@japa/runner`, `pino-pretty`, `@poppinss/ts-exec`, `prettier`, `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `vite`, `@vitejs/plugin-react`, `youch`?**
-  _High betweenness centrality (0.008) - this node is a cross-community bridge._
+- **Why does `devDependencies` connect `devDependencies` to `imports`, `@adonisjs/prettier-config`, `@japa/browser-client`, `@adonisjs/tsconfig`, `@adonisjs/assembler`, `hot-hook`, `csrf`, `eslint`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `eslint-plugin-boundaries`, `@japa/assert`, `@japa/plugin-adonisjs`, `@japa/runner`, `pino-pretty`, `@poppinss/ts-exec`, `prettier`, `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `vite`, `@vitejs/plugin-react`, `youch`?**
+  _High betweenness centrality (0.007) - this node is a cross-community bridge._
 - **Why does `dependencies` connect `dependencies` to `imports`?**
   _High betweenness centrality (0.005) - this node is a cross-community bridge._
 - **What connects `$schema`, `.opencode/plugins/graphify.js`, `type` to the rest of the system?**
-  _699 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _713 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `API Agent Readiness — Technical Design` be split into smaller, more focused modules?**
   _Cohesion score 0.08350951374207188 - nodes in this community are weakly interconnected._
 - **Should `worker/package.json` be split into smaller, more focused modules?**
