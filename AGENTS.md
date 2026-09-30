@@ -105,6 +105,8 @@ cd apps/dispatch-worker && npx wrangler deploy --dry-run  # validate the bundle 
 - `npx wrangler tail` streams logs from a **deployed** worker only.
 - Use `wrangler dev --port <port>` if 8787 is busy; never bind to 3333 (reserved).
 
+The Evaluation Worker is a queue-only Cloudflare Worker. Run `pnpm --filter @api-agent-inspector/worker dev` to start its local consumer; queue delivery logs appear in that Wrangler terminal.
+
 ### Dispatch flow local dev
 
 - Keep `EVALUATION_RUNS_QUEUE` in `apps/dispatch-worker/wrangler.jsonc` bound to the existing `api-inspector-evaluations` Cloudflare Queue.

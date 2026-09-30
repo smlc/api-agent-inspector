@@ -1,16 +1,16 @@
-# Graph Report - api-agent-inspector  (2026-09-27)
+# Graph Report - api-agent-inspector  (2026-09-28)
 
 ## Corpus Check
-- 155 files · ~54,713 words
+- 157 files · ~55,073 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1102 nodes · 1206 edges · 153 communities (88 shown, 65 thin omitted)
+- 1113 nodes · 1223 edges · 154 communities (87 shown, 67 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 35 edges (avg confidence: 0.78)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `8963f0b8`
+- Built from commit: `dc35325a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -128,14 +128,14 @@
 - evaluation_response_service.ts
 - OutboundHttpClientProvider
 - CreateAccountService
-- @adonisjs/prettier-config
+- transition_evaluation_run_status_service.ts
 - eslint-plugin-boundaries
 - @japa/browser-client
 - dispatch-worker/src/index.ts
-- cloudflare_queue.ts
+- @adonisjs/tsconfig
 - validators/evaluation.ts
 - create_evaluation_service.ts
-- @adonisjs/tsconfig
+- @adonisjs/assembler
 
 ## God Nodes (most connected - your core abstractions)
 1. `imports` - 20 edges
@@ -169,11 +169,7 @@
 - **API → Environment → Tasks → Graders pipeline** — docs_api_agent_readiness_product_brief_md_four_core_primitives, docs_api_agent_readiness_product_brief_md_api_primitive, docs_api_agent_readiness_product_brief_md_environment_primitive, docs_api_agent_readiness_product_brief_md_task_primitive, docs_api_agent_readiness_product_brief_md_grader_primitive [EXTRACTED 1.00]
 - **Durable evaluation run protocol (Evaluation → Run → Attempt → GraderResult)** — docs_evaluation_api_architecture_review_html_evaluation, docs_evaluation_api_architecture_review_html_evaluation_run, docs_evaluation_api_architecture_review_html_execution_attempt, docs_evaluation_api_architecture_review_html_grader_result, docs_evaluation_api_architecture_review_html_outbox_pattern, docs_evaluation_api_architecture_review_html_configuration_snapshot [INFERRED 0.85]
 
-## Communities (153 total, 65 thin omitted)
-
-### Community 0 - "EvaluationsController"
-Cohesion: 0.20
-Nodes (4): asArray(), EvaluationsController, SubmitEvaluationService, packages_shared_dist_src_index_createevaluationrequest
+## Communities (154 total, 67 thin omitted)
 
 ### Community 1 - "API Agent Readiness — Technical Design"
 Cohesion: 0.08
@@ -181,7 +177,7 @@ Nodes (42): DESIGN.md — Dub Style Reference, design-system SKILL.md, Graphify 
 
 ### Community 2 - "worker/package.json"
 Cohesion: 0.05
-Nodes (37): @api-agent-inspector/agents, @api-agent-inspector/execution, @api-agent-inspector/graders, dependencies, @api-agent-inspector/agents, @api-agent-inspector/execution, @api-agent-inspector/graders, @api-agent-inspector/shared (+29 more)
+Nodes (40): @api-agent-inspector/agents, @api-agent-inspector/execution, @api-agent-inspector/graders, dependencies, @api-agent-inspector/agents, @api-agent-inspector/execution, @api-agent-inspector/graders, @api-agent-inspector/shared (+32 more)
 
 ### Community 4 - "schema.ts"
 Cohesion: 0.44
@@ -193,7 +189,7 @@ Nodes (18): ApiRow, apis, ApiSummary, chart, chartMeta, EvaluationRow, Issue, is
 
 ### Community 6 - "devDependencies"
 Cohesion: 0.29
-Nodes (7): @adonisjs/assembler, @adonisjs/eslint-config, devDependencies, @adonisjs/assembler, @adonisjs/eslint-config, @types/luxon, @types/luxon
+Nodes (7): @adonisjs/eslint-config, @adonisjs/prettier-config, devDependencies, @adonisjs/eslint-config, @adonisjs/prettier-config, @types/luxon, @types/luxon
 
 ### Community 7 - "agents/package.json"
 Cohesion: 0.08
@@ -264,8 +260,8 @@ Cohesion: 0.25
 Nodes (7): compilerOptions, jsx, outDir, rootDir, extends, references, @adonisjs/tsconfig/tsconfig.app.json
 
 ### Community 29 - "worker/tsconfig.json"
-Cohesion: 0.18
-Nodes (10): compilerOptions, outDir, tsBuildInfoFile, exclude, extends, include, dist, node_modules (+2 more)
+Cohesion: 0.15
+Nodes (12): compilerOptions, outDir, tsBuildInfoFile, types, exclude, extends, include, @cloudflare/workers-types (+4 more)
 
 ### Community 30 - "agents/tsconfig.json"
 Cohesion: 0.18
@@ -296,7 +292,7 @@ Cohesion: 0.29
 Nodes (5): @adonisjs/core/http, ApiSerializer, HttpContext, serialize, serializer
 
 ### Community 41 - "index.spec.ts"
-Cohesion: 0.17
+Cohesion: 0.18
 Nodes (4): Env, SendBatch, validPayload, ref_vitest
 
 ### Community 42 - "graphify.js"
@@ -344,8 +340,8 @@ Cohesion: 0.60
 Nodes (3): boundaryElements, boundaryPlugin, httpClientPackages
 
 ### Community 67 - "packages_shared_dist_src_index"
-Cohesion: 0.18
-Nodes (4): DispatchEvaluationService, TransitionEvaluationRunStatusService, packages_shared_dist_src_index, packages_shared_dist_src_index_evaluationrunstatus
+Cohesion: 0.23
+Nodes (6): DispatchEvaluationService, EvaluationRunConsumer, EvaluationRunBatch, EvaluationRunQueueDelivery, handleBatch, packages_shared_dist_src_index
 
 ### Community 89 - "verify.mjs"
 Cohesion: 0.08
@@ -373,27 +369,23 @@ Nodes (6): EvaluationStatusDisplay, evaluationStatusLabels, formatDuration(), Li
 
 ### Community 137 - "dispatch-worker/tsconfig.json"
 Cohesion: 0.14
-Nodes (13): compilerOptions, outDir, tsBuildInfoFile, types, exclude, extends, include, dist (+5 more)
+Nodes (13): compilerOptions, outDir, tsBuildInfoFile, types, exclude, extends, include, @cloudflare/workers-types (+5 more)
 
 ### Community 139 - "FakeDispatchWorker"
 Cohesion: 0.29
 Nodes (3): FakeDispatchWorker, fakeDispatchWorkerPort, RecordedDispatchRequest
 
 ### Community 148 - "dispatch-worker/src/index.ts"
-Cohesion: 0.36
-Nodes (8): makeCloudflareQueueLayer(), Dispatcher, handleRequest, isAuthorized(), json(), makeRuntime(), parseDispatchRequest(), timingSafeEqual()
-
-### Community 149 - "cloudflare_queue.ts"
-Cohesion: 0.52
-Nodes (4): QueueBinding, QueueMessageRequest, QueuePublisher, QueuePublishError
+Cohesion: 0.23
+Nodes (12): makeCloudflareQueueLayer(), QueueBinding, Dispatcher, handleRequest, isAuthorized(), json(), makeRuntime(), parseDispatchRequest() (+4 more)
 
 ### Community 150 - "validators/evaluation.ts"
 Cohesion: 0.33
 Nodes (5): createEvaluationValidator, packages_shared_dist_src_index_evaluationagentids, packages_shared_dist_src_index_evaluationareaids, packages_shared_dist_src_index_evaluationauthmethods, packages_shared_dist_src_index_webhooktriggers
 
 ### Community 151 - "create_evaluation_service.ts"
-Cohesion: 0.40
-Nodes (3): CreateEvaluationService, taskKeysByArea, packages_shared_dist_src_index_evaluationareaid
+Cohesion: 0.22
+Nodes (5): CreateEvaluationService, taskKeysByArea, SubmitEvaluationService, packages_shared_dist_src_index_createevaluationrequest, packages_shared_dist_src_index_evaluationareaid
 
 ## Ambiguous Edges - Review These
 - `Recommendations Engine` → `Configuration Snapshot (frozen versions per evaluation)`  [AMBIGUOUS]
@@ -402,9 +394,9 @@ Nodes (3): CreateEvaluationService, taskKeysByArea, packages_shared_dist_src_ind
   apps/api/inertia/assets/opencode-logo-dark.svg · relation: rationale_for
 
 ## Knowledge Gaps
-- **440 isolated node(s):** `$schema`, `.opencode/plugins/graphify.js`, `type`, `url`, `HERE` (+435 more)
+- **445 isolated node(s):** `$schema`, `.opencode/plugins/graphify.js`, `type`, `url`, `HERE` (+440 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **65 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **67 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
@@ -413,13 +405,13 @@ _Questions this graph is uniquely positioned to answer:_
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
 - **What is the exact relationship between `OpenCode Brand Logo` and `opencode-logo-dark.svg`?**
   _Edge tagged AMBIGUOUS (relation: rationale_for) - confidence is low._
-- **Why does `devDependencies` connect `devDependencies` to `imports`, `@adonisjs/prettier-config`, `eslint-plugin-boundaries`, `@japa/browser-client`, `@adonisjs/tsconfig`, `csrf`, `eslint`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `hot-hook`, `@japa/api-client`, `@japa/assert`, `@japa/plugin-adonisjs`, `@japa/runner`, `pino-pretty`, `@poppinss/ts-exec`, `prettier`, `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `vite`, `@vitejs/plugin-react`, `youch`?**
+- **Why does `devDependencies` connect `devDependencies` to `imports`, `eslint-plugin-boundaries`, `@japa/browser-client`, `@adonisjs/tsconfig`, `@adonisjs/assembler`, `csrf`, `eslint`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `hot-hook`, `@japa/api-client`, `@japa/assert`, `@japa/plugin-adonisjs`, `@japa/runner`, `pino-pretty`, `@poppinss/ts-exec`, `prettier`, `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `vite`, `@vitejs/plugin-react`, `youch`?**
   _High betweenness centrality (0.015) - this node is a cross-community bridge._
 - **Why does `dependencies` connect `dependencies` to `imports`?**
   _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **What connects `$schema`, `.opencode/plugins/graphify.js`, `type` to the rest of the system?**
-  _440 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _445 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `API Agent Readiness — Technical Design` be split into smaller, more focused modules?**
   _Cohesion score 0.08350951374207188 - nodes in this community are weakly interconnected._
 - **Should `worker/package.json` be split into smaller, more focused modules?**
-  _Cohesion score 0.05263157894736842 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.04878048780487805 - nodes in this community are weakly interconnected._
