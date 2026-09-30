@@ -1,13 +1,45 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "api-agent-inspector-evaluation-worker",
-  "main": "src/main.ts",
+  "main": "src/index.ts",
   "compatibility_date": "2026-09-27",
   "compatibility_flags": ["nodejs_compat"],
+  "containers": [
+    {
+      "class_name": "EvaluationSandboxDurableObject",
+      "name": "api-agent-inspector-evaluation-sandbox-v1",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "workspace": {
+          "dockerfile": "./Dockerfile",
+        },
+      },
+    },
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "RUN_SANDBOXES",
+        "class_name": "EvaluationSandboxDurableObject",
+      },
+    ],
+  },
+  "exports": {
+    "EvaluationSandboxDurableObject": {
+      "type": "durable-object",
+      "storage": "sqlite",
+    },
+  },
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "00000000000000000000000000000000",
+      "id": "0672dec82bd5415993b2e99f94312e75",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "EVIDENCE_BUCKET",
+      "bucket_name": "api-agent-inspector-evidence",
     },
   ],
   "queues": {

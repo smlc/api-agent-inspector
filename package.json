@@ -4,7 +4,7 @@
   "packageManager": "pnpm@10.12.4",
   "scripts": {
     "build": "turbo run build",
-    "dev": "turbo run dev",
+    "dev": "node dev.mjs",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
@@ -16,5 +16,9 @@
     "prettier": "^3.9.7",
     "turbo": "^2.10.13",
     "typescript": "~6.0.3"
+  },
+  "dependencies": {
+    "@neon/config": "^1.8.3",
+    "@neon/env": "^1.4.8"
   }
 }

@@ -1,4 +1,8 @@
-import type { CreateEvaluationRequest, EvaluationAreaId } from '@api-agent-inspector/shared'
+import type {
+  CreateEvaluationRequest,
+  EvaluationAreaId,
+  EvaluationConfigurationSnapshot,
+} from '@api-agent-inspector/shared'
 import db from '@adonisjs/lucid/services/db'
 import Api from '#models/api'
 import Evaluation from '#models/evaluation'
@@ -19,7 +23,7 @@ export default class CreateEvaluationService {
     const api = await Api.findByOrFail('publicId', payload.apiId)
     const taskKeys = [...new Set(payload.areaIds.flatMap((areaId) => taskKeysByArea[areaId]))]
 
-    const configurationSnapshot = {
+    const configurationSnapshot: EvaluationConfigurationSnapshot = {
       apiId: api.publicId,
       apiVersion: payload.apiVersion,
       agentIds: payload.agentIds,
