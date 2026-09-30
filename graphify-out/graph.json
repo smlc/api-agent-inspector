@@ -1082,7 +1082,7 @@
       "label": "EvaluationRunConsumer",
       "file_type": "code",
       "source_file": "apps/worker/src/evaluation_run_consumer.ts",
-      "source_location": "L14",
+      "source_location": "L28",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
@@ -2399,13 +2399,25 @@
       "label": ".layer()",
       "file_type": "code",
       "source_file": "apps/worker/src/evaluation_run_consumer.ts",
-      "source_location": "L22",
+      "source_location": "L36",
       "_callable": true,
       "_origin": "ast",
       "id": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer_layer",
       "community": 67,
       "community_name": "evaluation_run_consumer.ts",
       "norm_label": ".layer()"
+    },
+    {
+      "label": "getSafeErrorCode()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_consumer.ts",
+      "source_location": "L14",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_consumer_getsafeerrorcode",
+      "community": 67,
+      "community_name": "evaluation_run_consumer.ts",
+      "norm_label": "getsafeerrorcode()"
     },
     {
       "label": "makeRuntime()",
@@ -2447,7 +2459,7 @@
       "label": "parseEvaluationRunQueueMessage()",
       "file_type": "code",
       "source_file": "apps/worker/src/evaluation_run_queue_message_parser.ts",
-      "source_location": "L13",
+      "source_location": "L21",
       "_callable": true,
       "_origin": "ast",
       "id": "apps_worker_src_evaluation_run_queue_message_parser_parseevaluationrunqueuemessage",
@@ -3788,26 +3800,26 @@
       "norm_label": "eslint-plugin-react-hooks"
     },
     {
-      "label": "hot-hook",
+      "label": "eslint-plugin-boundaries",
       "file_type": "code",
       "source_file": "apps/api/package.json",
-      "source_location": "L62",
+      "source_location": "L59",
       "_origin": "ast",
-      "id": "apps_api_package_devdependencies_hot_hook",
+      "id": "apps_api_package_devdependencies_eslint_plugin_boundaries",
       "community": 105,
-      "community_name": "hot-hook",
-      "norm_label": "hot-hook"
+      "community_name": "eslint-plugin-boundaries",
+      "norm_label": "eslint-plugin-boundaries"
     },
     {
-      "label": "hot-hook",
+      "label": "eslint-plugin-boundaries",
       "file_type": "concept",
       "source_file": "apps/api/package.json",
-      "source_location": "L62",
+      "source_location": "L59",
       "_origin": "ast",
-      "id": "hot_hook",
+      "id": "eslint_plugin_boundaries",
       "community": 105,
-      "community_name": "hot-hook",
-      "norm_label": "hot-hook"
+      "community_name": "eslint-plugin-boundaries",
+      "norm_label": "eslint-plugin-boundaries"
     },
     {
       "label": "cloudflare_queue.ts",
@@ -9717,15 +9729,15 @@
       "norm_label": "@adonisjs/eslint-config"
     },
     {
-      "label": "eslint-plugin-boundaries",
+      "label": "hot-hook",
       "file_type": "code",
       "source_file": "apps/api/package.json",
-      "source_location": "L59",
+      "source_location": "L62",
       "_origin": "ast",
-      "id": "apps_api_package_devdependencies_eslint_plugin_boundaries",
+      "id": "apps_api_package_devdependencies_hot_hook",
       "community": 6,
       "community_name": "devDependencies",
-      "norm_label": "eslint-plugin-boundaries"
+      "norm_label": "hot-hook"
     },
     {
       "label": "@types/luxon",
@@ -9750,15 +9762,15 @@
       "norm_label": "@adonisjs/eslint-config"
     },
     {
-      "label": "eslint-plugin-boundaries",
+      "label": "hot-hook",
       "file_type": "concept",
       "source_file": "apps/api/package.json",
-      "source_location": "L59",
+      "source_location": "L62",
       "_origin": "ast",
-      "id": "eslint_plugin_boundaries",
+      "id": "hot_hook",
       "community": 6,
       "community_name": "devDependencies",
-      "norm_label": "eslint-plugin-boundaries"
+      "norm_label": "hot-hook"
     },
     {
       "label": "@types/luxon",
@@ -10025,15 +10037,26 @@
       "norm_label": "evaluation_run_queue_message_parser.ts"
     },
     {
-      "label": "expectedFields",
+      "label": "decodeEvaluationRunQueueMessage",
       "file_type": "code",
       "source_file": "apps/worker/src/evaluation_run_queue_message_parser.ts",
-      "source_location": "L3",
+      "source_location": "L16",
       "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_queue_message_parser_expectedfields",
+      "id": "apps_worker_src_evaluation_run_queue_message_parser_decodeevaluationrunqueuemessage",
       "community": 67,
       "community_name": "evaluation_run_consumer.ts",
-      "norm_label": "expectedfields"
+      "norm_label": "decodeevaluationrunqueuemessage"
+    },
+    {
+      "label": "evaluationRunQueueMessageSchema",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_queue_message_parser.ts",
+      "source_location": "L4",
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_queue_message_parser_evaluationrunqueuemessageschema",
+      "community": 67,
+      "community_name": "evaluation_run_consumer.ts",
+      "norm_label": "evaluationrunqueuemessageschema"
     },
     {
       "label": "evaluation_run_repository.ts",
@@ -13345,11 +13368,23 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "apps/worker/src/evaluation_run_consumer.ts",
-      "source_location": "L31",
+      "source_location": "L45",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer_layer",
       "target": "apps_worker_src_evaluation_run_queue_message_parser_parseevaluationrunqueuemessage"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/evaluation_run_consumer.ts",
+      "source_location": "L63",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer_layer",
+      "target": "apps_worker_src_evaluation_run_consumer_getsafeerrorcode",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -13362,6 +13397,18 @@
       "_origin": "ast",
       "source": "apps_worker_src_evaluation_run_consumer_test_makeruntime",
       "target": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer_layer"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/evaluation_run_queue_message_parser.ts",
+      "source_location": "L24",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_evaluation_run_queue_message_parser_parseevaluationrunqueuemessage",
+      "target": "apps_worker_src_evaluation_run_queue_message_parser_decodeevaluationrunqueuemessage",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -18084,7 +18131,7 @@
       "context": "parameter_type",
       "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/evaluation_run_consumer.ts",
-      "source_location": "L22",
+      "source_location": "L36",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer_layer",
@@ -22239,6 +22286,17 @@
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_evaluation_run_consumer",
+      "target": "apps_worker_src_evaluation_run_consumer_getsafeerrorcode",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/evaluation_run_consumer.ts",
+      "source_location": "L28",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_evaluation_run_consumer",
       "target": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer",
       "confidence_score": 1.0
     },
@@ -22301,7 +22359,18 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/evaluation_run_queue_message_parser.ts",
-      "source_location": "L13",
+      "source_location": "L16",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_evaluation_run_queue_message_parser",
+      "target": "apps_worker_src_evaluation_run_queue_message_parser_decodeevaluationrunqueuemessage",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/evaluation_run_queue_message_parser.ts",
+      "source_location": "L21",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_evaluation_run_queue_message_parser",
@@ -22312,11 +22381,11 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/evaluation_run_queue_message_parser.ts",
-      "source_location": "L3",
+      "source_location": "L4",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_evaluation_run_queue_message_parser",
-      "target": "apps_worker_src_evaluation_run_queue_message_parser_expectedfields",
+      "target": "apps_worker_src_evaluation_run_queue_message_parser_evaluationrunqueuemessageschema",
       "confidence_score": 1.0
     },
     {
@@ -26272,7 +26341,7 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/evaluation_run_consumer.ts",
-      "source_location": "L22",
+      "source_location": "L36",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer",
@@ -26400,7 +26469,7 @@
       "confidence": "INFERRED",
       "confidence_score": 0.8,
       "source_file": "apps/worker/src/evaluation_run_consumer.ts",
-      "source_location": "L44",
+      "source_location": "L58",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer_layer",
@@ -27510,5 +27579,5 @@
       "source_file": "docs/evaluation-api-architecture-review.html"
     }
   ],
-  "built_at_commit": "81b19119cbc1e317e5b75a42212b468823fe8b5a"
+  "built_at_commit": "592dd96c45e86b813e2c16d487443257d6d9db5a"
 }

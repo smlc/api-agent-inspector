@@ -234,4 +234,36 @@ describe("EvaluationRunConsumer", () => {
       await runtime.dispose();
     }
   });
+
+  it("preserves a safe database error code without exposing the original error", async () => {
+    const repository: EvaluationRunRepository = {
+      loadByInternalIdAndTenant: vi.fn(async () => {
+        throw Object.assign(
+          new Error("Database password must not be exposed"),
+          { code: "28P01" },
+        );
+      }),
+    };
+    const runtime = makeRuntime(repository);
+
+    try {
+      const failure = await runtime
+        .runPromise(consumeMessages([message()]))
+        .then(
+          () => null,
+          (cause: unknown) => cause,
+        );
+
+      expect(failure).toBeInstanceOf(Error);
+      if (failure instanceof Error) {
+        expect(failure.message).toBe("Failed to load persisted evaluation run");
+        expect(failure.cause).toEqual({ code: "28P01" });
+        expect(JSON.stringify(failure.cause)).not.toContain(
+          "Database password",
+        );
+      }
+    } finally {
+      await runtime.dispose();
+    }
+  });
 });

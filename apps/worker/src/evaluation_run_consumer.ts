@@ -11,6 +11,20 @@ export type LoadedEvaluationRun = {
   persistedRun: PersistedEvaluationRun;
 };
 
+const getSafeErrorCode = (cause: unknown): string | null => {
+  if (
+    typeof cause === "object" &&
+    cause !== null &&
+    "code" in cause &&
+    typeof cause.code === "string" &&
+    /^[A-Za-z0-9_]{1,32}$/.test(cause.code)
+  ) {
+    return cause.code;
+  }
+
+  return null;
+};
+
 export class EvaluationRunConsumer extends Context.Service<
   EvaluationRunConsumer,
   {
@@ -45,7 +59,12 @@ export class EvaluationRunConsumer extends Context.Service<
                   message.runInternalId,
                   message.tenantId,
                 ),
-              catch: () => new Error("Failed to load persisted evaluation run"),
+              catch: (cause) => {
+                const code = getSafeErrorCode(cause);
+                return new Error("Failed to load persisted evaluation run", {
+                  ...(code === null ? {} : { cause: { code } }),
+                });
+              },
             });
 
             if (
