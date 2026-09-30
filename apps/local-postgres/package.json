@@ -1,0 +1,7 @@
+{
+  "name": "local-postgres",
+  "private": true,
+  "scripts": {
+    "dev": "docker compose -f ../../compose.yaml logs --follow --tail=20 postgres"
+  }
+}

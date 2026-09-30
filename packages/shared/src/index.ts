@@ -14,6 +14,39 @@ export type EvaluationAuthMethod = (typeof evaluationAuthMethods)[number];
 export const webhookTriggers = ["sandbox_transaction", "manual_url"] as const;
 export type WebhookTrigger = (typeof webhookTriggers)[number];
 
+export type JsonValue =
+  null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
+
+export interface EvaluationConfigurationSnapshot {
+  apiId: string;
+  apiVersion: string;
+  agentIds: EvaluationAgentId[];
+  areaIds: EvaluationAreaId[];
+  taskKeys: string[];
+  sdk: {
+    name: string;
+    version: string;
+  };
+  authentication: {
+    method: EvaluationAuthMethod;
+  };
+  sandbox: {
+    url: string;
+  };
+  webhook: {
+    event: string;
+    trigger: WebhookTrigger;
+  } | null;
+  scenario: string | null;
+}
+
+export interface ArtifactReference {
+  storage: "r2";
+  key: string;
+  contentType: string;
+  size: number;
+}
+
 export const evaluationStatuses = [
   "queued",
   "provisioning",

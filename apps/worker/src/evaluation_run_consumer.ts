@@ -1,10 +1,8 @@
 import type { EvaluationRunQueueMessage } from "@api-agent-inspector/shared";
 import { Context, Effect, Layer } from "effect";
 import { parseEvaluationRunQueueMessage } from "./evaluation_run_queue_message_parser.js";
-import type {
-  EvaluationRunRepository,
-  PersistedEvaluationRun,
-} from "./evaluation_run_repository.js";
+import type { EvaluationRunRepository } from "./evaluation_run_repository.js";
+import type { PersistedEvaluationRun } from "./evaluation_run_repository.js";
 
 export type LoadedEvaluationRun = {
   message: EvaluationRunQueueMessage;

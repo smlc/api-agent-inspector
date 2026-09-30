@@ -11,7 +11,7 @@ const postgres = vi.hoisted(() => ({
 
 vi.mock("pg", () => ({ Client: postgres.Client }));
 
-import { PostgresEvaluationRunRepository } from "./evaluation_run_repository.js";
+import { PostgresEvaluationRunRepository } from "./adapters/neon/postgres_evaluation_run_repository.js";
 
 describe("PostgresEvaluationRunRepository", () => {
   beforeEach(() => {

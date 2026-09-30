@@ -1,4 +1,5 @@
 import { Effect, Layer, Logger, ManagedRuntime } from "effect";
+import type { EvaluationConfigurationSnapshot } from "@api-agent-inspector/shared";
 import { describe, expect, it, vi } from "vitest";
 import { EvaluationRunConsumer } from "./evaluation_run_consumer.js";
 import type {
@@ -7,6 +8,21 @@ import type {
 } from "./evaluation_run_repository.js";
 
 const tenantId = "00000000-0000-4000-8000-000000000001";
+
+const configurationSnapshot = (
+  apiVersion: string,
+): EvaluationConfigurationSnapshot => ({
+  apiId: "api_123456789012345",
+  apiVersion,
+  agentIds: ["codex"],
+  areaIds: ["core"],
+  taskKeys: ["core.create-resource"],
+  sdk: { name: "sample-sdk", version: "1.0.0" },
+  authentication: { method: "api_key" },
+  sandbox: { url: "https://api.example.test" },
+  webhook: null,
+  scenario: null,
+});
 
 const message = (overrides: Record<string, unknown> = {}) =>
   ({
@@ -31,10 +47,7 @@ const persistedRun = (
   evaluationId: "eval_123456789012345",
   runTenantId: tenantId,
   evaluationTenantId: tenantId,
-  configurationSnapshot: {
-    apiVersion: "v1",
-    authentication: { token: "must-not-be-logged" },
-  },
+  configurationSnapshot: configurationSnapshot("v1"),
   ...overrides,
 });
 
@@ -86,8 +99,7 @@ describe("EvaluationRunConsumer", () => {
             runTenantId: requestedTenantId,
             evaluationTenantId: requestedTenantId,
             configurationSnapshot: {
-              apiVersion: runInternalId === 101 ? "v1" : "v2",
-              authentication: { token: "must-not-be-logged" },
+              ...configurationSnapshot(runInternalId === 101 ? "v1" : "v2"),
             },
           }),
       ),
@@ -99,16 +111,7 @@ describe("EvaluationRunConsumer", () => {
 
       expect(
         loadedRuns.map(({ persistedRun: run }) => run.configurationSnapshot),
-      ).toEqual([
-        {
-          apiVersion: "v1",
-          authentication: { token: "must-not-be-logged" },
-        },
-        {
-          apiVersion: "v2",
-          authentication: { token: "must-not-be-logged" },
-        },
-      ]);
+      ).toEqual([configurationSnapshot("v1"), configurationSnapshot("v2")]);
       expect(repository.loadByInternalIdAndTenant).toHaveBeenNthCalledWith(
         1,
         101,
@@ -141,7 +144,7 @@ describe("EvaluationRunConsumer", () => {
         },
       ],
     ]);
-    expect(JSON.stringify(logs)).not.toContain("must-not-be-logged");
+    expect(JSON.stringify(logs)).not.toContain("apiVersion");
   });
 
   it.each([

@@ -10,6 +10,32 @@
       "cache": false,
       "persistent": true
     },
+    "api#dev": {
+      "passThroughEnv": [
+        "APP_KEY",
+        "APP_URL",
+        "DB_CONNECTION",
+        "DB_DATABASE",
+        "DB_HOST",
+        "DB_PASSWORD",
+        "DB_PORT",
+        "DB_USER",
+        "DISPATCH_SERVICE_TOKEN",
+        "DISPATCH_WORKER_URL",
+        "HOST",
+        "LOG_LEVEL",
+        "NODE_ENV",
+        "PORT",
+        "SESSION_DRIVER",
+        "TZ"
+      ]
+    },
+    "@api-agent-inspector/worker#dev": {
+      "passThroughEnv": [
+        "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE",
+        "WRANGLER_DOCKER_BIN"
+      ]
+    },
     "lint": {},
     "typecheck": {
       "dependsOn": ["^build"]

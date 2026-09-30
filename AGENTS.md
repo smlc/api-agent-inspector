@@ -68,11 +68,11 @@ packages/
 
 ## Commands
 
-Run from the repo root (Turborepo fans out across workspaces):
+Run from the repo root (`pnpm dev` starts the full local stack; build, lint, typecheck, and test fan out through Turborepo):
 
 ```sh
 pnpm install
-pnpm dev         # all dev servers/watchers
+pnpm dev         # full local stack
 pnpm build       # build all packages and apps
 pnpm lint        # lint everything
 pnpm typecheck   # typecheck everything
@@ -103,7 +103,10 @@ cd apps/dispatch-worker && npx wrangler deploy --dry-run  # validate the bundle 
 - `wrangler dev` runs on real workerd locally; local binding state (future Queues, etc.) persists in `.wrangler/state` — delete that directory to reset.
 - `wrangler dev --remote` runs against real Cloudflare bindings (requires `wrangler login`).
 - `npx wrangler tail` streams logs from a **deployed** worker only.
-- Use `wrangler dev --port <port>` if 8787 is busy; never bind to 3333 (reserved).
+- Use `wrangler dev --port <port>` if 8787 is busy; never bind a Worker to 3333, which the user's root `pnpm dev` API owns.
+- `neon link` normally pulls branch environment variables, including `DATABASE_URL`, into local `.env`; use `--no-env-pull` for project linking and `neon deploy --no-env-pull` to keep database credentials out of the working tree. Scope Neon MCP configuration with `--project-id <project-id>`.
+- If Wrangler cannot find Docker while Docker Desktop is running on macOS, add `/Applications/Docker.app/Contents/Resources/bin` to `PATH` and set `WRANGLER_DOCKER_BIN` to `/Applications/Docker.app/Contents/Resources/bin/docker` for the Wrangler command.
+- Root `pnpm dev` starts Compose PostgreSQL, runs API migrations, binds the user API to `http://localhost:3333`, and opens Turbo TUI tiles for PostgreSQL, API, and the combined Dispatch/Evaluation Wrangler session. Keep both Workers in one Wrangler process so the local Queue is shared. Code-agent UI runs use `pnpm --filter api dev:portless` so Portless assigns a worktree-prefixed URL and avoids colliding with the user API.
 
 The Evaluation Worker is a queue-only Cloudflare Worker. Run `pnpm --filter @api-agent-inspector/worker dev` to start its local consumer; queue delivery logs appear in that Wrangler terminal.
 
@@ -229,7 +232,7 @@ Two runners, matched to each tool's strength. Do not migrate one to the other:
 
 ## Conventions
 
-- **Public and internal IDs (enforced for all new tables/resources):** every customer-visible entity must have a `public_id` column alongside its auto-increment `id` — `table.string('public_id', 30).notNullable().unique()` — in the format `<resource prefix>_<15-char nanoid>` (e.g. `api_ZsIylPM6qgM`). The compact `public_id` is the stable customer-facing resource reference used in URLs and API responses, and may also be used for correlation. Generate it in a `beforeCreate` hook on the Lucid model using `api.publicId ??= \`api_${nanoid(15)}\`` (the `??=` allows explicit IDs in seeders/factories). The auto-increment `id` is the internal database key: do not expose it in customer-facing URLs/API responses, logs, artifacts, or agent/sandbox inputs. It may be carried as `runInternalId` only in the authenticated backend dispatch/queue contract for direct run lookup; pair it with `tenantId` and validate both, along with the public IDs and parent relationship, against Neon before use. When the worker also needs to generate or validate public IDs, add the shared helper/prefix list to `packages/shared` instead of duplicating it.
+- **Public and internal IDs (enforced for all new tables/resources):** every customer-visible entity must have a `public_id` column alongside its auto-increment `id` — `table.string('public_id', 30).notNullable().unique()` — in the format `<resource prefix>_<15-char nanoid>` (e.g. `api_ZsIylPM6qgM`). The compact `public_id` is the stable customer-facing resource reference used in URLs and API responses, and may also be used for correlation. Generate it in a `beforeCreate` hook on the Lucid model using `api.publicId ??= \`api_${nanoid(15)}\``(the`??=`allows explicit IDs in seeders/factories). The auto-increment`id`is the internal database key: do not expose it in customer-facing URLs/API responses, logs, artifacts, or agent/sandbox inputs. It may be carried as`runInternalId`only in the authenticated backend dispatch/queue contract for direct run lookup; pair it with`tenantId`and validate both, along with the public IDs and parent relationship, against Neon before use. When the worker also needs to generate or validate public IDs, add the shared helper/prefix list to`packages/shared` instead of duplicating it.
 - **TypeScript end-to-end**, ESM only (`"type": "module"`). Use `.js` extensions in relative imports (NodeNext resolution).
 - Follow `tsconfig.base.json`: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`. Do not weaken these.
 - Package names use the `@api-agent-inspector/*` scope; internal deps use `workspace:*`.
@@ -270,6 +273,7 @@ Cloudflare Sandbox + R2 = Isolated execution + artifacts
   - `AgentHarness` (`packages/agents`) — `run(AgentRunInput): Promise<AgentRunResult>`.
   - `Grader` (`packages/graders`) — `run(GraderInput): Promise<GraderResult>`.
 - Add new types/contracts to `packages/shared` and consume them from `worker` and `packages/*`.
+- Worker-side contract ownership: `apps/worker/src/evaluation_run_repository.ts` owns the persistence port; the PostgreSQL/Hyperdrive implementation belongs under `apps/worker/src/adapters/neon/`. Cloudflare binding types and composition, the Sandbox Durable Object, and R2 adapters live under `apps/worker/src/adapters/cloudflare/`. `ExecutionEnvironment` belongs in `packages/execution`, `AgentHarness` in `packages/agents` (which depends on execution), and `Grader`/`GraderResult` in `packages/graders`. Shared persisted configuration and artifact references belong in `packages/shared`. Domain packages must not expose Cloudflare types.
 
 ## Evaluation principles
 

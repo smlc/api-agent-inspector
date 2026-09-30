@@ -54,3 +54,4 @@ graphify-out/*.svg
 graphify-out/*.graphml
 graphify-out/obsidian/
 graphify-out/wiki/
+.neon

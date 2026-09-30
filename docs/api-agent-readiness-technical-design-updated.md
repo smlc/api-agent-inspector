@@ -335,6 +335,16 @@ The worker must be retry-safe and idempotent:
 
 The AdonisJS Container connects to Neon using Lucid's PostgreSQL driver over TLS. Use Neon’s pooled connection endpoint for runtime traffic and a direct endpoint for schema migrations or administrative operations requiring session-level PostgreSQL behavior. The Cloudflare Evaluation Worker connects through a Hyperdrive binding to Neon using a PostgreSQL driver. Keep Neon connection credentials and the dispatch service token in backend secrets; never pass them to coding-agent sandboxes.
 
+For local project setup, link by project ID and branch, and pass `--no-env-pull` to `neon link` and `neon deploy`; the default environment pull writes database connection credentials to `.env`. The Worker’s Hyperdrive binding points to the Cloudflare config ID, not the Neon connection string.
+
+## Worker contract ownership and bindings
+
+The worker owns the `EvaluationRunRepository` port in `apps/worker/src/evaluation_run_repository.ts`; its Neon implementation is an adapter under `apps/worker/src/adapters/neon/` and receives its connection string from the Hyperdrive binding. The port returns a typed `EvaluationConfigurationSnapshot` after tenant-scoped lookup and identifier validation.
+
+`packages/execution` owns the platform-neutral `ExecutionEnvironment`, command, environment-handle, and artifact contracts. `packages/agents` owns `AgentHarness` and run inputs/results, depending on the execution package. `packages/graders` owns `Grader`, `GraderInput`, and structured `GraderResult`/evidence contracts. `packages/shared` owns `EvaluationConfigurationSnapshot`, JSON-safe values, and Cloudflare-neutral artifact references.
+
+Cloudflare-specific bindings are composed in worker adapters: `HYPERDRIVE` for PostgreSQL, `RUN_SANDBOXES` for the Sandbox Durable Object/container, and `EVIDENCE_BUCKET` for R2. The Sandbox Durable Object starts a container from the worker Dockerfile with internet access disabled by default; the R2 adapter stores artifacts under tenant/evaluation/run/attempt-scoped keys. `apps/worker/wrangler.jsonc` declares the Hyperdrive config ID and R2 bucket name for the current Cloudflare account; update both values when targeting another account.
+
 ## Internal execution API
 
 These are application-owned internal routes, not Cloudflare-native routes:
