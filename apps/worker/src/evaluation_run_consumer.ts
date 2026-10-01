@@ -1,12 +1,21 @@
-import type { EvaluationRunQueueMessage } from "@api-agent-inspector/shared";
+import type {
+  EvaluationRunAttemptResult,
+  EvaluationRunQueueMessage,
+} from "@api-agent-inspector/shared";
 import { Context, Effect, Layer } from "effect";
 import { parseEvaluationRunQueueMessage } from "./evaluation_run_queue_message_parser.js";
 import type { EvaluationRunRepository } from "./evaluation_run_repository.js";
-import type { PersistedEvaluationRun } from "./evaluation_run_repository.js";
 
-export type LoadedEvaluationRun = {
+export type EvaluationRunConsumptionResult = {
   message: EvaluationRunQueueMessage;
-  persistedRun: PersistedEvaluationRun;
+  outcome:
+    "skipped" | "already_active" | "already_terminal" | "stale" | "fenced";
+};
+
+const runLeaseDurationSeconds = 120;
+const mockAttemptResult: EvaluationRunAttemptResult = {
+  outcome: "skipped",
+  reason: "sandbox_execution_out_of_scope",
 };
 
 const getSafeErrorCode = (cause: unknown): string | null => {
@@ -23,12 +32,19 @@ const getSafeErrorCode = (cause: unknown): string | null => {
   return null;
 };
 
+const asSafeRepositoryError = (message: string, cause: unknown) => {
+  const code = getSafeErrorCode(cause);
+  return new Error(message, {
+    ...(code === null ? {} : { cause: { code } }),
+  });
+};
+
 export class EvaluationRunConsumer extends Context.Service<
   EvaluationRunConsumer,
   {
     consume: (
       messages: ReadonlyArray<unknown>,
-    ) => Effect.Effect<ReadonlyArray<LoadedEvaluationRun>, Error>;
+    ) => Effect.Effect<ReadonlyArray<EvaluationRunConsumptionResult>, Error>;
   }
 >()("evaluation-worker/EvaluationRunConsumer") {
   static layer(repository: EvaluationRunRepository) {
@@ -49,45 +65,52 @@ export class EvaluationRunConsumer extends Context.Service<
             validatedMessages.push(message);
           }
 
-          const loadedRuns: LoadedEvaluationRun[] = [];
+          const outcomes: EvaluationRunConsumptionResult[] = [];
           for (const message of validatedMessages) {
-            const persistedRun = yield* Effect.tryPromise({
-              try: () =>
-                repository.loadByInternalIdAndTenant(
-                  message.runInternalId,
-                  message.tenantId,
+            const claimOutcome = yield* Effect.tryPromise({
+              try: () => repository.claim(message, runLeaseDurationSeconds),
+              catch: (cause) =>
+                asSafeRepositoryError(
+                  "Failed to claim persisted evaluation run",
+                  cause,
                 ),
-              catch: (cause) => {
-                const code = getSafeErrorCode(cause);
-                return new Error("Failed to load persisted evaluation run", {
-                  ...(code === null ? {} : { cause: { code } }),
-                });
-              },
             });
 
-            if (
-              persistedRun === null ||
-              persistedRun.runId !== message.runId ||
-              persistedRun.evaluationId !== message.evaluationId ||
-              persistedRun.runTenantId !== message.tenantId ||
-              persistedRun.evaluationTenantId !== message.tenantId
-            ) {
-              return yield* Effect.fail(
-                new Error(
-                  "Evaluation run queue message does not match persisted state",
-                ),
-              );
+            if (claimOutcome.kind !== "claimed") {
+              yield* Effect.logInfo("Ignored evaluation run queue message", {
+                evaluationId: message.evaluationId,
+                runId: message.runId,
+                attempt: message.attempt,
+                reason: claimOutcome.kind,
+              });
+              outcomes.push({ message, outcome: claimOutcome.kind });
+              continue;
             }
 
-            yield* Effect.logInfo("Consumed evaluation run queue message", {
+            const completed = yield* Effect.tryPromise({
+              try: () =>
+                repository.completeSkipped(
+                  claimOutcome.claim,
+                  mockAttemptResult,
+                ),
+              catch: (cause) =>
+                asSafeRepositoryError(
+                  "Failed to persist evaluation run attempt result",
+                  cause,
+                ),
+            });
+
+            const outcome = completed ? "skipped" : "fenced";
+            yield* Effect.logInfo("Handled evaluation run queue message", {
               evaluationId: message.evaluationId,
               runId: message.runId,
               attempt: message.attempt,
+              outcome,
             });
-            loadedRuns.push({ message, persistedRun });
+            outcomes.push({ message, outcome });
           }
 
-          return loadedRuns;
+          return outcomes;
         }),
       }),
     );

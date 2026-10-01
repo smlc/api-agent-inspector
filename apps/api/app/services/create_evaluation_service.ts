@@ -91,6 +91,7 @@ export default class CreateEvaluationService {
               evaluationId: evaluation.id,
               runId: run.id,
               eventType: 'evaluation.run.queued',
+              attempt: 1,
               payload: {
                 evaluationId: evaluation.publicId,
                 runId: run.publicId,

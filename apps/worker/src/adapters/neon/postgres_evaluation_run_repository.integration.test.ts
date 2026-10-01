@@ -1,0 +1,140 @@
+import { Client } from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PostgresEvaluationRunRepository } from "./postgres_evaluation_run_repository.js";
+
+const connectionString = process.env.TEST_DATABASE_URL ?? "";
+const runIntegrationTest = describe.skipIf(connectionString.length === 0);
+
+runIntegrationTest("PostgresEvaluationRunRepository concurrency", () => {
+  const tenantId = crypto.randomUUID();
+  const userEmail = `claim-test-${crypto.randomUUID()}@example.test`;
+  const apiPublicId = `api_${crypto.randomUUID().replaceAll("-", "").slice(0, 15)}`;
+  const evaluationPublicId = `eval_${crypto
+    .randomUUID()
+    .replaceAll("-", "")
+    .slice(0, 15)}`;
+  const runPublicId = `run_${crypto.randomUUID().replaceAll("-", "").slice(0, 15)}`;
+  let admin: Client;
+  let apiId: number;
+  let evaluationId: number;
+  let runId: number;
+
+  beforeAll(async () => {
+    admin = new Client({ connectionString });
+    await admin.connect();
+
+    await admin.query(
+      `INSERT INTO tenants (id, name, created_at, updated_at) VALUES ($1, 'Claim Test Tenant', clock_timestamp(), clock_timestamp())`,
+      [tenantId],
+    );
+    await admin.query(
+      `
+        INSERT INTO users (full_name, email, password, tenant_id, created_at, updated_at)
+        VALUES ('Claim Test', $1, 'not-used', $2, clock_timestamp(), clock_timestamp())
+        RETURNING id
+      `,
+      [userEmail, tenantId],
+    );
+  });
+
+  afterAll(async () => {
+    await admin?.query("DELETE FROM tenants WHERE id = $1", [tenantId]);
+    await admin?.end();
+  });
+
+  it("allows only one concurrent claimant to execute a queued run", async () => {
+    const insertedUser = await admin.query<{ id: number }>(
+      "SELECT id FROM users WHERE email = $1",
+      [userEmail],
+    );
+    const userId = insertedUser.rows[0].id;
+    const api = await admin.query<{ id: number }>(
+      `
+        INSERT INTO apis (public_id, name, description, docs_url, tenant_id, created_at, updated_at)
+        VALUES ($1, 'Claim Test API', 'test', 'https://example.test/docs', $2, clock_timestamp(), clock_timestamp())
+        RETURNING id
+      `,
+      [apiPublicId, tenantId],
+    );
+    apiId = api.rows[0].id;
+    const evaluation = await admin.query<{ id: number }>(
+      `
+        INSERT INTO evaluations (
+          public_id, api_id, created_by_user_id, status, configuration_snapshot,
+          run_count, tenant_id, created_at, updated_at
+        )
+        VALUES ($1, $2, $3, 'queued', $4::json, 1, $5, clock_timestamp(), clock_timestamp())
+        RETURNING id
+      `,
+      [
+        evaluationPublicId,
+        apiId,
+        userId,
+        JSON.stringify({
+          apiId: apiPublicId,
+          apiVersion: "v1",
+          agentIds: ["codex"],
+          areaIds: ["core"],
+          taskKeys: ["core.create-resource"],
+          sdk: { name: "sample-sdk", version: "1.0.0" },
+          authentication: { method: "api_key" },
+          sandbox: { url: "https://api.example.test" },
+          webhook: null,
+          scenario: null,
+        }),
+        tenantId,
+      ],
+    );
+    evaluationId = evaluation.rows[0].id;
+    const run = await admin.query<{ id: number }>(
+      `
+        INSERT INTO evaluation_runs (
+          public_id, evaluation_id, agent_id, task_key, status,
+          fencing_token, tenant_id, created_at, updated_at
+        )
+        VALUES ($1, $2, 'codex', 'core.create-resource', 'queued', 0, $3, clock_timestamp(), clock_timestamp())
+        RETURNING id
+      `,
+      [runPublicId, evaluationId, tenantId],
+    );
+    runId = run.rows[0].id;
+    await admin.query(
+      `
+        INSERT INTO evaluation_run_status_history (
+          evaluation_run_id, status, ended_at, duration_ms, tenant_id, created_at, updated_at
+        )
+        VALUES ($1, 'queued', NULL, NULL, $2, clock_timestamp(), clock_timestamp())
+      `,
+      [runId, tenantId],
+    );
+
+    const message = {
+      evaluationId: evaluationPublicId,
+      tenantId,
+      runId: runPublicId,
+      runInternalId: runId,
+      attempt: 1,
+    };
+    const first = new PostgresEvaluationRunRepository(connectionString);
+    const second = new PostgresEvaluationRunRepository(connectionString);
+
+    try {
+      const outcomes = await Promise.all([
+        first.claim(message, 120),
+        second.claim(message, 120),
+      ]);
+      expect(outcomes.map((outcome) => outcome.kind).sort()).toEqual([
+        "already_active",
+        "claimed",
+      ]);
+      const attempts = await admin.query<{ count: string }>(
+        "SELECT COUNT(*)::text AS count FROM evaluation_run_attempts WHERE evaluation_run_id = $1",
+        [runId],
+      );
+      expect(attempts.rows[0].count).toBe("1");
+    } finally {
+      await first.close();
+      await second.close();
+    }
+  });
+});

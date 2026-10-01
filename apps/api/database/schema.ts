@@ -39,7 +39,10 @@ export class ApiSchema extends BaseModel {
 
 export class EvaluationOutboxSchema extends BaseModel {
   static $columns = [
+    'attempt',
     'createdAt',
+    'dispatchClaimToken',
+    'dispatchLeaseExpiresAt',
     'evaluationId',
     'eventType',
     'id',
@@ -50,8 +53,14 @@ export class EvaluationOutboxSchema extends BaseModel {
     'updatedAt',
   ] as const
   $columns = EvaluationOutboxSchema.$columns
+  @column()
+  declare attempt: number
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare dispatchClaimToken: string | null
+  @column.dateTime()
+  declare dispatchLeaseExpiresAt: DateTime | null
   @column()
   declare evaluationId: number
   @column()
@@ -64,6 +73,78 @@ export class EvaluationOutboxSchema extends BaseModel {
   declare publishedAt: DateTime | null
   @column()
   declare runId: number
+  @column()
+  declare tenantId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class EvaluationRunAttemptSchema extends BaseModel {
+  static $columns = [
+    'attempt',
+    'completedAt',
+    'createdAt',
+    'evaluationRunId',
+    'failureCategory',
+    'fencingToken',
+    'id',
+    'leaseExpiresAt',
+    'startedAt',
+    'status',
+    'tenantId',
+    'updatedAt',
+  ] as const
+  $columns = EvaluationRunAttemptSchema.$columns
+  @column()
+  declare attempt: number
+  @column.dateTime()
+  declare completedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare evaluationRunId: number
+  @column()
+  declare failureCategory: string | null
+  @column()
+  declare fencingToken: bigint | number | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime()
+  declare leaseExpiresAt: DateTime | null
+  @column.dateTime()
+  declare startedAt: DateTime | null
+  @column()
+  declare status: string
+  @column()
+  declare tenantId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class EvaluationRunResultSchema extends BaseModel {
+  static $columns = [
+    'createdAt',
+    'evaluationRunAttemptId',
+    'evidenceReferences',
+    'id',
+    'outcome',
+    'result',
+    'tenantId',
+    'updatedAt',
+  ] as const
+  $columns = EvaluationRunResultSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare evaluationRunAttemptId: number
+  @column()
+  declare evidenceReferences: any
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare outcome: string
+  @column()
+  declare result: any
   @column()
   declare tenantId: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -105,6 +186,7 @@ export class EvaluationRunSchema extends BaseModel {
     'agentId',
     'createdAt',
     'evaluationId',
+    'fencingToken',
     'id',
     'publicId',
     'status',
@@ -119,6 +201,8 @@ export class EvaluationRunSchema extends BaseModel {
   declare createdAt: DateTime
   @column()
   declare evaluationId: number
+  @column()
+  declare fencingToken: bigint | number
   @column({ isPrimary: true })
   declare id: number
   @column()

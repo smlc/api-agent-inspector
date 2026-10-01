@@ -1,16 +1,59 @@
-import type { EvaluationConfigurationSnapshot } from "@api-agent-inspector/shared";
+import type {
+  EvaluationConfigurationSnapshot,
+  EvaluationRunAttemptResult,
+  EvaluationRunQueueMessage,
+} from "@api-agent-inspector/shared";
 
 export type PersistedEvaluationRun = {
   runId: string;
   evaluationId: string;
+  runInternalId: number;
   runTenantId: string;
   evaluationTenantId: string;
+  status: string;
   configurationSnapshot: EvaluationConfigurationSnapshot;
 };
 
+export type ClaimedEvaluationRun = {
+  message: EvaluationRunQueueMessage;
+  persistedRun: PersistedEvaluationRun;
+  attemptId: number;
+  fencingToken: string;
+  leaseExpiresAt: string;
+};
+
+export type EvaluationRunClaimOutcome =
+  | { kind: "claimed"; claim: ClaimedEvaluationRun }
+  | { kind: "already_active" }
+  | { kind: "already_terminal" }
+  | { kind: "stale" };
+
+export type PendingRetryDispatch = {
+  outboxId: number;
+  claimToken: string;
+  message: EvaluationRunQueueMessage;
+};
+
 export interface EvaluationRunRepository {
-  loadByInternalIdAndTenant(
-    runInternalId: number,
-    tenantId: string,
-  ): Promise<PersistedEvaluationRun | null>;
+  claim(
+    message: EvaluationRunQueueMessage,
+    leaseDurationSeconds: number,
+  ): Promise<EvaluationRunClaimOutcome>;
+  completeSkipped(
+    claim: ClaimedEvaluationRun,
+    result: EvaluationRunAttemptResult,
+  ): Promise<boolean>;
+  recoverExpiredAttempts(
+    batchSize: number,
+    maxAttempts: number,
+  ): Promise<number>;
+  claimPendingRetryDispatches(
+    batchSize: number,
+    leaseDurationSeconds: number,
+  ): Promise<PendingRetryDispatch[]>;
+  markRetryDispatchPublished(
+    outboxId: number,
+    claimToken: string,
+  ): Promise<boolean>;
+  close(): Promise<void>;
 }

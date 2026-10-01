@@ -14,13 +14,18 @@ export default class extends BaseSchema {
         .inTable('evaluations')
       table.integer('run_id').unsigned().notNullable().references('id').inTable('evaluation_runs')
       table.string('event_type', 80).notNullable()
+      table.integer('attempt').notNullable().defaultTo(1)
       table.json('payload').notNullable()
       table.uuid('tenant_id').notNullable().references('id').inTable('tenants').onDelete('CASCADE')
       table.timestamp('published_at').nullable()
+      table.string('dispatch_claim_token', 36).nullable()
+      table.timestamp('dispatch_lease_expires_at').nullable()
       table.timestamp('created_at').notNullable()
       table.timestamp('updated_at').nullable()
 
       table.index(['published_at', 'created_at'])
+      table.index(['event_type', 'published_at', 'dispatch_lease_expires_at'])
+      table.unique(['run_id', 'attempt'])
       table.index('tenant_id')
     })
   }
