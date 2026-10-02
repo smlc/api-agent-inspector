@@ -116,6 +116,13 @@ The Evaluation Worker is a queue-only Cloudflare Worker. Run `pnpm --filter @api
 
 - The control plane (`apps/api`) sends one `POST /internal/dispatch` per created evaluation (`{evaluationId, tenantId, runs: [{runId, runInternalId, attempt}]}`, Bearer service token) to the Dispatch Worker, which validates the token and publishes one message per run to the `api-inspector-evaluations` Cloudflare Queue before accepting it. Queue messages retain the compact public evaluation/run IDs and add `runInternalId` (database primary key) and `tenantId` (UUID) for direct tenant-scoped lookup; the Evaluation Worker must validate these values and the run/evaluation relationship against Neon before claiming work. Local dev needs `DISPATCH_WORKER_URL=http://localhost:8787` + `DISPATCH_SERVICE_TOKEN` in `apps/api/.env` and the same token in `apps/dispatch-worker/.dev.vars` (see `.dev.vars.example`; both gitignored). Without `wrangler dev` running, evaluation creation still commits but flashes a dispatch error. `POST /api/v1/evaluations` returns `202` after dispatch acceptance, `502` when the worker is unreachable.
 - Gotcha: in `ace serve --hmr` dev, request-time `logger.info/error` output from the app process may not appear in the portless `app.log` (HMR supervisor stdio quirk); the same calls do appear in `node ace test` output — verify logging via tests, not the dev log.
+- Retry dispatch from the Evaluation Worker goes through the `DISPATCH_WORKER` service binding (`https://dispatch.internal/internal/dispatch`), not over HTTP. **That call does not complete under `wrangler dev`**: the Dispatch Worker logs `handling POST https://dispatch.internal/internal/dispatch` and never returns, so `markRetryDispatchPublished` is never reached and the retry outbox intent stays leased until it expires and is re-claimed on the next cron tick. Calling the same endpoint directly on `:8787` returns `202` and publishes normally, and the published message is consumed normally — so the handler is fine and this is the local service-binding hop. Consequence: a lease-expiry-recovered attempt never receives a message locally, so the full retry loop is only verifiable against a deployed worker. Recovered attempts that are waiting on this are visible as an unpublished `evaluation.run.retry_queued` outbox row plus a `queued` attempt row.
+- To exercise the Evaluation Worker's `scheduled()` recovery handler locally, do **not** use `GET /cdn-cgi/local/scheduled` (it returns "we lack a handler for ScheduledEvents"). POST to the Local Explorer endpoint with the cron in the **body**:
+  ```sh
+  curl -s -X POST "http://localhost:8787/cdn-cgi/local/explorer/api/local/scheduled?worker=api-agent-inspector-evaluation-worker" \
+    -H 'content-type: application/json' -d '{"cron":"* * * * *"}'
+  ```
+  The worker name must be the Evaluation Worker, otherwise the request lands on the Dispatch Worker. The response is `{"result":{"outcome":"ok"}}`; an `"exception"` outcome means the handler threw (often a stale Hyperdrive connection after `node ace migration:run` — re-run the migrations and retry).
 
 ### Local logs, traces, and metrics
 
@@ -189,6 +196,12 @@ skill (`.opencode/skill/self-verification/SKILL.md`).
   (gitignored) and should be attached to the Linear issue as verification.
 - `auth` saves a Playwright storage state; flows with tenant-data preconditions need a fresh
   `auth` run. Inertia `flash` is top-level in the page payload (`flash.*`), not `props.flash.*`.
+- Backend work needs database evidence too, not just UI assertions. `verify.mjs db "SELECT ..."`
+  runs read-only SQL (`--json`, `--file`; `--allow-write` only to fabricate state for a branch).
+  The `expectDb` step verb asserts query results inside a flow, so one flow can prove the UI
+  action _and_ the persisted rows — see `evaluations.new.start`, which asserts the run/attempt/
+  result rows after submitting the form. Cast `bigint` columns (`fencing_token::int`) when
+  comparing numbers; `pg` returns them as strings.
 
 ## Controller vs service boundary (lint-enforced)
 
@@ -244,7 +257,7 @@ Two runners, matched to each tool's strength. Do not migrate one to the other:
 - **Multitenancy (shared schema):** every customer table carries `tenant_id` (UUID FK → `tenants.id`, indexed). Tenants use a UUID primary key (no `public_id`; user-approved exception to the nanoid convention). Tenant-scoped models (Api, Evaluation, EvaluationRun, EvaluationStatusHistory, EvaluationRunStatusHistory, EvaluationOutbox) compose `withTenantScope()`, which overrides static `query()` to append `.where('tenant_id', ...)` and stamps `tenant_id` via a `beforeCreate` hook. `users` is NOT read-scoped; `users.tenant_id` is set explicitly during signup.
 - **Tenant context** is ALS-backed (`app/services/tenant_context.ts`), seeded by `tenant_middleware` from `auth.user.tenantId`. Fail-closed: scoped queries/creates without a context throw. Tenant-scoped creates must always require an active tenant context; if a caller supplies `tenantId`, reject it when it differs from the active context. Non-HTTP code (worker, console, tests) must wrap work in `TenantContext.run(tenantId, fn)`.
 - **Lucid 22 has no global scopes** and `@beforeFetch/@beforeFind` hooks do NOT cover `query()` chains; all finders route through static `query()`, which is why the mixin overrides it. Gotchas: decorators are NOT allowed inside class expressions (register mixin hooks imperatively via `TenantScoped.boot()` + `TenantScoped.before(...)`); string/UUID PK models need `static selfAssignPrimaryKey = true` or Lucid overwrites the id with sqlite's rowid.
-- **`database/schema.ts` is AUTO-GENERATED** by `node ace schema:generate` (runs automatically after `node ace migration:run`) — never hand-edit it.
+- **`database/schema.ts` is AUTO-GENERATED** by `node ace schema:generate` (runs automatically after `node ace migration:run`) — never hand-edit it. `schema:generate` emits it unformatted, so a bare `node ace migration:run` leaves `pnpm --filter api lint` failing on `prettier/prettier`. `dev.mjs` formats it after migrating (root `pnpm dev` is safe); when you migrate by hand, run `pnpm exec prettier --write apps/api/database/schema.ts` before linting or committing.
 - **SQLite migrations:** knex-sqlite implements `dropColumn` as full table recreation, which breaks on tables referenced by FKs, and NOT NULL columns can't be added to non-empty tables. Prefer folding schema changes into the original `createTable` migrations while pre-production; don't ship `alterTable` add-column migrations that must round-trip on sqlite.
 
 ## Architecture rules

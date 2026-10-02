@@ -331,6 +331,22 @@ The worker must be retry-safe and idempotent:
 - Cleanup in `finally`
 - Retry infrastructure failures, not ordinary deterministic task failures
 
+### Run claims, leases, and execution attempts
+
+Queue delivery is at-least-once, so the Evaluation Worker fences execution in Neon rather than trusting the message.
+
+Persistence is split so a retry never overwrites earlier output. `evaluation_run_attempts` holds one row per attempt with a unique `(evaluation_run_id, attempt)` identity, lifecycle timestamps, `status`, and `failure_category`. `evaluation_run_results` holds the outcome, result payload, and evidence references keyed by `evaluation_run_attempt_id`, so results are attempt-scoped. `evaluation_runs.fencing_token` is a generation counter; `evaluation_outbox` gained retry-intent columns (`attempt`, `dispatch_claim_token`, `dispatch_lease_expires_at`).
+
+Claiming is a single transaction that validates message identity (tenant, run, evaluation), serializes claimers per run, creates the attempt row, and grants a lease plus fencing token. It returns exactly one outcome: `claimed`, `already_active`, `already_terminal`, or `stale`. Only `claimed` reaches execution; the other three acknowledge the delivery without running it, which is what makes Queue redelivery safe.
+
+Every subsequent worker mutation — lease renewal, attempt completion, failure — is conditional on the current fencing token, a matching tenant/run/attempt, an active state, and an unexpired lease measured against the database clock. An expired executor therefore cannot overwrite newer state.
+
+Retry attempt numbers come from persisted state, never from counting Queue redeliveries. A scheduled handler (`scheduled()` in the Evaluation Worker, no public HTTP endpoint) scans expired leases and, in one Neon transaction, expires attempt N, advances the run fencing generation, creates attempt N+1 as `queued`, and inserts a retry dispatch outbox intent. After commit, pending intents are published through the authenticated Dispatch Worker, which may publish duplicates that claims then absorb idempotently.
+
+Sandbox execution is currently a stub: the worker records a terminal `skipped` result with reason `sandbox_execution_out_of_scope` and never reports success.
+
+Two known gaps remain. `DispatchWorkerClient` (`apps/worker/src/adapters/cloudflare/dispatch_worker_client.ts`) calls the Dispatch Worker service binding with no timeout, so a hung call blocks the scheduled invocation until the platform kills it; a bounded timeout should be added. Under `wrangler dev` that call does not return at all — the Dispatch Worker logs `handling POST https://dispatch.internal/internal/dispatch` and then goes silent, so `markRetryDispatchPublished` is never reached and the intent stays leased until it expires and is re-claimed. Calling the same endpoint directly on the local port works and the published message is consumed normally, so the handler is fine and the failure is specific to the local service-binding hop. Recovered attempts therefore never receive a message locally, and the full retry loop can only be verified against a deployed worker.
+
 ### Neon connection management
 
 The AdonisJS Container connects to Neon using Lucid's PostgreSQL driver over TLS. Use Neon’s pooled connection endpoint for runtime traffic and a direct endpoint for schema migrations or administrative operations requiring session-level PostgreSQL behavior. The Cloudflare Evaluation Worker connects through a Hyperdrive binding to Neon using a PostgreSQL driver. Keep Neon connection credentials and the dispatch service token in backend secrets; never pass them to coding-agent sandboxes.
