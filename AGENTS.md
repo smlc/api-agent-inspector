@@ -124,6 +124,12 @@ The Evaluation Worker is a queue-only Cloudflare Worker. Run `pnpm --filter @api
   ```
   The worker name must be the Evaluation Worker, otherwise the request lands on the Dispatch Worker. The response is `{"result":{"outcome":"ok"}}`; an `"exception"` outcome means the handler threw (often a stale Hyperdrive connection after `node ace migration:run` — re-run the migrations and retry).
 
+### Recovery cron — frequency and cost
+
+`"triggers": { "crons": ["* * * * *"] }` in `apps/worker/wrangler.jsonc` fires **once per minute**, not once per second: Cloudflare cron has no seconds field, and `* * * * *` is the finest granularity available (1,440 invocations/day, 43,200/month). Cost is not a concern on Workers Standard — that is 0.43% of the 10M included monthly requests, and an idle tick only runs two indexed Neon queries against an empty candidate set. Two caveats: the Workers **Free** plan caps CPU at 10ms per invocation, which an idle tick (~25-100ms wall locally) can exceed, and the retry publish is a worker-to-worker service-binding call, which is billed at the standard request rate.
+
+Keep it per-minute while the sandbox is a stub, but **revisit the lease/cron relationship once real execution lands**: `runLeaseDurationSeconds = 120` (`apps/worker/src/evaluation_run_consumer.ts`) plus minute-polling means recovery latency is bounded by the cron interval, and long real runs (provisioning, agent execution) will churn under a 120s lease. Tune the interval against observed run durations and actual lease-expiry rate — `*/2 * * * *` would already detect expiry well inside a 120s window. That is also the point to weigh Cloudflare Workflows, given the 15-minute ceiling on a single Queue consumer invocation.
+
 ### Local logs, traces, and metrics
 
 While `wrangler dev` runs (wrangler >= 4.118; we pin `^4.141.0`):
