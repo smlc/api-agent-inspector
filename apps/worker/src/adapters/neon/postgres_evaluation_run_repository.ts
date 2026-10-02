@@ -10,6 +10,7 @@ import type {
   ClaimedEvaluationRun,
   EvaluationRunClaimOutcome,
   EvaluationRunRepository,
+  ClaimedRetryDispatches,
   PendingRetryDispatch,
 } from "../../evaluation_run_repository.js";
 
@@ -99,9 +100,7 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
       const persistedRun = runResult.rows[0];
 
       if (!persistedRun) {
-        throw new Error(
-          "Evaluation run queue message does not match persisted state",
-        );
+        return { kind: "unknown_run" };
       }
 
       if (terminalRunStatuses.includes(persistedRun.status)) {
@@ -130,7 +129,7 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
       }
 
       if (latestAttempt && message.attempt > latestAttempt.attempt + 1) {
-        throw new Error("Evaluation run attempt is ahead of persisted state");
+        return { kind: "attempt_out_of_range" };
       }
 
       let attemptId: number;
@@ -149,7 +148,7 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
         attemptId = latestAttempt.id;
       } else {
         if (persistedRun.status !== "queued") {
-          throw new Error("Evaluation run is not in a claimable state");
+          return { kind: "not_claimable" };
         }
 
         if (
@@ -157,7 +156,7 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
           (latestAttempt !== undefined &&
             message.attempt !== latestAttempt.attempt + 1)
         ) {
-          throw new Error("Evaluation run attempt is ahead of persisted state");
+          return { kind: "attempt_out_of_range" };
         }
 
         const attemptResult = await client.query<{ id: number }>(
@@ -432,6 +431,8 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
         [batchSize],
       );
 
+      let recoveredCount = 0;
+
       for (const expired of candidates.rows) {
         const attemptUpdate = await client.query(
           `
@@ -488,6 +489,8 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
           throw new Error("Expired evaluation run was superseded");
         }
 
+        recoveredCount += 1;
+
         await this.transitionRunStatus(
           client,
           expired.runInternalId,
@@ -520,7 +523,7 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
             attempt: nextAttempt,
           };
 
-          await client.query(
+          const outboxResult = await client.query(
             `
               INSERT INTO evaluation_outbox (
                 evaluation_id,
@@ -553,17 +556,21 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
               expired.evaluationId,
             ],
           );
+
+          if (outboxResult.rowCount !== 1) {
+            throw new Error("Retry dispatch intent could not be recorded");
+          }
         }
       }
 
-      return candidates.rows.length;
+      return recoveredCount;
     });
   }
 
   async claimPendingRetryDispatches(
     batchSize: number,
     leaseDurationSeconds: number,
-  ): Promise<PendingRetryDispatch[]> {
+  ): Promise<ClaimedRetryDispatches> {
     return this.transaction(async (client) => {
       const rows = await client.query<OutboxRow>(
         `
@@ -582,8 +589,16 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
         [batchSize],
       );
       const pending: PendingRetryDispatch[] = [];
+      const quarantinedOutboxIds: number[] = [];
 
       for (const row of rows.rows) {
+        const message = parseEvaluationRunQueueMessage(row.payload);
+
+        if (!message) {
+          quarantinedOutboxIds.push(row.id);
+          continue;
+        }
+
         const claimToken = crypto.randomUUID();
         const claimResult = await client.query(
           `
@@ -602,15 +617,10 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
           continue;
         }
 
-        const message = parseEvaluationRunQueueMessage(row.payload);
-        if (!message) {
-          throw new Error("Retry outbox payload is invalid");
-        }
-
         pending.push({ outboxId: row.id, claimToken, message });
       }
 
-      return pending;
+      return { pending, quarantinedOutboxIds };
     });
   }
 

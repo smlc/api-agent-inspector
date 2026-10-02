@@ -48,7 +48,10 @@ const repositoryFor = (
   claim: vi.fn(async () => ({ kind: "claimed" as const, claim })),
   completeSkipped: vi.fn(async () => true),
   recoverExpiredAttempts: vi.fn(async () => 0),
-  claimPendingRetryDispatches: vi.fn(async () => []),
+  claimPendingRetryDispatches: vi.fn(async () => ({
+    pending: [],
+    quarantinedOutboxIds: [],
+  })),
   markRetryDispatchPublished: vi.fn(async () => true),
   close: vi.fn(async () => undefined),
   ...overrides,

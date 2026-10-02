@@ -2,8 +2,12 @@ import { Effect, ManagedRuntime } from "effect";
 import { createCloudflareWorkerAdapters } from "./adapters/cloudflare/worker_adapters.js";
 import type { CloudflareEvaluationWorkerEnvironment } from "./adapters/cloudflare/cloudflare_environment.js";
 import { EvaluationRunConsumer } from "./evaluation_run_consumer.js";
-import type { EvaluationRunRepository } from "./evaluation_run_repository.js";
+import type {
+  EvaluationRunRepository,
+  PendingRetryDispatch,
+} from "./evaluation_run_repository.js";
 import type { RetryDispatcher } from "./retry_dispatcher.js";
+import { asSafeError, getSafeErrorCode } from "./safe_error.js";
 
 type EvaluationRunQueueDelivery = Pick<Message<unknown>, "body">;
 
@@ -23,28 +27,65 @@ export const handleBatch = Effect.fn("EvaluationWorker.handleBatch")(function* (
   return yield* consumer.consume(batch.messages.map(({ body }) => body));
 });
 
-export const recoverExpiredRuns = async (
+const dispatchRetry = (
   repository: EvaluationRunRepository,
   dispatcher: RetryDispatcher,
-) => {
-  await repository.recoverExpiredAttempts(recoveryBatchSize, maximumAttempts);
-  const pending = await repository.claimPendingRetryDispatches(
-    retryDispatchBatchSize,
-    retryDispatchLeaseDurationSeconds,
+  pending: PendingRetryDispatch,
+) =>
+  Effect.tryPromise({
+    try: async () => {
+      await dispatcher.dispatch(pending.message);
+      await repository.markRetryDispatchPublished(
+        pending.outboxId,
+        pending.claimToken,
+      );
+    },
+    catch: (cause) => asSafeError("Failed to publish retry dispatch", cause),
+  }).pipe(
+    Effect.catch((error) =>
+      Effect.logError("Retry dispatch publication failed", {
+        outboxId: pending.outboxId,
+        evaluationId: pending.message.evaluationId,
+        runId: pending.message.runId,
+        attempt: pending.message.attempt,
+        errorCode: getSafeErrorCode(error),
+      }),
+    ),
   );
 
-  for (const dispatch of pending) {
-    try {
-      await dispatcher.dispatch(dispatch.message);
-      await repository.markRetryDispatchPublished(
-        dispatch.outboxId,
-        dispatch.claimToken,
-      );
-    } catch {
-      return;
-    }
+export const recoverExpiredRuns = Effect.fn(
+  "EvaluationWorker.recoverExpiredRuns",
+)(function* (
+  repository: EvaluationRunRepository,
+  dispatcher: RetryDispatcher,
+) {
+  yield* Effect.tryPromise({
+    try: () =>
+      repository.recoverExpiredAttempts(recoveryBatchSize, maximumAttempts),
+    catch: (cause) => asSafeError("Failed to recover expired attempts", cause),
+  });
+
+  const claimed = yield* Effect.tryPromise({
+    try: () =>
+      repository.claimPendingRetryDispatches(
+        retryDispatchBatchSize,
+        retryDispatchLeaseDurationSeconds,
+      ),
+    catch: (cause) =>
+      asSafeError("Failed to claim pending retry dispatches", cause),
+  });
+
+  for (const outboxId of claimed.quarantinedOutboxIds) {
+    yield* Effect.logError(
+      "Skipped retry dispatch with unparseable payload",
+      { outboxId },
+    );
   }
-};
+
+  for (const pending of claimed.pending) {
+    yield* dispatchRetry(repository, dispatcher, pending);
+  }
+});
 
 const runQueueBatch = async (
   batch: MessageBatch<unknown>,
@@ -69,7 +110,9 @@ const runRecovery = async (env: CloudflareEvaluationWorkerEnvironment) => {
   const adapters = createCloudflareWorkerAdapters(env);
 
   try {
-    await recoverExpiredRuns(adapters.evaluationRuns, adapters.retryDispatcher);
+    await Effect.runPromise(
+      recoverExpiredRuns(adapters.evaluationRuns, adapters.retryDispatcher),
+    );
   } finally {
     await adapters.evaluationRuns.close();
   }

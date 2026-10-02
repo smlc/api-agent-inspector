@@ -137,4 +137,117 @@ runIntegrationTest("PostgresEvaluationRunRepository concurrency", () => {
       await second.close();
     }
   });
+
+  it("reports an unknown run instead of throwing when persisted state is gone", async () => {
+    const repository = new PostgresEvaluationRunRepository(connectionString);
+
+    try {
+      const outcome = await repository.claim(
+        {
+          evaluationId: evaluationPublicId,
+          tenantId,
+          runId: `run_${"0".repeat(15)}`,
+          runInternalId: runId,
+          attempt: 1,
+        },
+        120,
+      );
+
+      expect(outcome.kind).toBe("unknown_run");
+    } finally {
+      await repository.close();
+    }
+  });
+
+  it("reports an out-of-range attempt instead of throwing on an attempt gap", async () => {
+    const repository = new PostgresEvaluationRunRepository(connectionString);
+
+    try {
+      const outcome = await repository.claim(
+        {
+          evaluationId: evaluationPublicId,
+          tenantId,
+          runId: runPublicId,
+          runInternalId: runId,
+          attempt: 9,
+        },
+        120,
+      );
+
+      expect(outcome.kind).toBe("attempt_out_of_range");
+    } finally {
+      await repository.close();
+    }
+  });
+
+  it("quarantines unparseable retry payloads without aborting the batch", async () => {
+    const recoveryRepository = new PostgresEvaluationRunRepository(
+      connectionString,
+    );
+    const goodOutboxId = await seedRetryOutboxRow(admin, {
+      evaluationDbId: evaluationId,
+      runDbId: runId,
+      attempt: 2,
+      tenantUuid: tenantId,
+      payload: {
+        evaluationId: evaluationPublicId,
+        tenantId,
+        runId: runPublicId,
+        runInternalId: runId,
+        attempt: 2,
+      },
+    });
+    const badOutboxId = await seedRetryOutboxRow(admin, {
+      evaluationDbId: evaluationId,
+      runDbId: runId,
+      attempt: 3,
+      tenantUuid: tenantId,
+      payload: { nonsense: true },
+    });
+
+    try {
+      const claimed = await recoveryRepository.claimPendingRetryDispatches(
+        50,
+        60,
+      );
+
+      expect(claimed.pending.map((entry) => entry.outboxId)).toEqual([
+        goodOutboxId,
+      ]);
+      expect(claimed.quarantinedOutboxIds).toEqual([badOutboxId]);
+    } finally {
+      await recoveryRepository.close();
+    }
+  });
 });
+
+const seedRetryOutboxRow = async (
+  admin: Client,
+  params: {
+    evaluationDbId: number;
+    runDbId: number;
+    attempt: number;
+    tenantUuid: string;
+    payload: unknown;
+  },
+) => {
+  const inserted = await admin.query<{ id: number }>(
+    `
+      INSERT INTO evaluation_outbox (
+        evaluation_id, run_id, event_type, attempt, payload,
+        tenant_id, created_at, updated_at
+      )
+      VALUES ($1, $2, 'evaluation.run.retry_queued', $3, $4::json, $5, clock_timestamp(), clock_timestamp())
+      RETURNING id
+    `,
+    [
+      params.evaluationDbId,
+      params.runDbId,
+      params.attempt,
+      JSON.stringify(params.payload),
+      params.tenantUuid,
+    ],
+  );
+
+  return inserted.rows[0].id;
+};

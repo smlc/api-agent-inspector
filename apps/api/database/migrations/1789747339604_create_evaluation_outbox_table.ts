@@ -24,8 +24,13 @@ export default class extends BaseSchema {
       table.timestamp('updated_at').nullable()
 
       table.index(['published_at', 'created_at'])
-      table.index(['event_type', 'published_at', 'dispatch_lease_expires_at'])
-      table.unique(['run_id', 'attempt'])
+      table.index(
+        ['event_type', 'published_at', 'dispatch_lease_expires_at'],
+        'evaluation_outbox_retry_claim_idx'
+      )
+      table.unique(['run_id', 'attempt'], {
+        indexName: 'evaluation_outbox_run_attempt_unique',
+      })
       table.index('tenant_id')
     })
   }

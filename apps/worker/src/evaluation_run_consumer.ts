@@ -4,39 +4,26 @@ import type {
 } from "@api-agent-inspector/shared";
 import { Context, Effect, Layer } from "effect";
 import { parseEvaluationRunQueueMessage } from "./evaluation_run_queue_message_parser.js";
-import type { EvaluationRunRepository } from "./evaluation_run_repository.js";
+import type {
+  EvaluationRunRepository,
+  EvaluationRunClaimOutcome,
+} from "./evaluation_run_repository.js";
+import { asSafeError } from "./safe_error.js";
+
+type ConsumableClaimOutcome = Exclude<
+  EvaluationRunClaimOutcome,
+  { kind: "claimed" }
+>["kind"];
 
 export type EvaluationRunConsumptionResult = {
   message: EvaluationRunQueueMessage;
-  outcome:
-    "skipped" | "already_active" | "already_terminal" | "stale" | "fenced";
+  outcome: ConsumableClaimOutcome | "skipped" | "fenced";
 };
 
 const runLeaseDurationSeconds = 120;
 const mockAttemptResult: EvaluationRunAttemptResult = {
   outcome: "skipped",
   reason: "sandbox_execution_out_of_scope",
-};
-
-const getSafeErrorCode = (cause: unknown): string | null => {
-  if (
-    typeof cause === "object" &&
-    cause !== null &&
-    "code" in cause &&
-    typeof cause.code === "string" &&
-    /^[A-Za-z0-9_]{1,32}$/.test(cause.code)
-  ) {
-    return cause.code;
-  }
-
-  return null;
-};
-
-const asSafeRepositoryError = (message: string, cause: unknown) => {
-  const code = getSafeErrorCode(cause);
-  return new Error(message, {
-    ...(code === null ? {} : { cause: { code } }),
-  });
 };
 
 export class EvaluationRunConsumer extends Context.Service<
@@ -70,7 +57,7 @@ export class EvaluationRunConsumer extends Context.Service<
             const claimOutcome = yield* Effect.tryPromise({
               try: () => repository.claim(message, runLeaseDurationSeconds),
               catch: (cause) =>
-                asSafeRepositoryError(
+                asSafeError(
                   "Failed to claim persisted evaluation run",
                   cause,
                 ),
@@ -94,7 +81,7 @@ export class EvaluationRunConsumer extends Context.Service<
                   mockAttemptResult,
                 ),
               catch: (cause) =>
-                asSafeRepositoryError(
+                asSafeError(
                   "Failed to persist evaluation run attempt result",
                   cause,
                 ),

@@ -26,12 +26,20 @@ export type EvaluationRunClaimOutcome =
   | { kind: "claimed"; claim: ClaimedEvaluationRun }
   | { kind: "already_active" }
   | { kind: "already_terminal" }
-  | { kind: "stale" };
+  | { kind: "stale" }
+  | { kind: "unknown_run" }
+  | { kind: "attempt_out_of_range" }
+  | { kind: "not_claimable" };
 
 export type PendingRetryDispatch = {
   outboxId: number;
   claimToken: string;
   message: EvaluationRunQueueMessage;
+};
+
+export type ClaimedRetryDispatches = {
+  pending: PendingRetryDispatch[];
+  quarantinedOutboxIds: number[];
 };
 
 export interface EvaluationRunRepository {
@@ -50,7 +58,7 @@ export interface EvaluationRunRepository {
   claimPendingRetryDispatches(
     batchSize: number,
     leaseDurationSeconds: number,
-  ): Promise<PendingRetryDispatch[]>;
+  ): Promise<ClaimedRetryDispatches>;
   markRetryDispatchPublished(
     outboxId: number,
     claimToken: string,
