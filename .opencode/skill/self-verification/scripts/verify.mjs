@@ -20,9 +20,11 @@ import {
   timestamp,
   unique,
 } from './lib/shared.mjs'
+import { commandDb, databaseSettings, queryDatabase } from './lib/db.mjs'
 
 const BOOLEAN_FLAGS = [
   'allow-mutating',
+  'allow-write',
   'dry-run',
   'headed',
   'help',
@@ -113,6 +115,7 @@ function formatStep(step) {
     step.target ? `${step.target}` : null,
     step.path ? `→ ${step.path}` : null,
     step.keys ? `keys=${step.keys}` : null,
+    step.query ? `sql=${step.query}` : null,
     step.value !== undefined ? `= ${JSON.stringify(step.value)}` : null,
     step.text !== undefined ? `~ ${JSON.stringify(step.text)}` : null,
     step.state ? `state=${step.state}` : null,
@@ -121,9 +124,37 @@ function formatStep(step) {
     .join(' ')
 }
 
+function normalizeCell(value) {
+  if (value === null || value === undefined) return null
+  if (value instanceof Date) return value.toISOString()
+  if (typeof value === 'object') return JSON.stringify(value)
+  return typeof value === 'number' ? value : String(value)
+}
+
+function rowMatches(expected, row) {
+  return Object.entries(expected).every(([key, value]) => {
+    const actual = normalizeCell(row[key])
+    const wanted = normalizeCell(value)
+    return actual === wanted
+  })
+}
+
+function assertRowMatches(expected, row, label) {
+  for (const [key, value] of Object.entries(expected)) {
+    const actual = normalizeCell(row[key])
+    const wanted = normalizeCell(value)
+    if (actual !== wanted) {
+      throw new Error(
+        `DB ${label} ${key} = ${JSON.stringify(actual)}, expected ${JSON.stringify(wanted)}`,
+      )
+    }
+  }
+}
+
 function classifyError(error) {
   const message = String(error?.message ?? error)
   if (/strict mode violation|resolved to \d+ elements|did not match any elements/i.test(message)) return 'selector'
+  if (/DB |Query returned|Column |No row matched/i.test(message)) return 'database'
   if (/Timeout .*exceeded|waitFor/i.test(message)) return 'timeout'
   if (/console/i.test(message)) return 'console_error'
   if (/net::|ECONNREFUSED|ENOTFOUND/i.test(message)) return 'environment'
@@ -361,6 +392,61 @@ async function runFlow({
         record.observed = 'clean'
         break
       }
+      case 'expectDb': {
+        const sql = substituteTokens(step.query ?? step.sql, tokenContext)
+        if (!sql) throw new Error('expectDb requires a "query" field')
+        const result = await queryDatabase(sql, flags)
+        record.db = {
+          query: sql,
+          rowCount: result.rowCount,
+          rows: result.rows,
+        }
+        record.expected = [
+          step.rowCount !== undefined ? `rowCount=${step.rowCount}` : null,
+          step.minRows !== undefined ? `rowCount>=${step.minRows}` : null,
+          step.row ? `row=${JSON.stringify(step.row)}` : null,
+          step.anyRow ? `anyRow=${JSON.stringify(step.anyRow)}` : null,
+          step.column ? `column=${step.column}` : null,
+          step.values ? `values=${JSON.stringify(step.values)}` : null,
+        ]
+          .filter(Boolean)
+          .join(' ')
+        record.observed = `${result.rowCount} row(s)`
+        if (step.rowCount !== undefined && result.rowCount !== step.rowCount) {
+          throw new Error(`Query returned ${result.rowCount} row(s), expected ${step.rowCount}`)
+        }
+        if (step.minRows !== undefined && result.rowCount < step.minRows) {
+          throw new Error(`Query returned ${result.rowCount} row(s), expected at least ${step.minRows}`)
+        }
+        if (step.row) {
+          const [first] = result.rows
+          if (!first) throw new Error('Query returned no rows; cannot assert first row')
+          assertRowMatches(step.row, first, 'first row')
+        }
+        if (step.anyRow) {
+          const match = result.rows.find((row) => rowMatches(step.anyRow, row))
+          if (!match) {
+            throw new Error(`No row matched ${JSON.stringify(step.anyRow)} in ${result.rowCount} row(s)`)
+          }
+          record.observed = `row ${JSON.stringify(match)}`
+        }
+        if (step.column) {
+          if (!result.rows.length) throw new Error(`Query returned no rows; cannot read column ${step.column}`)
+          const values = result.rows.map((row) => normalizeCell(row[step.column]))
+          if (step.values) {
+            const expected = step.values.map(normalizeCell)
+            if (JSON.stringify(values) !== JSON.stringify(expected)) {
+              throw new Error(
+                `Column ${step.column} = ${JSON.stringify(values)}, expected ${JSON.stringify(expected)}`,
+              )
+            }
+            record.observed = `${step.column}=${JSON.stringify(values)}`
+          } else if (!result.rows.some((row) => row[step.column] !== null && row[step.column] !== undefined)) {
+            throw new Error(`Column ${step.column} is NULL in every row`)
+          }
+        }
+        break
+      }
       case 'screenshot': {
         const file = join(shotsDir, `${String(index).padStart(2, '0')}-${step.name ?? 'shot'}.png`)
         await page.screenshot({ path: file, fullPage: step.full !== false })
@@ -473,8 +559,9 @@ async function runFlow({
     mkdirSync(dirname(saveStorageStatePath), { recursive: true })
     writeFileSync(saveStorageStatePath, JSON.stringify(await context.storageState(), null, 2))
     result.storageStateSaved = saveStorageStatePath
-    writeFileSync(result.artifacts.result, JSON.stringify(result, null, 2))
   }
+
+  writeFileSync(result.artifacts.result, JSON.stringify(result, null, 2))
 
   await context.close()
   await browser.close()
@@ -723,6 +810,32 @@ async function commandAuth(map, flags) {
   log.info('Authenticated flows will reuse it automatically.')
 }
 
+async function commandDbCmd(positionals, flags) {
+  const file = flags.file
+  const sql = flags.query ?? positionals.slice(1).join(' ')
+  if (file) {
+    const path = expandPath(file)
+    if (!existsSync(path)) {
+      log.fail(`No SQL file at ${path}`)
+      process.exitCode = 1
+      return
+    }
+    return commandDb(readFileSync(path, 'utf8'), flags)
+  }
+  if (!sql) {
+    log.fail('Usage: verify.mjs db "SELECT ..." [--json] | --file <path.sql>')
+    process.exitCode = 1
+    return
+  }
+  try {
+    await commandDb(sql, flags)
+  } catch (error) {
+    log.fail(`${error.message}`)
+    log.info(`connection source: ${databaseSettings(flags).source}`)
+    process.exitCode = 1
+  }
+}
+
 async function commandShot(map, positionals, flags) {
   const path = positionals[1] ?? '/dashboard/overview'
   const baseUrl = resolveBaseUrl(map, flags)
@@ -845,6 +958,8 @@ Usage:
   verify.mjs app <start|stop|status|logs> [--command <cmd>] [--tail <n>] [--grep <text>]
   verify.mjs auth [--login]
   verify.mjs shot [path] [--name <n>]
+  verify.mjs db "SELECT ..." [--json]        Run a read-only query against the local database
+  verify.mjs db --file <path.sql> [--json]  Run a read-only query from a file
   verify.mjs flows
   verify.mjs feature <featureId> [--flow <flowId>] [--allow-mutating] [--dry-run]
 
@@ -857,6 +972,8 @@ Global flags:
   --slowmo <ms>           Slow down actions
   --strict-tls            Enforce TLS verification (default: ignore)
   --json                  Print check output as JSON (feature-map.mjs)
+  --database-url <url>    Override the Postgres connection string for db/expectDb
+  --allow-write           Permit non-SELECT statements for db/expectDb (default: read-only)
 `)
 }
 
@@ -886,6 +1003,9 @@ async function main() {
       return
     case 'flows':
       commandFlows(map)
+      return
+    case 'db':
+      await commandDbCmd(positionals, flags)
       return
     case 'feature':
       await commandFeature(map, positionals, flags)

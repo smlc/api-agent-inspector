@@ -52,6 +52,22 @@ If a feature or assertion your change affects is **not** in the map, add it (see
 - Start it with `pnpm --filter api dev:portless` (`https://api.localhost:1355`). Run `portless list` for the active URL; in git worktrees the branch name is prefixed.
 - **Port 3333 is reserved** for the user's permanently running dev server. Never bind to it and never kill processes listening on it. Connecting to it to read state is fine: `--base-url http://localhost:3333`.
 - Base URL resolution order: `--base-url` → `$SELF_VERIFY_BASE_URL` → `feature-map.json` `app.baseUrl.default`.
+- Port 3333 is reserved, so on a machine where the user's server is already up, start a second instance on a free port for verification: set `PORT`/`APP_URL` (e.g. `3334`) and pass `--base-url http://localhost:3334`.
+
+## Querying the database
+
+Backend work is not proven by UI assertions alone. `verify.mjs db` runs read-only SQL against the local Postgres, and `expectDb` asserts inside a flow:
+
+```sh
+node .../verify.mjs db "select id, status, fencing_token from evaluation_runs order by id desc limit 5"
+node .../verify.mjs db --json "select count(*)::int as n from evaluation_run_attempts"
+node .../verify.mjs db --file path/to/query.sql
+```
+
+- Connection resolution: `--database-url` → `$SELF_VERIFY_DATABASE_URL` → `$DATABASE_URL` → `DB_*` from `apps/api/.env` → `LOCAL_PG_*` from `compose.yaml`. The resolved source is printed.
+- **Read-only by default.** Statements that do not start with `SELECT`/`WITH`/`EXPLAIN`/`SHOW`/`TABLE`/`VALUES` are refused unless you pass `--allow-write`. Use it when fabricating state to exercise a branch (e.g. expiring a lease), and restore it afterwards.
+- Cast in SQL when comparing numbers: `bigint` comes back as a string, so use `fencing_token::int`.
+- Bring the database up first: `docker compose up -d --wait postgres`, then `pnpm --filter api exec node ace migration:run` with the same `DB_*` variables the dev stack uses.
 - `verify.mjs app` can manage a server you start yourself:
   ```sh
   node .../verify.mjs app start            # detached; logs -> apps/api/tmp/self-verify/app.log
@@ -99,6 +115,7 @@ Prefer, in order: **role + accessible name → id → aria-label → semantic cl
 | `expectInertia`         | `path`, `equals?`        | Dot-path into the Inertia payload. **Flash is top-level**: `flash.success`, not `props.flash.success`.                                         |
 | `expectResponse`        | `urlIncludes`, `status?` | A recorded network response matches.                                                                                                           |
 | `expectNoConsoleErrors` | —                        | No non-ignorable console/page errors.                                                                                                          |
+| `expectDb`              | `query`, `rowCount?`, `minRows?`, `row?`, `anyRow?`, `column?`, `values?` | Run a read-only SQL query and assert on its rows. `row` matches columns of the first row; `column` + `values` compares one column across all rows in order. |
 | `screenshot`            | `name`, `full?`          | Full-page screenshot into the bundle.                                                                                                          |
 
 `target` is `@elementId` (resolved from the feature's `elements`), a CSS string, or `{ "role": "...", "name": "..." }`. Values support tokens: `{{unique}}`, `{{timestamp}}`, `{{runId}}`, `{{baseUrl}}`, `{{env:NAME}}`.
@@ -107,7 +124,7 @@ Prefer, in order: **role + accessible name → id → aria-label → semantic cl
 
 Written to `apps/api/tmp/self-verify/<timestamp>-<feature.flow>/` (gitignored):
 
-- `result.json` — status, per-step expected vs observed + duration, `failureCategory` (`assertion` | `selector` | `timeout` | `console_error` | `network` | `environment`), `consoleErrors`, `networkSummary`, `lastInertia`, screenshot paths.
+- `result.json` — status, per-step expected vs observed + duration, `failureCategory` (`assertion` | `selector` | `timeout` | `console_error` | `network` | `database` | `environment`), `consoleErrors`, `networkSummary`, `lastInertia`, screenshot paths, and the SQL + rows of any `expectDb` step.
 - `network.json` — every request/response (method, url, status, location).
 - `console.log` — raw and filtered console/page errors.
 - `screenshots/*.png` — step screenshots plus `failure-full.png` on failure.

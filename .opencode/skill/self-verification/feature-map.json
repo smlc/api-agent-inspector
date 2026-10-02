@@ -961,6 +961,48 @@
             { "do": "click", "target": "@start" },
             { "do": "assertUrl", "path": "/dashboard/overview" },
             { "do": "expectInertia", "path": "flash.success" },
+            { "do": "wait", "ms": 4000 },
+            {
+              "do": "expectDb",
+              "query": "SELECT count(*)::int AS attempts FROM evaluation_run_attempts WHERE evaluation_run_id IN (SELECT id FROM evaluation_runs WHERE evaluation_id = (SELECT id FROM evaluations ORDER BY id DESC LIMIT 1))",
+              "row": { "attempts": 4 }
+            },
+            {
+              "do": "expectDb",
+              "query": "SELECT a.status FROM evaluation_run_attempts a WHERE a.evaluation_run_id IN (SELECT id FROM evaluation_runs WHERE evaluation_id = (SELECT id FROM evaluations ORDER BY id DESC LIMIT 1))",
+              "column": "status",
+              "values": ["skipped", "skipped", "skipped", "skipped"]
+            },
+            {
+              "do": "expectDb",
+              "query": "SELECT a.attempt FROM evaluation_run_attempts a WHERE a.evaluation_run_id IN (SELECT id FROM evaluation_runs WHERE evaluation_id = (SELECT id FROM evaluations ORDER BY id DESC LIMIT 1))",
+              "column": "attempt",
+              "values": [1, 1, 1, 1]
+            },
+            {
+              "do": "expectDb",
+              "query": "SELECT res.outcome FROM evaluation_run_results res JOIN evaluation_run_attempts a ON a.id = res.evaluation_run_attempt_id WHERE a.evaluation_run_id IN (SELECT id FROM evaluation_runs WHERE evaluation_id = (SELECT id FROM evaluations ORDER BY id DESC LIMIT 1))",
+              "column": "outcome",
+              "values": ["skipped", "skipped", "skipped", "skipped"]
+            },
+            {
+              "do": "expectDb",
+              "query": "SELECT r.status FROM evaluation_runs r WHERE r.evaluation_id = (SELECT id FROM evaluations ORDER BY id DESC LIMIT 1)",
+              "column": "status",
+              "values": ["skipped", "skipped", "skipped", "skipped"]
+            },
+            {
+              "do": "expectDb",
+              "query": "SELECT r.fencing_token::int AS fencing_token FROM evaluation_runs r WHERE r.evaluation_id = (SELECT id FROM evaluations ORDER BY id DESC LIMIT 1)",
+              "column": "fencing_token",
+              "values": [1, 1, 1, 1]
+            },
+            {
+              "do": "expectDb",
+              "query": "SELECT o.attempt FROM evaluation_outbox o WHERE o.run_id IN (SELECT id FROM evaluation_runs WHERE evaluation_id = (SELECT id FROM evaluations ORDER BY id DESC LIMIT 1)) AND o.event_type = 'evaluation.run.queued'",
+              "column": "attempt",
+              "values": [1, 1, 1, 1]
+            },
             { "do": "screenshot", "name": "evaluation-queued" },
             { "do": "expectNoConsoleErrors" }
           ]
