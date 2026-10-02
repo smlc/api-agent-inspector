@@ -49,6 +49,15 @@
       },
     ],
   },
+  "services": [
+    {
+      "binding": "DISPATCH_WORKER",
+      "service": "api-agent-inspector-dispatch-worker",
+    },
+  ],
+  "triggers": {
+    "crons": ["* * * * *"],
+  },
   "observability": {
     "enabled": true,
   },

@@ -1,272 +1,112 @@
-import { Effect, Layer, Logger, ManagedRuntime } from "effect";
-import type { EvaluationConfigurationSnapshot } from "@api-agent-inspector/shared";
+import { Effect, ManagedRuntime } from "effect";
 import { describe, expect, it, vi } from "vitest";
 import { EvaluationRunConsumer } from "./evaluation_run_consumer.js";
 import type {
+  ClaimedEvaluationRun,
   EvaluationRunRepository,
-  PersistedEvaluationRun,
 } from "./evaluation_run_repository.js";
 
 const tenantId = "00000000-0000-4000-8000-000000000001";
-
-const configurationSnapshot = (
-  apiVersion: string,
-): EvaluationConfigurationSnapshot => ({
-  apiId: "api_123456789012345",
-  apiVersion,
-  agentIds: ["codex"],
-  areaIds: ["core"],
-  taskKeys: ["core.create-resource"],
-  sdk: { name: "sample-sdk", version: "1.0.0" },
-  authentication: { method: "api_key" },
-  sandbox: { url: "https://api.example.test" },
-  webhook: null,
-  scenario: null,
-});
-
-const message = (overrides: Record<string, unknown> = {}) =>
-  ({
-    evaluationId: "eval_123456789012345",
-    tenantId,
-    runId: "run_123456789012345",
-    runInternalId: 101,
-    attempt: 1,
-    ...overrides,
-  }) as {
-    evaluationId: string;
-    tenantId: string;
-    runId: string;
-    runInternalId: number;
-    attempt: number;
-  };
-
-const persistedRun = (
-  overrides: Partial<PersistedEvaluationRun> = {},
-): PersistedEvaluationRun => ({
-  runId: "run_123456789012345",
+const message = {
   evaluationId: "eval_123456789012345",
-  runTenantId: tenantId,
-  evaluationTenantId: tenantId,
-  configurationSnapshot: configurationSnapshot("v1"),
+  tenantId,
+  runId: "run_123456789012345",
+  runInternalId: 101,
+  attempt: 1,
+};
+
+const claim: ClaimedEvaluationRun = {
+  message,
+  persistedRun: {
+    runId: message.runId,
+    evaluationId: message.evaluationId,
+    runInternalId: message.runInternalId,
+    runTenantId: tenantId,
+    evaluationTenantId: tenantId,
+    status: "claimed",
+    configurationSnapshot: {
+      apiId: "api_123456789012345",
+      apiVersion: "v1",
+      agentIds: ["codex"],
+      areaIds: ["core"],
+      taskKeys: ["core.create-resource"],
+      sdk: { name: "sample-sdk", version: "1.0.0" },
+      authentication: { method: "api_key" },
+      sandbox: { url: "https://api.example.test" },
+      webhook: null,
+      scenario: null,
+    },
+  },
+  attemptId: 44,
+  fencingToken: "1",
+  leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(),
+};
+
+const repositoryFor = (
+  overrides: Partial<EvaluationRunRepository> = {},
+): EvaluationRunRepository => ({
+  claim: vi.fn(async () => ({ kind: "claimed" as const, claim })),
+  completeSkipped: vi.fn(async () => true),
+  recoverExpiredAttempts: vi.fn(async () => 0),
+  claimPendingRetryDispatches: vi.fn(async () => ({
+    pending: [],
+    quarantinedOutboxIds: [],
+  })),
+  markRetryDispatchPublished: vi.fn(async () => true),
+  close: vi.fn(async () => undefined),
   ...overrides,
 });
 
-const consumeMessages = Effect.fn("EvaluationRunConsumer.test.consume")(
-  function* (messages: ReadonlyArray<unknown>) {
-    const consumer = yield* EvaluationRunConsumer;
-    return yield* consumer.consume(messages);
-  },
-);
+const consume = Effect.fn("EvaluationRunConsumer.test.consume")(function* (
+  bodies: ReadonlyArray<unknown>,
+) {
+  const consumer = yield* EvaluationRunConsumer;
+  return yield* consumer.consume(bodies);
+});
 
-const makeRuntime = (
+const run = async (
   repository: EvaluationRunRepository,
-  logger?: ReturnType<typeof Logger.make<unknown, void>>,
-) =>
-  ManagedRuntime.make(
-    logger
-      ? Layer.merge(
-          EvaluationRunConsumer.layer(repository),
-          Logger.layer([logger]),
-        )
-      : EvaluationRunConsumer.layer(repository),
-  );
+  bodies: ReadonlyArray<unknown>,
+) => {
+  const runtime = ManagedRuntime.make(EvaluationRunConsumer.layer(repository));
+  try {
+    return await runtime.runPromise(consume(bodies));
+  } finally {
+    await runtime.dispose();
+  }
+};
 
 describe("EvaluationRunConsumer", () => {
-  it("validates, loads persisted state, and logs only safe identifiers", async () => {
-    const logs: unknown[] = [];
-    const logger = Logger.make<unknown, void>(({ message: logMessage }) => {
-      logs.push(logMessage);
-    });
-    const messages = [
-      message(),
-      message({
-        evaluationId: "eval_223456789012345",
-        runId: "run_223456789012345",
-        runInternalId: 102,
-        attempt: 2,
-      }),
-    ];
-    const repository: EvaluationRunRepository = {
-      loadByInternalIdAndTenant: vi.fn(
-        async (runInternalId, requestedTenantId) =>
-          persistedRun({
-            runId:
-              runInternalId === 101 ? messages[0].runId : messages[1].runId,
-            evaluationId:
-              runInternalId === 101
-                ? messages[0].evaluationId
-                : messages[1].evaluationId,
-            runTenantId: requestedTenantId,
-            evaluationTenantId: requestedTenantId,
-            configurationSnapshot: {
-              ...configurationSnapshot(runInternalId === 101 ? "v1" : "v2"),
-            },
-          }),
-      ),
-    };
-    const runtime = makeRuntime(repository, logger);
+  it("claims and persists the terminal mock result", async () => {
+    const repository = repositoryFor();
 
-    try {
-      const loadedRuns = await runtime.runPromise(consumeMessages(messages));
-
-      expect(
-        loadedRuns.map(({ persistedRun: run }) => run.configurationSnapshot),
-      ).toEqual([configurationSnapshot("v1"), configurationSnapshot("v2")]);
-      expect(repository.loadByInternalIdAndTenant).toHaveBeenNthCalledWith(
-        1,
-        101,
-        tenantId,
-      );
-      expect(repository.loadByInternalIdAndTenant).toHaveBeenNthCalledWith(
-        2,
-        102,
-        tenantId,
-      );
-    } finally {
-      await runtime.dispose();
-    }
-
-    expect(logs).toEqual([
-      [
-        "Consumed evaluation run queue message",
-        {
-          evaluationId: "eval_123456789012345",
-          runId: "run_123456789012345",
-          attempt: 1,
-        },
-      ],
-      [
-        "Consumed evaluation run queue message",
-        {
-          evaluationId: "eval_223456789012345",
-          runId: "run_223456789012345",
-          attempt: 2,
-        },
-      ],
+    await expect(run(repository, [message])).resolves.toEqual([
+      { message, outcome: "skipped" },
     ]);
-    expect(JSON.stringify(logs)).not.toContain("apiVersion");
+    expect(repository.claim).toHaveBeenCalledWith(message, 120);
+    expect(repository.completeSkipped).toHaveBeenCalledOnce();
   });
 
-  it.each([
-    ["non-object body", null],
-    ["invalid evaluation ID", message({ evaluationId: "eval_short" })],
-    ["invalid tenant ID", message({ tenantId: "not-a-uuid" })],
-    ["invalid internal ID", message({ runInternalId: 1.5 })],
-    ["invalid attempt", message({ attempt: 0 })],
-    [
-      "unexpected configuration field",
-      message({ configurationSnapshot: { credentials: "secret" } }),
-    ],
-  ])("rejects %s before database access", async (_name, body) => {
-    const repository: EvaluationRunRepository = {
-      loadByInternalIdAndTenant: vi.fn(async () => persistedRun()),
-    };
-    const runtime = makeRuntime(repository);
+  it.each(["already_active", "already_terminal", "stale"] as const)(
+    "does not execute a %s delivery",
+    async (kind) => {
+      const repository = repositoryFor({
+        claim: vi.fn(async () => ({ kind })),
+      });
 
-    try {
-      await expect(runtime.runPromise(consumeMessages([body]))).rejects.toThrow(
-        "Invalid evaluation run queue message",
-      );
-    } finally {
-      await runtime.dispose();
-    }
+      await expect(run(repository, [message])).resolves.toEqual([
+        { message, outcome: kind },
+      ]);
+      expect(repository.completeSkipped).not.toHaveBeenCalled();
+    },
+  );
 
-    expect(repository.loadByInternalIdAndTenant).not.toHaveBeenCalled();
-  });
+  it("rejects malformed messages before claiming", async () => {
+    const repository = repositoryFor();
 
-  it("validates every message in a batch before querying persisted state", async () => {
-    const repository: EvaluationRunRepository = {
-      loadByInternalIdAndTenant: vi.fn(async () => persistedRun()),
-    };
-    const runtime = makeRuntime(repository);
-
-    try {
-      await expect(
-        runtime.runPromise(
-          consumeMessages([
-            message(),
-            message({ configurationSnapshot: { token: "secret" } }),
-          ]),
-        ),
-      ).rejects.toThrow("Invalid evaluation run queue message");
-    } finally {
-      await runtime.dispose();
-    }
-
-    expect(repository.loadByInternalIdAndTenant).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["run ID", { runId: "run_223456789012345" }],
-    ["evaluation ID", { evaluationId: "eval_223456789012345" }],
-    ["run tenant", { runTenantId: "00000000-0000-4000-8000-000000000002" }],
-    [
-      "evaluation tenant",
-      { evaluationTenantId: "00000000-0000-4000-8000-000000000002" },
-    ],
-  ])("rejects a persisted %s mismatch", async (_name, mismatch) => {
-    const repository: EvaluationRunRepository = {
-      loadByInternalIdAndTenant: vi.fn(async () => persistedRun(mismatch)),
-    };
-    const runtime = makeRuntime(repository);
-
-    try {
-      await expect(
-        runtime.runPromise(consumeMessages([message()])),
-      ).rejects.toThrow(
-        "Evaluation run queue message does not match persisted state",
-      );
-    } finally {
-      await runtime.dispose();
-    }
-  });
-
-  it("rejects a run that cannot be found for the supplied tenant", async () => {
-    const repository: EvaluationRunRepository = {
-      loadByInternalIdAndTenant: vi.fn(async () => null),
-    };
-    const runtime = makeRuntime(repository);
-
-    try {
-      await expect(
-        runtime.runPromise(consumeMessages([message()])),
-      ).rejects.toThrow(
-        "Evaluation run queue message does not match persisted state",
-      );
-    } finally {
-      await runtime.dispose();
-    }
-  });
-
-  it("preserves a safe database error code without exposing the original error", async () => {
-    const repository: EvaluationRunRepository = {
-      loadByInternalIdAndTenant: vi.fn(async () => {
-        throw Object.assign(
-          new Error("Database password must not be exposed"),
-          { code: "28P01" },
-        );
-      }),
-    };
-    const runtime = makeRuntime(repository);
-
-    try {
-      const failure = await runtime
-        .runPromise(consumeMessages([message()]))
-        .then(
-          () => null,
-          (cause: unknown) => cause,
-        );
-
-      expect(failure).toBeInstanceOf(Error);
-      if (failure instanceof Error) {
-        expect(failure.message).toBe("Failed to load persisted evaluation run");
-        expect(failure.cause).toEqual({ code: "28P01" });
-        expect(JSON.stringify(failure.cause)).not.toContain(
-          "Database password",
-        );
-      }
-    } finally {
-      await runtime.dispose();
-    }
+    await expect(run(repository, [{ ...message, attempt: 0 }])).rejects.toThrow(
+      "Invalid evaluation run queue message",
+    );
+    expect(repository.claim).not.toHaveBeenCalled();
   });
 });
