@@ -1,0 +1,52 @@
+version: 2
+
+updates:
+  # One entry at the repo root covers the whole pnpm workspace: pnpm keeps a
+  # single pnpm-lock.yaml at the root and Dependabot resolves every workspace
+  # package (apps/*, packages/*) from it.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 10
+    # Bump the manifest range so the declared dependency matches what is
+    # installed and locked; Dependabot updates pnpm-lock.yaml in the same PR.
+    versioning-strategy: increase
+    commit-message:
+      prefix: 'chore(deps)'
+    labels:
+      - dependencies
+    groups:
+      # Minor and patch bumps are low-risk and arrive together; majors stay
+      # reviewable one PR at a time.
+      routine-updates:
+        update-types:
+          - minor
+          - patch
+      production-dependencies:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: 'chore(ci)'
+    labels:
+      - dependencies
+      - ci
+    groups:
+      actions-minor-patch:
+        update-types:
+          - minor
+          - patch
