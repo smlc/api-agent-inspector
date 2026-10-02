@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  DO_NOT_TRACK: "1"
+  # apps/api/.env is gitignored and apps/api/start/env.ts validates these at boot,
+  # so CI supplies them as process env vars (process env wins over .env files).
+  # Not secrets: test-only values.
+  APP_KEY: ci-only-app-key-not-a-secret-0123456789
+  APP_URL: http://127.0.0.1:3333
+  HOST: 127.0.0.1
+  PORT: "3333"
+  LOG_LEVEL: warn
+
+jobs:
+  lint:
+    name: Lint & typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: turbo-${{ runner.os }}-node24-${{ github.ref }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-node24-${{ github.ref }}-
+      - run: pnpm install --frozen-lockfile
+      # apps/api/.adonisjs is generated and gitignored. The tuyau client registry
+      # (apps/api/.adonisjs/client/registry) and .adonisjs/server/routes.d.ts are only
+      # emitted by the route scanner that runs while the dev server boots, so `tsc` and
+      # `node ace build` both need the dev server started once before they can work.
+      - name: Generate api codegen
+        run: |
+          mkdir -p apps/api/tmp
+          setsid bash -c 'cd apps/api && exec node ace serve --hmr' > /tmp/api-dev.log 2>&1 &
+          dev_pid=$!
+          for _ in $(seq 1 60); do
+            if [ -f apps/api/.adonisjs/server/routes.d.ts ] && [ -f apps/api/.adonisjs/client/registry/index.ts ]; then
+              break
+            fi
+            sleep 1
+          done
+          kill -9 -- -"$dev_pid" 2>/dev/null || kill -9 "$dev_pid" 2>/dev/null || true
+          if [ ! -f apps/api/.adonisjs/client/registry/index.ts ]; then
+            cat /tmp/api-dev.log
+            echo "::error::api codegen was not generated"
+            exit 1
+          fi
+        env:
+          NODE_ENV: development
+          SESSION_DRIVER: memory
+          DB_CONNECTION: sqlite
+          DB_FILE: tmp/test-db.sqlite3
+          DISPATCH_WORKER_URL: http://127.0.0.1:3999
+          DISPATCH_SERVICE_TOKEN: ci-only-token
+      - name: Build
+        run: pnpm build
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: turbo-${{ runner.os }}-node24-${{ github.ref }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-node24-${{ github.ref }}-
+      - run: pnpm install --frozen-lockfile
+      - name: Build packages and workers
+        run: pnpm exec turbo run build --filter='!api'
+      - name: Vitest (packages + workers)
+        run: pnpm exec turbo run test --filter='!api'
+      # apps/api/tmp holds the SQLite test database (DB_FILE in .env.test) and is gitignored.
+      - name: Prepare api tmp directory
+        run: mkdir -p apps/api/tmp
+      - name: Japa unit suite
+        run: pnpm --filter api test unit
+      # The Japa functional (e2e) suite is intentionally not run in CI; run it locally
+      # with `pnpm --filter api test functional`.
