@@ -4,6 +4,7 @@ import type {
   ExecOptions,
   ExecResult,
 } from "@api-agent-inspector/execution";
+import type { CredentialInjectionTarget } from "@api-agent-inspector/shared";
 import { Files } from "@cloudflare/sandbox";
 import { DurableObject } from "cloudflare:workers";
 import type { CloudflareEvaluationWorkerEnvironment } from "./cloudflare_environment.js";
@@ -41,6 +42,7 @@ const normalizeWorkspacePath = (path: string, allowRoot = false): string => {
 export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEvaluationWorkerEnvironment> {
   private readonly container: Container;
   private readonly files: Files;
+  private readonly injectedEnvironmentSecrets = new Map<string, string>();
   private startPromise: Promise<void> | null = null;
 
   constructor(
@@ -93,9 +95,15 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
             "-c",
             command,
           ];
+    const environmentVariables = {
+      ...options.env,
+      ...Object.fromEntries(this.injectedEnvironmentSecrets),
+    };
     const process = await this.container.exec(commandArgs, {
       cwd: normalizeWorkspacePath(options.cwd ?? WORKSPACE, true),
-      ...(options.env === undefined ? {} : { env: { ...options.env } }),
+      ...(Object.keys(environmentVariables).length === 0
+        ? {}
+        : { env: environmentVariables }),
     });
     const output = await process.output();
 
@@ -119,8 +127,53 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
   }
 
   async destroy(): Promise<void> {
+    this.injectedEnvironmentSecrets.clear();
     if (this.container.running) {
       await this.container.destroy();
+    }
+  }
+
+  async injectSecret(
+    target: CredentialInjectionTarget,
+    secretValue: string,
+  ): Promise<void> {
+    await this.ensureRunning();
+
+    if (target.kind === "environment") {
+      if (!/^[A-Z][A-Z0-9_]*$/.test(target.name)) {
+        throw new Error("Invalid credential environment variable name");
+      }
+      this.injectedEnvironmentSecrets.set(target.name, secretValue);
+      return;
+    }
+
+    const path = normalizeWorkspacePath(target.path);
+    const parent = path.slice(0, path.lastIndexOf("/"));
+    await this.files.mkdir(parent, { recursive: true });
+    await this.files.writeFile(path, secretValue);
+    const chmodProcess = await this.container.exec(["chmod", "600", path]);
+    const chmodOutput = await chmodProcess.output();
+    if (chmodOutput.exitCode !== 0) {
+      const removeProcess = await this.container.exec(["rm", "-f", "--", path]);
+      await removeProcess.output();
+      throw new Error(
+        "Failed to apply restricted permissions to credential file",
+      );
+    }
+  }
+
+  async clearSecret(target: CredentialInjectionTarget): Promise<void> {
+    if (target.kind === "environment") {
+      this.injectedEnvironmentSecrets.delete(target.name);
+      return;
+    }
+
+    const path = normalizeWorkspacePath(target.path);
+    if (!this.container.running) return;
+    const removeProcess = await this.container.exec(["rm", "-f", "--", path]);
+    const removeOutput = await removeProcess.output();
+    if (removeOutput.exitCode !== 0) {
+      throw new Error("Failed to remove credential file from sandbox");
     }
   }
 

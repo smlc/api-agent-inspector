@@ -5,10 +5,14 @@ import type {
   ExecOptions,
   ExecResult,
   ExecutionEnvironment,
+  SecureCredentialInjector,
 } from "@api-agent-inspector/execution";
+import type { CredentialInjectionTarget } from "@api-agent-inspector/shared";
 import type { EvaluationSandboxDurableObject } from "./evaluation_sandbox_durable_object.js";
 
-export class CloudflareExecutionEnvironment implements ExecutionEnvironment {
+export class CloudflareExecutionEnvironment
+  implements ExecutionEnvironment, SecureCredentialInjector
+{
   constructor(
     private readonly namespace: DurableObjectNamespace<EvaluationSandboxDurableObject>,
   ) {}
@@ -51,6 +55,21 @@ export class CloudflareExecutionEnvironment implements ExecutionEnvironment {
 
   async destroy(environment: EnvironmentHandle): Promise<void> {
     await this.stub(environment).destroy();
+  }
+
+  async injectSecret(
+    environment: EnvironmentHandle,
+    target: CredentialInjectionTarget,
+    secretValue: string,
+  ): Promise<void> {
+    await this.stub(environment).injectSecret(target, secretValue);
+  }
+
+  async clearSecret(
+    environment: EnvironmentHandle,
+    target: CredentialInjectionTarget,
+  ): Promise<void> {
+    await this.stub(environment).clearSecret(target);
   }
 
   private stub(environment: EnvironmentHandle) {

@@ -87,6 +87,8 @@ export interface CredentialInjectionPlan {
   credentialRef: string;
   scope: AgentRunCredentialScope;
   expiresAt: string;
+  revocable: boolean;
+  revocationRef?: string;
   injection: CredentialInjectionTarget;
 }
 
@@ -143,7 +145,8 @@ export function mapEnvironmentManifestToAgentRun(
       );
     }
 
-    const credential = mapping.credentialProvisioning as EvaluationCredentialProvisioning;
+    const credential =
+      mapping.credentialProvisioning as EvaluationCredentialProvisioning;
     if (
       mapping.credentialScope === undefined ||
       credential.scope.tenantId !== mapping.credentialScope.tenantId ||
@@ -170,6 +173,10 @@ export function mapEnvironmentManifestToAgentRun(
       credentialRef: credential.credentialRef,
       scope: { ...credential.scope },
       expiresAt: credential.lifetime.expiresAt,
+      revocable: credential.revocation.revocable,
+      ...(credential.revocation.revocationRef === undefined
+        ? {}
+        : { revocationRef: credential.revocation.revocationRef }),
       injection: { ...credential.injection },
     });
   }

@@ -3,6 +3,7 @@ import {
   validateEvaluationTargetConfiguration,
 } from "@api-agent-inspector/shared";
 import type {
+  CredentialInjectionTarget,
   EvaluationAgentId,
   EvaluationTargetConfiguration,
 } from "@api-agent-inspector/shared";
@@ -12,11 +13,7 @@ export interface EnvironmentHandle {
 }
 
 export type EnvironmentCleanupTrigger =
-  | "success"
-  | "failure"
-  | "timeout"
-  | "cancellation"
-  | "retry";
+  "success" | "failure" | "timeout" | "cancellation" | "retry";
 
 export interface EnvironmentRepository {
   kind: "empty";
@@ -79,7 +76,10 @@ function validatePath(
   validateText(value, field, issues);
   const path = typeof value === "string" ? value.trim() : "";
   if (path !== "" && (path.includes("..") || !path.startsWith("/"))) {
-    issues.push({ field, message: "must be an absolute path without parent traversal" });
+    issues.push({
+      field,
+      message: "must be an absolute path without parent traversal",
+    });
   }
 }
 
@@ -119,7 +119,11 @@ export function validateEnvironmentManifest(
     if (value.repository.kind !== "empty") {
       issues.push({ field: "repository.kind", message: "must be empty" });
     }
-    validatePath(value.repository.workingDirectory, "repository.workingDirectory", issues);
+    validatePath(
+      value.repository.workingDirectory,
+      "repository.workingDirectory",
+      issues,
+    );
   }
 
   if (!isRecord(value.task)) {
@@ -165,7 +169,10 @@ export function validateEnvironmentManifest(
     }
 
     if (!Array.isArray(value.cleanup.artifactPaths)) {
-      issues.push({ field: "cleanup.artifactPaths", message: "must be an array" });
+      issues.push({
+        field: "cleanup.artifactPaths",
+        message: "must be an array",
+      });
     } else {
       value.cleanup.artifactPaths.forEach((path, index) => {
         validatePath(path, `cleanup.artifactPaths[${index}]`, issues);
@@ -176,11 +183,15 @@ export function validateEnvironmentManifest(
   return issues;
 }
 
-export function isEnvironmentManifest(value: unknown): value is EnvironmentManifest {
+export function isEnvironmentManifest(
+  value: unknown,
+): value is EnvironmentManifest {
   return validateEnvironmentManifest(value).length === 0;
 }
 
-export function normalizeEnvironmentManifest(value: EnvironmentManifest): EnvironmentManifest {
+export function normalizeEnvironmentManifest(
+  value: EnvironmentManifest,
+): EnvironmentManifest {
   const issues = validateEnvironmentManifest(value);
   if (issues.length > 0) {
     throw new TypeError(
@@ -188,7 +199,9 @@ export function normalizeEnvironmentManifest(value: EnvironmentManifest): Enviro
     );
   }
 
-  const triggerOrder = new Map(cleanupTriggers.map((trigger, index) => [trigger, index]));
+  const triggerOrder = new Map(
+    cleanupTriggers.map((trigger, index) => [trigger, index]),
+  );
 
   return {
     target: normalizeEvaluationTargetConfiguration(value.target),
@@ -203,7 +216,9 @@ export function normalizeEnvironmentManifest(value: EnvironmentManifest): Enviro
       setupCommands: value.task.setupCommands.map((command) => command.trim()),
       testCommands: value.task.testCommands.map((command) => command.trim()),
     },
-    nonSecretEnvironmentVariableNames: [...value.nonSecretEnvironmentVariableNames]
+    nonSecretEnvironmentVariableNames: [
+      ...value.nonSecretEnvironmentVariableNames,
+    ]
       .map((name) => name.trim())
       .sort(),
     cleanup: {
@@ -217,7 +232,9 @@ export function normalizeEnvironmentManifest(value: EnvironmentManifest): Enviro
   };
 }
 
-export function serializeEnvironmentManifest(value: EnvironmentManifest): string {
+export function serializeEnvironmentManifest(
+  value: EnvironmentManifest,
+): string {
   return JSON.stringify(normalizeEnvironmentManifest(value));
 }
 
@@ -265,4 +282,16 @@ export interface ExecutionEnvironment {
     paths: ReadonlyArray<string>,
   ): Promise<Artifact[]>;
   destroy(environment: EnvironmentHandle): Promise<void>;
+}
+
+export interface SecureCredentialInjector {
+  injectSecret(
+    environment: EnvironmentHandle,
+    target: CredentialInjectionTarget,
+    secretValue: string,
+  ): Promise<void>;
+  clearSecret(
+    environment: EnvironmentHandle,
+    target: CredentialInjectionTarget,
+  ): Promise<void>;
 }

@@ -36,7 +36,10 @@ function manifest(agentId: "codex" | "claude-code"): EnvironmentManifest {
         runtime: pin("go1.24"),
         timeoutMs: 120000,
         resourceLimits: { cpuCores: 2, memoryMb: 1024, diskMb: 2048 },
-        networkPolicy: { allowInternet: false, allowedHosts: ["api.example.com"] },
+        networkPolicy: {
+          allowInternet: false,
+          allowedHosts: ["api.example.com"],
+        },
       },
     },
     agentId,
@@ -118,7 +121,9 @@ describe("agents", () => {
         LOG_LEVEL: "debug",
       },
     });
-    expect(JSON.stringify(prepared.input)).not.toContain("opaque-credential-ref");
+    expect(JSON.stringify(prepared.input)).not.toContain(
+      "opaque-credential-ref",
+    );
     expect(prepared.credentialInjectionPlans).toEqual([
       {
         authMethod: "bearer_token",
@@ -126,6 +131,8 @@ describe("agents", () => {
         credentialRef: "opaque-credential-ref",
         scope: credentialScope,
         expiresAt: "2026-01-01T00:15:00.000Z",
+        revocable: true,
+        revocationRef: "revoke-1",
         injection: { kind: "environment", name: "ACME_API_TOKEN" },
       },
     ]);
@@ -149,7 +156,9 @@ describe("agents", () => {
   });
 
   it("rejects undeclared and secret-named environment variables", () => {
-    const invalidEnvironmentVariables: ReadonlyArray<Readonly<Record<string, string>>> = [
+    const invalidEnvironmentVariables: ReadonlyArray<
+      Readonly<Record<string, string>>
+    > = [
       { EXTRA_FLAG: "true" },
       { ACME_API_TOKEN: "should-not-be-a-plain-variable" },
     ];
@@ -196,7 +205,9 @@ describe("agents", () => {
         credentialScope: { ...credentialScope, runId: "another-run" },
         now: new Date("2026-01-01T00:01:00.000Z"),
       }),
-    ).toThrowError(expect.objectContaining({ category: "credential_scope_mismatch" }));
+    ).toThrowError(
+      expect.objectContaining({ category: "credential_scope_mismatch" }),
+    );
 
     expect(() =>
       mapEnvironmentManifestToAgentRun({
