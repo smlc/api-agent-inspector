@@ -1,11 +1,11 @@
 # Graph Report - api-agent-inspector  (2026-10-07)
 
 ## Corpus Check
-- 216 files · ~116,198 words
+- 217 files · ~116,735 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1820 nodes · 2248 edges · 203 communities (130 shown, 73 thin omitted)
+- 1828 nodes · 2270 edges · 204 communities (130 shown, 74 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 53 edges (avg confidence: 0.73)
 - Token cost: 0 input · 0 output
 
@@ -105,7 +105,7 @@
 - eslint-plugin-react
 - eslint-plugin-react-hooks
 - prelude.mjs
-- cloudflare_queue.ts
+- packages_shared_dist_src_index
 - @japa/assert
 - @japa/plugin-adonisjs
 - @japa/runner
@@ -131,11 +131,11 @@
 - evaluation_response_service.ts
 - OutboundHttpClientProvider
 - CreateAccountService
-- packages_shared_dist_src_index
+- DispatchEvaluationService
 - Production Impact: will this change hurt production?
 - r2_artifact_store.ts
 - dispatch-worker/src/index.ts
-- PostgresEvaluationRunRepository
+- evaluation_run_consumer.ts
 - validators/evaluation.ts
 - create_evaluation_service.ts
 - @japa/browser-client
@@ -170,18 +170,19 @@
 - sdk.md
 - postgres_evaluation_run_repository.ts
 - main.ts
-- evaluation_run_consumer.test.ts
+- ref_vitest
 - CloudflareExecutionEnvironment
-- validateEvaluationTargetConfiguration
-- dispatch_worker_client.ts
-- index.spec.ts
 - shared/src/index.test.ts
+- dispatch_worker_client.ts
+- redaction.ts
+- immutable_pins.ts
 - eslint-plugin-boundaries
 - validateEvaluationObservedEvidence
 - validateEvaluationTaskDefinition
 - @adonisjs/tsconfig
 - validateEvaluationCredentialProvisioning
-- @adonisjs/prettier-config
+- transition_evaluation_run_status_service.ts
+- @adonisjs/assembler
 
 ## God Nodes (most connected - your core abstractions)
 1. `imports` - 20 edges
@@ -215,7 +216,7 @@
 - **API → Environment → Tasks → Graders pipeline** — docs_api_agent_readiness_product_brief_md_four_core_primitives, docs_api_agent_readiness_product_brief_md_api_primitive, docs_api_agent_readiness_product_brief_md_environment_primitive, docs_api_agent_readiness_product_brief_md_task_primitive, docs_api_agent_readiness_product_brief_md_grader_primitive [EXTRACTED 1.00]
 - **Durable evaluation run protocol (Evaluation → Run → Attempt → GraderResult)** — docs_evaluation_api_architecture_review_html_evaluation, docs_evaluation_api_architecture_review_html_evaluation_run, docs_evaluation_api_architecture_review_html_execution_attempt, docs_evaluation_api_architecture_review_html_grader_result, docs_evaluation_api_architecture_review_html_outbox_pattern, docs_evaluation_api_architecture_review_html_configuration_snapshot [INFERRED 0.85]
 
-## Communities (203 total, 73 thin omitted)
+## Communities (204 total, 74 thin omitted)
 
 ### Community 1 - "API Agent Readiness — Technical Design"
 Cohesion: 0.08
@@ -235,7 +236,7 @@ Nodes (18): ApiRow, apis, ApiSummary, chart, chartMeta, EvaluationRow, Issue, is
 
 ### Community 6 - "devDependencies"
 Cohesion: 0.29
-Nodes (7): @adonisjs/assembler, @adonisjs/eslint-config, devDependencies, @adonisjs/assembler, @adonisjs/eslint-config, @types/luxon, @types/luxon
+Nodes (7): @adonisjs/eslint-config, @adonisjs/prettier-config, devDependencies, @adonisjs/eslint-config, @adonisjs/prettier-config, @types/luxon, @types/luxon
 
 ### Community 7 - "agents/package.json"
 Cohesion: 0.06
@@ -413,9 +414,9 @@ Nodes (33): dependencies, @api-agent-inspector/shared, effect, devDependencies, 
 Cohesion: 0.08
 Nodes (56): BOOLEAN_FLAGS, commandCheck(), commandResources(), commandVerdict(), hasCitation(), isCitation(), main(), printFinding() (+48 more)
 
-### Community 106 - "cloudflare_queue.ts"
-Cohesion: 0.52
-Nodes (4): QueueBinding, QueueMessageRequest, QueuePublisher, QueuePublishError
+### Community 106 - "packages_shared_dist_src_index"
+Cohesion: 0.27
+Nodes (7): QueueBinding, QueueMessageRequest, QueuePublisher, QueuePublishError, SendBatch, validPayload, packages_shared_dist_src_index
 
 ### Community 113 - "axios_outbound_http_client.ts"
 Cohesion: 0.46
@@ -441,10 +442,6 @@ Nodes (13): compilerOptions, outDir, tsBuildInfoFile, types, exclude, extends, i
 Cohesion: 0.29
 Nodes (3): FakeDispatchWorker, fakeDispatchWorkerPort, RecordedDispatchRequest
 
-### Community 144 - "packages_shared_dist_src_index"
-Cohesion: 0.22
-Nodes (4): DispatchEvaluationService, TransitionEvaluationRunStatusService, packages_shared_dist_src_index, packages_shared_dist_src_index_evaluationrunstatus
-
 ### Community 145 - "Production Impact: will this change hurt production?"
 Cohesion: 0.18
 Nodes (10): 1. Prelude (deterministic, ~200ms, no model), 2. Resolve the affected resources, 3. Build the trajectory ledger, 4. Report, Budget, Known limits — state these, do not paper over them, Production Impact: will this change hurt production?, Rules the prelude enforces (+2 more)
@@ -454,8 +451,12 @@ Cohesion: 0.33
 Nodes (4): artifactPathSegments(), R2ArtifactStore, ArtifactScope, ArtifactStore
 
 ### Community 148 - "dispatch-worker/src/index.ts"
-Cohesion: 0.36
-Nodes (8): makeCloudflareQueueLayer(), Dispatcher, handleRequest, isAuthorized(), json(), makeRuntime(), parseDispatchRequest(), timingSafeEqual()
+Cohesion: 0.31
+Nodes (9): makeCloudflareQueueLayer(), Dispatcher, Env, handleRequest, isAuthorized(), json(), makeRuntime(), parseDispatchRequest() (+1 more)
+
+### Community 149 - "evaluation_run_consumer.ts"
+Cohesion: 0.17
+Nodes (11): ConsumableClaimOutcome, EvaluationRunConsumer, EvaluationRunConsumptionResult, mockAttemptResult, claim, consume, message, run() (+3 more)
 
 ### Community 150 - "validators/evaluation.ts"
 Cohesion: 0.33
@@ -559,39 +560,39 @@ Nodes (6): Choose CLI or MCP, Inspect Neon Cache Behavior Per Query, Interpret R
 
 ### Community 185 - "postgres_evaluation_run_repository.ts"
 Cohesion: 0.14
-Nodes (17): activeRunStatuses, AttemptRow, OutboxRow, RecoveryRow, RunRow, terminalRunStatuses, ConsumableClaimOutcome, EvaluationRunConsumptionResult (+9 more)
+Nodes (12): activeRunStatuses, AttemptRow, OutboxRow, PostgresEvaluationRunRepository, RecoveryRow, RunRow, terminalRunStatuses, ClaimedEvaluationRun (+4 more)
 
 ### Community 186 - "main.ts"
+Cohesion: 0.16
+Nodes (13): createCloudflareWorkerAdapters(), EvaluationRunRepository, dispatchRetry(), EvaluationRunBatch, EvaluationRunQueueDelivery, handleBatch, recoverExpiredRuns, runQueueBatch() (+5 more)
+
+### Community 187 - "ref_vitest"
+Cohesion: 0.22
+Nodes (4): runIntegrationTest, message, postgres, ref_vitest
+
+### Community 189 - "shared/src/index.test.ts"
 Cohesion: 0.15
-Nodes (14): createCloudflareWorkerAdapters(), EvaluationRunConsumer, EvaluationRunRepository, dispatchRetry(), EvaluationRunBatch, EvaluationRunQueueDelivery, handleBatch, recoverExpiredRuns (+6 more)
+Nodes (19): addPinIssues(), isEvaluationTargetConfiguration(), isImmutableVersionPin(), normalizeEvaluationTargetConfiguration(), normalizeEvaluationTaskDefinition(), normalizeImmutableVersionPin(), serializeEvaluationTargetConfiguration(), serializeEvaluationTaskDefinition() (+11 more)
 
-### Community 187 - "evaluation_run_consumer.test.ts"
-Cohesion: 0.14
-Nodes (8): runIntegrationTest, claim, consume, message, run(), message, postgres, ref_vitest
+### Community 191 - "redaction.ts"
+Cohesion: 0.39
+Nodes (7): RedactedError, redactEnvironmentVariables(), redactError(), redactEvidenceValue(), redactSecretText(), replaceKnownSecrets(), SecretRedactionOptions
 
-### Community 189 - "validateEvaluationTargetConfiguration"
-Cohesion: 0.18
-Nodes (12): addPinIssues(), isEvaluationTargetConfiguration(), isImmutableVersionPin(), normalizeEvaluationTargetConfiguration(), normalizeImmutableVersionPin(), serializeEvaluationTargetConfiguration(), serializeImmutableVersionPin(), validateEvaluationTargetConfiguration() (+4 more)
-
-### Community 191 - "index.spec.ts"
-Cohesion: 0.33
-Nodes (3): Env, SendBatch, validPayload
-
-### Community 194 - "shared/src/index.test.ts"
-Cohesion: 0.14
-Nodes (15): completeTargetConfiguration, invalidTargetFixtures, observedOnlyFixture, EvaluationObservedEvidence, EvaluationTargetConfiguration, ImmutableVersionPin, normalizeEvaluationCredentialProvisioning(), normalizeEvaluationObservedEvidence() (+7 more)
+### Community 194 - "immutable_pins.ts"
+Cohesion: 0.25
+Nodes (6): completeTargetConfiguration, invalidTargetFixtures, observedOnlyFixture, EvaluationObservedEvidence, EvaluationTargetConfiguration, ImmutableVersionPin
 
 ### Community 198 - "validateEvaluationObservedEvidence"
-Cohesion: 0.50
-Nodes (5): isEvaluationObservedEvidence(), validateEvaluationObservedEvidence(), validateObservedDuration(), validateObservedNumber(), validateObservedText()
+Cohesion: 0.33
+Nodes (7): isEvaluationObservedEvidence(), normalizeEvaluationObservedEvidence(), serializeEvaluationObservedEvidence(), validateEvaluationObservedEvidence(), validateObservedDuration(), validateObservedNumber(), validateObservedText()
 
 ### Community 199 - "validateEvaluationTaskDefinition"
-Cohesion: 0.38
-Nodes (7): isEvaluationTaskDefinition(), normalizeEvaluationTaskDefinition(), serializeEvaluationTaskDefinition(), validateEvaluationTaskDefinition(), validateRelativeTaskPath(), validateTaskCommands(), validateTaskText()
+Cohesion: 0.60
+Nodes (5): isEvaluationTaskDefinition(), validateEvaluationTaskDefinition(), validateRelativeTaskPath(), validateTaskCommands(), validateTaskText()
 
 ### Community 201 - "validateEvaluationCredentialProvisioning"
-Cohesion: 0.47
-Nodes (6): findForbiddenCredentialKeys(), isEvaluationCredentialProvisioning(), isRecord(), validateCredentialText(), validateEvaluationCredentialProvisioning(), validateIsoTimestamp()
+Cohesion: 0.32
+Nodes (8): findForbiddenCredentialKeys(), isEvaluationCredentialProvisioning(), isRecord(), normalizeEvaluationCredentialProvisioning(), serializeEvaluationCredentialProvisioning(), validateCredentialText(), validateEvaluationCredentialProvisioning(), validateIsoTimestamp()
 
 ## Ambiguous Edges - Review These
 - `Recommendations Engine` → `Configuration Snapshot (frozen versions per evaluation)`  [AMBIGUOUS]
@@ -602,7 +603,7 @@ Nodes (6): findForbiddenCredentialKeys(), isEvaluationCredentialProvisioning(), 
 ## Knowledge Gaps
 - **812 isolated node(s):** `$schema`, `.opencode/plugins/graphify.js`, `type`, `url`, `BOOLEAN_FLAGS` (+807 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **73 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **74 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
@@ -611,7 +612,7 @@ _Questions this graph is uniquely positioned to answer:_
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
 - **What is the exact relationship between `OpenCode Brand Logo` and `opencode-logo-dark.svg`?**
   _Edge tagged AMBIGUOUS (relation: rationale_for) - confidence is low._
-- **Why does `devDependencies` connect `devDependencies` to `imports`, `@japa/browser-client`, `hot-hook`, `@japa/api-client`, `eslint-plugin-boundaries`, `@adonisjs/tsconfig`, `@adonisjs/prettier-config`, `csrf`, `eslint`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `@japa/assert`, `@japa/plugin-adonisjs`, `@japa/runner`, `pino-pretty`, `@poppinss/ts-exec`, `prettier`, `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `vite`, `@vitejs/plugin-react`, `youch`?**
+- **Why does `devDependencies` connect `devDependencies` to `imports`, `@japa/browser-client`, `hot-hook`, `@japa/api-client`, `eslint-plugin-boundaries`, `@adonisjs/tsconfig`, `@adonisjs/assembler`, `csrf`, `eslint`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `@japa/assert`, `@japa/plugin-adonisjs`, `@japa/runner`, `pino-pretty`, `@poppinss/ts-exec`, `prettier`, `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `vite`, `@vitejs/plugin-react`, `youch`?**
   _High betweenness centrality (0.004) - this node is a cross-community bridge._
 - **Why does `dependencies` connect `dependencies` to `imports`?**
   _High betweenness centrality (0.003) - this node is a cross-community bridge._

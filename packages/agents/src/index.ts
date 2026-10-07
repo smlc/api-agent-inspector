@@ -1,7 +1,22 @@
-import type { EvaluationAgentId } from "@api-agent-inspector/shared";
+import {
+  isEvaluationCredentialProvisioning,
+  validateEvaluationCredentialProvisioning,
+} from "@api-agent-inspector/shared";
 import type {
+  CredentialInjectionTarget,
+  CredentialProvisioningSource,
+  EvaluationAgentId,
+  EvaluationAuthMethod,
+  EvaluationCredentialProvisioning,
+} from "@api-agent-inspector/shared";
+import type {
+  EnvironmentManifest,
   EnvironmentHandle,
   ExecutionEnvironment,
+} from "@api-agent-inspector/execution";
+import {
+  isEnvironmentManifest,
+  validateEnvironmentManifest,
 } from "@api-agent-inspector/execution";
 
 export type AgentRunStatus = "completed" | "failed" | "timed_out" | "cancelled";
@@ -31,4 +46,144 @@ export interface AgentRunResult {
 
 export interface AgentHarness {
   run(input: AgentRunInput): Promise<AgentRunResult>;
+}
+
+export type AgentRunMappingErrorCategory =
+  | "invalid_manifest"
+  | "invalid_environment_variables"
+  | "invalid_credential"
+  | "credential_scope_mismatch"
+  | "credential_expired";
+
+export class AgentRunMappingError extends Error {
+  constructor(
+    readonly category: AgentRunMappingErrorCategory,
+    message: string,
+  ) {
+    super(message);
+    this.name = "AgentRunMappingError";
+  }
+}
+
+export interface AgentRunCredentialScope {
+  tenantId: string;
+  evaluationId: string;
+  runId: string;
+}
+
+export interface AgentRunMappingInput {
+  manifest: unknown;
+  environment: EnvironmentHandle;
+  execution: ExecutionEnvironment;
+  environmentVariables?: Readonly<Record<string, string>>;
+  credentialProvisioning?: unknown;
+  credentialScope?: AgentRunCredentialScope;
+  now?: Date;
+}
+
+export interface CredentialInjectionPlan {
+  authMethod: EvaluationAuthMethod;
+  source: CredentialProvisioningSource;
+  credentialRef: string;
+  scope: AgentRunCredentialScope;
+  expiresAt: string;
+  injection: CredentialInjectionTarget;
+}
+
+export interface PreparedAgentRun {
+  input: AgentRunInput;
+  credentialInjectionPlans: CredentialInjectionPlan[];
+}
+
+const sensitiveEnvironmentVariableName =
+  /(?:api[_-]?key|authorization|credential|password|secret|token)/i;
+
+export function mapEnvironmentManifestToAgentRun(
+  mapping: AgentRunMappingInput,
+): PreparedAgentRun {
+  const manifestIssues = validateEnvironmentManifest(mapping.manifest);
+  if (manifestIssues.length > 0 || !isEnvironmentManifest(mapping.manifest)) {
+    throw new AgentRunMappingError(
+      "invalid_manifest",
+      `Cannot map invalid environment manifest: ${manifestIssues.map((issue) => `${issue.field} ${issue.message}`).join(", ")}`,
+    );
+  }
+
+  const manifest = mapping.manifest as EnvironmentManifest;
+  const allowedEnvironmentNames = new Set(
+    manifest.nonSecretEnvironmentVariableNames.map((name) => name.trim()),
+  );
+  const environmentVariables = mapping.environmentVariables ?? {};
+
+  for (const [name, value] of Object.entries(environmentVariables)) {
+    if (
+      typeof value !== "string" ||
+      !allowedEnvironmentNames.has(name) ||
+      sensitiveEnvironmentVariableName.test(name)
+    ) {
+      throw new AgentRunMappingError(
+        "invalid_environment_variables",
+        `Environment variable ${name} is not declared as non-secret in the manifest`,
+      );
+    }
+  }
+
+  const credentialInjectionPlans: CredentialInjectionPlan[] = [];
+  if (mapping.credentialProvisioning !== undefined) {
+    const credentialIssues = validateEvaluationCredentialProvisioning(
+      mapping.credentialProvisioning,
+    );
+    if (
+      credentialIssues.length > 0 ||
+      !isEvaluationCredentialProvisioning(mapping.credentialProvisioning)
+    ) {
+      throw new AgentRunMappingError(
+        "invalid_credential",
+        `Cannot map invalid credential provisioning metadata: ${credentialIssues.map((issue) => `${issue.field} ${issue.message}`).join(", ")}`,
+      );
+    }
+
+    const credential = mapping.credentialProvisioning as EvaluationCredentialProvisioning;
+    if (
+      mapping.credentialScope === undefined ||
+      credential.scope.tenantId !== mapping.credentialScope.tenantId ||
+      credential.scope.evaluationId !== mapping.credentialScope.evaluationId ||
+      credential.scope.runId !== mapping.credentialScope.runId
+    ) {
+      throw new AgentRunMappingError(
+        "credential_scope_mismatch",
+        "Credential provisioning scope does not match the current run",
+      );
+    }
+
+    const now = mapping.now ?? new Date();
+    if (Date.parse(credential.lifetime.expiresAt) <= now.getTime()) {
+      throw new AgentRunMappingError(
+        "credential_expired",
+        "Credential provisioning metadata is expired",
+      );
+    }
+
+    credentialInjectionPlans.push({
+      authMethod: credential.authMethod,
+      source: credential.source,
+      credentialRef: credential.credentialRef,
+      scope: { ...credential.scope },
+      expiresAt: credential.lifetime.expiresAt,
+      injection: { ...credential.injection },
+    });
+  }
+
+  return {
+    input: {
+      agentId: manifest.agentId,
+      taskKey: manifest.target.task.key,
+      instructions: manifest.task.scenario,
+      environment: mapping.environment,
+      execution: mapping.execution,
+      timeoutMs: manifest.target.execution.timeoutMs,
+      environmentVariables: { ...environmentVariables },
+    },
+    credentialInjectionPlans,
+  };
 }

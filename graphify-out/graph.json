@@ -52,17 +52,30 @@
   },
   "nodes": [
     {
-      "label": "EvaluationsController",
+      "label": "EvaluationRunConsumer",
       "file_type": "code",
-      "source_file": "apps/api/app/controllers/evaluations_controller.ts",
-      "source_location": "L17",
+      "source_file": "apps/worker/src/evaluation_run_consumer.ts",
+      "source_location": "L29",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
-      "id": "apps_api_app_controllers_evaluations_controller_evaluationscontroller",
+      "id": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer",
       "community": 0,
-      "community_name": "EvaluationsController",
-      "norm_label": "evaluationscontroller"
+      "community_name": "EvaluationRunRepository",
+      "norm_label": "evaluationrunconsumer"
+    },
+    {
+      "label": "EvaluationRunRepository",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_repository.ts",
+      "source_location": "L45",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository",
+      "community": 0,
+      "community_name": "EvaluationRunRepository",
+      "norm_label": "evaluationrunrepository"
     },
     {
       "label": "QueueBinding",
@@ -76,6 +89,19 @@
       "community": 106,
       "community_name": "packages_shared_dist_src_index",
       "norm_label": "queuebinding"
+    },
+    {
+      "label": "Env",
+      "file_type": "code",
+      "source_file": "apps/dispatch-worker/src/index.ts",
+      "source_location": "L10",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_dispatch_worker_src_index_env",
+      "community": 106,
+      "community_name": "packages_shared_dist_src_index",
+      "norm_label": "env"
     },
     {
       "label": "QueueMessageRequest",
@@ -429,19 +455,6 @@
       "norm_label": "dispatcher"
     },
     {
-      "label": "Env",
-      "file_type": "code",
-      "source_file": "apps/dispatch-worker/src/index.ts",
-      "source_location": "L10",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_dispatch_worker_src_index_env",
-      "community": 148,
-      "community_name": "dispatch-worker/src/index.ts",
-      "norm_label": "env"
-    },
-    {
       "label": "ConsumableClaimOutcome",
       "file_type": "code",
       "source_file": "apps/worker/src/evaluation_run_consumer.ts",
@@ -453,19 +466,6 @@
       "community": 149,
       "community_name": "evaluation_run_consumer.ts",
       "norm_label": "consumableclaimoutcome"
-    },
-    {
-      "label": "EvaluationRunConsumer",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_consumer.ts",
-      "source_location": "L29",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer",
-      "community": 149,
-      "community_name": "evaluation_run_consumer.ts",
-      "norm_label": "evaluationrunconsumer"
     },
     {
       "label": "EvaluationRunConsumptionResult",
@@ -481,6 +481,19 @@
       "norm_label": "evaluationrunconsumptionresult"
     },
     {
+      "label": "EvaluationsController",
+      "file_type": "code",
+      "source_file": "apps/api/app/controllers/evaluations_controller.ts",
+      "source_location": "L17",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_api_app_controllers_evaluations_controller_evaluationscontroller",
+      "community": 151,
+      "community_name": "EvaluationsController",
+      "norm_label": "evaluationscontroller"
+    },
+    {
       "label": "CreateEvaluationService",
       "file_type": "code",
       "source_file": "apps/api/app/services/create_evaluation_service.ts",
@@ -490,7 +503,7 @@
       "_origin": "ast",
       "id": "apps_api_app_services_create_evaluation_service_createevaluationservice",
       "community": 151,
-      "community_name": "create_evaluation_service.ts",
+      "community_name": "EvaluationsController",
       "norm_label": "createevaluationservice"
     },
     {
@@ -503,7 +516,7 @@
       "_origin": "ast",
       "id": "apps_api_app_services_submit_evaluation_service_submitevaluationservice",
       "community": 151,
-      "community_name": "create_evaluation_service.ts",
+      "community_name": "EvaluationsController",
       "norm_label": "submitevaluationservice"
     },
     {
@@ -1129,19 +1142,6 @@
       "community": 185,
       "community_name": "postgres_evaluation_run_repository.ts",
       "norm_label": "persistedevaluationrun"
-    },
-    {
-      "label": "EvaluationRunRepository",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_repository.ts",
-      "source_location": "L45",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository",
-      "community": 186,
-      "community_name": "main.ts",
-      "norm_label": "evaluationrunrepository"
     },
     {
       "label": "EvaluationRunBatch",
@@ -1810,7 +1810,7 @@
       "label": "AgentHarness",
       "file_type": "code",
       "source_file": "packages/agents/src/index.ts",
-      "source_location": "L32",
+      "source_location": "L47",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
@@ -1820,10 +1820,23 @@
       "norm_label": "agentharness"
     },
     {
+      "label": "AgentRunCredentialScope",
+      "file_type": "code",
+      "source_file": "packages/agents/src/index.ts",
+      "source_location": "L68",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "packages_agents_src_index_agentruncredentialscope",
+      "community": 68,
+      "community_name": "agents/src/index.ts",
+      "norm_label": "agentruncredentialscope"
+    },
+    {
       "label": "AgentRunInput",
       "file_type": "code",
       "source_file": "packages/agents/src/index.ts",
-      "source_location": "L9",
+      "source_location": "L24",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
@@ -1833,10 +1846,49 @@
       "norm_label": "agentruninput"
     },
     {
+      "label": "AgentRunMappingError",
+      "file_type": "code",
+      "source_file": "packages/agents/src/index.ts",
+      "source_location": "L58",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "packages_agents_src_index_agentrunmappingerror",
+      "community": 68,
+      "community_name": "agents/src/index.ts",
+      "norm_label": "agentrunmappingerror"
+    },
+    {
+      "label": "AgentRunMappingErrorCategory",
+      "file_type": "code",
+      "source_file": "packages/agents/src/index.ts",
+      "source_location": "L51",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "packages_agents_src_index_agentrunmappingerrorcategory",
+      "community": 68,
+      "community_name": "agents/src/index.ts",
+      "norm_label": "agentrunmappingerrorcategory"
+    },
+    {
+      "label": "AgentRunMappingInput",
+      "file_type": "code",
+      "source_file": "packages/agents/src/index.ts",
+      "source_location": "L74",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "packages_agents_src_index_agentrunmappinginput",
+      "community": 68,
+      "community_name": "agents/src/index.ts",
+      "norm_label": "agentrunmappinginput"
+    },
+    {
       "label": "AgentRunResult",
       "file_type": "code",
       "source_file": "packages/agents/src/index.ts",
-      "source_location": "L19",
+      "source_location": "L34",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
@@ -1849,7 +1901,7 @@
       "label": "AgentRunStatus",
       "file_type": "code",
       "source_file": "packages/agents/src/index.ts",
-      "source_location": "L7",
+      "source_location": "L22",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
@@ -1857,6 +1909,32 @@
       "community": 68,
       "community_name": "agents/src/index.ts",
       "norm_label": "agentrunstatus"
+    },
+    {
+      "label": "CredentialInjectionPlan",
+      "file_type": "code",
+      "source_file": "packages/agents/src/index.ts",
+      "source_location": "L84",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "packages_agents_src_index_credentialinjectionplan",
+      "community": 68,
+      "community_name": "agents/src/index.ts",
+      "norm_label": "credentialinjectionplan"
+    },
+    {
+      "label": "PreparedAgentRun",
+      "file_type": "code",
+      "source_file": "packages/agents/src/index.ts",
+      "source_location": "L93",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "packages_agents_src_index_preparedagentrun",
+      "community": 68,
+      "community_name": "agents/src/index.ts",
+      "norm_label": "preparedagentrun"
     },
     {
       "label": "Artifact",
@@ -2249,64 +2327,112 @@
       "norm_label": "evaluationstatushistory"
     },
     {
-      "label": "asArray()",
+      "label": ".layer()",
       "file_type": "code",
-      "source_file": "apps/api/app/controllers/evaluations_controller.ts",
-      "source_location": "L11",
+      "source_file": "apps/worker/src/evaluation_run_consumer.ts",
+      "source_location": "L37",
       "_callable": true,
       "_origin": "ast",
-      "id": "apps_api_app_controllers_evaluations_controller_asarray",
+      "id": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer_layer",
       "community": 0,
-      "community_name": "EvaluationsController",
-      "norm_label": "asarray()"
+      "community_name": "EvaluationRunRepository",
+      "norm_label": ".layer()"
     },
     {
-      "label": ".apiStore()",
+      "label": "repositoryFor()",
       "file_type": "code",
-      "source_file": "apps/api/app/controllers/evaluations_controller.ts",
-      "source_location": "L70",
+      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
+      "source_location": "L45",
       "_callable": true,
       "_origin": "ast",
-      "id": "apps_api_app_controllers_evaluations_controller_evaluationscontroller_apistore",
+      "id": "apps_worker_src_evaluation_run_consumer_test_repositoryfor",
       "community": 0,
-      "community_name": "EvaluationsController",
-      "norm_label": ".apistore()"
+      "community_name": "EvaluationRunRepository",
+      "norm_label": "repositoryfor()"
     },
     {
-      "label": ".create()",
+      "label": "run()",
       "file_type": "code",
-      "source_file": "apps/api/app/controllers/evaluations_controller.ts",
-      "source_location": "L18",
+      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
+      "source_location": "L67",
       "_callable": true,
       "_origin": "ast",
-      "id": "apps_api_app_controllers_evaluations_controller_evaluationscontroller_create",
+      "id": "apps_worker_src_evaluation_run_consumer_test_run",
       "community": 0,
-      "community_name": "EvaluationsController",
-      "norm_label": ".create()"
+      "community_name": "EvaluationRunRepository",
+      "norm_label": "run()"
     },
     {
-      "label": ".overview()",
+      "label": ".claim()",
       "file_type": "code",
-      "source_file": "apps/api/app/controllers/evaluations_controller.ts",
-      "source_location": "L31",
+      "source_file": "apps/worker/src/evaluation_run_repository.ts",
+      "source_location": "L46",
       "_callable": true,
       "_origin": "ast",
-      "id": "apps_api_app_controllers_evaluations_controller_evaluationscontroller_overview",
+      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_claim",
       "community": 0,
-      "community_name": "EvaluationsController",
-      "norm_label": ".overview()"
+      "community_name": "EvaluationRunRepository",
+      "norm_label": ".claim()"
     },
     {
-      "label": ".store()",
+      "label": ".claimPendingRetryDispatches()",
       "file_type": "code",
-      "source_file": "apps/api/app/controllers/evaluations_controller.ts",
-      "source_location": "L40",
+      "source_file": "apps/worker/src/evaluation_run_repository.ts",
+      "source_location": "L58",
       "_callable": true,
       "_origin": "ast",
-      "id": "apps_api_app_controllers_evaluations_controller_evaluationscontroller_store",
+      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_claimpendingretrydispatches",
       "community": 0,
-      "community_name": "EvaluationsController",
-      "norm_label": ".store()"
+      "community_name": "EvaluationRunRepository",
+      "norm_label": ".claimpendingretrydispatches()"
+    },
+    {
+      "label": ".close()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_repository.ts",
+      "source_location": "L66",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_close",
+      "community": 0,
+      "community_name": "EvaluationRunRepository",
+      "norm_label": ".close()"
+    },
+    {
+      "label": ".completeSkipped()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_repository.ts",
+      "source_location": "L50",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_completeskipped",
+      "community": 0,
+      "community_name": "EvaluationRunRepository",
+      "norm_label": ".completeskipped()"
+    },
+    {
+      "label": ".markRetryDispatchPublished()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_repository.ts",
+      "source_location": "L62",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_markretrydispatchpublished",
+      "community": 0,
+      "community_name": "EvaluationRunRepository",
+      "norm_label": ".markretrydispatchpublished()"
+    },
+    {
+      "label": ".recoverExpiredAttempts()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_repository.ts",
+      "source_location": "L54",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_recoverexpiredattempts",
+      "community": 0,
+      "community_name": "EvaluationRunRepository",
+      "norm_label": ".recoverexpiredattempts()"
     },
     {
       "label": "Signup()",
@@ -3245,30 +3371,6 @@
       "norm_label": "timingsafeequal()"
     },
     {
-      "label": "repositoryFor()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
-      "source_location": "L45",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_consumer_test_repositoryfor",
-      "community": 149,
-      "community_name": "evaluation_run_consumer.ts",
-      "norm_label": "repositoryfor()"
-    },
-    {
-      "label": "run()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
-      "source_location": "L67",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_consumer_test_run",
-      "community": 149,
-      "community_name": "evaluation_run_consumer.ts",
-      "norm_label": "run()"
-    },
-    {
       "label": "parseEvaluationRunQueueMessage()",
       "file_type": "code",
       "source_file": "apps/worker/src/evaluation_run_queue_message_parser.ts",
@@ -3281,6 +3383,66 @@
       "norm_label": "parseevaluationrunqueuemessage()"
     },
     {
+      "label": "asArray()",
+      "file_type": "code",
+      "source_file": "apps/api/app/controllers/evaluations_controller.ts",
+      "source_location": "L11",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_api_app_controllers_evaluations_controller_asarray",
+      "community": 151,
+      "community_name": "EvaluationsController",
+      "norm_label": "asarray()"
+    },
+    {
+      "label": ".apiStore()",
+      "file_type": "code",
+      "source_file": "apps/api/app/controllers/evaluations_controller.ts",
+      "source_location": "L70",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_api_app_controllers_evaluations_controller_evaluationscontroller_apistore",
+      "community": 151,
+      "community_name": "EvaluationsController",
+      "norm_label": ".apistore()"
+    },
+    {
+      "label": ".create()",
+      "file_type": "code",
+      "source_file": "apps/api/app/controllers/evaluations_controller.ts",
+      "source_location": "L18",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_api_app_controllers_evaluations_controller_evaluationscontroller_create",
+      "community": 151,
+      "community_name": "EvaluationsController",
+      "norm_label": ".create()"
+    },
+    {
+      "label": ".overview()",
+      "file_type": "code",
+      "source_file": "apps/api/app/controllers/evaluations_controller.ts",
+      "source_location": "L31",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_api_app_controllers_evaluations_controller_evaluationscontroller_overview",
+      "community": 151,
+      "community_name": "EvaluationsController",
+      "norm_label": ".overview()"
+    },
+    {
+      "label": ".store()",
+      "file_type": "code",
+      "source_file": "apps/api/app/controllers/evaluations_controller.ts",
+      "source_location": "L40",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_api_app_controllers_evaluations_controller_evaluationscontroller_store",
+      "community": 151,
+      "community_name": "EvaluationsController",
+      "norm_label": ".store()"
+    },
+    {
       "label": ".handle()",
       "file_type": "code",
       "source_file": "apps/api/app/services/create_evaluation_service.ts",
@@ -3289,7 +3451,7 @@
       "_origin": "ast",
       "id": "apps_api_app_services_create_evaluation_service_createevaluationservice_handle",
       "community": 151,
-      "community_name": "create_evaluation_service.ts",
+      "community_name": "EvaluationsController",
       "norm_label": ".handle()"
     },
     {
@@ -3301,7 +3463,7 @@
       "_origin": "ast",
       "id": "apps_api_app_services_submit_evaluation_service_submitevaluationservice_handle",
       "community": 151,
-      "community_name": "create_evaluation_service.ts",
+      "community_name": "EvaluationsController",
       "norm_label": ".handle()"
     },
     {
@@ -3459,90 +3621,6 @@
       "community": 186,
       "community_name": "main.ts",
       "norm_label": "createcloudflareworkeradapters()"
-    },
-    {
-      "label": ".layer()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_consumer.ts",
-      "source_location": "L37",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer_layer",
-      "community": 186,
-      "community_name": "main.ts",
-      "norm_label": ".layer()"
-    },
-    {
-      "label": ".claim()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_repository.ts",
-      "source_location": "L46",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_claim",
-      "community": 186,
-      "community_name": "main.ts",
-      "norm_label": ".claim()"
-    },
-    {
-      "label": ".claimPendingRetryDispatches()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_repository.ts",
-      "source_location": "L58",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_claimpendingretrydispatches",
-      "community": 186,
-      "community_name": "main.ts",
-      "norm_label": ".claimpendingretrydispatches()"
-    },
-    {
-      "label": ".close()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_repository.ts",
-      "source_location": "L66",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_close",
-      "community": 186,
-      "community_name": "main.ts",
-      "norm_label": ".close()"
-    },
-    {
-      "label": ".completeSkipped()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_repository.ts",
-      "source_location": "L50",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_completeskipped",
-      "community": 186,
-      "community_name": "main.ts",
-      "norm_label": ".completeskipped()"
-    },
-    {
-      "label": ".markRetryDispatchPublished()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_repository.ts",
-      "source_location": "L62",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_markretrydispatchpublished",
-      "community": 186,
-      "community_name": "main.ts",
-      "norm_label": ".markretrydispatchpublished()"
-    },
-    {
-      "label": ".recoverExpiredAttempts()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_repository.ts",
-      "source_location": "L54",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_recoverexpiredattempts",
-      "community": 186,
-      "community_name": "main.ts",
-      "norm_label": ".recoverexpiredattempts()"
     },
     {
       "label": "dispatchRetry()",
@@ -5084,13 +5162,61 @@
       "label": ".run()",
       "file_type": "code",
       "source_file": "packages/agents/src/index.ts",
-      "source_location": "L33",
+      "source_location": "L48",
       "_callable": true,
       "_origin": "ast",
       "id": "packages_agents_src_index_agentharness_run",
       "community": 68,
       "community_name": "agents/src/index.ts",
       "norm_label": ".run()"
+    },
+    {
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "packages/agents/src/index.ts",
+      "source_location": "L59",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_agents_src_index_agentrunmappingerror_constructor",
+      "community": 68,
+      "community_name": "agents/src/index.ts",
+      "norm_label": ".constructor()"
+    },
+    {
+      "label": "mapEnvironmentManifestToAgentRun()",
+      "file_type": "code",
+      "source_file": "packages/agents/src/index.ts",
+      "source_location": "L101",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_agents_src_index_mapenvironmentmanifesttoagentrun",
+      "community": 68,
+      "community_name": "agents/src/index.ts",
+      "norm_label": "mapenvironmentmanifesttoagentrun()"
+    },
+    {
+      "label": "manifest()",
+      "file_type": "code",
+      "source_file": "packages/agents/src/index.test.ts",
+      "source_location": "L27",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_agents_src_index_test_manifest",
+      "community": 68,
+      "community_name": "agents/src/index.ts",
+      "norm_label": "manifest()"
+    },
+    {
+      "label": "pin()",
+      "file_type": "code",
+      "source_file": "packages/agents/src/index.test.ts",
+      "source_location": "L17",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_agents_src_index_test_pin",
+      "community": 68,
+      "community_name": "agents/src/index.ts",
+      "norm_label": "pin()"
     },
     {
       "label": ".collectArtifacts()",
@@ -6317,15 +6443,48 @@
       "norm_label": "login()"
     },
     {
-      "label": "evaluations_controller.ts",
+      "label": "evaluation_run_consumer.test.ts",
       "file_type": "code",
-      "source_file": "apps/api/app/controllers/evaluations_controller.ts",
+      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "apps_api_app_controllers_evaluations_controller",
+      "id": "apps_worker_src_evaluation_run_consumer_test",
       "community": 0,
-      "community_name": "EvaluationsController",
-      "norm_label": "evaluations_controller.ts"
+      "community_name": "EvaluationRunRepository",
+      "norm_label": "evaluation_run_consumer.test.ts"
+    },
+    {
+      "label": "claim",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
+      "source_location": "L18",
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_consumer_test_claim",
+      "community": 0,
+      "community_name": "EvaluationRunRepository",
+      "norm_label": "claim"
+    },
+    {
+      "label": "consume",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
+      "source_location": "L60",
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_consumer_test_consume",
+      "community": 0,
+      "community_name": "EvaluationRunRepository",
+      "norm_label": "consume"
+    },
+    {
+      "label": "message",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
+      "source_location": "L10",
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_consumer_test_message",
+      "community": 0,
+      "community_name": "EvaluationRunRepository",
+      "norm_label": "message"
     },
     {
       "label": "shared/package.json",
@@ -6669,26 +6828,26 @@
       "norm_label": "csrf"
     },
     {
-      "label": "eslint",
+      "label": "@adonisjs/prettier-config",
       "file_type": "code",
       "source_file": "apps/api/package.json",
-      "source_location": "L58",
+      "source_location": "L44",
       "_origin": "ast",
-      "id": "apps_api_package_devdependencies_eslint",
+      "id": "apps_api_package_devdependencies_adonisjs_prettier_config",
       "community": 102,
-      "community_name": "eslint",
-      "norm_label": "eslint"
+      "community_name": "@adonisjs/prettier-config",
+      "norm_label": "@adonisjs/prettier-config"
     },
     {
-      "label": "eslint",
+      "label": "@adonisjs/prettier-config",
       "file_type": "concept",
       "source_file": "apps/api/package.json",
-      "source_location": "L58",
+      "source_location": "L44",
       "_origin": "ast",
-      "id": "apps_api_package_json_eslint",
+      "id": "adonisjs_prettier_config",
       "community": 102,
-      "community_name": "eslint",
-      "norm_label": "eslint"
+      "community_name": "@adonisjs/prettier-config",
+      "norm_label": "@adonisjs/prettier-config"
     },
     {
       "label": "eslint-plugin-react",
@@ -9386,50 +9545,6 @@
       "norm_label": "mockattemptresult"
     },
     {
-      "label": "evaluation_run_consumer.test.ts",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_consumer_test",
-      "community": 149,
-      "community_name": "evaluation_run_consumer.ts",
-      "norm_label": "evaluation_run_consumer.test.ts"
-    },
-    {
-      "label": "claim",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
-      "source_location": "L18",
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_consumer_test_claim",
-      "community": 149,
-      "community_name": "evaluation_run_consumer.ts",
-      "norm_label": "claim"
-    },
-    {
-      "label": "consume",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
-      "source_location": "L60",
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_consumer_test_consume",
-      "community": 149,
-      "community_name": "evaluation_run_consumer.ts",
-      "norm_label": "consume"
-    },
-    {
-      "label": "message",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
-      "source_location": "L10",
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_consumer_test_message",
-      "community": 149,
-      "community_name": "evaluation_run_consumer.ts",
-      "norm_label": "message"
-    },
-    {
       "label": "evaluation_run_queue_message_parser.ts",
       "file_type": "code",
       "source_file": "apps/worker/src/evaluation_run_queue_message_parser.ts",
@@ -9716,6 +9831,17 @@
       "norm_label": "createevaluationvalidator"
     },
     {
+      "label": "evaluations_controller.ts",
+      "file_type": "code",
+      "source_file": "apps/api/app/controllers/evaluations_controller.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_api_app_controllers_evaluations_controller",
+      "community": 151,
+      "community_name": "EvaluationsController",
+      "norm_label": "evaluations_controller.ts"
+    },
+    {
       "label": "create_evaluation_service.ts",
       "file_type": "code",
       "source_file": "apps/api/app/services/create_evaluation_service.ts",
@@ -9723,7 +9849,7 @@
       "_origin": "ast",
       "id": "apps_api_app_services_create_evaluation_service",
       "community": 151,
-      "community_name": "create_evaluation_service.ts",
+      "community_name": "EvaluationsController",
       "norm_label": "create_evaluation_service.ts"
     },
     {
@@ -9734,7 +9860,7 @@
       "_origin": "ast",
       "id": "apps_api_app_services_create_evaluation_service_taskkeysbyarea",
       "community": 151,
-      "community_name": "create_evaluation_service.ts",
+      "community_name": "EvaluationsController",
       "norm_label": "taskkeysbyarea"
     },
     {
@@ -9745,7 +9871,7 @@
       "_origin": "ast",
       "id": "apps_api_app_services_submit_evaluation_service",
       "community": 151,
-      "community_name": "create_evaluation_service.ts",
+      "community_name": "EvaluationsController",
       "norm_label": "submit_evaluation_service.ts"
     },
     {
@@ -14028,17 +14154,6 @@
       "norm_label": "postgres"
     },
     {
-      "label": "agents/src/index.test.ts",
-      "file_type": "code",
-      "source_file": "packages/agents/src/index.test.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "packages_agents_src_index_test",
-      "community": 187,
-      "community_name": "ref_vitest",
-      "norm_label": "agents/src/index.test.ts"
-    },
-    {
       "label": "graders/src/index.test.ts",
       "file_type": "code",
       "source_file": "packages/graders/src/index.test.ts",
@@ -17427,15 +17542,15 @@
       "norm_label": "@adonisjs/eslint-config"
     },
     {
-      "label": "@adonisjs/prettier-config",
+      "label": "eslint",
       "file_type": "code",
       "source_file": "apps/api/package.json",
-      "source_location": "L44",
+      "source_location": "L58",
       "_origin": "ast",
-      "id": "apps_api_package_devdependencies_adonisjs_prettier_config",
+      "id": "apps_api_package_devdependencies_eslint",
       "community": 6,
       "community_name": "devDependencies",
-      "norm_label": "@adonisjs/prettier-config"
+      "norm_label": "eslint"
     },
     {
       "label": "@types/luxon",
@@ -17460,15 +17575,15 @@
       "norm_label": "@adonisjs/eslint-config"
     },
     {
-      "label": "@adonisjs/prettier-config",
+      "label": "eslint",
       "file_type": "concept",
       "source_file": "apps/api/package.json",
-      "source_location": "L44",
+      "source_location": "L58",
       "_origin": "ast",
-      "id": "adonisjs_prettier_config",
+      "id": "apps_api_package_json_eslint",
       "community": 6,
       "community_name": "devDependencies",
-      "norm_label": "@adonisjs/prettier-config"
+      "norm_label": "eslint"
     },
     {
       "label": "@types/luxon",
@@ -17766,6 +17881,50 @@
       "community": 68,
       "community_name": "agents/src/index.ts",
       "norm_label": "agents/src/index.ts"
+    },
+    {
+      "label": "agents/src/index.test.ts",
+      "file_type": "code",
+      "source_file": "packages/agents/src/index.test.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "packages_agents_src_index_test",
+      "community": 68,
+      "community_name": "agents/src/index.ts",
+      "norm_label": "agents/src/index.test.ts"
+    },
+    {
+      "label": "credential",
+      "file_type": "code",
+      "source_file": "packages/agents/src/index.test.ts",
+      "source_location": "L67",
+      "_origin": "ast",
+      "id": "packages_agents_src_index_test_credential",
+      "community": 68,
+      "community_name": "agents/src/index.ts",
+      "norm_label": "credential"
+    },
+    {
+      "label": "credentialScope",
+      "file_type": "code",
+      "source_file": "packages/agents/src/index.test.ts",
+      "source_location": "L85",
+      "_origin": "ast",
+      "id": "packages_agents_src_index_test_credentialscope",
+      "community": 68,
+      "community_name": "agents/src/index.ts",
+      "norm_label": "credentialscope"
+    },
+    {
+      "label": "execution",
+      "file_type": "code",
+      "source_file": "packages/agents/src/index.test.ts",
+      "source_location": "L58",
+      "_origin": "ast",
+      "id": "packages_agents_src_index_test_execution",
+      "community": 68,
+      "community_name": "agents/src/index.ts",
+      "norm_label": "execution"
     },
     {
       "label": "execution/src/index.ts",
@@ -20937,7 +21096,7 @@
     {
       "label": "packages_shared_dist_src_index_createevaluationrequest",
       "community": 151,
-      "community_name": "create_evaluation_service.ts",
+      "community_name": "EvaluationsController",
       "external": true,
       "file_type": "concept",
       "norm_label": "packages_shared_dist_src_index_createevaluationrequest",
@@ -20949,7 +21108,7 @@
     {
       "label": "packages_shared_dist_src_index_evaluationareaid",
       "community": 151,
-      "community_name": "create_evaluation_service.ts",
+      "community_name": "EvaluationsController",
       "external": true,
       "file_type": "concept",
       "norm_label": "packages_shared_dist_src_index_evaluationareaid",
@@ -23802,6 +23961,18 @@
       "_origin": "ast",
       "source": "opencode_skill_self_verification_scripts_verify_runflow_executestep",
       "target": "opencode_skill_self_verification_scripts_verify_normalizecell",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.test.ts",
+      "source_location": "L30",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index_test_manifest",
+      "target": "packages_agents_src_index_test_pin",
       "confidence_score": 1.0
     },
     {
@@ -28138,6 +28309,30 @@
     },
     {
       "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.test.ts",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index_test",
+      "target": "packages_agents_src_index_agentrunmappingerror",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.test.ts",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index_test",
+      "target": "packages_agents_src_index_mapenvironmentmanifesttoagentrun",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
       "confidence": "EXTRACTED",
       "source_file": "packages/execution/package.json",
       "source_location": "L21",
@@ -30073,7 +30268,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "packages/agents/src/index.ts",
-      "source_location": "L1",
+      "source_location": "L5",
       "weight": 1.0,
       "_origin": "ast",
       "source": "packages_agents_src_index",
@@ -30089,7 +30284,31 @@
       "weight": 1.0,
       "_origin": "ast",
       "source": "packages_agents_src_index_test",
+      "target": "packages_shared_dist_src_index",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.test.ts",
+      "source_location": "L13",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index_test",
       "target": "ref_vitest",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.test.ts",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index_test",
+      "target": "packages_agents_src_index",
       "confidence_score": 1.0
     },
     {
@@ -40877,29 +41096,18 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "packages/agents/src/index.ts",
-      "source_location": "L19",
+      "source_location": "L101",
       "weight": 1.0,
       "_origin": "ast",
       "source": "packages_agents_src_index",
-      "target": "packages_agents_src_index_agentrunresult",
+      "target": "packages_agents_src_index_mapenvironmentmanifesttoagentrun",
       "confidence_score": 1.0
     },
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "packages/agents/src/index.ts",
-      "source_location": "L32",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "packages_agents_src_index",
-      "target": "packages_agents_src_index_agentharness",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "packages/agents/src/index.ts",
-      "source_location": "L7",
+      "source_location": "L22",
       "weight": 1.0,
       "_origin": "ast",
       "source": "packages_agents_src_index",
@@ -40910,11 +41118,154 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "packages/agents/src/index.ts",
-      "source_location": "L9",
+      "source_location": "L24",
       "weight": 1.0,
       "_origin": "ast",
       "source": "packages_agents_src_index",
       "target": "packages_agents_src_index_agentruninput",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.ts",
+      "source_location": "L34",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index",
+      "target": "packages_agents_src_index_agentrunresult",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.ts",
+      "source_location": "L47",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index",
+      "target": "packages_agents_src_index_agentharness",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.ts",
+      "source_location": "L51",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index",
+      "target": "packages_agents_src_index_agentrunmappingerrorcategory",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.ts",
+      "source_location": "L58",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index",
+      "target": "packages_agents_src_index_agentrunmappingerror",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.ts",
+      "source_location": "L68",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index",
+      "target": "packages_agents_src_index_agentruncredentialscope",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.ts",
+      "source_location": "L74",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index",
+      "target": "packages_agents_src_index_agentrunmappinginput",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.ts",
+      "source_location": "L84",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index",
+      "target": "packages_agents_src_index_credentialinjectionplan",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.ts",
+      "source_location": "L93",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index",
+      "target": "packages_agents_src_index_preparedagentrun",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.test.ts",
+      "source_location": "L17",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index_test",
+      "target": "packages_agents_src_index_test_pin",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.test.ts",
+      "source_location": "L27",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index_test",
+      "target": "packages_agents_src_index_test_manifest",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.test.ts",
+      "source_location": "L58",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index_test",
+      "target": "packages_agents_src_index_test_execution",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.test.ts",
+      "source_location": "L67",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index_test",
+      "target": "packages_agents_src_index_test_credential",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.test.ts",
+      "source_location": "L85",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index_test",
+      "target": "packages_agents_src_index_test_credentialscope",
       "confidence_score": 1.0
     },
     {
@@ -45121,11 +45472,22 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "packages/agents/src/index.ts",
-      "source_location": "L33",
+      "source_location": "L48",
       "weight": 1.0,
       "_origin": "ast",
       "source": "packages_agents_src_index_agentharness",
       "target": "packages_agents_src_index_agentharness_run",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/agents/src/index.ts",
+      "source_location": "L59",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_agents_src_index_agentrunmappingerror",
+      "target": "packages_agents_src_index_agentrunmappingerror_constructor",
       "confidence_score": 1.0
     },
     {
@@ -46849,5 +47211,5 @@
       "source_file": "docs/evaluation-api-architecture-review.html"
     }
   ],
-  "built_at_commit": "30c1788e2ec8e4da40e7fb896144c5e96ee0a2e4"
+  "built_at_commit": "42d364db14829d86ae3e613c01262f54bda6791f"
 }
