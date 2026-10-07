@@ -361,6 +361,37 @@ The worker owns the `EvaluationRunRepository` port in `apps/worker/src/evaluatio
 
 Artifact references include a `storage` implementation identifier (such as `r2`) so consumers can distinguish the backing store, plus a generic `key`, content type, and size; provider-specific addressing and storage operations remain inside the adapter.
 
+### Target configuration and observed evidence boundary
+
+`EvaluationTargetConfiguration` contains values resolved before execution and frozen after queueing:
+
+- API and documentation pins
+- SDK package and version pin
+- Task definition pin
+- Built-in grader pin
+- Runtime and execution policy
+
+`EvaluationObservedEvidence` contains values collected after or during execution:
+
+- Repository snapshot
+- Detected runtime
+- Resolved dependencies
+- Executed commands
+- SDK usage
+- API interactions
+- Artifact references
+
+Observed values must not be used as target configuration without an explicit conversion. This prevents the agent's actual environment or behavior from changing the evaluation target retroactively.
+
+Consumers:
+
+- The environment manifest consumes target configuration to prepare the agent environment.
+- Graders consume target configuration and observed evidence to evaluate outcomes.
+- The persisted evaluation snapshot stores resolved target configuration only; observed evidence is collected separately.
+- Credential material is excluded from both contracts and is supplied through a separate secure provisioning boundary.
+
+Persistence, canonical record resolution, evidence collection, and credential provisioning are implemented by their respective downstream tasks.
+
 Cloudflare-specific bindings are composed in worker adapters: `HYPERDRIVE` for PostgreSQL, `RUN_SANDBOXES` for the Sandbox Durable Object/container, and `EVIDENCE_BUCKET` for R2. The Sandbox Durable Object starts a container from the worker Dockerfile with internet access disabled by default; the R2 adapter stores artifacts under tenant/evaluation/run/attempt-scoped keys. `apps/worker/wrangler.jsonc` declares the Hyperdrive config ID and R2 bucket name for the current Cloudflare account; update both values when targeting another account.
 
 ## Internal execution API
