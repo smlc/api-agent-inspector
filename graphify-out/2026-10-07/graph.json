@@ -52,30 +52,17 @@
   },
   "nodes": [
     {
-      "label": "EvaluationRunConsumer",
+      "label": "CreateEvaluationService",
       "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_consumer.ts",
-      "source_location": "L29",
+      "source_file": "apps/api/app/services/create_evaluation_service.ts",
+      "source_location": "L21",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer",
+      "id": "apps_api_app_services_create_evaluation_service_createevaluationservice",
       "community": 0,
-      "community_name": "EvaluationRunRepository",
-      "norm_label": "evaluationrunconsumer"
-    },
-    {
-      "label": "EvaluationRunRepository",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_repository.ts",
-      "source_location": "L45",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository",
-      "community": 0,
-      "community_name": "EvaluationRunRepository",
-      "norm_label": "evaluationrunrepository"
+      "community_name": "create_evaluation_service.ts",
+      "norm_label": "createevaluationservice"
     },
     {
       "label": "QueueBinding",
@@ -468,6 +455,19 @@
       "norm_label": "consumableclaimoutcome"
     },
     {
+      "label": "EvaluationRunConsumer",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_consumer.ts",
+      "source_location": "L29",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer",
+      "community": 149,
+      "community_name": "evaluation_run_consumer.ts",
+      "norm_label": "evaluationrunconsumer"
+    },
+    {
       "label": "EvaluationRunConsumptionResult",
       "file_type": "code",
       "source_file": "apps/worker/src/evaluation_run_consumer.ts",
@@ -492,19 +492,6 @@
       "community": 151,
       "community_name": "EvaluationsController",
       "norm_label": "evaluationscontroller"
-    },
-    {
-      "label": "CreateEvaluationService",
-      "file_type": "code",
-      "source_file": "apps/api/app/services/create_evaluation_service.ts",
-      "source_location": "L21",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_api_app_services_create_evaluation_service_createevaluationservice",
-      "community": 151,
-      "community_name": "EvaluationsController",
-      "norm_label": "createevaluationservice"
     },
     {
       "label": "SubmitEvaluationService",
@@ -1144,6 +1131,19 @@
       "norm_label": "persistedevaluationrun"
     },
     {
+      "label": "EvaluationRunRepository",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_repository.ts",
+      "source_location": "L45",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository",
+      "community": 186,
+      "community_name": "main.ts",
+      "norm_label": "evaluationrunrepository"
+    },
+    {
       "label": "EvaluationRunBatch",
       "file_type": "code",
       "source_file": "apps/worker/src/main.ts",
@@ -1168,19 +1168,6 @@
       "community": 186,
       "community_name": "main.ts",
       "norm_label": "evaluationrunqueuedelivery"
-    },
-    {
-      "label": "CloudflareExecutionEnvironment",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
-      "source_location": "L11",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment",
-      "community": 188,
-      "community_name": "CloudflareExecutionEnvironment",
-      "norm_label": "cloudflareexecutionenvironment"
     },
     {
       "label": "EncryptorsList",
@@ -1794,6 +1781,19 @@
       "norm_label": "cloudflareevaluationworkerenvironment"
     },
     {
+      "label": "CloudflareExecutionEnvironment",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
+      "source_location": "L11",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": "cloudflareexecutionenvironment"
+    },
+    {
       "label": "EvaluationSandboxDurableObject",
       "file_type": "code",
       "source_file": "apps/worker/src/adapters/cloudflare/evaluation_sandbox_durable_object.ts",
@@ -2096,78 +2096,104 @@
       "label": "FailureCategory",
       "file_type": "code",
       "source_file": "packages/graders/src/index.ts",
-      "source_location": "L14",
+      "source_location": "L28",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "id": "packages_graders_src_index_failurecategory",
       "community": 70,
-      "community_name": "graders/src/index.ts",
+      "community_name": "graders/src/index.test.ts",
       "norm_label": "failurecategory"
     },
     {
       "label": "Grader",
       "file_type": "code",
       "source_file": "packages/graders/src/index.ts",
-      "source_location": "L47",
+      "source_location": "L189",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "id": "packages_graders_src_index_grader",
       "community": 70,
-      "community_name": "graders/src/index.ts",
+      "community_name": "graders/src/index.test.ts",
       "norm_label": "grader"
     },
     {
       "label": "GraderEvidence",
       "file_type": "code",
       "source_file": "packages/graders/src/index.ts",
-      "source_location": "L17",
+      "source_location": "L31",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "id": "packages_graders_src_index_graderevidence",
       "community": 70,
-      "community_name": "graders/src/index.ts",
+      "community_name": "graders/src/index.test.ts",
       "norm_label": "graderevidence"
     },
     {
       "label": "GraderInput",
       "file_type": "code",
       "source_file": "packages/graders/src/index.ts",
-      "source_location": "L25",
+      "source_location": "L39",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "id": "packages_graders_src_index_graderinput",
       "community": 70,
-      "community_name": "graders/src/index.ts",
+      "community_name": "graders/src/index.test.ts",
       "norm_label": "graderinput"
+    },
+    {
+      "label": "GraderInputMappingError",
+      "file_type": "code",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L62",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "packages_graders_src_index_graderinputmappingerror",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "graderinputmappingerror"
+    },
+    {
+      "label": "GraderInputMappingRequest",
+      "file_type": "code",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L51",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "packages_graders_src_index_graderinputmappingrequest",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "graderinputmappingrequest"
     },
     {
       "label": "GraderResult",
       "file_type": "code",
       "source_file": "packages/graders/src/index.ts",
-      "source_location": "L35",
+      "source_location": "L177",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "id": "packages_graders_src_index_graderresult",
       "community": 70,
-      "community_name": "graders/src/index.ts",
+      "community_name": "graders/src/index.test.ts",
       "norm_label": "graderresult"
     },
     {
       "label": "GraderStatus",
       "file_type": "code",
       "source_file": "packages/graders/src/index.ts",
-      "source_location": "L12",
+      "source_location": "L26",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "id": "packages_graders_src_index_graderstatus",
       "community": 70,
-      "community_name": "graders/src/index.ts",
+      "community_name": "graders/src/index.test.ts",
       "norm_label": "graderstatus"
     },
     {
@@ -2327,112 +2353,16 @@
       "norm_label": "evaluationstatushistory"
     },
     {
-      "label": ".layer()",
+      "label": ".handle()",
       "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_consumer.ts",
-      "source_location": "L37",
+      "source_file": "apps/api/app/services/create_evaluation_service.ts",
+      "source_location": "L22",
       "_callable": true,
       "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer_layer",
+      "id": "apps_api_app_services_create_evaluation_service_createevaluationservice_handle",
       "community": 0,
-      "community_name": "EvaluationRunRepository",
-      "norm_label": ".layer()"
-    },
-    {
-      "label": "repositoryFor()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
-      "source_location": "L45",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_consumer_test_repositoryfor",
-      "community": 0,
-      "community_name": "EvaluationRunRepository",
-      "norm_label": "repositoryfor()"
-    },
-    {
-      "label": "run()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
-      "source_location": "L67",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_consumer_test_run",
-      "community": 0,
-      "community_name": "EvaluationRunRepository",
-      "norm_label": "run()"
-    },
-    {
-      "label": ".claim()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_repository.ts",
-      "source_location": "L46",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_claim",
-      "community": 0,
-      "community_name": "EvaluationRunRepository",
-      "norm_label": ".claim()"
-    },
-    {
-      "label": ".claimPendingRetryDispatches()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_repository.ts",
-      "source_location": "L58",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_claimpendingretrydispatches",
-      "community": 0,
-      "community_name": "EvaluationRunRepository",
-      "norm_label": ".claimpendingretrydispatches()"
-    },
-    {
-      "label": ".close()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_repository.ts",
-      "source_location": "L66",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_close",
-      "community": 0,
-      "community_name": "EvaluationRunRepository",
-      "norm_label": ".close()"
-    },
-    {
-      "label": ".completeSkipped()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_repository.ts",
-      "source_location": "L50",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_completeskipped",
-      "community": 0,
-      "community_name": "EvaluationRunRepository",
-      "norm_label": ".completeskipped()"
-    },
-    {
-      "label": ".markRetryDispatchPublished()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_repository.ts",
-      "source_location": "L62",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_markretrydispatchpublished",
-      "community": 0,
-      "community_name": "EvaluationRunRepository",
-      "norm_label": ".markretrydispatchpublished()"
-    },
-    {
-      "label": ".recoverExpiredAttempts()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_repository.ts",
-      "source_location": "L54",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_recoverexpiredattempts",
-      "community": 0,
-      "community_name": "EvaluationRunRepository",
-      "norm_label": ".recoverexpiredattempts()"
+      "community_name": "create_evaluation_service.ts",
+      "norm_label": ".handle()"
     },
     {
       "label": "Signup()",
@@ -3371,6 +3301,30 @@
       "norm_label": "timingsafeequal()"
     },
     {
+      "label": "repositoryFor()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
+      "source_location": "L45",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_consumer_test_repositoryfor",
+      "community": 149,
+      "community_name": "evaluation_run_consumer.ts",
+      "norm_label": "repositoryfor()"
+    },
+    {
+      "label": "run()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
+      "source_location": "L67",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_consumer_test_run",
+      "community": 149,
+      "community_name": "evaluation_run_consumer.ts",
+      "norm_label": "run()"
+    },
+    {
       "label": "parseEvaluationRunQueueMessage()",
       "file_type": "code",
       "source_file": "apps/worker/src/evaluation_run_queue_message_parser.ts",
@@ -3441,18 +3395,6 @@
       "community": 151,
       "community_name": "EvaluationsController",
       "norm_label": ".store()"
-    },
-    {
-      "label": ".handle()",
-      "file_type": "code",
-      "source_file": "apps/api/app/services/create_evaluation_service.ts",
-      "source_location": "L22",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_api_app_services_create_evaluation_service_createevaluationservice_handle",
-      "community": 151,
-      "community_name": "EvaluationsController",
-      "norm_label": ".handle()"
     },
     {
       "label": ".handle()",
@@ -3623,6 +3565,90 @@
       "norm_label": "createcloudflareworkeradapters()"
     },
     {
+      "label": ".layer()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_consumer.ts",
+      "source_location": "L37",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer_layer",
+      "community": 186,
+      "community_name": "main.ts",
+      "norm_label": ".layer()"
+    },
+    {
+      "label": ".claim()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_repository.ts",
+      "source_location": "L46",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_claim",
+      "community": 186,
+      "community_name": "main.ts",
+      "norm_label": ".claim()"
+    },
+    {
+      "label": ".claimPendingRetryDispatches()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_repository.ts",
+      "source_location": "L58",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_claimpendingretrydispatches",
+      "community": 186,
+      "community_name": "main.ts",
+      "norm_label": ".claimpendingretrydispatches()"
+    },
+    {
+      "label": ".close()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_repository.ts",
+      "source_location": "L66",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_close",
+      "community": 186,
+      "community_name": "main.ts",
+      "norm_label": ".close()"
+    },
+    {
+      "label": ".completeSkipped()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_repository.ts",
+      "source_location": "L50",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_completeskipped",
+      "community": 186,
+      "community_name": "main.ts",
+      "norm_label": ".completeskipped()"
+    },
+    {
+      "label": ".markRetryDispatchPublished()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_repository.ts",
+      "source_location": "L62",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_markretrydispatchpublished",
+      "community": 186,
+      "community_name": "main.ts",
+      "norm_label": ".markretrydispatchpublished()"
+    },
+    {
+      "label": ".recoverExpiredAttempts()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_repository.ts",
+      "source_location": "L54",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_recoverexpiredattempts",
+      "community": 186,
+      "community_name": "main.ts",
+      "norm_label": ".recoverexpiredattempts()"
+    },
+    {
       "label": "dispatchRetry()",
       "file_type": "code",
       "source_file": "apps/worker/src/main.ts",
@@ -3729,102 +3755,6 @@
       "community": 187,
       "community_name": "ref_vitest",
       "norm_label": "seedretryoutboxrow()"
-    },
-    {
-      "label": ".collectArtifacts()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
-      "source_location": "L45",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment_collectartifacts",
-      "community": 188,
-      "community_name": "CloudflareExecutionEnvironment",
-      "norm_label": ".collectartifacts()"
-    },
-    {
-      "label": ".constructor()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
-      "source_location": "L12",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment_constructor",
-      "community": 188,
-      "community_name": "CloudflareExecutionEnvironment",
-      "norm_label": ".constructor()"
-    },
-    {
-      "label": ".create()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
-      "source_location": "L16",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment_create",
-      "community": 188,
-      "community_name": "CloudflareExecutionEnvironment",
-      "norm_label": ".create()"
-    },
-    {
-      "label": ".destroy()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
-      "source_location": "L52",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment_destroy",
-      "community": 188,
-      "community_name": "CloudflareExecutionEnvironment",
-      "norm_label": ".destroy()"
-    },
-    {
-      "label": ".exec()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
-      "source_location": "L37",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment_exec",
-      "community": 188,
-      "community_name": "CloudflareExecutionEnvironment",
-      "norm_label": ".exec()"
-    },
-    {
-      "label": ".readFile()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
-      "source_location": "L30",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment_readfile",
-      "community": 188,
-      "community_name": "CloudflareExecutionEnvironment",
-      "norm_label": ".readfile()"
-    },
-    {
-      "label": ".stub()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
-      "source_location": "L56",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment_stub",
-      "community": 188,
-      "community_name": "CloudflareExecutionEnvironment",
-      "norm_label": ".stub()"
-    },
-    {
-      "label": ".writeFile()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
-      "source_location": "L22",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment_writefile",
-      "community": 188,
-      "community_name": "CloudflareExecutionEnvironment",
-      "norm_label": ".writefile()"
     },
     {
       "label": "addPinIssues()",
@@ -5041,6 +4971,102 @@
     {
       "label": ".collectArtifacts()",
       "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
+      "source_location": "L45",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment_collectartifacts",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": ".collectartifacts()"
+    },
+    {
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
+      "source_location": "L12",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment_constructor",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": ".constructor()"
+    },
+    {
+      "label": ".create()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
+      "source_location": "L16",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment_create",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": ".create()"
+    },
+    {
+      "label": ".destroy()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
+      "source_location": "L52",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment_destroy",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": ".destroy()"
+    },
+    {
+      "label": ".exec()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
+      "source_location": "L37",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment_exec",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": ".exec()"
+    },
+    {
+      "label": ".readFile()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
+      "source_location": "L30",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment_readfile",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": ".readfile()"
+    },
+    {
+      "label": ".stub()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
+      "source_location": "L56",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment_stub",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": ".stub()"
+    },
+    {
+      "label": ".writeFile()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/cloudflare_execution_environment.ts",
+      "source_location": "L22",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_cloudflareexecutionenvironment_writefile",
+      "community": 67,
+      "community_name": "EvaluationSandboxDurableObject",
+      "norm_label": ".writefile()"
+    },
+    {
+      "label": ".collectArtifacts()",
+      "file_type": "code",
       "source_file": "apps/worker/src/adapters/cloudflare/evaluation_sandbox_durable_object.ts",
       "source_location": "L110",
       "_callable": true,
@@ -5399,16 +5425,112 @@
       "norm_label": "validatetext()"
     },
     {
+      "label": "classifyAgentRunFailure()",
+      "file_type": "code",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L95",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_graders_src_index_classifyagentrunfailure",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "classifyagentrunfailure()"
+    },
+    {
       "label": ".run()",
       "file_type": "code",
       "source_file": "packages/graders/src/index.ts",
-      "source_location": "L48",
+      "source_location": "L190",
       "_callable": true,
       "_origin": "ast",
       "id": "packages_graders_src_index_grader_run",
       "community": 70,
-      "community_name": "graders/src/index.ts",
+      "community_name": "graders/src/index.test.ts",
       "norm_label": ".run()"
+    },
+    {
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L63",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_graders_src_index_graderinputmappingerror_constructor",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": ".constructor()"
+    },
+    {
+      "label": "isAgentRunResult()",
+      "file_type": "code",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L76",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_graders_src_index_isagentrunresult",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "isagentrunresult()"
+    },
+    {
+      "label": "isNonEmptyString()",
+      "file_type": "code",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L72",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_graders_src_index_isnonemptystring",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "isnonemptystring()"
+    },
+    {
+      "label": "mapResolvedInputsToGraderInput()",
+      "file_type": "code",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L101",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_graders_src_index_mapresolvedinputstograderinput",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "mapresolvedinputstograderinput()"
+    },
+    {
+      "label": "gradeResourceOutcome()",
+      "file_type": "code",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L110",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_graders_src_index_test_graderesourceoutcome",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "graderesourceoutcome()"
+    },
+    {
+      "label": "pin()",
+      "file_type": "code",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L18",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_graders_src_index_test_pin",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "pin()"
+    },
+    {
+      "label": "request()",
+      "file_type": "code",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L96",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_graders_src_index_test_request",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "request()"
     },
     {
       "label": ".assignPublicId()",
@@ -6443,48 +6565,26 @@
       "norm_label": "login()"
     },
     {
-      "label": "evaluation_run_consumer.test.ts",
+      "label": "create_evaluation_service.ts",
       "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
+      "source_file": "apps/api/app/services/create_evaluation_service.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_consumer_test",
+      "id": "apps_api_app_services_create_evaluation_service",
       "community": 0,
-      "community_name": "EvaluationRunRepository",
-      "norm_label": "evaluation_run_consumer.test.ts"
+      "community_name": "create_evaluation_service.ts",
+      "norm_label": "create_evaluation_service.ts"
     },
     {
-      "label": "claim",
+      "label": "taskKeysByArea",
       "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
-      "source_location": "L18",
+      "source_file": "apps/api/app/services/create_evaluation_service.ts",
+      "source_location": "L14",
       "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_consumer_test_claim",
+      "id": "apps_api_app_services_create_evaluation_service_taskkeysbyarea",
       "community": 0,
-      "community_name": "EvaluationRunRepository",
-      "norm_label": "claim"
-    },
-    {
-      "label": "consume",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
-      "source_location": "L60",
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_consumer_test_consume",
-      "community": 0,
-      "community_name": "EvaluationRunRepository",
-      "norm_label": "consume"
-    },
-    {
-      "label": "message",
-      "file_type": "code",
-      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
-      "source_location": "L10",
-      "_origin": "ast",
-      "id": "apps_worker_src_evaluation_run_consumer_test_message",
-      "community": 0,
-      "community_name": "EvaluationRunRepository",
-      "norm_label": "message"
+      "community_name": "create_evaluation_service.ts",
+      "norm_label": "taskkeysbyarea"
     },
     {
       "label": "shared/package.json",
@@ -9545,6 +9645,50 @@
       "norm_label": "mockattemptresult"
     },
     {
+      "label": "evaluation_run_consumer.test.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_consumer_test",
+      "community": 149,
+      "community_name": "evaluation_run_consumer.ts",
+      "norm_label": "evaluation_run_consumer.test.ts"
+    },
+    {
+      "label": "claim",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
+      "source_location": "L18",
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_consumer_test_claim",
+      "community": 149,
+      "community_name": "evaluation_run_consumer.ts",
+      "norm_label": "claim"
+    },
+    {
+      "label": "consume",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
+      "source_location": "L60",
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_consumer_test_consume",
+      "community": 149,
+      "community_name": "evaluation_run_consumer.ts",
+      "norm_label": "consume"
+    },
+    {
+      "label": "message",
+      "file_type": "code",
+      "source_file": "apps/worker/src/evaluation_run_consumer.test.ts",
+      "source_location": "L10",
+      "_origin": "ast",
+      "id": "apps_worker_src_evaluation_run_consumer_test_message",
+      "community": 149,
+      "community_name": "evaluation_run_consumer.ts",
+      "norm_label": "message"
+    },
+    {
       "label": "evaluation_run_queue_message_parser.ts",
       "file_type": "code",
       "source_file": "apps/worker/src/evaluation_run_queue_message_parser.ts",
@@ -9809,26 +9953,26 @@
       "norm_label": "es2023"
     },
     {
-      "label": "validators/evaluation.ts",
+      "label": "eslint",
       "file_type": "code",
-      "source_file": "apps/api/app/validators/evaluation.ts",
-      "source_location": "L1",
+      "source_file": "apps/api/package.json",
+      "source_location": "L58",
       "_origin": "ast",
-      "id": "apps_api_app_validators_evaluation",
+      "id": "apps_api_package_devdependencies_eslint",
       "community": 150,
-      "community_name": "validators/evaluation.ts",
-      "norm_label": "validators/evaluation.ts"
+      "community_name": "eslint",
+      "norm_label": "eslint"
     },
     {
-      "label": "createEvaluationValidator",
-      "file_type": "code",
-      "source_file": "apps/api/app/validators/evaluation.ts",
-      "source_location": "L9",
+      "label": "eslint",
+      "file_type": "concept",
+      "source_file": "apps/api/package.json",
+      "source_location": "L58",
       "_origin": "ast",
-      "id": "apps_api_app_validators_evaluation_createevaluationvalidator",
+      "id": "apps_api_package_json_eslint",
       "community": 150,
-      "community_name": "validators/evaluation.ts",
-      "norm_label": "createevaluationvalidator"
+      "community_name": "eslint",
+      "norm_label": "eslint"
     },
     {
       "label": "evaluations_controller.ts",
@@ -9840,28 +9984,6 @@
       "community": 151,
       "community_name": "EvaluationsController",
       "norm_label": "evaluations_controller.ts"
-    },
-    {
-      "label": "create_evaluation_service.ts",
-      "file_type": "code",
-      "source_file": "apps/api/app/services/create_evaluation_service.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_api_app_services_create_evaluation_service",
-      "community": 151,
-      "community_name": "EvaluationsController",
-      "norm_label": "create_evaluation_service.ts"
-    },
-    {
-      "label": "taskKeysByArea",
-      "file_type": "code",
-      "source_file": "apps/api/app/services/create_evaluation_service.ts",
-      "source_location": "L14",
-      "_origin": "ast",
-      "id": "apps_api_app_services_create_evaluation_service_taskkeysbyarea",
-      "community": 151,
-      "community_name": "EvaluationsController",
-      "norm_label": "taskkeysbyarea"
     },
     {
       "label": "submit_evaluation_service.ts",
@@ -14154,17 +14276,6 @@
       "norm_label": "postgres"
     },
     {
-      "label": "graders/src/index.test.ts",
-      "file_type": "code",
-      "source_file": "packages/graders/src/index.test.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "packages_graders_src_index_test",
-      "community": 187,
-      "community_name": "ref_vitest",
-      "norm_label": "graders/src/index.test.ts"
-    },
-    {
       "label": "shared/src/index.test.ts",
       "file_type": "code",
       "source_file": "packages/shared/src/index.test.ts",
@@ -15109,28 +15220,6 @@
       "community": 202,
       "community_name": "transition_evaluation_run_status_service.ts",
       "norm_label": "transition_evaluation_run_status_service.ts"
-    },
-    {
-      "label": "@adonisjs/assembler",
-      "file_type": "code",
-      "source_file": "apps/api/package.json",
-      "source_location": "L42",
-      "_origin": "ast",
-      "id": "apps_api_package_devdependencies_adonisjs_assembler",
-      "community": 203,
-      "community_name": "@adonisjs/assembler",
-      "norm_label": "@adonisjs/assembler"
-    },
-    {
-      "label": "@adonisjs/assembler",
-      "file_type": "concept",
-      "source_file": "apps/api/package.json",
-      "source_location": "L42",
-      "_origin": "ast",
-      "id": "adonisjs_assembler",
-      "community": 203,
-      "community_name": "@adonisjs/assembler",
-      "norm_label": "@adonisjs/assembler"
     },
     {
       "label": "passThroughEnv",
@@ -17531,6 +17620,17 @@
       "norm_label": "devdependencies"
     },
     {
+      "label": "@adonisjs/assembler",
+      "file_type": "code",
+      "source_file": "apps/api/package.json",
+      "source_location": "L42",
+      "_origin": "ast",
+      "id": "apps_api_package_devdependencies_adonisjs_assembler",
+      "community": 6,
+      "community_name": "devDependencies",
+      "norm_label": "@adonisjs/assembler"
+    },
+    {
       "label": "@adonisjs/eslint-config",
       "file_type": "code",
       "source_file": "apps/api/package.json",
@@ -17540,17 +17640,6 @@
       "community": 6,
       "community_name": "devDependencies",
       "norm_label": "@adonisjs/eslint-config"
-    },
-    {
-      "label": "eslint",
-      "file_type": "code",
-      "source_file": "apps/api/package.json",
-      "source_location": "L58",
-      "_origin": "ast",
-      "id": "apps_api_package_devdependencies_eslint",
-      "community": 6,
-      "community_name": "devDependencies",
-      "norm_label": "eslint"
     },
     {
       "label": "@types/luxon",
@@ -17564,6 +17653,17 @@
       "norm_label": "@types/luxon"
     },
     {
+      "label": "@adonisjs/assembler",
+      "file_type": "concept",
+      "source_file": "apps/api/package.json",
+      "source_location": "L42",
+      "_origin": "ast",
+      "id": "adonisjs_assembler",
+      "community": 6,
+      "community_name": "devDependencies",
+      "norm_label": "@adonisjs/assembler"
+    },
+    {
       "label": "@adonisjs/eslint-config",
       "file_type": "concept",
       "source_file": "apps/api/package.json",
@@ -17573,17 +17673,6 @@
       "community": 6,
       "community_name": "devDependencies",
       "norm_label": "@adonisjs/eslint-config"
-    },
-    {
-      "label": "eslint",
-      "file_type": "concept",
-      "source_file": "apps/api/package.json",
-      "source_location": "L58",
-      "_origin": "ast",
-      "id": "apps_api_package_json_eslint",
-      "community": 6,
-      "community_name": "devDependencies",
-      "norm_label": "eslint"
     },
     {
       "label": "@types/luxon",
@@ -18345,6 +18434,28 @@
       "norm_label": "vitest"
     },
     {
+      "label": "validators/evaluation.ts",
+      "file_type": "code",
+      "source_file": "apps/api/app/validators/evaluation.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_api_app_validators_evaluation",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "validators/evaluation.ts"
+    },
+    {
+      "label": "createEvaluationValidator",
+      "file_type": "code",
+      "source_file": "apps/api/app/validators/evaluation.ts",
+      "source_location": "L9",
+      "_origin": "ast",
+      "id": "apps_api_app_validators_evaluation_createevaluationvalidator",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "createevaluationvalidator"
+    },
+    {
       "label": "graders/src/index.ts",
       "file_type": "code",
       "source_file": "packages/graders/src/index.ts",
@@ -18352,8 +18463,74 @@
       "_origin": "ast",
       "id": "packages_graders_src_index",
       "community": 70,
-      "community_name": "graders/src/index.ts",
+      "community_name": "graders/src/index.test.ts",
       "norm_label": "graders/src/index.ts"
+    },
+    {
+      "label": "graders/src/index.test.ts",
+      "file_type": "code",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "packages_graders_src_index_test",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "graders/src/index.test.ts"
+    },
+    {
+      "label": "agentResult",
+      "file_type": "code",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L78",
+      "_origin": "ast",
+      "id": "packages_graders_src_index_test_agentresult",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "agentresult"
+    },
+    {
+      "label": "configuration",
+      "file_type": "code",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L28",
+      "_origin": "ast",
+      "id": "packages_graders_src_index_test_configuration",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "configuration"
+    },
+    {
+      "label": "execution",
+      "file_type": "code",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L87",
+      "_origin": "ast",
+      "id": "packages_graders_src_index_test_execution",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "execution"
+    },
+    {
+      "label": "observedEvidence",
+      "file_type": "code",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L61",
+      "_origin": "ast",
+      "id": "packages_graders_src_index_test_observedevidence",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "observedevidence"
+    },
+    {
+      "label": "taskDefinition",
+      "file_type": "code",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L42",
+      "_origin": "ast",
+      "id": "packages_graders_src_index_test_taskdefinition",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "taskdefinition"
     },
     {
       "label": "models/evaluation.ts",
@@ -20962,6 +21139,18 @@
       "id": "pnpm_workspace_yaml"
     },
     {
+      "label": "packages_shared_dist_src_index_evaluationareaid",
+      "community": 0,
+      "community_name": "create_evaluation_service.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_evaluationareaid",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_evaluationareaid"
+    },
+    {
       "label": "packages_shared_dist_src_index",
       "community": 106,
       "community_name": "packages_shared_dist_src_index",
@@ -21046,54 +21235,6 @@
       "id": "packages_shared_dist_src_index_evaluationstatus"
     },
     {
-      "label": "packages_shared_dist_src_index_evaluationagentids",
-      "community": 150,
-      "community_name": "validators/evaluation.ts",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_evaluationagentids",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_evaluationagentids"
-    },
-    {
-      "label": "packages_shared_dist_src_index_evaluationareaids",
-      "community": 150,
-      "community_name": "validators/evaluation.ts",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_evaluationareaids",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_evaluationareaids"
-    },
-    {
-      "label": "packages_shared_dist_src_index_evaluationauthmethods",
-      "community": 150,
-      "community_name": "validators/evaluation.ts",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_evaluationauthmethods",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_evaluationauthmethods"
-    },
-    {
-      "label": "packages_shared_dist_src_index_webhooktriggers",
-      "community": 150,
-      "community_name": "validators/evaluation.ts",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_webhooktriggers",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_webhooktriggers"
-    },
-    {
       "label": "packages_shared_dist_src_index_createevaluationrequest",
       "community": 151,
       "community_name": "EvaluationsController",
@@ -21104,18 +21245,6 @@
       "type": "external",
       "_origin": "semantic",
       "id": "packages_shared_dist_src_index_createevaluationrequest"
-    },
-    {
-      "label": "packages_shared_dist_src_index_evaluationareaid",
-      "community": 151,
-      "community_name": "EvaluationsController",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_evaluationareaid",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_evaluationareaid"
     },
     {
       "label": "apps_api_adonisjs_client_registry_index",
@@ -21272,6 +21401,54 @@
       "type": "external",
       "_origin": "semantic",
       "id": "apps_api_adonisjs_server_controllers"
+    },
+    {
+      "label": "packages_shared_dist_src_index_evaluationagentids",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_evaluationagentids",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_evaluationagentids"
+    },
+    {
+      "label": "packages_shared_dist_src_index_evaluationareaids",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_evaluationareaids",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_evaluationareaids"
+    },
+    {
+      "label": "packages_shared_dist_src_index_evaluationauthmethods",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_evaluationauthmethods",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_evaluationauthmethods"
+    },
+    {
+      "label": "packages_shared_dist_src_index_webhooktriggers",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_webhooktriggers",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_webhooktriggers"
     }
   ],
   "links": [
@@ -24081,6 +24258,30 @@
       "_origin": "ast",
       "source": "packages_execution_src_index_validatepath",
       "target": "packages_execution_src_index_validatetext",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L104",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_mapresolvedinputstograderinput",
+      "target": "packages_graders_src_index_isnonemptystring",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L135",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_mapresolvedinputstograderinput",
+      "target": "packages_graders_src_index_isagentrunresult",
       "confidence_score": 1.0
     },
     {
@@ -28585,6 +28786,78 @@
     },
     {
       "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L13",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index",
+      "target": "packages_shared_dist_src_index_evaluationagentids",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L13",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_test",
+      "target": "packages_graders_src_index_graderinput",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L13",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_test",
+      "target": "packages_graders_src_index_graderresult",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_test",
+      "target": "packages_graders_src_index_classifyagentrunfailure",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_test",
+      "target": "packages_graders_src_index_graderinputmappingerror",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_test",
+      "target": "packages_graders_src_index_mapresolvedinputstograderinput",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
       "confidence": "EXTRACTED",
       "source_file": "packages/shared/package.json",
       "source_location": "L23",
@@ -30412,7 +30685,7 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "packages/graders/src/index.ts",
-      "source_location": "L6",
+      "source_location": "L13",
       "weight": 1.0,
       "_origin": "ast",
       "source": "packages_graders_src_index",
@@ -30425,6 +30698,30 @@
       "confidence": "EXTRACTED",
       "source_file": "packages/graders/src/index.test.ts",
       "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_test",
+      "target": "packages_shared_dist_src_index",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L13",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_test",
+      "target": "packages_graders_src_index",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L14",
       "weight": 1.0,
       "_origin": "ast",
       "source": "packages_graders_src_index_test",
@@ -42196,51 +42493,18 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "packages/graders/src/index.ts",
-      "source_location": "L12",
+      "source_location": "L101",
       "weight": 1.0,
       "_origin": "ast",
       "source": "packages_graders_src_index",
-      "target": "packages_graders_src_index_graderstatus",
+      "target": "packages_graders_src_index_mapresolvedinputstograderinput",
       "confidence_score": 1.0
     },
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "packages/graders/src/index.ts",
-      "source_location": "L14",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "packages_graders_src_index",
-      "target": "packages_graders_src_index_failurecategory",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "packages/graders/src/index.ts",
-      "source_location": "L17",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "packages_graders_src_index",
-      "target": "packages_graders_src_index_graderevidence",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "packages/graders/src/index.ts",
-      "source_location": "L25",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "packages_graders_src_index",
-      "target": "packages_graders_src_index_graderinput",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "packages/graders/src/index.ts",
-      "source_location": "L35",
+      "source_location": "L177",
       "weight": 1.0,
       "_origin": "ast",
       "source": "packages_graders_src_index",
@@ -42251,11 +42515,198 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "packages/graders/src/index.ts",
-      "source_location": "L47",
+      "source_location": "L189",
       "weight": 1.0,
       "_origin": "ast",
       "source": "packages_graders_src_index",
       "target": "packages_graders_src_index_grader",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L26",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index",
+      "target": "packages_graders_src_index_graderstatus",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L28",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index",
+      "target": "packages_graders_src_index_failurecategory",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L31",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index",
+      "target": "packages_graders_src_index_graderevidence",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L39",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index",
+      "target": "packages_graders_src_index_graderinput",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L51",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index",
+      "target": "packages_graders_src_index_graderinputmappingrequest",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L62",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index",
+      "target": "packages_graders_src_index_graderinputmappingerror",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L72",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index",
+      "target": "packages_graders_src_index_isnonemptystring",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L76",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index",
+      "target": "packages_graders_src_index_isagentrunresult",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L95",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index",
+      "target": "packages_graders_src_index_classifyagentrunfailure",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L110",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_test",
+      "target": "packages_graders_src_index_test_graderesourceoutcome",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L18",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_test",
+      "target": "packages_graders_src_index_test_pin",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L28",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_test",
+      "target": "packages_graders_src_index_test_configuration",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L42",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_test",
+      "target": "packages_graders_src_index_test_taskdefinition",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L61",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_test",
+      "target": "packages_graders_src_index_test_observedevidence",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L78",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_test",
+      "target": "packages_graders_src_index_test_agentresult",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L87",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_test",
+      "target": "packages_graders_src_index_test_execution",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.test.ts",
+      "source_location": "L96",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_test",
+      "target": "packages_graders_src_index_test_request",
       "confidence_score": 1.0
     },
     {
@@ -45560,11 +46011,22 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "packages/graders/src/index.ts",
-      "source_location": "L48",
+      "source_location": "L190",
       "weight": 1.0,
       "_origin": "ast",
       "source": "packages_graders_src_index_grader",
       "target": "packages_graders_src_index_grader_run",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/graders/src/index.ts",
+      "source_location": "L63",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_graders_src_index_graderinputmappingerror",
+      "target": "packages_graders_src_index_graderinputmappingerror_constructor",
       "confidence_score": 1.0
     },
     {
@@ -47211,5 +47673,5 @@
       "source_file": "docs/evaluation-api-architecture-review.html"
     }
   ],
-  "built_at_commit": "42d364db14829d86ae3e613c01262f54bda6791f"
+  "built_at_commit": "000a513d96b5b41dd09e7b34edb430d209a84e11"
 }

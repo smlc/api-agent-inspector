@@ -1,5 +1,5 @@
 {
-  "0": "EvaluationRunRepository",
+  "0": "create_evaluation_service.ts",
   "1": "API Agent Readiness — Technical Design",
   "2": "devDependencies",
   "3": "SessionController",
@@ -69,7 +69,7 @@
   "67": "EvaluationSandboxDurableObject",
   "68": "agents/src/index.ts",
   "69": "execution/src/index.ts",
-  "70": "graders/src/index.ts",
+  "70": "graders/src/index.test.ts",
   "71": "pnpm-workspace.yaml",
   "72": "Evaluation",
   "73": "EvaluationRun",
@@ -149,7 +149,7 @@
   "147": "dispatch.ts",
   "148": "dispatch-worker/src/index.ts",
   "149": "evaluation_run_consumer.ts",
-  "150": "validators/evaluation.ts",
+  "150": "eslint",
   "151": "EvaluationsController",
   "152": "@japa/browser-client",
   "153": "hot-hook",
@@ -187,7 +187,6 @@
   "185": "postgres_evaluation_run_repository.ts",
   "186": "main.ts",
   "187": "ref_vitest",
-  "188": "CloudflareExecutionEnvironment",
   "189": "shared/src/index.test.ts",
   "190": "dispatch_worker_client.ts",
   "191": "redaction.ts",
@@ -201,6 +200,5 @@
   "199": "validateEvaluationTaskDefinition",
   "200": "@adonisjs/tsconfig",
   "201": "validateEvaluationCredentialProvisioning",
-  "202": "transition_evaluation_run_status_service.ts",
-  "203": "@adonisjs/assembler"
+  "202": "transition_evaluation_run_status_service.ts"
 }

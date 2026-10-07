@@ -52,17 +52,43 @@
   },
   "nodes": [
     {
-      "label": "CreateEvaluationService",
+      "label": "StaticFixtureAgentHarness",
       "file_type": "code",
-      "source_file": "apps/api/app/services/create_evaluation_service.ts",
-      "source_location": "L21",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L157",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
-      "id": "apps_api_app_services_create_evaluation_service_createevaluationservice",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureagentharness",
       "community": 0,
-      "community_name": "create_evaluation_service.ts",
-      "norm_label": "createevaluationservice"
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": "staticfixtureagentharness"
+    },
+    {
+      "label": "StaticFixtureExecutionEnvironment",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L97",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment",
+      "community": 0,
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": "staticfixtureexecutionenvironment"
+    },
+    {
+      "label": "StaticResourceCreationGrader",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L197",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticresourcecreationgrader",
+      "community": 0,
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": "staticresourcecreationgrader"
     },
     {
       "label": "QueueBinding",
@@ -492,6 +518,19 @@
       "community": 151,
       "community_name": "EvaluationsController",
       "norm_label": "evaluationscontroller"
+    },
+    {
+      "label": "CreateEvaluationService",
+      "file_type": "code",
+      "source_file": "apps/api/app/services/create_evaluation_service.ts",
+      "source_location": "L21",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_api_app_services_create_evaluation_service_createevaluationservice",
+      "community": 151,
+      "community_name": "EvaluationsController",
+      "norm_label": "createevaluationservice"
     },
     {
       "label": "SubmitEvaluationService",
@@ -2353,16 +2392,148 @@
       "norm_label": "evaluationstatushistory"
     },
     {
-      "label": ".handle()",
+      "label": "loadRepositoryFixture()",
       "file_type": "code",
-      "source_file": "apps/api/app/services/create_evaluation_service.ts",
-      "source_location": "L22",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L253",
       "_callable": true,
       "_origin": "ast",
-      "id": "apps_api_app_services_create_evaluation_service_createevaluationservice_handle",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_loadrepositoryfixture",
       "community": 0,
-      "community_name": "create_evaluation_service.ts",
-      "norm_label": ".handle()"
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": "loadrepositoryfixture()"
+    },
+    {
+      "label": "pin()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L37",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_pin",
+      "community": 0,
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": "pin()"
+    },
+    {
+      "label": "runStaticEvaluation()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L267",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_runstaticevaluation",
+      "community": 0,
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": "runstaticevaluation()"
+    },
+    {
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L158",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureagentharness_constructor",
+      "community": 0,
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": ".constructor()"
+    },
+    {
+      "label": ".run()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L163",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureagentharness_run",
+      "community": 0,
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": ".run()"
+    },
+    {
+      "label": ".collectArtifacts()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L150",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment_collectartifacts",
+      "community": 0,
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": ".collectartifacts()"
+    },
+    {
+      "label": ".create()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L101",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment_create",
+      "community": 0,
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": ".create()"
+    },
+    {
+      "label": ".destroy()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L154",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment_destroy",
+      "community": 0,
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": ".destroy()"
+    },
+    {
+      "label": ".exec()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L125",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment_exec",
+      "community": 0,
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": ".exec()"
+    },
+    {
+      "label": ".readFile()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L117",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment_readfile",
+      "community": 0,
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": ".readfile()"
+    },
+    {
+      "label": ".writeFile()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L106",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment_writefile",
+      "community": 0,
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": ".writefile()"
+    },
+    {
+      "label": ".run()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L198",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticresourcecreationgrader_run",
+      "community": 0,
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": ".run()"
     },
     {
       "label": "Signup()",
@@ -3395,6 +3566,18 @@
       "community": 151,
       "community_name": "EvaluationsController",
       "norm_label": ".store()"
+    },
+    {
+      "label": ".handle()",
+      "file_type": "code",
+      "source_file": "apps/api/app/services/create_evaluation_service.ts",
+      "source_location": "L22",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_api_app_services_create_evaluation_service_createevaluationservice_handle",
+      "community": 151,
+      "community_name": "EvaluationsController",
+      "norm_label": ".handle()"
     },
     {
       "label": ".handle()",
@@ -6565,26 +6748,70 @@
       "norm_label": "login()"
     },
     {
-      "label": "create_evaluation_service.ts",
+      "label": "static_evaluation_fixture.integration.test.ts",
       "file_type": "code",
-      "source_file": "apps/api/app/services/create_evaluation_service.ts",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "apps_api_app_services_create_evaluation_service",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test",
       "community": 0,
-      "community_name": "create_evaluation_service.ts",
-      "norm_label": "create_evaluation_service.ts"
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": "static_evaluation_fixture.integration.test.ts"
     },
     {
-      "label": "taskKeysByArea",
+      "label": "environmentHandle",
       "file_type": "code",
-      "source_file": "apps/api/app/services/create_evaluation_service.ts",
-      "source_location": "L14",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L29",
       "_origin": "ast",
-      "id": "apps_api_app_services_create_evaluation_service_taskkeysbyarea",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_environmenthandle",
       "community": 0,
-      "community_name": "create_evaluation_service.ts",
-      "norm_label": "taskkeysbyarea"
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": "environmenthandle"
+    },
+    {
+      "label": "environmentManifest",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L80",
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_environmentmanifest",
+      "community": 0,
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": "environmentmanifest"
+    },
+    {
+      "label": "fixtureRepositoryPath",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L30",
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_fixturerepositorypath",
+      "community": 0,
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": "fixturerepositorypath"
+    },
+    {
+      "label": "targetConfiguration",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L47",
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_targetconfiguration",
+      "community": 0,
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": "targetconfiguration"
+    },
+    {
+      "label": "taskDefinition",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L64",
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_taskdefinition",
+      "community": 0,
+      "community_name": "static_evaluation_fixture.integration.test.ts",
+      "norm_label": "taskdefinition"
     },
     {
       "label": "shared/package.json",
@@ -6928,26 +7155,92 @@
       "norm_label": "csrf"
     },
     {
-      "label": "@adonisjs/prettier-config",
+      "label": "server.go",
       "file_type": "code",
-      "source_file": "apps/api/package.json",
-      "source_location": "L44",
+      "source_file": "apps/worker/src/fixtures/credential-free-resource-api/server.go",
+      "source_location": "L1",
       "_origin": "ast",
-      "id": "apps_api_package_devdependencies_adonisjs_prettier_config",
+      "id": "apps_worker_src_fixtures_credential_free_resource_api_server",
       "community": 102,
-      "community_name": "@adonisjs/prettier-config",
-      "norm_label": "@adonisjs/prettier-config"
+      "community_name": "newResourceHandler",
+      "norm_label": "server.go"
     },
     {
-      "label": "@adonisjs/prettier-config",
-      "file_type": "concept",
-      "source_file": "apps/api/package.json",
-      "source_location": "L44",
+      "label": "newResourceHandler()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/fixtures/credential-free-resource-api/server.go",
+      "source_location": "L12",
       "_origin": "ast",
-      "id": "adonisjs_prettier_config",
+      "id": "apps_worker_src_fixtures_credential_free_resource_api_server_newresourcehandler",
       "community": 102,
-      "community_name": "@adonisjs/prettier-config",
-      "norm_label": "@adonisjs/prettier-config"
+      "community_name": "newResourceHandler",
+      "norm_label": "newresourcehandler()"
+    },
+    {
+      "label": "server_test.go",
+      "file_type": "code",
+      "source_file": "apps/worker/src/fixtures/credential-free-resource-api/server_test.go",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_fixtures_credential_free_resource_api_server_test",
+      "community": 102,
+      "community_name": "newResourceHandler",
+      "norm_label": "server_test.go"
+    },
+    {
+      "label": "TestNewResourceHandlerCreatesResource()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/fixtures/credential-free-resource-api/server_test.go",
+      "source_location": "L9",
+      "_origin": "ast",
+      "id": "apps_worker_src_fixtures_credential_free_resource_api_server_test_testnewresourcehandlercreatesresource",
+      "community": 102,
+      "community_name": "newResourceHandler",
+      "norm_label": "testnewresourcehandlercreatesresource()"
+    },
+    {
+      "label": "resource",
+      "file_type": "code",
+      "source_file": "apps/worker/src/fixtures/credential-free-resource-api/server.go",
+      "source_location": "L8",
+      "_origin": "ast",
+      "id": "credential_free_resource_api_resource",
+      "community": 102,
+      "community_name": "newResourceHandler",
+      "norm_label": "resource"
+    },
+    {
+      "label": "net/http.Request",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "_origin": "ast",
+      "id": "go_type_net_http_request",
+      "community": 102,
+      "community_name": "newResourceHandler",
+      "norm_label": "net/http.request"
+    },
+    {
+      "label": "net/http.ResponseWriter",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "_origin": "ast",
+      "id": "go_type_net_http_responsewriter",
+      "community": 102,
+      "community_name": "newResourceHandler",
+      "norm_label": "net/http.responsewriter"
+    },
+    {
+      "label": "testing.T",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "_origin": "ast",
+      "id": "go_type_testing_t",
+      "community": 102,
+      "community_name": "newResourceHandler",
+      "norm_label": "testing.t"
     },
     {
       "label": "eslint-plugin-react",
@@ -9984,6 +10277,28 @@
       "community": 151,
       "community_name": "EvaluationsController",
       "norm_label": "evaluations_controller.ts"
+    },
+    {
+      "label": "create_evaluation_service.ts",
+      "file_type": "code",
+      "source_file": "apps/api/app/services/create_evaluation_service.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_api_app_services_create_evaluation_service",
+      "community": 151,
+      "community_name": "EvaluationsController",
+      "norm_label": "create_evaluation_service.ts"
+    },
+    {
+      "label": "taskKeysByArea",
+      "file_type": "code",
+      "source_file": "apps/api/app/services/create_evaluation_service.ts",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "apps_api_app_services_create_evaluation_service_taskkeysbyarea",
+      "community": 151,
+      "community_name": "EvaluationsController",
+      "norm_label": "taskkeysbyarea"
     },
     {
       "label": "submit_evaluation_service.ts",
@@ -14276,6 +14591,28 @@
       "norm_label": "postgres"
     },
     {
+      "label": "validators/evaluation.ts",
+      "file_type": "code",
+      "source_file": "apps/api/app/validators/evaluation.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_api_app_validators_evaluation",
+      "community": 188,
+      "community_name": "validators/evaluation.ts",
+      "norm_label": "validators/evaluation.ts"
+    },
+    {
+      "label": "createEvaluationValidator",
+      "file_type": "code",
+      "source_file": "apps/api/app/validators/evaluation.ts",
+      "source_location": "L9",
+      "_origin": "ast",
+      "id": "apps_api_app_validators_evaluation_createevaluationvalidator",
+      "community": 188,
+      "community_name": "validators/evaluation.ts",
+      "norm_label": "createevaluationvalidator"
+    },
+    {
       "label": "shared/src/index.test.ts",
       "file_type": "code",
       "source_file": "packages/shared/src/index.test.ts",
@@ -15220,6 +15557,41 @@
       "community": 202,
       "community_name": "transition_evaluation_run_status_service.ts",
       "norm_label": "transition_evaluation_run_status_service.ts"
+    },
+    {
+      "label": "@adonisjs/assembler",
+      "file_type": "code",
+      "source_file": "apps/api/package.json",
+      "source_location": "L42",
+      "_origin": "ast",
+      "id": "apps_api_package_devdependencies_adonisjs_assembler",
+      "community": 203,
+      "community_name": "@adonisjs/assembler",
+      "norm_label": "@adonisjs/assembler"
+    },
+    {
+      "label": "@adonisjs/assembler",
+      "file_type": "concept",
+      "source_file": "apps/api/package.json",
+      "source_location": "L42",
+      "_origin": "ast",
+      "id": "adonisjs_assembler",
+      "community": 203,
+      "community_name": "@adonisjs/assembler",
+      "norm_label": "@adonisjs/assembler"
+    },
+    {
+      "label": "fixture.local/resource-api",
+      "file_type": "code",
+      "type": "package",
+      "ecosystem": "go",
+      "source_file": "apps/worker/src/fixtures/credential-free-resource-api/go.mod",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "pkg_fixture_local_resource_api",
+      "community": 204,
+      "community_name": "fixture.local/resource-api",
+      "norm_label": "fixture.local/resource-api"
     },
     {
       "label": "passThroughEnv",
@@ -17620,17 +17992,6 @@
       "norm_label": "devdependencies"
     },
     {
-      "label": "@adonisjs/assembler",
-      "file_type": "code",
-      "source_file": "apps/api/package.json",
-      "source_location": "L42",
-      "_origin": "ast",
-      "id": "apps_api_package_devdependencies_adonisjs_assembler",
-      "community": 6,
-      "community_name": "devDependencies",
-      "norm_label": "@adonisjs/assembler"
-    },
-    {
       "label": "@adonisjs/eslint-config",
       "file_type": "code",
       "source_file": "apps/api/package.json",
@@ -17640,6 +18001,17 @@
       "community": 6,
       "community_name": "devDependencies",
       "norm_label": "@adonisjs/eslint-config"
+    },
+    {
+      "label": "@adonisjs/prettier-config",
+      "file_type": "code",
+      "source_file": "apps/api/package.json",
+      "source_location": "L44",
+      "_origin": "ast",
+      "id": "apps_api_package_devdependencies_adonisjs_prettier_config",
+      "community": 6,
+      "community_name": "devDependencies",
+      "norm_label": "@adonisjs/prettier-config"
     },
     {
       "label": "@types/luxon",
@@ -17653,17 +18025,6 @@
       "norm_label": "@types/luxon"
     },
     {
-      "label": "@adonisjs/assembler",
-      "file_type": "concept",
-      "source_file": "apps/api/package.json",
-      "source_location": "L42",
-      "_origin": "ast",
-      "id": "adonisjs_assembler",
-      "community": 6,
-      "community_name": "devDependencies",
-      "norm_label": "@adonisjs/assembler"
-    },
-    {
       "label": "@adonisjs/eslint-config",
       "file_type": "concept",
       "source_file": "apps/api/package.json",
@@ -17673,6 +18034,17 @@
       "community": 6,
       "community_name": "devDependencies",
       "norm_label": "@adonisjs/eslint-config"
+    },
+    {
+      "label": "@adonisjs/prettier-config",
+      "file_type": "concept",
+      "source_file": "apps/api/package.json",
+      "source_location": "L44",
+      "_origin": "ast",
+      "id": "adonisjs_prettier_config",
+      "community": 6,
+      "community_name": "devDependencies",
+      "norm_label": "@adonisjs/prettier-config"
     },
     {
       "label": "@types/luxon",
@@ -18432,28 +18804,6 @@
       "community": 7,
       "community_name": "agents/package.json",
       "norm_label": "vitest"
-    },
-    {
-      "label": "validators/evaluation.ts",
-      "file_type": "code",
-      "source_file": "apps/api/app/validators/evaluation.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_api_app_validators_evaluation",
-      "community": 70,
-      "community_name": "graders/src/index.test.ts",
-      "norm_label": "validators/evaluation.ts"
-    },
-    {
-      "label": "createEvaluationValidator",
-      "file_type": "code",
-      "source_file": "apps/api/app/validators/evaluation.ts",
-      "source_location": "L9",
-      "_origin": "ast",
-      "id": "apps_api_app_validators_evaluation_createevaluationvalidator",
-      "community": 70,
-      "community_name": "graders/src/index.test.ts",
-      "norm_label": "createevaluationvalidator"
     },
     {
       "label": "graders/src/index.ts",
@@ -21139,18 +21489,6 @@
       "id": "pnpm_workspace_yaml"
     },
     {
-      "label": "packages_shared_dist_src_index_evaluationareaid",
-      "community": 0,
-      "community_name": "create_evaluation_service.ts",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_evaluationareaid",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_evaluationareaid"
-    },
-    {
       "label": "packages_shared_dist_src_index",
       "community": 106,
       "community_name": "packages_shared_dist_src_index",
@@ -21247,6 +21585,18 @@
       "id": "packages_shared_dist_src_index_createevaluationrequest"
     },
     {
+      "label": "packages_shared_dist_src_index_evaluationareaid",
+      "community": 151,
+      "community_name": "EvaluationsController",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_evaluationareaid",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_evaluationareaid"
+    },
+    {
       "label": "apps_api_adonisjs_client_registry_index",
       "community": 17,
       "community_name": "app.tsx",
@@ -21305,6 +21655,54 @@
       "type": "external",
       "_origin": "semantic",
       "id": "ref_vitest"
+    },
+    {
+      "label": "packages_shared_dist_src_index_evaluationagentids",
+      "community": 188,
+      "community_name": "validators/evaluation.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_evaluationagentids",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_evaluationagentids"
+    },
+    {
+      "label": "packages_shared_dist_src_index_evaluationareaids",
+      "community": 188,
+      "community_name": "validators/evaluation.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_evaluationareaids",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_evaluationareaids"
+    },
+    {
+      "label": "packages_shared_dist_src_index_evaluationauthmethods",
+      "community": 188,
+      "community_name": "validators/evaluation.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_evaluationauthmethods",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_evaluationauthmethods"
+    },
+    {
+      "label": "packages_shared_dist_src_index_webhooktriggers",
+      "community": 188,
+      "community_name": "validators/evaluation.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_webhooktriggers",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_webhooktriggers"
     },
     {
       "label": "ref_node_net",
@@ -21401,54 +21799,6 @@
       "type": "external",
       "_origin": "semantic",
       "id": "apps_api_adonisjs_server_controllers"
-    },
-    {
-      "label": "packages_shared_dist_src_index_evaluationagentids",
-      "community": 70,
-      "community_name": "graders/src/index.test.ts",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_evaluationagentids",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_evaluationagentids"
-    },
-    {
-      "label": "packages_shared_dist_src_index_evaluationareaids",
-      "community": 70,
-      "community_name": "graders/src/index.test.ts",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_evaluationareaids",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_evaluationareaids"
-    },
-    {
-      "label": "packages_shared_dist_src_index_evaluationauthmethods",
-      "community": 70,
-      "community_name": "graders/src/index.test.ts",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_evaluationauthmethods",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_evaluationauthmethods"
-    },
-    {
-      "label": "packages_shared_dist_src_index_webhooktriggers",
-      "community": 70,
-      "community_name": "graders/src/index.test.ts",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_webhooktriggers",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_webhooktriggers"
     }
   ],
   "links": [
@@ -22050,6 +22400,78 @@
       "_origin": "ast",
       "source": "apps_worker_src_safe_error_assafeerror",
       "target": "apps_worker_src_safe_error_getsafeerrorcode",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L255",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test_loadrepositoryfixture",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment_readfile",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L273",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test_runstaticevaluation",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment_create",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L284",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test_runstaticevaluation",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_loadrepositoryfixture",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L289",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test_runstaticevaluation",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticresourcecreationgrader_run",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L165",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureagentharness_run",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment_writefile",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L176",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureagentharness_run",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment_exec",
       "confidence_score": 1.0
     },
     {
@@ -30384,6 +30806,30 @@
       "relation": "imports_from",
       "context": "import",
       "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test",
+      "target": "packages_shared_dist_src_index",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L25",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test",
+      "target": "ref_vitest",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
       "source_file": ".opencode/plugins/graphify.js",
       "source_location": "L10",
       "weight": 1.0,
@@ -30858,6 +31304,42 @@
       "_origin": "ast",
       "source": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer_layer",
       "target": "apps_worker_src_evaluation_run_repository_evaluationrunrepository",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/fixtures/credential-free-resource-api/server.go",
+      "source_location": "L12",
+      "weight": 1.0,
+      "context": "parameter_type",
+      "_origin": "ast",
+      "source": "apps_worker_src_fixtures_credential_free_resource_api_server_newresourcehandler",
+      "target": "go_type_net_http_request",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/fixtures/credential-free-resource-api/server.go",
+      "source_location": "L12",
+      "weight": 1.0,
+      "context": "parameter_type",
+      "_origin": "ast",
+      "source": "apps_worker_src_fixtures_credential_free_resource_api_server_newresourcehandler",
+      "target": "go_type_net_http_responsewriter",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/fixtures/credential-free-resource-api/server_test.go",
+      "source_location": "L9",
+      "weight": 1.0,
+      "context": "parameter_type",
+      "_origin": "ast",
+      "source": "apps_worker_src_fixtures_credential_free_resource_api_server_test_testnewresourcehandlercreatesresource",
+      "target": "go_type_testing_t",
       "confidence_score": 1.0
     },
     {
@@ -38741,6 +39223,39 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/fixtures/credential-free-resource-api/server.go",
+      "source_location": "L12",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_fixtures_credential_free_resource_api_server",
+      "target": "apps_worker_src_fixtures_credential_free_resource_api_server_newresourcehandler",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/fixtures/credential-free-resource-api/server.go",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_fixtures_credential_free_resource_api_server",
+      "target": "credential_free_resource_api_resource",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/fixtures/credential-free-resource-api/server_test.go",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_fixtures_credential_free_resource_api_server_test",
+      "target": "apps_worker_src_fixtures_credential_free_resource_api_server_test_testnewresourcehandlercreatesresource",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/main.ts",
       "source_location": "L109",
       "weight": 1.0,
@@ -38879,6 +39394,127 @@
       "_origin": "ast",
       "source": "apps_worker_src_safe_error",
       "target": "apps_worker_src_safe_error_assafeerror",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L157",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureagentharness",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L197",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticresourcecreationgrader",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L253",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_loadrepositoryfixture",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L267",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_runstaticevaluation",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L29",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_environmenthandle",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L30",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_fixturerepositorypath",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L37",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_pin",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L47",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_targetconfiguration",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L64",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_taskdefinition",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L80",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_environmentmanifest",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L97",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment",
       "confidence_score": 1.0
     },
     {
@@ -45922,6 +46558,105 @@
     {
       "relation": "method",
       "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L158",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureagentharness",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureagentharness_constructor",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L163",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureagentharness",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureagentharness_run",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L101",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment_create",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L106",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment_writefile",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L117",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment_readfile",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L125",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment_exec",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L150",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment_collectartifacts",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L154",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment_destroy",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L198",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_static_evaluation_fixture_integration_test_staticresourcecreationgrader",
+      "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticresourcecreationgrader_run",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
       "source_file": "packages/agents/src/index.ts",
       "source_location": "L48",
       "weight": 1.0,
@@ -46508,6 +47243,18 @@
       "_origin": "ast",
       "source": "apps_worker_src_evaluation_run_consumer_evaluationrunconsumer_layer",
       "target": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_completeskipped"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "apps/worker/src/fixtures/credential-free-resource-api/server_test.go",
+      "source_location": "L13",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_fixtures_credential_free_resource_api_server_test_testnewresourcehandlercreatesresource",
+      "target": "apps_worker_src_fixtures_credential_free_resource_api_server_newresourcehandler"
     },
     {
       "relation": "calls",
@@ -47673,5 +48420,5 @@
       "source_file": "docs/evaluation-api-architecture-review.html"
     }
   ],
-  "built_at_commit": "000a513d96b5b41dd09e7b34edb430d209a84e11"
+  "built_at_commit": "f82848621978652ebf0a68dc88735e54940381ea"
 }
