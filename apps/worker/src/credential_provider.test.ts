@@ -10,11 +10,8 @@ import {
   CredentialProvisioningError,
   provisionAgentRunCredentials,
 } from "./credential_provider.js";
-import type {
-  CredentialSecretDestination,
-  EvaluationCredentialProvider,
-} from "./credential_provider.js";
-import { describe, expect, it, vi } from "vitest";
+import { FakeCredentialProvider } from "./testing/fake_credential_provider.js";
+import { describe, expect, it } from "vitest";
 
 const environment: EnvironmentHandle = { id: "sandbox-1" };
 const scope = { tenantId: "tenant-1", evaluationId: "eval-1", runId: "run-1" };
@@ -77,25 +74,12 @@ class FakeSecureCredentialInjector implements SecureCredentialInjector {
   }
 }
 
-function fakeProvider(options: { failAfterInject?: boolean } = {}) {
-  const revoke = vi.fn(async () => {});
-  const provider: EvaluationCredentialProvider = {
-    async provision(
-      _plan: CredentialInjectionPlan,
-      destination: CredentialSecretDestination,
-    ) {
-      await destination.injectSecret("provider-secret-value");
-      if (options.failAfterInject) throw new Error("upstream provider error");
-    },
-    revoke,
-  };
-  return { provider, revoke };
-}
-
 describe("worker credential provider boundary", () => {
   it("injects through the secure destination without returning secret material", async () => {
     const injector = new FakeSecureCredentialInjector();
-    const { provider, revoke } = fakeProvider();
+    const provider = new FakeCredentialProvider({
+      [plan.credentialRef]: "provider-secret-value",
+    });
 
     const session = await provisionAgentRunCredentials({
       preparedRun,
@@ -117,14 +101,16 @@ describe("worker credential provider boundary", () => {
     await session.cleanup();
 
     expect(injector.values.size).toBe(0);
-    expect(revoke).toHaveBeenCalledWith(plan);
+    expect(provider.revokedCredentialRefs).toEqual([plan.credentialRef]);
     await session.cleanup();
-    expect(revoke).toHaveBeenCalledOnce();
+    expect(provider.revokedCredentialRefs).toHaveLength(1);
   });
 
   it("rejects a mismatched run scope or expired credential before provider access", async () => {
     const injector = new FakeSecureCredentialInjector();
-    const { provider } = fakeProvider();
+    const provider = new FakeCredentialProvider({
+      [plan.credentialRef]: "provider-secret-value",
+    });
 
     await expect(
       provisionAgentRunCredentials({
@@ -156,7 +142,10 @@ describe("worker credential provider boundary", () => {
 
   it("rolls back injected values and revokes when provider provisioning fails", async () => {
     const injector = new FakeSecureCredentialInjector();
-    const { provider, revoke } = fakeProvider({ failAfterInject: true });
+    const provider = new FakeCredentialProvider(
+      { [plan.credentialRef]: "provider-secret-value" },
+      { failAfterInjection: true },
+    );
 
     await expect(
       provisionAgentRunCredentials({
@@ -172,6 +161,6 @@ describe("worker credential provider boundary", () => {
     });
 
     expect(injector.values.size).toBe(0);
-    expect(revoke).toHaveBeenCalledWith(plan);
+    expect(provider.revokedCredentialRefs).toEqual([plan.credentialRef]);
   });
 });

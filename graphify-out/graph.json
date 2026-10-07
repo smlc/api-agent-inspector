@@ -104,19 +104,6 @@
       "norm_label": "queuebinding"
     },
     {
-      "label": "Env",
-      "file_type": "code",
-      "source_file": "apps/dispatch-worker/src/index.ts",
-      "source_location": "L10",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_dispatch_worker_src_index_env",
-      "community": 106,
-      "community_name": "packages_shared_dist_src_index",
-      "norm_label": "env"
-    },
-    {
       "label": "QueueMessageRequest",
       "file_type": "code",
       "source_file": "apps/dispatch-worker/src/queue_publisher.ts",
@@ -154,19 +141,6 @@
       "community": 106,
       "community_name": "packages_shared_dist_src_index",
       "norm_label": "queuepublisherror"
-    },
-    {
-      "label": "SendBatch",
-      "file_type": "code",
-      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
-      "source_location": "L7",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_dispatch_worker_tests_index_spec_sendbatch",
-      "community": 106,
-      "community_name": "packages_shared_dist_src_index",
-      "norm_label": "sendbatch"
     },
     {
       "label": "AxiosOutboundHttpClient",
@@ -492,19 +466,6 @@
       "community": 151,
       "community_name": "EvaluationsController",
       "norm_label": "evaluationscontroller"
-    },
-    {
-      "label": "CreateEvaluationService",
-      "file_type": "code",
-      "source_file": "apps/api/app/services/create_evaluation_service.ts",
-      "source_location": "L21",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_api_app_services_create_evaluation_service_createevaluationservice",
-      "community": 151,
-      "community_name": "EvaluationsController",
-      "norm_label": "createevaluationservice"
     },
     {
       "label": "SubmitEvaluationService",
@@ -1209,6 +1170,32 @@
       "norm_label": "postgresevaluationrunrepository"
     },
     {
+      "label": "Env",
+      "file_type": "code",
+      "source_file": "apps/dispatch-worker/src/index.ts",
+      "source_location": "L10",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_dispatch_worker_src_index_env",
+      "community": 188,
+      "community_name": "index.spec.ts",
+      "norm_label": "env"
+    },
+    {
+      "label": "SendBatch",
+      "file_type": "code",
+      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
+      "source_location": "L7",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_dispatch_worker_tests_index_spec_sendbatch",
+      "community": 188,
+      "community_name": "index.spec.ts",
+      "norm_label": "sendbatch"
+    },
+    {
       "label": "EncryptorsList",
       "file_type": "code",
       "source_file": "apps/api/config/encryption.ts",
@@ -1335,7 +1322,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_credentialprovisioningerror",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": "credentialprovisioningerror"
     },
     {
@@ -1348,7 +1335,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_credentialprovisioningfailurecategory",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": "credentialprovisioningfailurecategory"
     },
     {
@@ -1361,7 +1348,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_credentialsecretdestination",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": "credentialsecretdestination"
     },
     {
@@ -1374,7 +1361,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_evaluationcredentialprovider",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": "evaluationcredentialprovider"
     },
     {
@@ -1387,7 +1374,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_provisionagentruncredentialinput",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": "provisionagentruncredentialinput"
     },
     {
@@ -1400,21 +1387,47 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_provisionedcredentialsession",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": "provisionedcredentialsession"
     },
     {
       "label": "FakeSecureCredentialInjector",
       "file_type": "code",
       "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L56",
+      "source_location": "L53",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_test_fakesecurecredentialinjector",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": "fakesecurecredentialinjector"
+    },
+    {
+      "label": "FakeCredentialProvider",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L11",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovider",
+      "community": 203,
+      "community_name": "credential_provider.ts",
+      "norm_label": "fakecredentialprovider"
+    },
+    {
+      "label": "FakeCredentialProviderOptions",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L7",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovideroptions",
+      "community": 203,
+      "community_name": "credential_provider.ts",
+      "norm_label": "fakecredentialprovideroptions"
     },
     {
       "label": "CloudflareExecutionEnvironment",
@@ -1428,6 +1441,19 @@
       "community": 205,
       "community_name": "CloudflareExecutionEnvironment",
       "norm_label": "cloudflareexecutionenvironment"
+    },
+    {
+      "label": "CreateEvaluationService",
+      "file_type": "code",
+      "source_file": "apps/api/app/services/create_evaluation_service.ts",
+      "source_location": "L21",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_api_app_services_create_evaluation_service_createevaluationservice",
+      "community": 206,
+      "community_name": "create_evaluation_service.ts",
+      "norm_label": "createevaluationservice"
     },
     {
       "label": "InertiaMiddleware",
@@ -3180,30 +3206,6 @@
       "norm_label": "runcase()"
     },
     {
-      "label": "dispatchRequest()",
-      "file_type": "code",
-      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
-      "source_location": "L16",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_dispatch_worker_tests_index_spec_dispatchrequest",
-      "community": 106,
-      "community_name": "packages_shared_dist_src_index",
-      "norm_label": "dispatchrequest()"
-    },
-    {
-      "label": "makeEnv()",
-      "file_type": "code",
-      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
-      "source_location": "L9",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_dispatch_worker_tests_index_spec_makeenv",
-      "community": 106,
-      "community_name": "packages_shared_dist_src_index",
-      "norm_label": "makeenv()"
-    },
-    {
       "label": ".request()",
       "file_type": "code",
       "source_file": "apps/api/app/clients/axios_outbound_http_client.ts",
@@ -3662,18 +3664,6 @@
     {
       "label": ".handle()",
       "file_type": "code",
-      "source_file": "apps/api/app/services/create_evaluation_service.ts",
-      "source_location": "L22",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_api_app_services_create_evaluation_service_createevaluationservice_handle",
-      "community": 151,
-      "community_name": "EvaluationsController",
-      "norm_label": ".handle()"
-    },
-    {
-      "label": ".handle()",
-      "file_type": "code",
       "source_file": "apps/api/app/services/submit_evaluation_service.ts",
       "source_location": "L6",
       "_callable": true,
@@ -4042,6 +4032,30 @@
       "community": 187,
       "community_name": "PostgresEvaluationRunRepository",
       "norm_label": ".transitionrunstatus()"
+    },
+    {
+      "label": "dispatchRequest()",
+      "file_type": "code",
+      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
+      "source_location": "L16",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_dispatch_worker_tests_index_spec_dispatchrequest",
+      "community": 188,
+      "community_name": "index.spec.ts",
+      "norm_label": "dispatchrequest()"
+    },
+    {
+      "label": "makeEnv()",
+      "file_type": "code",
+      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
+      "source_location": "L9",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_dispatch_worker_tests_index_spec_makeenv",
+      "community": 188,
+      "community_name": "index.spec.ts",
+      "norm_label": "makeenv()"
     },
     {
       "label": "addPinIssues()",
@@ -4736,7 +4750,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_credentialprovisioningerror_constructor",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": ".constructor()"
     },
     {
@@ -4748,7 +4762,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_credentialsecretdestination_injectsecret",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": ".injectsecret()"
     },
     {
@@ -4760,7 +4774,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_evaluationcredentialprovider_provision",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": ".provision()"
     },
     {
@@ -4772,7 +4786,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_evaluationcredentialprovider_revoke",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": ".revoke()"
     },
     {
@@ -4784,7 +4798,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_provisionagentruncredentials",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": "provisionagentruncredentials()"
     },
     {
@@ -4796,7 +4810,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_provisionedcredentialsession_cleanup",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": ".cleanup()"
     },
     {
@@ -4808,7 +4822,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_samescope",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": "samescope()"
     },
     {
@@ -4820,44 +4834,68 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_targetkey",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": "targetkey()"
-    },
-    {
-      "label": "fakeProvider()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L80",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_credential_provider_test_fakeprovider",
-      "community": 203,
-      "community_name": "credential_provider.test.ts",
-      "norm_label": "fakeprovider()"
     },
     {
       "label": ".clearSecret()",
       "file_type": "code",
       "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L70",
+      "source_location": "L67",
       "_callable": true,
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_test_fakesecurecredentialinjector_clearsecret",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": ".clearsecret()"
     },
     {
       "label": ".injectSecret()",
       "file_type": "code",
       "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L59",
+      "source_location": "L56",
       "_callable": true,
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_test_fakesecurecredentialinjector_injectsecret",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": ".injectsecret()"
+    },
+    {
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L16",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovider_constructor",
+      "community": 203,
+      "community_name": "credential_provider.ts",
+      "norm_label": ".constructor()"
+    },
+    {
+      "label": ".provision()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L23",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovider_provision",
+      "community": 203,
+      "community_name": "credential_provider.ts",
+      "norm_label": ".provision()"
+    },
+    {
+      "label": ".revoke()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L39",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovider_revoke",
+      "community": 203,
+      "community_name": "credential_provider.ts",
+      "norm_label": ".revoke()"
     },
     {
       "label": ".clearSecret()",
@@ -4978,6 +5016,18 @@
       "community": 205,
       "community_name": "CloudflareExecutionEnvironment",
       "norm_label": ".writefile()"
+    },
+    {
+      "label": ".handle()",
+      "file_type": "code",
+      "source_file": "apps/api/app/services/create_evaluation_service.ts",
+      "source_location": "L22",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_api_app_services_create_evaluation_service_createevaluationservice_handle",
+      "community": 206,
+      "community_name": "create_evaluation_service.ts",
+      "norm_label": ".handle()"
     },
     {
       "label": ".flash()",
@@ -7826,28 +7876,6 @@
       "norm_label": "queue_publisher.ts"
     },
     {
-      "label": "index.spec.ts",
-      "file_type": "code",
-      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_dispatch_worker_tests_index_spec",
-      "community": 106,
-      "community_name": "packages_shared_dist_src_index",
-      "norm_label": "index.spec.ts"
-    },
-    {
-      "label": "validPayload",
-      "file_type": "code",
-      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
-      "source_location": "L33",
-      "_origin": "ast",
-      "id": "apps_dispatch_worker_tests_index_spec_validpayload",
-      "community": 106,
-      "community_name": "packages_shared_dist_src_index",
-      "norm_label": "validpayload"
-    },
-    {
       "label": "@japa/assert",
       "file_type": "code",
       "source_file": "apps/api/package.json",
@@ -10530,28 +10558,6 @@
       "community": 151,
       "community_name": "EvaluationsController",
       "norm_label": "evaluations_controller.ts"
-    },
-    {
-      "label": "create_evaluation_service.ts",
-      "file_type": "code",
-      "source_file": "apps/api/app/services/create_evaluation_service.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_api_app_services_create_evaluation_service",
-      "community": 151,
-      "community_name": "EvaluationsController",
-      "norm_label": "create_evaluation_service.ts"
-    },
-    {
-      "label": "taskKeysByArea",
-      "file_type": "code",
-      "source_file": "apps/api/app/services/create_evaluation_service.ts",
-      "source_location": "L14",
-      "_origin": "ast",
-      "id": "apps_api_app_services_create_evaluation_service_taskkeysbyarea",
-      "community": 151,
-      "community_name": "EvaluationsController",
-      "norm_label": "taskkeysbyarea"
     },
     {
       "label": "submit_evaluation_service.ts",
@@ -14899,26 +14905,26 @@
       "norm_label": "postgres"
     },
     {
-      "label": "validators/evaluation.ts",
+      "label": "index.spec.ts",
       "file_type": "code",
-      "source_file": "apps/api/app/validators/evaluation.ts",
+      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "apps_api_app_validators_evaluation",
+      "id": "apps_dispatch_worker_tests_index_spec",
       "community": 188,
-      "community_name": "validators/evaluation.ts",
-      "norm_label": "validators/evaluation.ts"
+      "community_name": "index.spec.ts",
+      "norm_label": "index.spec.ts"
     },
     {
-      "label": "createEvaluationValidator",
+      "label": "validPayload",
       "file_type": "code",
-      "source_file": "apps/api/app/validators/evaluation.ts",
-      "source_location": "L9",
+      "source_file": "apps/dispatch-worker/tests/index.spec.ts",
+      "source_location": "L33",
       "_origin": "ast",
-      "id": "apps_api_app_validators_evaluation_createevaluationvalidator",
+      "id": "apps_dispatch_worker_tests_index_spec_validpayload",
       "community": 188,
-      "community_name": "validators/evaluation.ts",
-      "norm_label": "createevaluationvalidator"
+      "community_name": "index.spec.ts",
+      "norm_label": "validpayload"
     },
     {
       "label": "shared/src/index.test.ts",
@@ -15874,7 +15880,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": "credential_provider.ts"
     },
     {
@@ -15885,52 +15891,63 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_test",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": "credential_provider.test.ts"
     },
     {
       "label": "environment",
       "file_type": "code",
       "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L19",
+      "source_location": "L16",
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_test_environment",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": "environment"
     },
     {
       "label": "plan",
       "file_type": "code",
       "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L21",
+      "source_location": "L18",
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_test_plan",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": "plan"
     },
     {
       "label": "preparedRun",
       "file_type": "code",
       "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L31",
+      "source_location": "L28",
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_test_preparedrun",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": "preparedrun"
     },
     {
       "label": "scope",
       "file_type": "code",
       "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L20",
+      "source_location": "L17",
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_test_scope",
       "community": 203,
-      "community_name": "credential_provider.test.ts",
+      "community_name": "credential_provider.ts",
       "norm_label": "scope"
+    },
+    {
+      "label": "fake_credential_provider.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_fake_credential_provider",
+      "community": 203,
+      "community_name": "credential_provider.ts",
+      "norm_label": "fake_credential_provider.ts"
     },
     {
       "label": "fixture.local/resource-api",
@@ -15946,26 +15963,48 @@
       "norm_label": "fixture.local/resource-api"
     },
     {
-      "label": "@adonisjs/assembler",
+      "label": "create_evaluation_service.ts",
       "file_type": "code",
-      "source_file": "apps/api/package.json",
-      "source_location": "L42",
+      "source_file": "apps/api/app/services/create_evaluation_service.ts",
+      "source_location": "L1",
       "_origin": "ast",
-      "id": "apps_api_package_devdependencies_adonisjs_assembler",
+      "id": "apps_api_app_services_create_evaluation_service",
       "community": 206,
-      "community_name": "@adonisjs/assembler",
-      "norm_label": "@adonisjs/assembler"
+      "community_name": "create_evaluation_service.ts",
+      "norm_label": "create_evaluation_service.ts"
     },
     {
-      "label": "@adonisjs/assembler",
+      "label": "taskKeysByArea",
+      "file_type": "code",
+      "source_file": "apps/api/app/services/create_evaluation_service.ts",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "apps_api_app_services_create_evaluation_service_taskkeysbyarea",
+      "community": 206,
+      "community_name": "create_evaluation_service.ts",
+      "norm_label": "taskkeysbyarea"
+    },
+    {
+      "label": "@adonisjs/prettier-config",
+      "file_type": "code",
+      "source_file": "apps/api/package.json",
+      "source_location": "L44",
+      "_origin": "ast",
+      "id": "apps_api_package_devdependencies_adonisjs_prettier_config",
+      "community": 207,
+      "community_name": "@adonisjs/prettier-config",
+      "norm_label": "@adonisjs/prettier-config"
+    },
+    {
+      "label": "@adonisjs/prettier-config",
       "file_type": "concept",
       "source_file": "apps/api/package.json",
-      "source_location": "L42",
+      "source_location": "L44",
       "_origin": "ast",
-      "id": "adonisjs_assembler",
-      "community": 206,
-      "community_name": "@adonisjs/assembler",
-      "norm_label": "@adonisjs/assembler"
+      "id": "adonisjs_prettier_config",
+      "community": 207,
+      "community_name": "@adonisjs/prettier-config",
+      "norm_label": "@adonisjs/prettier-config"
     },
     {
       "label": "passThroughEnv",
@@ -18366,6 +18405,17 @@
       "norm_label": "devdependencies"
     },
     {
+      "label": "@adonisjs/assembler",
+      "file_type": "code",
+      "source_file": "apps/api/package.json",
+      "source_location": "L42",
+      "_origin": "ast",
+      "id": "apps_api_package_devdependencies_adonisjs_assembler",
+      "community": 6,
+      "community_name": "devDependencies",
+      "norm_label": "@adonisjs/assembler"
+    },
+    {
       "label": "@adonisjs/eslint-config",
       "file_type": "code",
       "source_file": "apps/api/package.json",
@@ -18375,17 +18425,6 @@
       "community": 6,
       "community_name": "devDependencies",
       "norm_label": "@adonisjs/eslint-config"
-    },
-    {
-      "label": "@adonisjs/prettier-config",
-      "file_type": "code",
-      "source_file": "apps/api/package.json",
-      "source_location": "L44",
-      "_origin": "ast",
-      "id": "apps_api_package_devdependencies_adonisjs_prettier_config",
-      "community": 6,
-      "community_name": "devDependencies",
-      "norm_label": "@adonisjs/prettier-config"
     },
     {
       "label": "@types/luxon",
@@ -18399,6 +18438,17 @@
       "norm_label": "@types/luxon"
     },
     {
+      "label": "@adonisjs/assembler",
+      "file_type": "concept",
+      "source_file": "apps/api/package.json",
+      "source_location": "L42",
+      "_origin": "ast",
+      "id": "adonisjs_assembler",
+      "community": 6,
+      "community_name": "devDependencies",
+      "norm_label": "@adonisjs/assembler"
+    },
+    {
       "label": "@adonisjs/eslint-config",
       "file_type": "concept",
       "source_file": "apps/api/package.json",
@@ -18408,17 +18458,6 @@
       "community": 6,
       "community_name": "devDependencies",
       "norm_label": "@adonisjs/eslint-config"
-    },
-    {
-      "label": "@adonisjs/prettier-config",
-      "file_type": "concept",
-      "source_file": "apps/api/package.json",
-      "source_location": "L44",
-      "_origin": "ast",
-      "id": "adonisjs_prettier_config",
-      "community": 6,
-      "community_name": "devDependencies",
-      "norm_label": "@adonisjs/prettier-config"
     },
     {
       "label": "@types/luxon",
@@ -19178,6 +19217,28 @@
       "community": 7,
       "community_name": "agents/package.json",
       "norm_label": "vitest"
+    },
+    {
+      "label": "validators/evaluation.ts",
+      "file_type": "code",
+      "source_file": "apps/api/app/validators/evaluation.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_api_app_validators_evaluation",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "validators/evaluation.ts"
+    },
+    {
+      "label": "createEvaluationValidator",
+      "file_type": "code",
+      "source_file": "apps/api/app/validators/evaluation.ts",
+      "source_location": "L9",
+      "_origin": "ast",
+      "id": "apps_api_app_validators_evaluation_createevaluationvalidator",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "norm_label": "createevaluationvalidator"
     },
     {
       "label": "graders/src/index.ts",
@@ -21959,18 +22020,6 @@
       "id": "packages_shared_dist_src_index_createevaluationrequest"
     },
     {
-      "label": "packages_shared_dist_src_index_evaluationareaid",
-      "community": 151,
-      "community_name": "EvaluationsController",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_evaluationareaid",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_evaluationareaid"
-    },
-    {
       "label": "apps_api_adonisjs_client_registry_index",
       "community": 17,
       "community_name": "app.tsx",
@@ -22031,54 +22080,6 @@
       "id": "ref_vitest"
     },
     {
-      "label": "packages_shared_dist_src_index_evaluationagentids",
-      "community": 188,
-      "community_name": "validators/evaluation.ts",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_evaluationagentids",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_evaluationagentids"
-    },
-    {
-      "label": "packages_shared_dist_src_index_evaluationareaids",
-      "community": 188,
-      "community_name": "validators/evaluation.ts",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_evaluationareaids",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_evaluationareaids"
-    },
-    {
-      "label": "packages_shared_dist_src_index_evaluationauthmethods",
-      "community": 188,
-      "community_name": "validators/evaluation.ts",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_evaluationauthmethods",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_evaluationauthmethods"
-    },
-    {
-      "label": "packages_shared_dist_src_index_webhooktriggers",
-      "community": 188,
-      "community_name": "validators/evaluation.ts",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "packages_shared_dist_src_index_webhooktriggers",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "packages_shared_dist_src_index_webhooktriggers"
-    },
-    {
       "label": "ref_node_net",
       "community": 20,
       "community_name": "bootstrap.ts",
@@ -22101,6 +22102,18 @@
       "type": "external",
       "_origin": "semantic",
       "id": "packages_shared_dist_src_index_evaluationrunstatus"
+    },
+    {
+      "label": "packages_shared_dist_src_index_evaluationareaid",
+      "community": 206,
+      "community_name": "create_evaluation_service.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_evaluationareaid",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_evaluationareaid"
     },
     {
       "label": "apps_api_inertia_css_dashboard",
@@ -22173,6 +22186,54 @@
       "type": "external",
       "_origin": "semantic",
       "id": "apps_api_adonisjs_server_controllers"
+    },
+    {
+      "label": "packages_shared_dist_src_index_evaluationagentids",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_evaluationagentids",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_evaluationagentids"
+    },
+    {
+      "label": "packages_shared_dist_src_index_evaluationareaids",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_evaluationareaids",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_evaluationareaids"
+    },
+    {
+      "label": "packages_shared_dist_src_index_evaluationauthmethods",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_evaluationauthmethods",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_evaluationauthmethods"
+    },
+    {
+      "label": "packages_shared_dist_src_index_webhooktriggers",
+      "community": 70,
+      "community_name": "graders/src/index.test.ts",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "packages_shared_dist_src_index_webhooktriggers",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "packages_shared_dist_src_index_webhooktriggers"
     }
   ],
   "links": [
@@ -28485,19 +28546,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_credential_provider_test",
-      "target": "apps_worker_src_credential_provider_credentialsecretdestination",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "imports",
-      "context": "import",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L13",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "apps_worker_src_credential_provider_test",
-      "target": "apps_worker_src_credential_provider_evaluationcredentialprovider",
+      "target": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovider",
       "confidence_score": 1.0
     },
     {
@@ -28774,6 +28823,30 @@
       "_origin": "ast",
       "source": "apps_worker_src_main_test",
       "target": "apps_worker_src_main_handlebatch",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_testing_fake_credential_provider",
+      "target": "apps_worker_src_credential_provider_credentialsecretdestination",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_testing_fake_credential_provider",
+      "target": "apps_worker_src_credential_provider_evaluationcredentialprovider",
       "confidence_score": 1.0
     },
     {
@@ -31137,7 +31210,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_credential_provider_test",
-      "target": "apps_worker_src_credential_provider",
+      "target": "apps_worker_src_testing_fake_credential_provider",
       "confidence_score": 1.0
     },
     {
@@ -31145,11 +31218,23 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L17",
+      "source_location": "L14",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_credential_provider_test",
       "target": "ref_vitest",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/credential_provider.test.ts",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_credential_provider_test",
+      "target": "apps_worker_src_credential_provider",
       "confidence_score": 1.0
     },
     {
@@ -31438,6 +31523,18 @@
       "_origin": "ast",
       "source": "apps_worker_src_static_evaluation_fixture_integration_test",
       "target": "ref_vitest",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_testing_fake_credential_provider",
+      "target": "apps_worker_src_credential_provider",
       "confidence_score": 1.0
     },
     {
@@ -31957,6 +32054,18 @@
       "confidence_score": 1.0
     },
     {
+      "relation": "references",
+      "context": "parameter_type",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L23",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovider_provision",
+      "target": "apps_worker_src_credential_provider_credentialsecretdestination",
+      "confidence_score": 1.0
+    },
+    {
       "relation": "re_exports",
       "context": "re-export",
       "confidence": "EXTRACTED",
@@ -32074,6 +32183,18 @@
       "_origin": "ast",
       "source": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_postgresevaluationrunrepository",
       "target": "apps_worker_src_evaluation_run_repository_evaluationrunrepository",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "implements",
+      "context": "type",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L11",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovider",
+      "target": "apps_worker_src_credential_provider_evaluationcredentialprovider",
       "confidence_score": 1.0
     },
     {
@@ -39717,7 +39838,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L19",
+      "source_location": "L16",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_credential_provider_test",
@@ -39728,7 +39849,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L20",
+      "source_location": "L17",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_credential_provider_test",
@@ -39739,7 +39860,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L21",
+      "source_location": "L18",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_credential_provider_test",
@@ -39750,7 +39871,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L31",
+      "source_location": "L28",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_credential_provider_test",
@@ -39761,22 +39882,11 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L56",
+      "source_location": "L53",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_credential_provider_test",
       "target": "apps_worker_src_credential_provider_test_fakesecurecredentialinjector",
-      "confidence_score": 1.0
-    },
-    {
-      "relation": "contains",
-      "confidence": "EXTRACTED",
-      "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L80",
-      "weight": 1.0,
-      "_origin": "ast",
-      "source": "apps_worker_src_credential_provider_test",
-      "target": "apps_worker_src_credential_provider_test_fakeprovider",
       "confidence_score": 1.0
     },
     {
@@ -40294,6 +40404,28 @@
       "_origin": "ast",
       "source": "apps_worker_src_static_evaluation_fixture_integration_test",
       "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureexecutionenvironment",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L11",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_testing_fake_credential_provider",
+      "target": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovider",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_testing_fake_credential_provider",
+      "target": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovideroptions",
       "confidence_score": 1.0
     },
     {
@@ -47360,7 +47492,7 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L59",
+      "source_location": "L56",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_credential_provider_test_fakesecurecredentialinjector",
@@ -47371,7 +47503,7 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L70",
+      "source_location": "L67",
       "weight": 1.0,
       "_origin": "ast",
       "source": "apps_worker_src_credential_provider_test_fakesecurecredentialinjector",
@@ -47563,6 +47695,39 @@
       "_origin": "ast",
       "source": "apps_worker_src_static_evaluation_fixture_integration_test_staticresourcecreationgrader",
       "target": "apps_worker_src_static_evaluation_fixture_integration_test_staticresourcecreationgrader_run",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L16",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovider",
+      "target": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovider_constructor",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L23",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovider",
+      "target": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovider_provision",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L39",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovider",
+      "target": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovider_revoke",
       "confidence_score": 1.0
     },
     {
@@ -48248,6 +48413,18 @@
       "_origin": "ast",
       "source": "apps_worker_src_main_runqueuebatch",
       "target": "apps_worker_src_evaluation_run_repository_evaluationrunrepository_close"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L33",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovider_provision",
+      "target": "apps_worker_src_credential_provider_credentialsecretdestination_injectsecret"
     },
     {
       "relation": "conceptually_related_to",
@@ -49353,5 +49530,5 @@
       "source_file": "docs/evaluation-api-architecture-review.html"
     }
   ],
-  "built_at_commit": "9c75bc62a156413c1824e62d9f33f6a6c35cfdd0"
+  "built_at_commit": "4240cbb0f5c9b85fe1c002379ae686a384115915"
 }

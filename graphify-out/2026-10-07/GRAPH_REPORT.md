@@ -1,7 +1,7 @@
 # Graph Report - api-agent-inspector  (2026-10-07)
 
 ## Corpus Check
-- 223 files · ~120,935 words
+- 223 files · ~120,964 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -185,7 +185,7 @@
 - credential_provider.test.ts
 - fixture.local/resource-api
 - CloudflareExecutionEnvironment
-- @adonisjs/prettier-config
+- @adonisjs/assembler
 
 ## God Nodes (most connected - your core abstractions)
 1. `imports` - 20 edges
@@ -243,7 +243,7 @@ Nodes (18): ApiRow, apis, ApiSummary, chart, chartMeta, EvaluationRow, Issue, is
 
 ### Community 6 - "devDependencies"
 Cohesion: 0.29
-Nodes (7): @adonisjs/assembler, @adonisjs/eslint-config, devDependencies, @adonisjs/assembler, @adonisjs/eslint-config, @types/luxon, @types/luxon
+Nodes (7): @adonisjs/eslint-config, @adonisjs/prettier-config, devDependencies, @adonisjs/eslint-config, @adonisjs/prettier-config, @types/luxon, @types/luxon
 
 ### Community 7 - "agents/package.json"
 Cohesion: 0.06
@@ -629,7 +629,7 @@ _Questions this graph is uniquely positioned to answer:_
   _Edge tagged AMBIGUOUS (relation: rationale_for) - confidence is low._
 - **Why does `EvaluationSandboxDurableObject` connect `EvaluationSandboxDurableObject` to `CloudflareExecutionEnvironment`?**
   _High betweenness centrality (0.007) - this node is a cross-community bridge._
-- **Why does `devDependencies` connect `devDependencies` to `imports`, `eslint`, `@japa/browser-client`, `hot-hook`, `@japa/api-client`, `eslint-plugin-boundaries`, `@adonisjs/tsconfig`, `@adonisjs/prettier-config`, `csrf`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `@japa/assert`, `@japa/plugin-adonisjs`, `@japa/runner`, `pino-pretty`, `@poppinss/ts-exec`, `prettier`, `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `vite`, `@vitejs/plugin-react`, `youch`?**
+- **Why does `devDependencies` connect `devDependencies` to `imports`, `eslint`, `@japa/browser-client`, `hot-hook`, `@japa/api-client`, `eslint-plugin-boundaries`, `@adonisjs/tsconfig`, `@adonisjs/assembler`, `csrf`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `@japa/assert`, `@japa/plugin-adonisjs`, `@japa/runner`, `pino-pretty`, `@poppinss/ts-exec`, `prettier`, `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `vite`, `@vitejs/plugin-react`, `youch`?**
   _High betweenness centrality (0.004) - this node is a cross-community bridge._
 - **Why does `dependencies` connect `dependencies` to `imports`?**
   _High betweenness centrality (0.003) - this node is a cross-community bridge._

@@ -205,5 +205,5 @@
   "203": "credential_provider.test.ts",
   "204": "fixture.local/resource-api",
   "205": "CloudflareExecutionEnvironment",
-  "206": "@adonisjs/prettier-config"
+  "206": "@adonisjs/assembler"
 }
