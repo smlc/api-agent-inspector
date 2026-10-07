@@ -1,5 +1,7 @@
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
+import { createServer } from "node:net";
+import { networkInterfaces } from "node:os";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import process from "node:process";
@@ -38,6 +40,7 @@ const database = {
   port: Number(process.env.LOCAL_PG_PORT ?? "5432"),
 };
 const apiPort = Number(process.env.LOCAL_API_PORT ?? "3333");
+const apiHost = "localhost";
 
 if (
   !Number.isInteger(database.port) ||
@@ -49,6 +52,96 @@ if (
 if (!Number.isInteger(apiPort) || apiPort < 1 || apiPort > 65535) {
   throw new Error("LOCAL_API_PORT must be an integer from 1 to 65535");
 }
+
+const collectProbeHosts = () => {
+  const hosts = new Set([undefined, "0.0.0.0"]);
+  for (const addresses of Object.values(networkInterfaces())) {
+    for (const address of addresses ?? []) {
+      hosts.add(address.address);
+    }
+  }
+  return hosts;
+};
+
+const canListenOn = (host) =>
+  new Promise((resolve) => {
+    const server = createServer();
+    server.unref();
+    server.once("error", (error) => {
+      resolve(error.code);
+    });
+    server.once("listening", () => {
+      server.close(() => {
+        resolve(null);
+      });
+    });
+    server.listen({ port: apiPort, host });
+  });
+
+const describeApiPortHolders = () => {
+  try {
+    const output = execFileSync(
+      "lsof",
+      ["-nP", `-iTCP:${apiPort}`, "-sTCP:LISTEN", "-F", "pc"],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    );
+    const holders = [];
+    for (const field of output.split("\n")) {
+      if (field.startsWith("p")) {
+        const pid = Number(field.slice(1));
+        if (pid > 0) {
+          holders.push({ command: null, pid });
+        }
+      } else if (field.startsWith("c")) {
+        const holder = holders.at(-1);
+        if (holder) {
+          holder.command = field.slice(1);
+        }
+      }
+    }
+    return holders;
+  } catch {
+    return [];
+  }
+};
+
+const assertApiPortAvailable = async () => {
+  const ignoredProbeCodes = new Set(["EADDRNOTAVAIL", "EINVAL"]);
+  const busyHosts = [];
+
+  for (const host of collectProbeHosts()) {
+    const code = await canListenOn(host);
+    if (code === null || ignoredProbeCodes.has(code)) {
+      continue;
+    }
+    if (code !== "EADDRINUSE") {
+      throw new Error(
+        `Could not verify port ${apiPort} on ${host ?? "default host"}: ${code}`,
+      );
+    }
+    busyHosts.push(host ?? "default host");
+  }
+
+  if (busyHosts.length === 0) {
+    return;
+  }
+
+  const holders = describeApiPortHolders();
+  const holderList =
+    holders.length === 0
+      ? "an unidentified process"
+      : holders
+          .map((holder) => `${holder.command ?? "unknown"} (pid ${holder.pid})`)
+          .join(", ");
+
+  throw new Error(
+    [
+      `Port ${apiPort} is already in use on ${busyHosts.join(", ")}, so the API dev server would silently start on a random port instead of ${apiPort}.`,
+      `Held by: ${holderList}`,
+      `Free it with \`kill <pid>\`, or list holders with \`lsof -nP -iTCP:${apiPort} -sTCP:LISTEN\`. Set LOCAL_API_PORT to use a different port.`,
+    ].join("\n"),
+  );
+};
 
 const localDatabaseUrl = `postgresql://${encodeURIComponent(database.user)}:${encodeURIComponent(database.password)}@127.0.0.1:${database.port}/${encodeURIComponent(database.name)}`;
 const dispatchVarsPath = join(root, "apps/dispatch-worker/.dev.vars");
@@ -93,12 +186,12 @@ const apiEnv = {
   PATH: commandPath,
   NODE_ENV: "development",
   TZ: "UTC",
-  HOST: "localhost",
+  HOST: apiHost,
   LOG_LEVEL: process.env.LOCAL_LOG_LEVEL ?? "info",
   APP_KEY:
     process.env.LOCAL_APP_KEY ??
     "api-agent-inspector-local-dev-key-not-for-production",
-  APP_URL: process.env.LOCAL_APP_URL ?? `http://localhost:${apiPort}`,
+  APP_URL: process.env.LOCAL_APP_URL ?? `http://${apiHost}:${apiPort}`,
   SESSION_DRIVER: "cookie",
   DB_CONNECTION: "pg",
   DB_HOST: "127.0.0.1",
@@ -121,7 +214,7 @@ const turboEnv = {
   LOCAL_PG_PORT: String(database.port),
   NODE_ENV: "development",
   TZ: "UTC",
-  HOST: "localhost",
+  HOST: apiHost,
   LOG_LEVEL: process.env.LOCAL_LOG_LEVEL ?? "info",
   APP_KEY: apiEnv.APP_KEY,
   APP_URL: apiEnv.APP_URL,
@@ -161,7 +254,12 @@ const runCommand = (command, args, env = dockerEnv) =>
     });
   });
 
+let databaseStarted = false;
+
 const stopDatabase = async () => {
+  if (!databaseStarted) {
+    return;
+  }
   await runCommand(dockerCli, ["compose", "stop", "postgres"]).catch(
     (error) => {
       console.error(`Could not stop local PostgreSQL: ${error.message}`);
@@ -228,6 +326,7 @@ const startLocalServices = async () => {
 };
 
 try {
+  await assertApiPortAvailable();
   await runCommand(dockerCli, [
     "compose",
     "up",
@@ -235,6 +334,7 @@ try {
     "--wait",
     "postgres",
   ]);
+  databaseStarted = true;
   console.info("Local PostgreSQL is ready; applying API migrations.");
   await runCommand(
     "pnpm",
