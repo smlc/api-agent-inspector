@@ -1,14 +1,18 @@
 import {
   isEvaluationObservedEvidence,
+  isEvaluationTaskDefinition,
   isEvaluationTargetConfiguration,
   isImmutableVersionPin,
   normalizeEvaluationTargetConfiguration,
   normalizeEvaluationObservedEvidence,
+  normalizeEvaluationTaskDefinition,
   normalizeImmutableVersionPin,
   serializeEvaluationObservedEvidence,
+  serializeEvaluationTaskDefinition,
   serializeEvaluationTargetConfiguration,
   serializeImmutableVersionPin,
   validateEvaluationObservedEvidence,
+  validateEvaluationTaskDefinition,
   validateEvaluationTargetConfiguration,
   validateImmutableVersionPin,
 } from "./index.js";
@@ -68,6 +72,25 @@ const validObservedEvidence = {
       size: 42,
     },
   ],
+};
+
+const validTaskDefinition = {
+  target: {
+    key: "core.create-resource",
+    definition: { ...validPin, displayValue: "core-create-resource-v1" },
+  },
+  instructionsTemplate: "Build the requested resource service for this scenario: {{scenario}}",
+  setupCommands: ["go mod init example.com/app"],
+  testCommands: ["go test ./..."],
+  expectedOutcomes: [
+    {
+      id: "resource-created",
+      description: "The API creates the requested resource.",
+      evidenceKind: "api_response",
+    },
+  ],
+  fixturePaths: ["fixtures/api.json"],
+  graderIds: ["builtin.api-readiness"],
 };
 
 describe("shared", () => {
@@ -267,5 +290,50 @@ describe("shared", () => {
   it("accepts the observed-only fixture as evidence but not as a target", () => {
     expect(validateEvaluationObservedEvidence(observedOnlyFixture)).toEqual([]);
     expect(validateEvaluationTargetConfiguration(observedOnlyFixture)).not.toEqual([]);
+  });
+
+  it("validates a versioned task definition", () => {
+    expect(validateEvaluationTaskDefinition(validTaskDefinition)).toEqual([]);
+    expect(isEvaluationTaskDefinition(validTaskDefinition)).toBe(true);
+  });
+
+  it("rejects secret placeholders and incomplete task definitions", () => {
+    const issues = validateEvaluationTaskDefinition({
+      ...validTaskDefinition,
+      instructionsTemplate: "Use {{api_key}} to call the API.",
+      expectedOutcomes: [],
+      fixturePaths: ["../secrets.json"],
+      graderIds: [],
+    });
+
+    expect(issues).toEqual(
+      expect.arrayContaining([
+        {
+          field: "instructionsTemplate",
+          message: "must not contain secret placeholders",
+        },
+        { field: "expectedOutcomes", message: "must be a non-empty array" },
+        {
+          field: "fixturePaths[0]",
+          message: "must be a relative path without parent traversal",
+        },
+        { field: "graderIds", message: "must be a non-empty array" },
+      ]),
+    );
+  });
+
+  it("normalizes and serializes task definitions deterministically", () => {
+    const definition = {
+      ...validTaskDefinition,
+      fixturePaths: [" z.json ", "a.json"],
+      graderIds: ["z-grader", "a-grader"],
+    };
+    const normalized = normalizeEvaluationTaskDefinition(definition);
+
+    expect(normalized.fixturePaths).toEqual(["a.json", "z.json"]);
+    expect(normalized.graderIds).toEqual(["a-grader", "z-grader"]);
+    expect(serializeEvaluationTaskDefinition(definition)).toBe(
+      JSON.stringify(normalized),
+    );
   });
 });
