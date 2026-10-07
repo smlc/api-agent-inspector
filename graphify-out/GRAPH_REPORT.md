@@ -1,16 +1,16 @@
 # Graph Report - api-agent-inspector  (2026-10-07)
 
 ## Corpus Check
-- 224 files · ~121,030 words
+- 225 files · ~122,029 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1922 nodes · 2407 edges · 208 communities (134 shown, 74 thin omitted)
+- 1946 nodes · 2438 edges · 207 communities (133 shown, 74 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 55 edges (avg confidence: 0.73)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4240cbb0`
+- Built from commit: `9e2896bc`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -171,7 +171,6 @@
 - postgres_evaluation_run_repository.ts
 - main.ts
 - PostgresEvaluationRunRepository
-- index.spec.ts
 - shared/src/index.test.ts
 - dispatch_worker_client.ts
 - redaction.ts
@@ -182,7 +181,7 @@
 - @adonisjs/tsconfig
 - validateEvaluationCredentialProvisioning
 - transition_evaluation_run_status_service.ts
-- credential_provider.ts
+- credentialed_evaluation_fixture.integration.test.ts
 - fixture.local/resource-api
 - CloudflareExecutionEnvironment
 - create_evaluation_service.ts
@@ -220,7 +219,7 @@
 - **API → Environment → Tasks → Graders pipeline** — docs_api_agent_readiness_product_brief_md_four_core_primitives, docs_api_agent_readiness_product_brief_md_api_primitive, docs_api_agent_readiness_product_brief_md_environment_primitive, docs_api_agent_readiness_product_brief_md_task_primitive, docs_api_agent_readiness_product_brief_md_grader_primitive [EXTRACTED 1.00]
 - **Durable evaluation run protocol (Evaluation → Run → Attempt → GraderResult)** — docs_evaluation_api_architecture_review_html_evaluation, docs_evaluation_api_architecture_review_html_evaluation_run, docs_evaluation_api_architecture_review_html_execution_attempt, docs_evaluation_api_architecture_review_html_grader_result, docs_evaluation_api_architecture_review_html_outbox_pattern, docs_evaluation_api_architecture_review_html_configuration_snapshot [INFERRED 0.85]
 
-## Communities (208 total, 74 thin omitted)
+## Communities (207 total, 74 thin omitted)
 
 ### Community 0 - "static_evaluation_fixture.integration.test.ts"
 Cohesion: 0.12
@@ -427,8 +426,8 @@ Cohesion: 0.08
 Nodes (56): BOOLEAN_FLAGS, commandCheck(), commandResources(), commandVerdict(), hasCitation(), isCitation(), main(), printFinding() (+48 more)
 
 ### Community 106 - "packages_shared_dist_src_index"
-Cohesion: 0.50
-Nodes (5): QueueBinding, QueueMessageRequest, QueuePublisher, QueuePublishError, packages_shared_dist_src_index
+Cohesion: 0.24
+Nodes (8): QueueBinding, Env, QueueMessageRequest, QueuePublisher, QueuePublishError, SendBatch, validPayload, packages_shared_dist_src_index
 
 ### Community 113 - "axios_outbound_http_client.ts"
 Cohesion: 0.46
@@ -578,10 +577,6 @@ Nodes (17): createCloudflareWorkerAdapters(), ConsumableClaimOutcome, Evaluation
 Cohesion: 0.18
 Nodes (5): runIntegrationTest, PostgresEvaluationRunRepository, message, postgres, ref_vitest
 
-### Community 188 - "index.spec.ts"
-Cohesion: 0.33
-Nodes (3): Env, SendBatch, validPayload
-
 ### Community 189 - "shared/src/index.test.ts"
 Cohesion: 0.15
 Nodes (19): addPinIssues(), isEvaluationTargetConfiguration(), isImmutableVersionPin(), normalizeEvaluationTargetConfiguration(), normalizeEvaluationTaskDefinition(), normalizeImmutableVersionPin(), serializeEvaluationTargetConfiguration(), serializeEvaluationTaskDefinition() (+11 more)
@@ -606,9 +601,9 @@ Nodes (5): isEvaluationTaskDefinition(), validateEvaluationTaskDefinition(), val
 Cohesion: 0.32
 Nodes (8): findForbiddenCredentialKeys(), isEvaluationCredentialProvisioning(), isRecord(), normalizeEvaluationCredentialProvisioning(), serializeEvaluationCredentialProvisioning(), validateCredentialText(), validateEvaluationCredentialProvisioning(), validateIsoTimestamp()
 
-### Community 203 - "credential_provider.ts"
-Cohesion: 0.11
-Nodes (16): CredentialProvisioningError, CredentialProvisioningFailureCategory, CredentialSecretDestination, EvaluationCredentialProvider, ProvisionAgentRunCredentialInput, provisionAgentRunCredentials(), ProvisionedCredentialSession, sameScope() (+8 more)
+### Community 203 - "credentialed_evaluation_fixture.integration.test.ts"
+Cohesion: 0.05
+Nodes (27): CredentialProvisioningError, CredentialProvisioningFailureCategory, CredentialSecretDestination, EvaluationCredentialProvider, ProvisionAgentRunCredentialInput, provisionAgentRunCredentials(), ProvisionedCredentialSession, sameScope() (+19 more)
 
 ### Community 206 - "create_evaluation_service.ts"
 Cohesion: 0.40
@@ -621,7 +616,7 @@ Nodes (3): CreateEvaluationService, taskKeysByArea, packages_shared_dist_src_ind
   apps/api/inertia/assets/opencode-logo-dark.svg · relation: rationale_for
 
 ## Knowledge Gaps
-- **838 isolated node(s):** `$schema`, `.opencode/plugins/graphify.js`, `type`, `url`, `BOOLEAN_FLAGS` (+833 more)
+- **846 isolated node(s):** `$schema`, `.opencode/plugins/graphify.js`, `type`, `url`, `BOOLEAN_FLAGS` (+841 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **74 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -636,9 +631,9 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.007) - this node is a cross-community bridge._
 - **Why does `devDependencies` connect `devDependencies` to `imports`, `eslint`, `@japa/browser-client`, `hot-hook`, `@japa/api-client`, `eslint-plugin-boundaries`, `@adonisjs/tsconfig`, `@adonisjs/prettier-config`, `csrf`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `@japa/assert`, `@japa/plugin-adonisjs`, `@japa/runner`, `pino-pretty`, `@poppinss/ts-exec`, `prettier`, `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `vite`, `@vitejs/plugin-react`, `youch`?**
   _High betweenness centrality (0.004) - this node is a cross-community bridge._
-- **Why does `dependencies` connect `dependencies` to `imports`?**
-  _High betweenness centrality (0.003) - this node is a cross-community bridge._
 - **What connects `$schema`, `.opencode/plugins/graphify.js`, `type` to the rest of the system?**
-  _838 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _846 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `static_evaluation_fixture.integration.test.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.12380952380952381 - nodes in this community are weakly interconnected._
+- **Should `API Agent Readiness — Technical Design` be split into smaller, more focused modules?**
+  _Cohesion score 0.08350951374207188 - nodes in this community are weakly interconnected._

@@ -11,7 +11,7 @@ export interface FakeCredentialProviderOptions {
 export class FakeCredentialProvider implements EvaluationCredentialProvider {
   readonly provisionedCredentialRefs: string[] = [];
   readonly revokedCredentialRefs: string[] = [];
-  private readonly credentialValues: ReadonlyMap<string, string>;
+  private readonly credentialValues: Map<string, string>;
 
   constructor(
     credentials: Readonly<Record<string, string>>,
@@ -38,5 +38,6 @@ export class FakeCredentialProvider implements EvaluationCredentialProvider {
 
   async revoke(plan: CredentialInjectionPlan): Promise<void> {
     this.revokedCredentialRefs.push(plan.credentialRef);
+    this.credentialValues.delete(plan.credentialRef);
   }
 }
