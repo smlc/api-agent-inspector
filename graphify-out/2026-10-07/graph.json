@@ -533,6 +533,19 @@
       "norm_label": "dispatchevaluationrequest"
     },
     {
+      "label": "DispatchRunRequest",
+      "file_type": "code",
+      "source_file": "packages/shared/src/index.ts",
+      "source_location": "L700",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_index_dispatchrunrequest",
+      "community": 18,
+      "community_name": "shared/src/index.ts",
+      "norm_label": "dispatchrunrequest"
+    },
+    {
       "label": "EvaluationAgentId",
       "file_type": "code",
       "source_file": "packages/shared/src/index.ts",
@@ -585,19 +598,6 @@
       "norm_label": "evaluationconfigurationsnapshot"
     },
     {
-      "label": "EvaluationObservedEvidence",
-      "file_type": "code",
-      "source_file": "packages/shared/src/index.ts",
-      "source_location": "L374",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_index_evaluationobservedevidence",
-      "community": 18,
-      "community_name": "shared/src/index.ts",
-      "norm_label": "evaluationobservedevidence"
-    },
-    {
       "label": "EvaluationRunAttemptResult",
       "file_type": "code",
       "source_file": "packages/shared/src/index.ts",
@@ -622,6 +622,19 @@
       "community": 18,
       "community_name": "shared/src/index.ts",
       "norm_label": "evaluationrunattemptstatus"
+    },
+    {
+      "label": "EvaluationRunQueueMessage",
+      "file_type": "code",
+      "source_file": "packages/shared/src/index.ts",
+      "source_location": "L712",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_index_evaluationrunqueuemessage",
+      "community": 18,
+      "community_name": "shared/src/index.ts",
+      "norm_label": "evaluationrunqueuemessage"
     },
     {
       "label": "EvaluationRunStatus",
@@ -663,19 +676,6 @@
       "norm_label": "evaluationstatus"
     },
     {
-      "label": "EvaluationTargetConfiguration",
-      "file_type": "code",
-      "source_file": "packages/shared/src/index.ts",
-      "source_location": "L148",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_index_evaluationtargetconfiguration",
-      "community": 18,
-      "community_name": "shared/src/index.ts",
-      "norm_label": "evaluationtargetconfiguration"
-    },
-    {
       "label": "ExecutionPolicyTarget",
       "file_type": "code",
       "source_file": "packages/shared/src/index.ts",
@@ -700,19 +700,6 @@
       "community": 18,
       "community_name": "shared/src/index.ts",
       "norm_label": "gradertargetpin"
-    },
-    {
-      "label": "ImmutableVersionPin",
-      "file_type": "code",
-      "source_file": "packages/shared/src/index.ts",
-      "source_location": "L20",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_index_immutableversionpin",
-      "community": 18,
-      "community_name": "shared/src/index.ts",
-      "norm_label": "immutableversionpin"
     },
     {
       "label": "JsonValue",
@@ -1144,30 +1131,43 @@
       "norm_label": "evaluationrunconsumptionresult"
     },
     {
-      "label": "DispatchRunRequest",
+      "label": "EvaluationObservedEvidence",
       "file_type": "code",
       "source_file": "packages/shared/src/index.ts",
-      "source_location": "L700",
+      "source_location": "L374",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
-      "id": "packages_shared_src_index_dispatchrunrequest",
-      "community": 199,
-      "community_name": "DispatchRunRequest",
-      "norm_label": "dispatchrunrequest"
+      "id": "packages_shared_src_index_evaluationobservedevidence",
+      "community": 194,
+      "community_name": "shared/src/index.test.ts",
+      "norm_label": "evaluationobservedevidence"
     },
     {
-      "label": "EvaluationRunQueueMessage",
+      "label": "EvaluationTargetConfiguration",
       "file_type": "code",
       "source_file": "packages/shared/src/index.ts",
-      "source_location": "L712",
+      "source_location": "L148",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
-      "id": "packages_shared_src_index_evaluationrunqueuemessage",
-      "community": 199,
-      "community_name": "DispatchRunRequest",
-      "norm_label": "evaluationrunqueuemessage"
+      "id": "packages_shared_src_index_evaluationtargetconfiguration",
+      "community": 194,
+      "community_name": "shared/src/index.test.ts",
+      "norm_label": "evaluationtargetconfiguration"
+    },
+    {
+      "label": "ImmutableVersionPin",
+      "file_type": "code",
+      "source_file": "packages/shared/src/index.ts",
+      "source_location": "L20",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_index_immutableversionpin",
+      "community": 194,
+      "community_name": "shared/src/index.test.ts",
+      "norm_label": "immutableversionpin"
     },
     {
       "label": "InertiaMiddleware",
@@ -3454,20 +3454,8 @@
       "_origin": "ast",
       "id": "packages_shared_src_index_addpinissues",
       "community": 189,
-      "community_name": "shared/src/index.test.ts",
+      "community_name": "validateImmutableVersionPin",
       "norm_label": "addpinissues()"
-    },
-    {
-      "label": "isEvaluationTargetConfiguration()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/index.ts",
-      "source_location": "L288",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_index_isevaluationtargetconfiguration",
-      "community": 189,
-      "community_name": "shared/src/index.test.ts",
-      "norm_label": "isevaluationtargetconfiguration()"
     },
     {
       "label": "isImmutableVersionPin()",
@@ -3478,20 +3466,8 @@
       "_origin": "ast",
       "id": "packages_shared_src_index_isimmutableversionpin",
       "community": 189,
-      "community_name": "shared/src/index.test.ts",
+      "community_name": "validateImmutableVersionPin",
       "norm_label": "isimmutableversionpin()"
-    },
-    {
-      "label": "normalizeEvaluationTargetConfiguration()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/index.ts",
-      "source_location": "L294",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_index_normalizeevaluationtargetconfiguration",
-      "community": 189,
-      "community_name": "shared/src/index.test.ts",
-      "norm_label": "normalizeevaluationtargetconfiguration()"
     },
     {
       "label": "normalizeImmutableVersionPin()",
@@ -3502,20 +3478,8 @@
       "_origin": "ast",
       "id": "packages_shared_src_index_normalizeimmutableversionpin",
       "community": 189,
-      "community_name": "shared/src/index.test.ts",
+      "community_name": "validateImmutableVersionPin",
       "norm_label": "normalizeimmutableversionpin()"
-    },
-    {
-      "label": "serializeEvaluationTargetConfiguration()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/index.ts",
-      "source_location": "L337",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_index_serializeevaluationtargetconfiguration",
-      "community": 189,
-      "community_name": "shared/src/index.test.ts",
-      "norm_label": "serializeevaluationtargetconfiguration()"
     },
     {
       "label": "serializeImmutableVersionPin()",
@@ -3526,32 +3490,8 @@
       "_origin": "ast",
       "id": "packages_shared_src_index_serializeimmutableversionpin",
       "community": 189,
-      "community_name": "shared/src/index.test.ts",
+      "community_name": "validateImmutableVersionPin",
       "norm_label": "serializeimmutableversionpin()"
-    },
-    {
-      "label": "validateEvaluationTargetConfiguration()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/index.ts",
-      "source_location": "L192",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_index_validateevaluationtargetconfiguration",
-      "community": 189,
-      "community_name": "shared/src/index.test.ts",
-      "norm_label": "validateevaluationtargetconfiguration()"
-    },
-    {
-      "label": "validateIdentifier()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/index.ts",
-      "source_location": "L172",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_index_validateidentifier",
-      "community": 189,
-      "community_name": "shared/src/index.test.ts",
-      "norm_label": "validateidentifier()"
     },
     {
       "label": "validateImmutableVersionPin()",
@@ -3562,20 +3502,8 @@
       "_origin": "ast",
       "id": "packages_shared_src_index_validateimmutableversionpin",
       "community": 189,
-      "community_name": "shared/src/index.test.ts",
+      "community_name": "validateImmutableVersionPin",
       "norm_label": "validateimmutableversionpin()"
-    },
-    {
-      "label": "validatePositiveNumber()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/index.ts",
-      "source_location": "L182",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_index_validatepositivenumber",
-      "community": 189,
-      "community_name": "shared/src/index.test.ts",
-      "norm_label": "validatepositivenumber()"
     },
     {
       "label": "validateRequiredText()",
@@ -3586,7 +3514,7 @@
       "_origin": "ast",
       "id": "packages_shared_src_index_validaterequiredtext",
       "community": 189,
-      "community_name": "shared/src/index.test.ts",
+      "community_name": "validateImmutableVersionPin",
       "norm_label": "validaterequiredtext()"
     },
     {
@@ -3698,6 +3626,42 @@
       "norm_label": "up()"
     },
     {
+      "label": "pin()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/fixtures/immutable_pins.ts",
+      "source_location": "L9",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_fixtures_immutable_pins_pin",
+      "community": 194,
+      "community_name": "shared/src/index.test.ts",
+      "norm_label": "pin()"
+    },
+    {
+      "label": "normalizeEvaluationObservedEvidence()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/index.ts",
+      "source_location": "L535",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_index_normalizeevaluationobservedevidence",
+      "community": 194,
+      "community_name": "shared/src/index.test.ts",
+      "norm_label": "normalizeevaluationobservedevidence()"
+    },
+    {
+      "label": "serializeEvaluationObservedEvidence()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/index.ts",
+      "source_location": "L577",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_index_serializeevaluationobservedevidence",
+      "community": 194,
+      "community_name": "shared/src/index.test.ts",
+      "norm_label": "serializeevaluationobservedevidence()"
+    },
+    {
       "label": "down()",
       "file_type": "code",
       "source_file": "apps/api/database/migrations/1790866513002_add_run_claim_columns.ts",
@@ -3770,30 +3734,6 @@
       "norm_label": "isrecord()"
     },
     {
-      "label": "normalizeEvaluationObservedEvidence()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/index.ts",
-      "source_location": "L535",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_index_normalizeevaluationobservedevidence",
-      "community": 198,
-      "community_name": "validateEvaluationObservedEvidence",
-      "norm_label": "normalizeevaluationobservedevidence()"
-    },
-    {
-      "label": "serializeEvaluationObservedEvidence()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/index.ts",
-      "source_location": "L577",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_index_serializeevaluationobservedevidence",
-      "community": 198,
-      "community_name": "validateEvaluationObservedEvidence",
-      "norm_label": "serializeevaluationobservedevidence()"
-    },
-    {
       "label": "validateEvaluationObservedEvidence()",
       "file_type": "code",
       "source_file": "packages/shared/src/index.ts",
@@ -3840,6 +3780,78 @@
       "community": 198,
       "community_name": "validateEvaluationObservedEvidence",
       "norm_label": "validateobservedtext()"
+    },
+    {
+      "label": "isEvaluationTargetConfiguration()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/index.ts",
+      "source_location": "L288",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_index_isevaluationtargetconfiguration",
+      "community": 199,
+      "community_name": "validateEvaluationTargetConfiguration",
+      "norm_label": "isevaluationtargetconfiguration()"
+    },
+    {
+      "label": "normalizeEvaluationTargetConfiguration()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/index.ts",
+      "source_location": "L294",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_index_normalizeevaluationtargetconfiguration",
+      "community": 199,
+      "community_name": "validateEvaluationTargetConfiguration",
+      "norm_label": "normalizeevaluationtargetconfiguration()"
+    },
+    {
+      "label": "serializeEvaluationTargetConfiguration()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/index.ts",
+      "source_location": "L337",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_index_serializeevaluationtargetconfiguration",
+      "community": 199,
+      "community_name": "validateEvaluationTargetConfiguration",
+      "norm_label": "serializeevaluationtargetconfiguration()"
+    },
+    {
+      "label": "validateEvaluationTargetConfiguration()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/index.ts",
+      "source_location": "L192",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_index_validateevaluationtargetconfiguration",
+      "community": 199,
+      "community_name": "validateEvaluationTargetConfiguration",
+      "norm_label": "validateevaluationtargetconfiguration()"
+    },
+    {
+      "label": "validateIdentifier()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/index.ts",
+      "source_location": "L172",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_index_validateidentifier",
+      "community": 199,
+      "community_name": "validateEvaluationTargetConfiguration",
+      "norm_label": "validateidentifier()"
+    },
+    {
+      "label": "validatePositiveNumber()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/index.ts",
+      "source_location": "L182",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_index_validatepositivenumber",
+      "community": 199,
+      "community_name": "validateEvaluationTargetConfiguration",
+      "norm_label": "validatepositivenumber()"
     },
     {
       "label": "IMPORTER()",
@@ -13441,50 +13453,6 @@
       "norm_label": "@adonisjs/assembler"
     },
     {
-      "label": "shared/src/index.test.ts",
-      "file_type": "code",
-      "source_file": "packages/shared/src/index.test.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "packages_shared_src_index_test",
-      "community": 189,
-      "community_name": "shared/src/index.test.ts",
-      "norm_label": "shared/src/index.test.ts"
-    },
-    {
-      "label": "validObservedEvidence",
-      "file_type": "code",
-      "source_file": "packages/shared/src/index.test.ts",
-      "source_location": "L51",
-      "_origin": "ast",
-      "id": "packages_shared_src_index_test_validobservedevidence",
-      "community": 189,
-      "community_name": "shared/src/index.test.ts",
-      "norm_label": "validobservedevidence"
-    },
-    {
-      "label": "validPin",
-      "file_type": "code",
-      "source_file": "packages/shared/src/index.test.ts",
-      "source_location": "L17",
-      "_origin": "ast",
-      "id": "packages_shared_src_index_test_validpin",
-      "community": 189,
-      "community_name": "shared/src/index.test.ts",
-      "norm_label": "validpin"
-    },
-    {
-      "label": "validTargetConfiguration",
-      "file_type": "code",
-      "source_file": "packages/shared/src/index.test.ts",
-      "source_location": "L25",
-      "_origin": "ast",
-      "id": "packages_shared_src_index_test_validtargetconfiguration",
-      "community": 189,
-      "community_name": "shared/src/index.test.ts",
-      "norm_label": "validtargetconfiguration"
-    },
-    {
       "label": "encryption.ts",
       "file_type": "code",
       "source_file": "apps/api/config/encryption.ts",
@@ -13661,26 +13629,92 @@
       "norm_label": "1790866513001_create_evaluation_run_results_table.ts"
     },
     {
-      "label": "@adonisjs/prettier-config",
+      "label": "immutable_pins.ts",
       "file_type": "code",
-      "source_file": "apps/api/package.json",
-      "source_location": "L44",
+      "source_file": "packages/shared/src/fixtures/immutable_pins.ts",
+      "source_location": "L1",
       "_origin": "ast",
-      "id": "apps_api_package_devdependencies_adonisjs_prettier_config",
+      "id": "packages_shared_src_fixtures_immutable_pins",
       "community": 194,
-      "community_name": "@adonisjs/prettier-config",
-      "norm_label": "@adonisjs/prettier-config"
+      "community_name": "shared/src/index.test.ts",
+      "norm_label": "immutable_pins.ts"
     },
     {
-      "label": "@adonisjs/prettier-config",
-      "file_type": "concept",
-      "source_file": "apps/api/package.json",
-      "source_location": "L44",
+      "label": "completeTargetConfiguration",
+      "file_type": "code",
+      "source_file": "packages/shared/src/fixtures/immutable_pins.ts",
+      "source_location": "L19",
       "_origin": "ast",
-      "id": "adonisjs_prettier_config",
+      "id": "packages_shared_src_fixtures_immutable_pins_completetargetconfiguration",
       "community": 194,
-      "community_name": "@adonisjs/prettier-config",
-      "norm_label": "@adonisjs/prettier-config"
+      "community_name": "shared/src/index.test.ts",
+      "norm_label": "completetargetconfiguration"
+    },
+    {
+      "label": "invalidTargetFixtures",
+      "file_type": "code",
+      "source_file": "packages/shared/src/fixtures/immutable_pins.ts",
+      "source_location": "L66",
+      "_origin": "ast",
+      "id": "packages_shared_src_fixtures_immutable_pins_invalidtargetfixtures",
+      "community": 194,
+      "community_name": "shared/src/index.test.ts",
+      "norm_label": "invalidtargetfixtures"
+    },
+    {
+      "label": "observedOnlyFixture",
+      "file_type": "code",
+      "source_file": "packages/shared/src/fixtures/immutable_pins.ts",
+      "source_location": "L49",
+      "_origin": "ast",
+      "id": "packages_shared_src_fixtures_immutable_pins_observedonlyfixture",
+      "community": 194,
+      "community_name": "shared/src/index.test.ts",
+      "norm_label": "observedonlyfixture"
+    },
+    {
+      "label": "shared/src/index.test.ts",
+      "file_type": "code",
+      "source_file": "packages/shared/src/index.test.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "packages_shared_src_index_test",
+      "community": 194,
+      "community_name": "shared/src/index.test.ts",
+      "norm_label": "shared/src/index.test.ts"
+    },
+    {
+      "label": "validObservedEvidence",
+      "file_type": "code",
+      "source_file": "packages/shared/src/index.test.ts",
+      "source_location": "L56",
+      "_origin": "ast",
+      "id": "packages_shared_src_index_test_validobservedevidence",
+      "community": 194,
+      "community_name": "shared/src/index.test.ts",
+      "norm_label": "validobservedevidence"
+    },
+    {
+      "label": "validPin",
+      "file_type": "code",
+      "source_file": "packages/shared/src/index.test.ts",
+      "source_location": "L22",
+      "_origin": "ast",
+      "id": "packages_shared_src_index_test_validpin",
+      "community": 194,
+      "community_name": "shared/src/index.test.ts",
+      "norm_label": "validpin"
+    },
+    {
+      "label": "validTargetConfiguration",
+      "file_type": "code",
+      "source_file": "packages/shared/src/index.test.ts",
+      "source_location": "L30",
+      "_origin": "ast",
+      "id": "packages_shared_src_index_test_validtargetconfiguration",
+      "community": 194,
+      "community_name": "shared/src/index.test.ts",
+      "norm_label": "validtargetconfiguration"
     },
     {
       "label": "1790866513002_add_run_claim_columns.ts",
@@ -14396,6 +14430,28 @@
       "community": 20,
       "community_name": "bootstrap.ts",
       "norm_label": "runnerhooks"
+    },
+    {
+      "label": "@adonisjs/tsconfig",
+      "file_type": "code",
+      "source_file": "apps/api/package.json",
+      "source_location": "L45",
+      "_origin": "ast",
+      "id": "apps_api_package_devdependencies_adonisjs_tsconfig",
+      "community": 200,
+      "community_name": "@adonisjs/tsconfig",
+      "norm_label": "@adonisjs/tsconfig"
+    },
+    {
+      "label": "@adonisjs/tsconfig",
+      "file_type": "concept",
+      "source_file": "apps/api/package.json",
+      "source_location": "L45",
+      "_origin": "ast",
+      "id": "adonisjs_tsconfig",
+      "community": 200,
+      "community_name": "@adonisjs/tsconfig",
+      "norm_label": "@adonisjs/tsconfig"
     },
     {
       "label": "passThroughEnv",
@@ -16807,15 +16863,15 @@
       "norm_label": "@adonisjs/eslint-config"
     },
     {
-      "label": "@adonisjs/tsconfig",
+      "label": "@adonisjs/prettier-config",
       "file_type": "code",
       "source_file": "apps/api/package.json",
-      "source_location": "L45",
+      "source_location": "L44",
       "_origin": "ast",
-      "id": "apps_api_package_devdependencies_adonisjs_tsconfig",
+      "id": "apps_api_package_devdependencies_adonisjs_prettier_config",
       "community": 6,
       "community_name": "devDependencies",
-      "norm_label": "@adonisjs/tsconfig"
+      "norm_label": "@adonisjs/prettier-config"
     },
     {
       "label": "@types/luxon",
@@ -16840,15 +16896,15 @@
       "norm_label": "@adonisjs/eslint-config"
     },
     {
-      "label": "@adonisjs/tsconfig",
+      "label": "@adonisjs/prettier-config",
       "file_type": "concept",
       "source_file": "apps/api/package.json",
-      "source_location": "L45",
+      "source_location": "L44",
       "_origin": "ast",
-      "id": "adonisjs_tsconfig",
+      "id": "adonisjs_prettier_config",
       "community": 6,
       "community_name": "devDependencies",
-      "norm_label": "@adonisjs/tsconfig"
+      "norm_label": "@adonisjs/prettier-config"
     },
     {
       "label": "@types/luxon",
@@ -27287,6 +27343,42 @@
       "relation": "imports",
       "context": "import",
       "confidence": "EXTRACTED",
+      "source_file": "packages/shared/src/fixtures/immutable_pins.ts",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_shared_src_fixtures_immutable_pins",
+      "target": "packages_shared_src_index_evaluationobservedevidence",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/shared/src/fixtures/immutable_pins.ts",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_shared_src_fixtures_immutable_pins",
+      "target": "packages_shared_src_index_evaluationtargetconfiguration",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/shared/src/fixtures/immutable_pins.ts",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_shared_src_fixtures_immutable_pins",
+      "target": "packages_shared_src_index_immutableversionpin",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
       "source_file": "packages/shared/src/index.test.ts",
       "source_location": "L1",
       "weight": 1.0,
@@ -27425,6 +27517,42 @@
       "_origin": "ast",
       "source": "packages_shared_src_index_test",
       "target": "packages_shared_src_index_validateimmutableversionpin",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/shared/src/index.test.ts",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_shared_src_index_test",
+      "target": "packages_shared_src_fixtures_immutable_pins_completetargetconfiguration",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/shared/src/index.test.ts",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_shared_src_index_test",
+      "target": "packages_shared_src_fixtures_immutable_pins_invalidtargetfixtures",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/shared/src/index.test.ts",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_shared_src_index_test",
+      "target": "packages_shared_src_fixtures_immutable_pins_observedonlyfixture",
       "confidence_score": 1.0
     },
     {
@@ -28811,6 +28939,18 @@
       "relation": "imports_from",
       "context": "import",
       "confidence": "EXTRACTED",
+      "source_file": "packages/shared/src/fixtures/immutable_pins.ts",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_shared_src_fixtures_immutable_pins",
+      "target": "packages_shared_src_index",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
       "source_file": "packages/shared/src/index.test.ts",
       "source_location": "L1",
       "weight": 1.0,
@@ -28825,6 +28965,18 @@
       "confidence": "EXTRACTED",
       "source_file": "packages/shared/src/index.test.ts",
       "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_shared_src_index_test",
+      "target": "packages_shared_src_fixtures_immutable_pins",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/shared/src/index.test.ts",
+      "source_location": "L20",
       "weight": 1.0,
       "_origin": "ast",
       "source": "packages_shared_src_index_test",
@@ -40462,6 +40614,50 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "packages/shared/src/fixtures/immutable_pins.ts",
+      "source_location": "L19",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_shared_src_fixtures_immutable_pins",
+      "target": "packages_shared_src_fixtures_immutable_pins_completetargetconfiguration",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/shared/src/fixtures/immutable_pins.ts",
+      "source_location": "L49",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_shared_src_fixtures_immutable_pins",
+      "target": "packages_shared_src_fixtures_immutable_pins_observedonlyfixture",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/shared/src/fixtures/immutable_pins.ts",
+      "source_location": "L66",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_shared_src_fixtures_immutable_pins",
+      "target": "packages_shared_src_fixtures_immutable_pins_invalidtargetfixtures",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "packages/shared/src/fixtures/immutable_pins.ts",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "packages_shared_src_fixtures_immutable_pins",
+      "target": "packages_shared_src_fixtures_immutable_pins_pin",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "packages/shared/src/index.ts",
       "source_location": "L1",
       "weight": 1.0,
@@ -41156,7 +41352,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "packages/shared/src/index.test.ts",
-      "source_location": "L17",
+      "source_location": "L22",
       "weight": 1.0,
       "_origin": "ast",
       "source": "packages_shared_src_index_test",
@@ -41167,7 +41363,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "packages/shared/src/index.test.ts",
-      "source_location": "L25",
+      "source_location": "L30",
       "weight": 1.0,
       "_origin": "ast",
       "source": "packages_shared_src_index_test",
@@ -41178,7 +41374,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "packages/shared/src/index.test.ts",
-      "source_location": "L51",
+      "source_location": "L56",
       "weight": 1.0,
       "_origin": "ast",
       "source": "packages_shared_src_index_test",
@@ -44719,5 +44915,5 @@
       "source_file": "docs/evaluation-api-architecture-review.html"
     }
   ],
-  "built_at_commit": "69d7f6f0f0073df6d989e21eef18d33d3cf5fff3"
+  "built_at_commit": "6c8063447246586dc701404846855bc5b7f94c23"
 }
