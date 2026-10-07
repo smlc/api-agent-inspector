@@ -16,6 +16,8 @@ describe("CloudflareExecutionEnvironment", () => {
       })),
       collectArtifacts: vi.fn(async () => []),
       destroy: vi.fn(async () => undefined),
+      injectSecret: vi.fn(async () => undefined),
+      clearSecret: vi.fn(async () => undefined),
     };
     const id = { toString: () => "sandbox-id" };
     const namespace = {
@@ -58,6 +60,15 @@ describe("CloudflareExecutionEnvironment", () => {
       execution.collectArtifacts(handle, ["result.txt"]),
     ).resolves.toEqual([]);
     await execution.destroy(handle);
+    await execution.injectSecret(
+      handle,
+      { kind: "environment", name: "API_TOKEN" },
+      "secret-value",
+    );
+    await execution.clearSecret(handle, {
+      kind: "environment",
+      name: "API_TOKEN",
+    });
 
     expect(namespace.idFromString).toHaveBeenCalledWith("sandbox-id");
     expect(stub.writeFile).toHaveBeenCalledWith("result.txt", content);
@@ -66,5 +77,13 @@ describe("CloudflareExecutionEnvironment", () => {
       timeoutMs: 1000,
     });
     expect(stub.destroy).toHaveBeenCalledOnce();
+    expect(stub.injectSecret).toHaveBeenCalledWith(
+      { kind: "environment", name: "API_TOKEN" },
+      "secret-value",
+    );
+    expect(stub.clearSecret).toHaveBeenCalledWith({
+      kind: "environment",
+      name: "API_TOKEN",
+    });
   });
 });

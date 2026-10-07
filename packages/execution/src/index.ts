@@ -1,5 +1,241 @@
+import {
+  normalizeEvaluationTargetConfiguration,
+  validateEvaluationTargetConfiguration,
+} from "@api-agent-inspector/shared";
+import type {
+  CredentialInjectionTarget,
+  EvaluationAgentId,
+  EvaluationTargetConfiguration,
+} from "@api-agent-inspector/shared";
+
 export interface EnvironmentHandle {
   id: string;
+}
+
+export type EnvironmentCleanupTrigger =
+  "success" | "failure" | "timeout" | "cancellation" | "retry";
+
+export interface EnvironmentRepository {
+  kind: "empty";
+  workingDirectory: string;
+}
+
+export interface EnvironmentTask {
+  scenario: string;
+  instructionsPath: string;
+  setupCommands: string[];
+  testCommands: string[];
+}
+
+export interface EnvironmentCleanup {
+  destroyOn: EnvironmentCleanupTrigger[];
+  artifactPaths: string[];
+}
+
+export interface EnvironmentManifest {
+  target: EvaluationTargetConfiguration;
+  agentId: EvaluationAgentId;
+  repository: EnvironmentRepository;
+  task: EnvironmentTask;
+  nonSecretEnvironmentVariableNames: string[];
+  cleanup: EnvironmentCleanup;
+}
+
+export interface EnvironmentManifestValidationIssue {
+  field: string;
+  message: string;
+}
+
+const cleanupTriggers: EnvironmentCleanupTrigger[] = [
+  "success",
+  "failure",
+  "timeout",
+  "cancellation",
+  "retry",
+];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validateText(
+  value: unknown,
+  field: string,
+  issues: EnvironmentManifestValidationIssue[],
+) {
+  if (typeof value !== "string" || value.trim() === "") {
+    issues.push({ field, message: "must be a non-empty string" });
+  }
+}
+
+function validatePath(
+  value: unknown,
+  field: string,
+  issues: EnvironmentManifestValidationIssue[],
+) {
+  validateText(value, field, issues);
+  const path = typeof value === "string" ? value.trim() : "";
+  if (path !== "" && (path.includes("..") || !path.startsWith("/"))) {
+    issues.push({
+      field,
+      message: "must be an absolute path without parent traversal",
+    });
+  }
+}
+
+function validateCommands(
+  value: unknown,
+  field: string,
+  issues: EnvironmentManifestValidationIssue[],
+) {
+  if (!Array.isArray(value)) {
+    issues.push({ field, message: "must be an array" });
+    return;
+  }
+
+  value.forEach((command, index) => {
+    validateText(command, `${field}[${index}]`, issues);
+  });
+}
+
+export function validateEnvironmentManifest(
+  value: unknown,
+): EnvironmentManifestValidationIssue[] {
+  const issues: EnvironmentManifestValidationIssue[] = [];
+
+  if (!isRecord(value)) {
+    return [{ field: "manifest", message: "must be an object" }];
+  }
+
+  for (const issue of validateEvaluationTargetConfiguration(value.target)) {
+    issues.push({ field: `target.${issue.field}`, message: issue.message });
+  }
+
+  validateText(value.agentId, "agentId", issues);
+
+  if (!isRecord(value.repository)) {
+    issues.push({ field: "repository", message: "must be an object" });
+  } else {
+    if (value.repository.kind !== "empty") {
+      issues.push({ field: "repository.kind", message: "must be empty" });
+    }
+    validatePath(
+      value.repository.workingDirectory,
+      "repository.workingDirectory",
+      issues,
+    );
+  }
+
+  if (!isRecord(value.task)) {
+    issues.push({ field: "task", message: "must be an object" });
+  } else {
+    validateText(value.task.scenario, "task.scenario", issues);
+    validatePath(value.task.instructionsPath, "task.instructionsPath", issues);
+    validateCommands(value.task.setupCommands, "task.setupCommands", issues);
+    validateCommands(value.task.testCommands, "task.testCommands", issues);
+  }
+
+  if (!Array.isArray(value.nonSecretEnvironmentVariableNames)) {
+    issues.push({
+      field: "nonSecretEnvironmentVariableNames",
+      message: "must be an array",
+    });
+  } else {
+    value.nonSecretEnvironmentVariableNames.forEach((name, index) => {
+      validateText(name, `nonSecretEnvironmentVariableNames[${index}]`, issues);
+      if (typeof name === "string" && name.includes("=")) {
+        issues.push({
+          field: `nonSecretEnvironmentVariableNames[${index}]`,
+          message: "must contain a name only, not a value",
+        });
+      }
+    });
+  }
+
+  if (!isRecord(value.cleanup)) {
+    issues.push({ field: "cleanup", message: "must be an object" });
+  } else {
+    if (!Array.isArray(value.cleanup.destroyOn)) {
+      issues.push({ field: "cleanup.destroyOn", message: "must be an array" });
+    } else {
+      for (const trigger of cleanupTriggers) {
+        if (!value.cleanup.destroyOn.includes(trigger)) {
+          issues.push({
+            field: "cleanup.destroyOn",
+            message: `must include ${trigger}`,
+          });
+        }
+      }
+    }
+
+    if (!Array.isArray(value.cleanup.artifactPaths)) {
+      issues.push({
+        field: "cleanup.artifactPaths",
+        message: "must be an array",
+      });
+    } else {
+      value.cleanup.artifactPaths.forEach((path, index) => {
+        validatePath(path, `cleanup.artifactPaths[${index}]`, issues);
+      });
+    }
+  }
+
+  return issues;
+}
+
+export function isEnvironmentManifest(
+  value: unknown,
+): value is EnvironmentManifest {
+  return validateEnvironmentManifest(value).length === 0;
+}
+
+export function normalizeEnvironmentManifest(
+  value: EnvironmentManifest,
+): EnvironmentManifest {
+  const issues = validateEnvironmentManifest(value);
+  if (issues.length > 0) {
+    throw new TypeError(
+      `Invalid environment manifest: ${issues.map((issue) => `${issue.field} ${issue.message}`).join(", ")}`,
+    );
+  }
+
+  const triggerOrder = new Map(
+    cleanupTriggers.map((trigger, index) => [trigger, index]),
+  );
+
+  return {
+    target: normalizeEvaluationTargetConfiguration(value.target),
+    agentId: value.agentId,
+    repository: {
+      kind: "empty",
+      workingDirectory: value.repository.workingDirectory.trim(),
+    },
+    task: {
+      scenario: value.task.scenario.trim(),
+      instructionsPath: value.task.instructionsPath.trim(),
+      setupCommands: value.task.setupCommands.map((command) => command.trim()),
+      testCommands: value.task.testCommands.map((command) => command.trim()),
+    },
+    nonSecretEnvironmentVariableNames: [
+      ...value.nonSecretEnvironmentVariableNames,
+    ]
+      .map((name) => name.trim())
+      .sort(),
+    cleanup: {
+      destroyOn: [...value.cleanup.destroyOn].sort(
+        (left, right) => triggerOrder.get(left)! - triggerOrder.get(right)!,
+      ),
+      artifactPaths: [...value.cleanup.artifactPaths]
+        .map((path) => path.trim())
+        .sort(),
+    },
+  };
+}
+
+export function serializeEnvironmentManifest(
+  value: EnvironmentManifest,
+): string {
+  return JSON.stringify(normalizeEnvironmentManifest(value));
 }
 
 export interface CreateEnvironmentInput {
@@ -46,4 +282,16 @@ export interface ExecutionEnvironment {
     paths: ReadonlyArray<string>,
   ): Promise<Artifact[]>;
   destroy(environment: EnvironmentHandle): Promise<void>;
+}
+
+export interface SecureCredentialInjector {
+  injectSecret(
+    environment: EnvironmentHandle,
+    target: CredentialInjectionTarget,
+    secretValue: string,
+  ): Promise<void>;
+  clearSecret(
+    environment: EnvironmentHandle,
+    target: CredentialInjectionTarget,
+  ): Promise<void>;
 }

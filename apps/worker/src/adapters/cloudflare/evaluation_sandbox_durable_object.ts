@@ -4,12 +4,14 @@ import type {
   ExecOptions,
   ExecResult,
 } from "@api-agent-inspector/execution";
+import type { CredentialInjectionTarget } from "@api-agent-inspector/shared";
 import { Files } from "@cloudflare/sandbox";
 import { DurableObject } from "cloudflare:workers";
 import type { CloudflareEvaluationWorkerEnvironment } from "./cloudflare_environment.js";
 
 const WORKSPACE = "/workspace";
 const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
+const ENVIRONMENT_SECRET_KEY_PREFIX = "injected-environment-secret:";
 
 const normalizeWorkspacePath = (path: string, allowRoot = false): string => {
   if (path.length === 0 || path.includes("\0")) {
@@ -93,9 +95,15 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
             "-c",
             command,
           ];
+    const environmentVariables = {
+      ...options.env,
+      ...(await this.environmentSecrets()),
+    };
     const process = await this.container.exec(commandArgs, {
       cwd: normalizeWorkspacePath(options.cwd ?? WORKSPACE, true),
-      ...(options.env === undefined ? {} : { env: { ...options.env } }),
+      ...(Object.keys(environmentVariables).length === 0
+        ? {}
+        : { env: environmentVariables }),
     });
     const output = await process.output();
 
@@ -119,9 +127,76 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
   }
 
   async destroy(): Promise<void> {
+    const stored = await this.ctx.storage.list({
+      prefix: ENVIRONMENT_SECRET_KEY_PREFIX,
+    });
+    await Promise.all(
+      [...stored.keys()].map((key) => this.ctx.storage.delete(key)),
+    );
     if (this.container.running) {
       await this.container.destroy();
     }
+  }
+
+  async injectSecret(
+    target: CredentialInjectionTarget,
+    secretValue: string,
+  ): Promise<void> {
+    await this.ensureRunning();
+
+    if (target.kind === "environment") {
+      if (!/^[A-Z][A-Z0-9_]*$/.test(target.name)) {
+        throw new Error("Invalid credential environment variable name");
+      }
+      await this.ctx.storage.put(
+        `${ENVIRONMENT_SECRET_KEY_PREFIX}${target.name}`,
+        secretValue,
+      );
+      return;
+    }
+
+    const path = normalizeWorkspacePath(target.path);
+    const parent = path.slice(0, path.lastIndexOf("/"));
+    await this.files.mkdir(parent, { recursive: true });
+    await this.files.writeFile(path, secretValue);
+    const chmodProcess = await this.container.exec(["chmod", "600", path]);
+    const chmodOutput = await chmodProcess.output();
+    if (chmodOutput.exitCode !== 0) {
+      const removeProcess = await this.container.exec(["rm", "-f", "--", path]);
+      await removeProcess.output();
+      throw new Error(
+        "Failed to apply restricted permissions to credential file",
+      );
+    }
+  }
+
+  async clearSecret(target: CredentialInjectionTarget): Promise<void> {
+    if (target.kind === "environment") {
+      await this.ctx.storage.delete(
+        `${ENVIRONMENT_SECRET_KEY_PREFIX}${target.name}`,
+      );
+      return;
+    }
+
+    const path = normalizeWorkspacePath(target.path);
+    if (!this.container.running) return;
+    const removeProcess = await this.container.exec(["rm", "-f", "--", path]);
+    const removeOutput = await removeProcess.output();
+    if (removeOutput.exitCode !== 0) {
+      throw new Error("Failed to remove credential file from sandbox");
+    }
+  }
+
+  private async environmentSecrets(): Promise<Record<string, string>> {
+    const stored = await this.ctx.storage.list<string>({
+      prefix: ENVIRONMENT_SECRET_KEY_PREFIX,
+    });
+    return Object.fromEntries(
+      [...stored.entries()].map(([key, value]) => [
+        key.slice(ENVIRONMENT_SECRET_KEY_PREFIX.length),
+        value,
+      ]),
+    );
   }
 
   private async ensureRunning(allowInternet = false): Promise<void> {

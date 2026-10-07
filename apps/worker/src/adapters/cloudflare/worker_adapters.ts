@@ -6,14 +6,19 @@ import type { CloudflareEvaluationWorkerEnvironment } from "./cloudflare_environ
 
 export const createCloudflareWorkerAdapters = (
   env: CloudflareEvaluationWorkerEnvironment,
-) => ({
-  evaluationRuns: new PostgresEvaluationRunRepository(
-    env.HYPERDRIVE.connectionString,
-  ),
-  retryDispatcher: new DispatchWorkerClient(
-    env.DISPATCH_WORKER,
-    env.DISPATCH_SERVICE_TOKEN,
-  ),
-  execution: new CloudflareExecutionEnvironment(env.RUN_SANDBOXES),
-  artifacts: new R2ArtifactStore(env.EVIDENCE_BUCKET),
-});
+) => {
+  const execution = new CloudflareExecutionEnvironment(env.RUN_SANDBOXES);
+
+  return {
+    evaluationRuns: new PostgresEvaluationRunRepository(
+      env.HYPERDRIVE.connectionString,
+    ),
+    retryDispatcher: new DispatchWorkerClient(
+      env.DISPATCH_WORKER,
+      env.DISPATCH_SERVICE_TOKEN,
+    ),
+    execution,
+    credentialInjector: execution,
+    artifacts: new R2ArtifactStore(env.EVIDENCE_BUCKET),
+  };
+};
