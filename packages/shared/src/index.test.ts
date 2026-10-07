@@ -1,10 +1,14 @@
 import {
+  isEvaluationObservedEvidence,
   isEvaluationTargetConfiguration,
   isImmutableVersionPin,
   normalizeEvaluationTargetConfiguration,
+  normalizeEvaluationObservedEvidence,
   normalizeImmutableVersionPin,
+  serializeEvaluationObservedEvidence,
   serializeEvaluationTargetConfiguration,
   serializeImmutableVersionPin,
+  validateEvaluationObservedEvidence,
   validateEvaluationTargetConfiguration,
   validateImmutableVersionPin,
 } from "./index.js";
@@ -42,6 +46,23 @@ const validTargetConfiguration = {
       allowedHosts: ["api.example.com", "docs.example.com"],
     },
   },
+};
+
+const validObservedEvidence = {
+  repository: { snapshotDigest: "sha256:repository" },
+  runtime: { name: "go", version: "1.24.0" },
+  dependencies: [{ name: "acme-sdk", version: "4.2.0" }],
+  commands: [{ command: "go test ./...", exitCode: 0, durationMs: 1200 }],
+  sdkUsage: [{ packageName: "acme-sdk", version: "4.2.0" }],
+  apiInteractions: [{ method: "post", path: "/v1/resources", statusCode: 201 }],
+  artifacts: [
+    {
+      storage: "r2" as const,
+      key: "tenant/evaluation/run/result.txt",
+      contentType: "text/plain",
+      size: 42,
+    },
+  ],
 };
 
 describe("shared", () => {
@@ -169,6 +190,55 @@ describe("shared", () => {
       "docs.example.com",
     ]);
     expect(serializeEvaluationTargetConfiguration(configuration)).toBe(
+      JSON.stringify(normalized),
+    );
+  });
+
+  it("validates observed evidence separately from target configuration", () => {
+    expect(validateEvaluationObservedEvidence(validObservedEvidence)).toEqual([]);
+    expect(isEvaluationObservedEvidence(validObservedEvidence)).toBe(true);
+    expect(isEvaluationTargetConfiguration(validObservedEvidence)).toBe(false);
+  });
+
+  it("reports invalid observed evidence fields", () => {
+    expect(
+      validateEvaluationObservedEvidence({
+        ...validObservedEvidence,
+        runtime: { name: "", version: "" },
+        commands: [{ command: "", exitCode: "0", durationMs: -1 }],
+      }),
+    ).toEqual([
+      { field: "runtime.name", message: "must be a non-empty string" },
+      { field: "runtime.version", message: "must be a non-empty string" },
+      { field: "commands[0].command", message: "must be a non-empty string" },
+      { field: "commands[0].exitCode", message: "must be a finite number" },
+      { field: "commands[0].durationMs", message: "must not be negative" },
+    ]);
+  });
+
+  it("normalizes observed values without converting them into target pins", () => {
+    const evidence = {
+      ...validObservedEvidence,
+      dependencies: [
+        { name: "z-package", version: "1.0.0" },
+        { name: "a-package", version: "2.0.0" },
+      ],
+      sdkUsage: [
+        { packageName: "z-sdk", version: null },
+        { packageName: "a-sdk", version: "1.0.0" },
+      ],
+    };
+    const normalized = normalizeEvaluationObservedEvidence(evidence);
+
+    expect(normalized.dependencies.map((dependency) => dependency.name)).toEqual([
+      "a-package",
+      "z-package",
+    ]);
+    expect(normalized.sdkUsage.map((usage) => usage.packageName)).toEqual([
+      "a-sdk",
+      "z-sdk",
+    ]);
+    expect(serializeEvaluationObservedEvidence(evidence)).toBe(
       JSON.stringify(normalized),
     );
   });
