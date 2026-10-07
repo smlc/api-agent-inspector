@@ -1,16 +1,16 @@
 # Graph Report - api-agent-inspector  (2026-10-07)
 
 ## Corpus Check
-- 216 files · ~115,317 words
+- 217 files · ~116,735 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1807 nodes · 2222 edges · 202 communities (128 shown, 74 thin omitted)
+- 1828 nodes · 2270 edges · 204 communities (130 shown, 74 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 53 edges (avg confidence: 0.73)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4f6b7811`
+- Built from commit: `30c1788e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -135,7 +135,7 @@
 - Production Impact: will this change hurt production?
 - r2_artifact_store.ts
 - dispatch-worker/src/index.ts
-- transition_evaluation_run_status_service.ts
+- evaluation_run_consumer.ts
 - validators/evaluation.ts
 - create_evaluation_service.ts
 - @japa/browser-client
@@ -172,15 +172,17 @@
 - main.ts
 - ref_vitest
 - CloudflareExecutionEnvironment
-- validateEvaluationTargetConfiguration
-- dispatch_worker_client.ts
-- evaluation_run_consumer.ts
 - shared/src/index.test.ts
+- dispatch_worker_client.ts
+- redaction.ts
+- immutable_pins.ts
 - eslint-plugin-boundaries
 - validateEvaluationObservedEvidence
 - validateEvaluationTaskDefinition
 - @adonisjs/tsconfig
-- @adonisjs/prettier-config
+- validateEvaluationCredentialProvisioning
+- transition_evaluation_run_status_service.ts
+- @adonisjs/assembler
 
 ## God Nodes (most connected - your core abstractions)
 1. `imports` - 20 edges
@@ -214,7 +216,7 @@
 - **API → Environment → Tasks → Graders pipeline** — docs_api_agent_readiness_product_brief_md_four_core_primitives, docs_api_agent_readiness_product_brief_md_api_primitive, docs_api_agent_readiness_product_brief_md_environment_primitive, docs_api_agent_readiness_product_brief_md_task_primitive, docs_api_agent_readiness_product_brief_md_grader_primitive [EXTRACTED 1.00]
 - **Durable evaluation run protocol (Evaluation → Run → Attempt → GraderResult)** — docs_evaluation_api_architecture_review_html_evaluation, docs_evaluation_api_architecture_review_html_evaluation_run, docs_evaluation_api_architecture_review_html_execution_attempt, docs_evaluation_api_architecture_review_html_grader_result, docs_evaluation_api_architecture_review_html_outbox_pattern, docs_evaluation_api_architecture_review_html_configuration_snapshot [INFERRED 0.85]
 
-## Communities (202 total, 74 thin omitted)
+## Communities (204 total, 74 thin omitted)
 
 ### Community 1 - "API Agent Readiness — Technical Design"
 Cohesion: 0.08
@@ -234,7 +236,7 @@ Nodes (18): ApiRow, apis, ApiSummary, chart, chartMeta, EvaluationRow, Issue, is
 
 ### Community 6 - "devDependencies"
 Cohesion: 0.29
-Nodes (7): @adonisjs/assembler, @adonisjs/eslint-config, devDependencies, @adonisjs/assembler, @adonisjs/eslint-config, @types/luxon, @types/luxon
+Nodes (7): @adonisjs/eslint-config, @adonisjs/prettier-config, devDependencies, @adonisjs/eslint-config, @adonisjs/prettier-config, @types/luxon, @types/luxon
 
 ### Community 7 - "agents/package.json"
 Cohesion: 0.06
@@ -277,8 +279,8 @@ Cohesion: 0.24
 Nodes (7): apps_api_adonisjs_client_registry_index, apps_api_adonisjs_client_registry_index_registry, client, urlFor, apps_api_inertia_css_app, Layout(), ref_generated_data
 
 ### Community 18 - "shared/src/index.ts"
-Cohesion: 0.05
-Nodes (43): ArtifactReference, CreateEvaluationRequest, CreateEvaluationResponse, DispatchEvaluationRequest, dispatchRequestPath, DispatchRunRequest, EvaluationAgentId, evaluationAgentIds (+35 more)
+Cohesion: 0.04
+Nodes (48): ArtifactReference, CreateEvaluationRequest, CreateEvaluationResponse, CredentialInjectionTarget, CredentialProvisioningSource, credentialProvisioningSources, CredentialProvisioningValidationIssue, DispatchEvaluationRequest (+40 more)
 
 ### Community 19 - "encryption.ts"
 Cohesion: 0.50
@@ -452,6 +454,10 @@ Nodes (4): artifactPathSegments(), R2ArtifactStore, ArtifactScope, ArtifactStore
 Cohesion: 0.31
 Nodes (9): makeCloudflareQueueLayer(), Dispatcher, Env, handleRequest, isAuthorized(), json(), makeRuntime(), parseDispatchRequest() (+1 more)
 
+### Community 149 - "evaluation_run_consumer.ts"
+Cohesion: 0.17
+Nodes (11): ConsumableClaimOutcome, EvaluationRunConsumer, EvaluationRunConsumptionResult, mockAttemptResult, claim, consume, message, run() (+3 more)
+
 ### Community 150 - "validators/evaluation.ts"
 Cohesion: 0.33
 Nodes (5): createEvaluationValidator, packages_shared_dist_src_index_evaluationagentids, packages_shared_dist_src_index_evaluationareaids, packages_shared_dist_src_index_evaluationauthmethods, packages_shared_dist_src_index_webhooktriggers
@@ -564,17 +570,17 @@ Nodes (13): createCloudflareWorkerAdapters(), EvaluationRunRepository, dispatchR
 Cohesion: 0.22
 Nodes (4): runIntegrationTest, message, postgres, ref_vitest
 
-### Community 189 - "validateEvaluationTargetConfiguration"
-Cohesion: 0.25
-Nodes (9): addPinIssues(), isEvaluationTargetConfiguration(), isImmutableVersionPin(), isRecord(), validateEvaluationTargetConfiguration(), validateIdentifier(), validateImmutableVersionPin(), validatePositiveNumber() (+1 more)
-
-### Community 191 - "evaluation_run_consumer.ts"
-Cohesion: 0.17
-Nodes (11): ConsumableClaimOutcome, EvaluationRunConsumer, EvaluationRunConsumptionResult, mockAttemptResult, claim, consume, message, run() (+3 more)
-
-### Community 194 - "shared/src/index.test.ts"
+### Community 189 - "shared/src/index.test.ts"
 Cohesion: 0.15
-Nodes (16): completeTargetConfiguration, invalidTargetFixtures, observedOnlyFixture, EvaluationObservedEvidence, EvaluationTargetConfiguration, ImmutableVersionPin, normalizeEvaluationTargetConfiguration(), normalizeEvaluationTaskDefinition() (+8 more)
+Nodes (19): addPinIssues(), isEvaluationTargetConfiguration(), isImmutableVersionPin(), normalizeEvaluationTargetConfiguration(), normalizeEvaluationTaskDefinition(), normalizeImmutableVersionPin(), serializeEvaluationTargetConfiguration(), serializeEvaluationTaskDefinition() (+11 more)
+
+### Community 191 - "redaction.ts"
+Cohesion: 0.39
+Nodes (7): RedactedError, redactEnvironmentVariables(), redactError(), redactEvidenceValue(), redactSecretText(), replaceKnownSecrets(), SecretRedactionOptions
+
+### Community 194 - "immutable_pins.ts"
+Cohesion: 0.25
+Nodes (6): completeTargetConfiguration, invalidTargetFixtures, observedOnlyFixture, EvaluationObservedEvidence, EvaluationTargetConfiguration, ImmutableVersionPin
 
 ### Community 198 - "validateEvaluationObservedEvidence"
 Cohesion: 0.33
@@ -584,6 +590,10 @@ Nodes (7): isEvaluationObservedEvidence(), normalizeEvaluationObservedEvidence()
 Cohesion: 0.60
 Nodes (5): isEvaluationTaskDefinition(), validateEvaluationTaskDefinition(), validateRelativeTaskPath(), validateTaskCommands(), validateTaskText()
 
+### Community 201 - "validateEvaluationCredentialProvisioning"
+Cohesion: 0.32
+Nodes (8): findForbiddenCredentialKeys(), isEvaluationCredentialProvisioning(), isRecord(), normalizeEvaluationCredentialProvisioning(), serializeEvaluationCredentialProvisioning(), validateCredentialText(), validateEvaluationCredentialProvisioning(), validateIsoTimestamp()
+
 ## Ambiguous Edges - Review These
 - `Recommendations Engine` → `Configuration Snapshot (frozen versions per evaluation)`  [AMBIGUOUS]
   docs/evaluation-api-architecture-review.html · relation: conceptually_related_to
@@ -591,7 +601,7 @@ Nodes (5): isEvaluationTaskDefinition(), validateEvaluationTaskDefinition(), val
   apps/api/inertia/assets/opencode-logo-dark.svg · relation: rationale_for
 
 ## Knowledge Gaps
-- **806 isolated node(s):** `$schema`, `.opencode/plugins/graphify.js`, `type`, `url`, `BOOLEAN_FLAGS` (+801 more)
+- **812 isolated node(s):** `$schema`, `.opencode/plugins/graphify.js`, `type`, `url`, `BOOLEAN_FLAGS` (+807 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **74 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -602,13 +612,13 @@ _Questions this graph is uniquely positioned to answer:_
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
 - **What is the exact relationship between `OpenCode Brand Logo` and `opencode-logo-dark.svg`?**
   _Edge tagged AMBIGUOUS (relation: rationale_for) - confidence is low._
-- **Why does `devDependencies` connect `devDependencies` to `imports`, `@japa/browser-client`, `hot-hook`, `@japa/api-client`, `eslint-plugin-boundaries`, `@adonisjs/tsconfig`, `@adonisjs/prettier-config`, `csrf`, `eslint`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `@japa/assert`, `@japa/plugin-adonisjs`, `@japa/runner`, `pino-pretty`, `@poppinss/ts-exec`, `prettier`, `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `vite`, `@vitejs/plugin-react`, `youch`?**
+- **Why does `devDependencies` connect `devDependencies` to `imports`, `@japa/browser-client`, `hot-hook`, `@japa/api-client`, `eslint-plugin-boundaries`, `@adonisjs/tsconfig`, `@adonisjs/assembler`, `csrf`, `eslint`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `@japa/assert`, `@japa/plugin-adonisjs`, `@japa/runner`, `pino-pretty`, `@poppinss/ts-exec`, `prettier`, `@types/node`, `@types/react`, `@types/react-dom`, `typescript`, `vite`, `@vitejs/plugin-react`, `youch`?**
   _High betweenness centrality (0.004) - this node is a cross-community bridge._
 - **Why does `dependencies` connect `dependencies` to `imports`?**
   _High betweenness centrality (0.003) - this node is a cross-community bridge._
 - **Why does `EvaluationSandboxDurableObject` connect `EvaluationSandboxDurableObject` to `CloudflareExecutionEnvironment`?**
   _High betweenness centrality (0.003) - this node is a cross-community bridge._
 - **What connects `$schema`, `.opencode/plugins/graphify.js`, `type` to the rest of the system?**
-  _806 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _812 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `API Agent Readiness — Technical Design` be split into smaller, more focused modules?**
   _Cohesion score 0.08350951374207188 - nodes in this community are weakly interconnected._
