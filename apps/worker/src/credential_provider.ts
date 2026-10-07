@@ -167,12 +167,11 @@ export async function provisionAgentRunCredentials(
     }
   }
 
-  let cleaned = false;
+  let cleanupPromise: Promise<void> | undefined;
   return {
-    async cleanup() {
-      if (cleaned) return;
-      await cleanup(provisionedPlans);
-      cleaned = true;
+    cleanup(): Promise<void> {
+      cleanupPromise ??= cleanup(provisionedPlans);
+      return cleanupPromise;
     },
   };
 }

@@ -435,6 +435,38 @@ describe("shared", () => {
     );
   });
 
+  it("redacts JSON-encoded secrets whose names are quoted", () => {
+    expect(redactSecretText('{"api_key":"sk-live-111"}')).toBe(
+      '{"api_key":[REDACTED]}',
+    );
+    expect(redactSecretText('{"authorization":"Bearer tok-abc"}')).toBe(
+      '{"authorization":[REDACTED]}',
+    );
+    expect(redactSecretText('{"data":{"client_secret":"cs-9"}}')).toBe(
+      '{"data":{"client_secret":[REDACTED]}}',
+    );
+    expect(redactSecretText('{"password": "p@ss w0rd", "token":"abc"}')).toBe(
+      '{"password": [REDACTED], "token":[REDACTED]}',
+    );
+    expect(redactSecretText('{"nested":{"api_key":["a","b"]}}')).toBe(
+      '{"nested":{"api_key":[REDACTED]}}',
+    );
+    expect(
+      redactEvidenceValue({ body: '{"api_key":"sk-live-9","ok":1}' }),
+    ).toEqual({ body: '{"api_key":[REDACTED],"ok":1}' });
+  });
+
+  it("keeps redaction stable when applied to already-redacted text", () => {
+    const once = redactSecretText("api_key=secret-value status=403");
+    expect(redactSecretText(once)).toBe(once);
+    expect(
+      redactSecretText(
+        "Request failed: Authorization: Bearer live-secret-123",
+        { knownSecretValues: ["live-secret-123"] },
+      ),
+    ).toBe("Request failed: Authorization: Bearer [REDACTED]");
+  });
+
   it("redacts secret environment values by name and configured name", () => {
     expect(
       redactEnvironmentVariables(

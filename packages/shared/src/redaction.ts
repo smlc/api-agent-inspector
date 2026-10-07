@@ -13,11 +13,17 @@ export interface RedactedError {
 const sensitiveFieldName =
   /(?:api[_-]?key|authorization|credential|password|refresh[_-]?token|secret|token)/i;
 
-const authorizationValue =
-  /(\b(?:authorization|proxy-authorization)\s*[:=]\s*)(?:(Bearer|Basic)\s+)?[^\s,;]+/gi;
+const valuePattern = `(?:\\[[^\\]\\r\\n]*\\]|"(?:[^"\\r\\n]*)"|'(?:[^'\\r\\n]*)'|[^\\s,;"'&}]+)`;
 
-const secretAssignment =
-  /(\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|password|refresh[_-]?token|secret|token)\b\s*[:=]\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s,;}&]+)/gi;
+const authorizationValue = new RegExp(
+  `(\\b(?:authorization|proxy-authorization)\\b["']?\\s*[:=]\\s*)(?:(Bearer|Basic)\\s+${valuePattern}|${valuePattern})`,
+  "gi",
+);
+
+const secretAssignment = new RegExp(
+  `(\\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|password|refresh[_-]?token|secret|token)\\b["']?\\s*[:=]\\s*)${valuePattern}`,
+  "gi",
+);
 
 function replaceKnownSecrets(
   text: string,

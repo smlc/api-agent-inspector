@@ -106,6 +106,38 @@ describe("worker credential provider boundary", () => {
     expect(provider.revokedCredentialRefs).toHaveLength(1);
   });
 
+  it("tears down exactly once under concurrent cleanup calls", async () => {
+    const injector = new FakeSecureCredentialInjector();
+    const provider = new FakeCredentialProvider({
+      [plan.credentialRef]: "provider-secret-value",
+    });
+
+    let clearSecretCalls = 0;
+    const countingInjector: SecureCredentialInjector = {
+      injectSecret: (handle, target, secretValue) =>
+        injector.injectSecret(handle, target, secretValue),
+      clearSecret: async (handle, target) => {
+        clearSecretCalls += 1;
+        await injector.clearSecret(handle, target);
+      },
+    };
+
+    const session = await provisionAgentRunCredentials({
+      preparedRun,
+      environment,
+      expectedScope: scope,
+      provider,
+      injector: countingInjector,
+      now: new Date("2026-01-01T00:01:00.000Z"),
+    });
+
+    await Promise.all([session.cleanup(), session.cleanup()]);
+    await session.cleanup();
+
+    expect(clearSecretCalls).toBe(1);
+    expect(provider.revokedCredentialRefs).toEqual([plan.credentialRef]);
+  });
+
   it("rejects a mismatched run scope or expired credential before provider access", async () => {
     const injector = new FakeSecureCredentialInjector();
     const provider = new FakeCredentialProvider({

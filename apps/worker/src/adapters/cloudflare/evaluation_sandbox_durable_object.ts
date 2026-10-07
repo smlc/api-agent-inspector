@@ -11,6 +11,7 @@ import type { CloudflareEvaluationWorkerEnvironment } from "./cloudflare_environ
 
 const WORKSPACE = "/workspace";
 const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
+const ENVIRONMENT_SECRET_KEY_PREFIX = "injected-environment-secret:";
 
 const normalizeWorkspacePath = (path: string, allowRoot = false): string => {
   if (path.length === 0 || path.includes("\0")) {
@@ -42,7 +43,6 @@ const normalizeWorkspacePath = (path: string, allowRoot = false): string => {
 export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEvaluationWorkerEnvironment> {
   private readonly container: Container;
   private readonly files: Files;
-  private readonly injectedEnvironmentSecrets = new Map<string, string>();
   private startPromise: Promise<void> | null = null;
 
   constructor(
@@ -97,7 +97,7 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
           ];
     const environmentVariables = {
       ...options.env,
-      ...Object.fromEntries(this.injectedEnvironmentSecrets),
+      ...(await this.environmentSecrets()),
     };
     const process = await this.container.exec(commandArgs, {
       cwd: normalizeWorkspacePath(options.cwd ?? WORKSPACE, true),
@@ -127,7 +127,12 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
   }
 
   async destroy(): Promise<void> {
-    this.injectedEnvironmentSecrets.clear();
+    const stored = await this.ctx.storage.list({
+      prefix: ENVIRONMENT_SECRET_KEY_PREFIX,
+    });
+    await Promise.all(
+      [...stored.keys()].map((key) => this.ctx.storage.delete(key)),
+    );
     if (this.container.running) {
       await this.container.destroy();
     }
@@ -143,7 +148,10 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
       if (!/^[A-Z][A-Z0-9_]*$/.test(target.name)) {
         throw new Error("Invalid credential environment variable name");
       }
-      this.injectedEnvironmentSecrets.set(target.name, secretValue);
+      await this.ctx.storage.put(
+        `${ENVIRONMENT_SECRET_KEY_PREFIX}${target.name}`,
+        secretValue,
+      );
       return;
     }
 
@@ -164,7 +172,9 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
 
   async clearSecret(target: CredentialInjectionTarget): Promise<void> {
     if (target.kind === "environment") {
-      this.injectedEnvironmentSecrets.delete(target.name);
+      await this.ctx.storage.delete(
+        `${ENVIRONMENT_SECRET_KEY_PREFIX}${target.name}`,
+      );
       return;
     }
 
@@ -175,6 +185,18 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
     if (removeOutput.exitCode !== 0) {
       throw new Error("Failed to remove credential file from sandbox");
     }
+  }
+
+  private async environmentSecrets(): Promise<Record<string, string>> {
+    const stored = await this.ctx.storage.list<string>({
+      prefix: ENVIRONMENT_SECRET_KEY_PREFIX,
+    });
+    return Object.fromEntries(
+      [...stored.entries()].map(([key, value]) => [
+        key.slice(ENVIRONMENT_SECRET_KEY_PREFIX.length),
+        value,
+      ]),
+    );
   }
 
   private async ensureRunning(allowInternet = false): Promise<void> {
