@@ -12,6 +12,11 @@ import {
   validateEvaluationTargetConfiguration,
   validateImmutableVersionPin,
 } from "./index.js";
+import {
+  completeTargetConfiguration,
+  invalidTargetFixtures,
+  observedOnlyFixture,
+} from "./fixtures/immutable_pins.js";
 import { describe, expect, it } from "vitest";
 
 const validPin = {
@@ -241,5 +246,26 @@ describe("shared", () => {
     expect(serializeEvaluationObservedEvidence(evidence)).toBe(
       JSON.stringify(normalized),
     );
+  });
+
+  it("accepts the complete target fixture", () => {
+    const serialized = serializeEvaluationTargetConfiguration(completeTargetConfiguration);
+    const decoded: unknown = JSON.parse(serialized);
+
+    expect(validateEvaluationTargetConfiguration(decoded)).toEqual([]);
+    expect(decoded).toEqual(
+      normalizeEvaluationTargetConfiguration(completeTargetConfiguration),
+    );
+  });
+
+  it.each(invalidTargetFixtures)("rejects $name", ({ value, expectedField }) => {
+    expect(validateEvaluationTargetConfiguration(value).map((issue) => issue.field)).toContain(
+      expectedField,
+    );
+  });
+
+  it("accepts the observed-only fixture as evidence but not as a target", () => {
+    expect(validateEvaluationObservedEvidence(observedOnlyFixture)).toEqual([]);
+    expect(validateEvaluationTargetConfiguration(observedOnlyFixture)).not.toEqual([]);
   });
 });
