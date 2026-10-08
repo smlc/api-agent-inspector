@@ -1,0 +1,52 @@
+import type {
+  EvaluationAgentId,
+  EvaluationAreaId,
+  EvaluationAuthMethod,
+  WebhookTrigger,
+} from "../common/ids.js";
+import type {
+  EvaluationRunStatus,
+  EvaluationStatus,
+  StatusPeriod,
+} from "../status/evaluation_status.js";
+
+export interface CreateEvaluationRequest {
+  apiId: string;
+  agentIds: EvaluationAgentId[];
+  areaIds: EvaluationAreaId[];
+  apiVersion: string;
+  sdk: {
+    name: string;
+    version: string;
+  };
+  authentication: {
+    method: EvaluationAuthMethod;
+  };
+  sandbox: {
+    url: string;
+  };
+  webhook?: {
+    event: string;
+    trigger: WebhookTrigger;
+  };
+  scenario?: string;
+}
+
+export interface EvaluationRunSummary {
+  id: string;
+  agentId: EvaluationAgentId;
+  taskKey: string;
+  status: EvaluationRunStatus;
+  createdAt: string;
+  updatedAt: string;
+  statusHistory: StatusPeriod<EvaluationRunStatus>[];
+}
+export interface CreateEvaluationResponse {
+  id: string;
+  status: EvaluationStatus;
+  createdAt: string;
+  updatedAt: string;
+  statusHistory: StatusPeriod<EvaluationStatus>[];
+  runCount: number;
+  runs: EvaluationRunSummary[];
+}
