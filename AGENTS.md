@@ -257,6 +257,26 @@ Two runners, matched to each tool's strength. Do not migrate one to the other:
 ## Conventions
 
 - **Public and internal IDs (enforced for all new tables/resources):** every customer-visible entity must have a `public_id` column alongside its auto-increment `id` — `table.string('public_id', 30).notNullable().unique()` — in the format `<resource prefix>_<15-char nanoid>` (e.g. `api_ZsIylPM6qgM`). The compact `public_id` is the stable customer-facing resource reference used in URLs and API responses, and may also be used for correlation. Generate it in a `beforeCreate` hook on the Lucid model using `api.publicId ??= \`api_${nanoid(15)}\``(the`??=`allows explicit IDs in seeders/factories). The auto-increment`id`is the internal database key: do not expose it in customer-facing URLs/API responses, logs, artifacts, or agent/sandbox inputs. It may be carried as`runInternalId`only in the authenticated backend dispatch/queue contract for direct run lookup; pair it with`tenantId`and validate both, along with the public IDs and parent relationship, against Neon before use. When the worker also needs to generate or validate public IDs, add the shared helper/prefix list to`packages/shared` instead of duplicating it.
+- **Shared contracts (`packages/shared/src`):** `src/index.ts` is a re-export barrel only. Put new types and helpers in the domain module:
+  - `common/`: shared id lists (`ids.ts`), `JsonValue`, internal `guards.ts` (not exported)
+  - `pins/`: `ImmutableVersionPin`
+  - `target/`: evaluation target configuration
+  - `task/`: task definition
+  - `credentials/`: credential provisioning (metadata only, never raw secret fields)
+  - `evidence/`: observed evidence
+  - `artifacts/`: artifact references
+  - `evaluation/`: persisted configuration snapshot
+  - `status/`: status enums, attempt results, status periods
+  - `api/`: create-evaluation request/response and run summaries
+  - `dispatch/`: dispatch and queue message contracts
+  - `redaction.ts`: secret redaction helpers
+
+  To add a contract:
+  1. Add the type and its `validate*`, `is*`, `normalize*`, and `serialize*` functions to the domain module, following the existing pattern.
+  2. Add a new module to the barrel only when you create a new file.
+  3. Put tests in `<domain>/<module>.test.ts` and reuse `src/fixtures/valid_contracts.ts`.
+  4. Import sibling domains by file path, not through the barrel, and keep the dependency graph acyclic (`common` <- `pins` <- `target` <- `task`; `artifacts` <- `evidence`).
+  5. Run the shared package's test, typecheck, and lint, then the root commands.
 - **TypeScript end-to-end**, ESM only (`"type": "module"`). Use `.js` extensions in relative imports (NodeNext resolution).
 - Follow `tsconfig.base.json`: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`. Do not weaken these.
 - Package names use the `@api-agent-inspector/*` scope; internal deps use `workspace:*`.

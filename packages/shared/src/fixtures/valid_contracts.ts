@@ -1,0 +1,90 @@
+export const validPin = {
+  displayValue: " Go 1.24 ",
+  immutableRef: " docker.io/library/golang@sha256:abc123 ",
+  digest: `sha256:${"a".repeat(64)}`,
+  source: " runtime registry ",
+  owner: " platform ",
+};
+
+export const validTargetConfiguration = {
+  api: { ...validPin, displayValue: "2026-08-01" },
+  documentation: { ...validPin, displayValue: "docs-2026-08-01" },
+  sdk: {
+    packageName: "acme-sdk",
+    version: { ...validPin, displayValue: "4.2.0" },
+  },
+  task: {
+    key: "core.create-resource",
+    definition: { ...validPin, displayValue: "core-create-resource-v1" },
+  },
+  grader: {
+    id: "builtin.api-readiness",
+    version: { ...validPin, displayValue: "1.0.0" },
+  },
+  execution: {
+    runtime: { ...validPin, displayValue: "go1.24" },
+    timeoutMs: 300000,
+    resourceLimits: { cpuCores: 2, memoryMb: 1024, diskMb: 2048 },
+    networkPolicy: {
+      allowInternet: false,
+      allowedHosts: ["api.example.com", "docs.example.com"],
+    },
+  },
+};
+
+export const validObservedEvidence = {
+  repository: { snapshotDigest: "sha256:repository" },
+  runtime: { name: "go", version: "1.24.0" },
+  dependencies: [{ name: "acme-sdk", version: "4.2.0" }],
+  commands: [{ command: "go test ./...", exitCode: 0, durationMs: 1200 }],
+  sdkUsage: [{ packageName: "acme-sdk", version: "4.2.0" }],
+  apiInteractions: [{ method: "post", path: "/v1/resources", statusCode: 201 }],
+  artifacts: [
+    {
+      storage: "r2" as const,
+      key: "tenant/evaluation/run/result.txt",
+      contentType: "text/plain",
+      size: 42,
+    },
+  ],
+};
+
+export const validTaskDefinition = {
+  target: {
+    key: "core.create-resource",
+    definition: { ...validPin, displayValue: "core-create-resource-v1" },
+  },
+  instructionsTemplate: "Build the requested resource service for this scenario: {{scenario}}",
+  setupCommands: ["go mod init example.com/app"],
+  testCommands: ["go test ./..."],
+  expectedOutcomes: [
+    {
+      id: "resource-created",
+      description: "The API creates the requested resource.",
+      evidenceKind: "api_response",
+    },
+  ],
+  fixturePaths: ["fixtures/api.json"],
+  graderIds: ["builtin.api-readiness"],
+};
+
+export const validCredentialProvisioning = {
+  authMethod: "bearer_token" as const,
+  source: "credential_broker" as const,
+  credentialRef: "credref_eval_01_run_01",
+  scope: {
+    tenantId: "tenant-01",
+    evaluationId: "eval_01",
+    runId: "run_01",
+  },
+  lifetime: {
+    issuedAt: "2026-01-01T00:00:00.000Z",
+    expiresAt: "2026-01-01T00:15:00.000Z",
+  },
+  revocation: {
+    revocable: true,
+    revocationRef: "revoke_01",
+  },
+  audit: { auditId: "audit_01" },
+  injection: { kind: "environment" as const, name: "ACME_API_TOKEN" },
+};
