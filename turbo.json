@@ -6,6 +6,30 @@
       "dependsOn": ["^build"],
       "outputs": ["build/**", "dist/**", ".adonisjs/**"]
     },
+    "api#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["build/**", ".adonisjs/**"],
+      "passThroughEnv": [
+        "APP_KEY",
+        "APP_URL",
+        "DB_CONNECTION",
+        "DB_DATABASE",
+        "DB_HOST",
+        "DB_MIGRATION_HOST",
+        "DB_MIGRATION_PORT",
+        "DB_PASSWORD",
+        "DB_PORT",
+        "DB_SSL",
+        "DB_USER",
+        "DISPATCH_SERVICE_TOKEN",
+        "DISPATCH_WORKER_URL",
+        "HOST",
+        "LOG_LEVEL",
+        "NODE_ENV",
+        "PORT",
+        "SESSION_DRIVER"
+      ]
+    },
     "dev": {
       "cache": false,
       "persistent": true
@@ -17,8 +41,11 @@
         "DB_CONNECTION",
         "DB_DATABASE",
         "DB_HOST",
+        "DB_MIGRATION_HOST",
+        "DB_MIGRATION_PORT",
         "DB_PASSWORD",
         "DB_PORT",
+        "DB_SSL",
         "DB_USER",
         "DISPATCH_SERVICE_TOKEN",
         "DISPATCH_WORKER_URL",

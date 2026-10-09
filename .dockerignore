@@ -1,0 +1,15 @@
+**/node_modules
+**/build
+**/dist
+**/.turbo
+**/.adonisjs
+**/tmp
+**/.wrangler
+.git
+graphify-out
+docs
+.env
+.env.*
+**/.env
+**/.env.*
+**/.dev.vars*
