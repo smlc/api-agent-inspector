@@ -71,6 +71,14 @@ jobs:
           DISPATCH_SERVICE_TOKEN: ci-only-token
       - name: Build
         run: pnpm build
+        # start/env.ts validates every variable at load, and `ace codegen` / `ace build` load it.
+        # CI has no apps/api/.env, so supply the remaining required variables here (test-only values).
+        env:
+          NODE_ENV: development
+          SESSION_DRIVER: memory
+          DB_CONNECTION: sqlite
+          DISPATCH_WORKER_URL: http://127.0.0.1:3999
+          DISPATCH_SERVICE_TOKEN: ci-only-token
       - name: Lint
         run: pnpm lint
       - name: Typecheck
