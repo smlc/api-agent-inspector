@@ -21,7 +21,7 @@ Evidence, Failure, Recommendation, Score
 ## Recommended stack
 
 - TypeScript end-to-end
-- AdonisJS for the application and control plane, deployed as a Node.js application in Cloudflare Containers
+- AdonisJS for the application and control plane, deployed as a Node.js application on Railway, built from `apps/api/Dockerfile`
 - React + Inertia.js + Vite for the dashboard
 - Neon PostgreSQL for durable state; D1 is not used
 - pnpm; Turborepo as monorepo
@@ -40,7 +40,7 @@ Single shared schema: every customer table carries a `tenant_id` (UUID FK to `te
 ## Architectural boundary
 
 ```text
-AdonisJS in Cloudflare Containers = Control Plane
+AdonisJS on Railway = Control Plane
 Dispatch Worker in Cloudflare Workers = Queue ingress (producer)
 Evaluation Worker in Cloudflare Workers = Orchestrator (queue consumer)
 Neon PostgreSQL = Durable system of record
@@ -49,9 +49,9 @@ Cloudflare Sandbox = Isolated execution
 R2 = Evidence and artifact storage
 ```
 
-AdonisJS owns authentication, organizations, APIs, tasks, agents, evaluations, results, recommendations, and the dashboard. It runs as a standard Node.js application in a Cloudflare Container.
+AdonisJS owns authentication, organizations, APIs, tasks, agents, evaluations, results, recommendations, and the dashboard. It runs as a standard Node.js application in a Railway service built from `apps/api/Dockerfile`, and connects to Neon through a pooled runtime endpoint and a direct migration endpoint.
 
-Run traffic is carried by two Cloudflare Workers. The **Dispatch Worker** is queue ingress: Cloudflare Queues has no HTTP API and is only reachable from Workers via Queue bindings, so it exposes one authenticated internal dispatch endpoint and publishes to the Queue through its binding. The **Evaluation Worker** runs in the Cloudflare Workers runtime and owns orchestration, harnesses, graders, evidence collection, and scoring. It is the push-based Queue consumer — queue-only, with no public HTTP surface — and uses Cloudflare Sandbox for agent CLI execution; R2 stores large artifacts. Neon PostgreSQL is the durable source of truth for control-plane and evaluation state.
+Run traffic is carried by two Cloudflare Workers. The **Dispatch Worker** is queue ingress: Cloudflare Queues accepts HTTP publishes, but the design keeps a Worker in front of the Queue so the control plane holds no Queues API token. It exposes one authenticated internal dispatch endpoint and publishes to the Queue through its binding. The **Evaluation Worker** runs in the Cloudflare Workers runtime and owns orchestration, harnesses, graders, evidence collection, and scoring. It is the push-based Queue consumer — queue-only, with no public HTTP surface — and uses Cloudflare Sandbox for agent CLI execution; R2 stores large artifacts. Neon PostgreSQL is the durable source of truth for control-plane and evaluation state.
 
 ## High-level architecture
 
@@ -243,7 +243,7 @@ Detailed flow:
 
 ## Queue design
 
-The HTTP request must not run an evaluation synchronously. AdonisJS creates the evaluation and its run records in a Neon PostgreSQL transaction, with runs initially marked `queued`. After the transaction commits, AdonisJS sends a single dispatch request per evaluation to the Dispatch Worker's authenticated internal endpoint (`POST /internal/dispatch`), carrying `{evaluationId, tenantId, runs: [{runId, runInternalId, attempt}]}` and nothing else. `evaluationId` and `runId` are compact public IDs; `runInternalId` is the database primary key used for direct lookup, and `tenantId` supplies tenant context. Cloudflare Queues has no HTTP API — producers must be Workers using Queue bindings — so the Dispatch Worker is the ingress: it validates the service token and publishes one Queue message per run through `sendBatch()` (up to 100 messages per call; each send resolves only after the Queue accepts the message), copying the evaluation ID, tenant ID, and run identifiers into the message, then returns a single acceptance confirmation. AdonisJS waits for that confirmation before returning `202 Accepted`. Store the shared dispatch service token as a backend secret in both the AdonisJS Container and the Dispatch Worker.
+The HTTP request must not run an evaluation synchronously. AdonisJS creates the evaluation and its run records in a Neon PostgreSQL transaction, with runs initially marked `queued`. After the transaction commits, AdonisJS sends a single dispatch request per evaluation to the Dispatch Worker's authenticated internal endpoint (`POST /internal/dispatch`), carrying `{evaluationId, tenantId, runs: [{runId, runInternalId, attempt}]}` and nothing else. `evaluationId` and `runId` are compact public IDs; `runInternalId` is the database primary key used for direct lookup, and `tenantId` supplies tenant context. The Dispatch Worker is the ingress so the control plane holds no Queues API token: it validates the service token and publishes one Queue message per run through `sendBatch()` (up to 100 messages per call; each send resolves only after the Queue accepts the message), copying the evaluation ID, tenant ID, and run identifiers into the message, then returns a single acceptance confirmation. AdonisJS waits for that confirmation before returning `202 Accepted`. Store the shared dispatch service token as a backend secret in both the AdonisJS api service on Railway and the Dispatch Worker.
 
 The Dispatch Worker uses the `EVALUATION_RUNS_QUEUE` producer binding for the `api-inspector-evaluations` Cloudflare Queue.
 
@@ -570,7 +570,7 @@ Provider workflow:
 
 Initial execution:
 
-- AdonisJS control plane in a Cloudflare Container
+- AdonisJS control plane on Railway
 - Dedicated Dispatch Worker for authenticated queue ingress (producer)
 - Separate Cloudflare Evaluation Worker for queue consumption and orchestration
 - Cloudflare Sandbox provider
@@ -652,7 +652,7 @@ Goal: run one complete evaluation locally.
 
 ### Phase 2 — Cloudflare deployment and execution
 
-Deploy the AdonisJS control plane in a Cloudflare Container; deploy the Dispatch Worker as an authenticated queue-ingress producer and the Evaluation Worker as a Cloudflare Worker Queue consumer with Neon access through Hyperdrive; dispatch run messages to Cloudflare Queues through the Dispatch Worker; and add Cloudflare Sandbox execution, credential injection, artifact collection, cleanup, and network policy.
+Deploy the AdonisJS control plane on Railway from `apps/api/Dockerfile`, with pooled and direct Neon endpoints; deploy the Dispatch Worker as an authenticated queue-ingress producer and the Evaluation Worker as a Cloudflare Worker Queue consumer with Neon access through Hyperdrive; dispatch run messages to Cloudflare Queues through the Dispatch Worker; and add Cloudflare Sandbox execution, credential injection, artifact collection, cleanup, and network policy.
 
 Goal: run the same evaluation remotely and in isolation.
 
