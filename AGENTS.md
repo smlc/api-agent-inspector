@@ -91,6 +91,23 @@ Testing: **Vitest** for `worker`, `dispatch-worker`, and the `packages/*`; **Jap
 
 Always run `pnpm lint` and `pnpm typecheck` after changes. Run the relevant `test` suite when touching behavior.
 
+## Railway deploys (control plane)
+
+Railway project **graceful-enjoyment** (`production`) has four GitHub-connected services: `api` (control plane, built from `apps/api/Dockerfile`), `@api-agent-inspector/worker`, `@api-agent-inspector/dispatch-worker`, and `@api-agent-inspector/local-postgres`.
+
+- The `api` service deploys only when a push to `main` touches `apps/api/**` (`watchPatterns: ["/apps/api/**"]`; gitignore-style, a leading `/` anchors to the repo root).
+- **Wait for CI is enabled** on `api` (`checkSuites: true`): a push to `main` creates the deployment in `WAITING`, and Railway deploys only after every GitHub Actions workflow on that commit succeeds (`.github/workflows/ci.yml`, which runs on push to `main`); a failing workflow skips the deploy and production keeps the previous version. There is no GitHub Actions deploy job — Railway's native GitHub integration is the deployer.
+- The Railway MCP `update-service` tool does **not** expose `checkSuites`. Change it through the public GraphQL API with the authenticated CLI:
+
+  ```sh
+  # find the trigger id
+  railway api 'query($p:String!,$e:String!,$s:String!){deploymentTriggers(projectId:$p,environmentId:$e,serviceId:$s,first:10){edges{node{id branch checkSuites validCheckSuites repository}}}}' --var p=<projectId> --var e=<environmentId> --var s=<serviceId>
+  # enable Wait for CI
+  railway api 'mutation($id:String!,$input:DeploymentTriggerUpdateInput!){deploymentTriggerUpdate(id:$id,input:$input){id checkSuites}}' --variables '{"id":"<triggerId>","input":{"checkSuites":true}}'
+  ```
+
+  `validCheckSuites > 0` means Railway sees a workflow on `push` to the branch, which Wait for CI requires.
+
 ## Cloudflare Worker local development (`apps/dispatch-worker`)
 
 ```sh
