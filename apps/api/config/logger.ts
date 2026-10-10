@@ -1,6 +1,6 @@
 import env from '#start/env'
 import app from '@adonisjs/core/services/app'
-import { defineConfig, syncDestination, targets } from '@adonisjs/core/logger'
+import { defineConfig, destination, stdSerializers, syncDestination } from '@adonisjs/core/logger'
 
 const loggerConfig = defineConfig({
   /**
@@ -26,15 +26,22 @@ const loggerConfig = defineConfig({
       level: env.get('LOG_LEVEL'),
 
       /**
-       * Use sync destination in non-production for immediate flush.
+       * Write JSON to stdout in production and a pretty stream in development.
        */
-      destination: !app.inProduction ? await syncDestination() : undefined,
+      destination: app.inProduction ? destination(1) : await syncDestination(),
 
       /**
-       * Configure where logs are written.
+       * Emit level labels ("info", "error") instead of numeric levels.
        */
-      transport: {
-        targets: [targets.file({ destination: 1 })],
+      formatters: {
+        level: (label) => ({ level: label }),
+      },
+
+      /**
+       * Serialize `error` objects to type/message/stack.
+       */
+      serializers: {
+        error: stdSerializers.err,
       },
     },
   },
