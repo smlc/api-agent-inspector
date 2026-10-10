@@ -1,7 +1,8 @@
-import type {
-  EvaluationConfigurationSnapshot,
-  EvaluationRunAttemptResult,
-  EvaluationRunQueueMessage,
+import {
+  isEvaluationConfigurationSnapshot,
+  type EvaluationConfigurationSnapshot,
+  type EvaluationRunAttemptResult,
+  type EvaluationRunQueueMessage,
 } from "@api-agent-inspector/shared";
 import type { QueryResultRow } from "pg";
 import { Client } from "pg";
@@ -101,6 +102,10 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
 
       if (!persistedRun) {
         return { kind: "unknown_run" };
+      }
+
+      if (!isEvaluationConfigurationSnapshot(persistedRun.configurationSnapshot)) {
+        return { kind: "invalid_snapshot" };
       }
 
       if (terminalRunStatuses.includes(persistedRun.status)) {

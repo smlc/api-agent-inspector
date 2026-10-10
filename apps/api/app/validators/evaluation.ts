@@ -6,12 +6,23 @@ import {
 } from '@api-agent-inspector/shared'
 import vine from '@vinejs/vine'
 
+const nonMutableRefPattern = /^(?!head$|latest$|main$|master$)/i
+const nonSecretLikePattern =
+  /^(?!.*api[_-]?key)(?!.*credential)(?!.*password)(?!.*secret)(?!.*token)/is
+const sha256DigestPattern = /^sha256:[a-f0-9]{64}$/i
+
 const immutableVersionPin = vine.object({
-  displayValue: vine.string().trim().minLength(1).maxLength(200),
-  immutableRef: vine.string().trim().minLength(1).maxLength(500),
-  digest: vine.string().trim().maxLength(80).optional(),
-  source: vine.string().trim().minLength(1).maxLength(200),
-  owner: vine.string().trim().minLength(1).maxLength(200),
+  displayValue: vine.string().trim().minLength(1).maxLength(200).regex(nonSecretLikePattern),
+  immutableRef: vine
+    .string()
+    .trim()
+    .minLength(1)
+    .maxLength(500)
+    .regex(nonMutableRefPattern)
+    .regex(nonSecretLikePattern),
+  digest: vine.string().trim().maxLength(80).regex(sha256DigestPattern).optional(),
+  source: vine.string().trim().minLength(1).maxLength(200).regex(nonSecretLikePattern),
+  owner: vine.string().trim().minLength(1).maxLength(200).regex(nonSecretLikePattern),
 })
 
 const sharedPins = vine.object({

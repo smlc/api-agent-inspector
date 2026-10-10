@@ -81,4 +81,46 @@ describe("PostgresEvaluationRunRepository", () => {
     await repository.close();
     expect(postgres.client.end).toHaveBeenCalledOnce();
   });
+
+  it("rejects a claim when the persisted configuration snapshot fails validation", async () => {
+    postgres.client.query.mockResolvedValue({ rows: [], rowCount: 1 });
+    postgres.client.query
+      .mockResolvedValueOnce({ command: "BEGIN", rowCount: null })
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            runId: message.runId,
+            evaluationId: message.evaluationId,
+            runInternalId: message.runInternalId,
+            runTenantId: tenantId,
+            evaluationTenantId: tenantId,
+            status: "queued",
+            fencingToken: "0",
+            configurationSnapshot: {
+              apiId: message.evaluationId,
+              apiVersion: "v1",
+              agentIds: ["codex"],
+              areaIds: ["core"],
+              taskKeys: ["core.create-resource"],
+              sdk: { name: "sample-sdk", version: "1.0.0" },
+              authentication: { method: "api_key" },
+              sandbox: { url: "https://api.example.test" },
+              webhook: null,
+              scenario: null,
+            },
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ command: "COMMIT", rowCount: null });
+
+    const repository = new PostgresEvaluationRunRepository(
+      "postgres://user:password@localhost/database",
+    );
+    const outcome = await repository.claim(message, 120);
+
+    expect(outcome.kind).toBe("invalid_snapshot");
+    expect(postgres.client.query.mock.calls.at(-1)?.[0]).toBe("COMMIT");
+
+    await repository.close();
+  });
 });

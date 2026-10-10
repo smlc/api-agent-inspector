@@ -205,6 +205,39 @@ test.group('Create evaluation', (group) => {
     await db.assertCount('evaluations', 0)
   })
 
+  test('rejects shared pins that fail the shared contract rules', async ({ client, db }) => {
+    const { user, run } = await createTenantWithUser()
+    const api = await run(() =>
+      Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    )
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .post('/api/v1/evaluations')
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .header('x-csrf-token', tokens.create(csrfSecret))
+      .json({
+        apiId: api.publicId,
+        agentIds: ['codex'],
+        areaIds: ['core'],
+        shared: {
+          ...validSharedPins,
+          api: { ...validSharedPins.api, immutableRef: 'latest' },
+          documentation: { ...validSharedPins.documentation, digest: 'sha256:not-a-digest' },
+        },
+        authentication: { method: 'bearer_token' },
+        sandbox: { url: 'https://sandbox.acme.com' },
+      })
+      .loginAs(user)
+
+    response.assertStatus(422)
+    response.assertBodyContains({
+      errors: [{ field: 'shared.api.immutableRef' }, { field: 'shared.documentation.digest' }],
+    })
+    await db.assertCount('evaluations', 0)
+  })
+
   test('accepts a single agent and area from a urlencoded form', async ({ client, db, assert }) => {
     const { user, run } = await createTenantWithUser()
     const api = await run(() =>
