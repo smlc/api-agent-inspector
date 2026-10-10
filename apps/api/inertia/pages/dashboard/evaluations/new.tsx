@@ -71,6 +71,41 @@ const webhookTriggerValues = {
   'Manual via webhook URL': 'manual_url',
 } as const
 
+function pin(displayValue: string) {
+  return {
+    displayValue,
+    immutableRef: `ref:${displayValue}`,
+    source: 'control-plane',
+    owner: 'platform',
+  }
+}
+
+function buildSharedPins(
+  apiVersion: string,
+  sdkName: string,
+  sdkVersion: string,
+  sandboxUrl: string
+) {
+  let host = 'sandbox.acme.com'
+  try {
+    host = new URL(sandboxUrl).host
+  } catch {
+    host = 'sandbox.acme.com'
+  }
+
+  return {
+    api: pin(apiVersion),
+    documentation: pin(`${apiVersion}-docs`),
+    sdk: { packageName: sdkName, version: pin(sdkVersion) },
+    execution: {
+      runtime: pin('go1.24'),
+      timeoutMs: 300000,
+      resourceLimits: { cpuCores: 2, memoryMb: 1024, diskMb: 2048 },
+      networkPolicy: { allowInternet: false, allowedHosts: [host] },
+    },
+  }
+}
+
 function AgentLogo({ id, size = 44 }: { id: string; size?: number }) {
   const src = id === 'claude-code' ? claudeLogo : id === 'opencode' ? openCodeLogo : codexLogo
 
@@ -116,11 +151,7 @@ export default function EvaluationNew({ api, csrfToken }: { api: ApiSummary; csr
         apiId: api.id,
         agentIds: selectedAgents,
         areaIds: selectedAreas,
-        apiVersion,
-        sdk: {
-          name: sdkName,
-          version: sdkVersion,
-        },
+        shared: buildSharedPins(apiVersion, sdkName, sdkVersion, sandboxUrl),
         authentication: {
           method: authMethodValues[authMethod as keyof typeof authMethodValues],
         },

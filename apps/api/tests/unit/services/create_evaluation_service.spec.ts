@@ -5,6 +5,7 @@ import EvaluationOutbox from '#models/evaluation_outbox'
 import EvaluationRun from '#models/evaluation_run'
 import CreateEvaluationService from '#services/create_evaluation_service'
 import { createTenantWithUser } from '#tests/helpers/tenancy'
+import { validSharedPins } from '#tests/helpers/evaluation_payload'
 
 test.group('CreateEvaluationService', (group) => {
   group.each.setup(() => testUtils.db().migrate())
@@ -20,8 +21,7 @@ test.group('CreateEvaluationService', (group) => {
           apiId: api.publicId,
           agentIds: ['codex', 'claude-code'],
           areaIds: ['core'],
-          apiVersion: '2026-08',
-          sdk: { name: '@acme/payments', version: '4.2.0' },
+          shared: validSharedPins,
           authentication: { method: 'bearer_token' },
           sandbox: { url: 'https://sandbox.acme.com' },
         },
@@ -70,8 +70,7 @@ test.group('CreateEvaluationService', (group) => {
             apiId: api.publicId,
             agentIds: ['codex', 'codex'],
             areaIds: ['core'],
-            apiVersion: '2026-08',
-            sdk: { name: '@acme/payments', version: '4.2.0' },
+            shared: validSharedPins,
             authentication: { method: 'bearer_token' },
             sandbox: { url: 'https://sandbox.acme.com' },
           },

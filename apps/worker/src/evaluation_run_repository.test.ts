@@ -12,6 +12,7 @@ const postgres = vi.hoisted(() => ({
 vi.mock("pg", () => ({ Client: postgres.Client }));
 
 import { PostgresEvaluationRunRepository } from "./adapters/neon/postgres_evaluation_run_repository.js";
+import { validConfigurationSnapshot } from "./testing/valid_configuration_snapshot.js";
 
 const tenantId = "00000000-0000-4000-8000-000000000001";
 const message = {
@@ -46,18 +47,7 @@ describe("PostgresEvaluationRunRepository", () => {
             evaluationTenantId: tenantId,
             status: "queued",
             fencingToken: "0",
-            configurationSnapshot: {
-              apiId: "api_123456789012345",
-              apiVersion: "v1",
-              agentIds: ["codex"],
-              areaIds: ["core"],
-              taskKeys: ["core.create-resource"],
-              sdk: { name: "sample-sdk", version: "1.0.0" },
-              authentication: { method: "api_key" },
-              sandbox: { url: "https://api.example.test" },
-              webhook: null,
-              scenario: null,
-            },
+            configurationSnapshot: validConfigurationSnapshot,
           },
         ],
       })
@@ -81,6 +71,9 @@ describe("PostgresEvaluationRunRepository", () => {
     if (outcome.kind === "claimed") {
       expect(outcome.claim.attemptId).toBe(1);
       expect(outcome.claim.fencingToken).toBe("1");
+      expect(outcome.claim.persistedRun.configurationSnapshot).toEqual(
+        validConfigurationSnapshot,
+      );
     }
     expect(postgres.client.query.mock.calls[0][0]).toBe("BEGIN");
     expect(postgres.client.query.mock.calls.at(-1)?.[0]).toBe("COMMIT");

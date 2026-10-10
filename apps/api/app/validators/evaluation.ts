@@ -6,15 +6,41 @@ import {
 } from '@api-agent-inspector/shared'
 import vine from '@vinejs/vine'
 
+const immutableVersionPin = vine.object({
+  displayValue: vine.string().trim().minLength(1).maxLength(200),
+  immutableRef: vine.string().trim().minLength(1).maxLength(500),
+  digest: vine.string().trim().maxLength(80).optional(),
+  source: vine.string().trim().minLength(1).maxLength(200),
+  owner: vine.string().trim().minLength(1).maxLength(200),
+})
+
+const sharedPins = vine.object({
+  api: immutableVersionPin,
+  documentation: immutableVersionPin,
+  sdk: vine.object({
+    packageName: vine.string().trim().minLength(1).maxLength(160),
+    version: immutableVersionPin,
+  }),
+  execution: vine.object({
+    runtime: immutableVersionPin,
+    timeoutMs: vine.number().positive(),
+    resourceLimits: vine.object({
+      cpuCores: vine.number().positive(),
+      memoryMb: vine.number().positive(),
+      diskMb: vine.number().positive(),
+    }),
+    networkPolicy: vine.object({
+      allowInternet: vine.boolean(),
+      allowedHosts: vine.array(vine.string().trim().minLength(1).maxLength(255)),
+    }),
+  }),
+})
+
 export const createEvaluationValidator = vine.create({
   apiId: vine.string().trim().minLength(1).maxLength(30),
   agentIds: vine.array(vine.enum(evaluationAgentIds)).minLength(1),
   areaIds: vine.array(vine.enum(evaluationAreaIds)).minLength(1),
-  apiVersion: vine.string().trim().minLength(1).maxLength(80),
-  sdk: vine.object({
-    name: vine.string().trim().minLength(1).maxLength(160),
-    version: vine.string().trim().minLength(1).maxLength(80),
-  }),
+  shared: sharedPins,
   authentication: vine.object({
     method: vine.enum(evaluationAuthMethods),
   }),
