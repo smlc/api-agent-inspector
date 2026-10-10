@@ -13,6 +13,7 @@ import DispatchEvaluationService from '#services/dispatch_evaluation_service'
 import TransitionEvaluationRunStatusService from '#services/transition_evaluation_run_status_service'
 import TransitionEvaluationStatusService from '#services/transition_evaluation_status_service'
 import { createTenantWithUser } from '#tests/helpers/tenancy'
+import { validSharedPins } from '#tests/helpers/evaluation_payload'
 import { fakeDispatchWorker } from '#tests/helpers/fake_dispatch_worker'
 
 const tokens = new Tokens()
@@ -96,8 +97,7 @@ test.group('Create evaluation', (group) => {
         apiId: api.publicId,
         agentIds: ['codex', 'claude-code'],
         areaIds: ['core', 'webhooks'],
-        apiVersion: '2026-08',
-        sdk: { name: '@acme/payments', version: '4.2.0' },
+        shared: validSharedPins,
         authentication: { method: 'bearer_token' },
         sandbox: { url: 'https://sandbox.acme.com' },
         webhook: { event: 'payment.succeeded', trigger: 'sandbox_transaction' },
@@ -160,8 +160,7 @@ test.group('Create evaluation', (group) => {
         apiId: api.publicId,
         agentIds: ['codex'],
         areaIds: ['webhooks'],
-        apiVersion: '2026-08',
-        sdk: { name: '@acme/payments', version: '4.2.0' },
+        shared: validSharedPins,
         authentication: { method: 'bearer_token' },
         sandbox: { url: 'https://sandbox.acme.com' },
       })
@@ -193,8 +192,7 @@ test.group('Create evaluation', (group) => {
         apiId: api.publicId,
         agentIds: ['codex'],
         areaIds: ['webhooks'],
-        apiVersion: '2026-08',
-        sdk: { name: '@acme/payments', version: '4.2.0' },
+        shared: validSharedPins,
         authentication: { method: 'bearer_token' },
         sandbox: { url: 'https://sandbox.acme.com' },
       })
@@ -203,6 +201,39 @@ test.group('Create evaluation', (group) => {
     response.assertStatus(422)
     response.assertBodyContains({
       errors: [{ field: 'webhook' }],
+    })
+    await db.assertCount('evaluations', 0)
+  })
+
+  test('rejects shared pins that fail the shared contract rules', async ({ client, db }) => {
+    const { user, run } = await createTenantWithUser()
+    const api = await run(() =>
+      Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    )
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .post('/api/v1/evaluations')
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .header('x-csrf-token', tokens.create(csrfSecret))
+      .json({
+        apiId: api.publicId,
+        agentIds: ['codex'],
+        areaIds: ['core'],
+        shared: {
+          ...validSharedPins,
+          api: { ...validSharedPins.api, immutableRef: 'latest' },
+          documentation: { ...validSharedPins.documentation, digest: 'sha256:not-a-digest' },
+        },
+        authentication: { method: 'bearer_token' },
+        sandbox: { url: 'https://sandbox.acme.com' },
+      })
+      .loginAs(user)
+
+    response.assertStatus(422)
+    response.assertBodyContains({
+      errors: [{ field: 'shared.api.immutableRef' }, { field: 'shared.documentation.digest' }],
     })
     await db.assertCount('evaluations', 0)
   })
@@ -223,8 +254,7 @@ test.group('Create evaluation', (group) => {
         apiId: api.publicId,
         agentIds: ['codex'],
         areaIds: ['core'],
-        apiVersion: '2026-08',
-        sdk: { name: '@acme/payments', version: '4.2.0' },
+        shared: validSharedPins,
         authentication: { method: 'bearer_token' },
         sandbox: { url: 'https://sandbox.acme.com' },
       })
@@ -239,6 +269,71 @@ test.group('Create evaluation', (group) => {
     assert.equal(runRecord.taskKey, 'core.create-resource')
   })
 
+  test('persists the resolved snapshot with non-secret provisioning metadata', async ({
+    client,
+    db,
+    assert,
+  }) => {
+    const forbiddenKeys = /^(accessToken|apiKey|api_key|password|refreshToken|secret|token|value)$/i
+    const collectKeys = (value: unknown, keys: Set<string> = new Set()): Set<string> => {
+      if (Array.isArray(value)) {
+        value.forEach((entry) => collectKeys(entry, keys))
+      } else if (value && typeof value === 'object') {
+        for (const [key, child] of Object.entries(value)) {
+          keys.add(key)
+          collectKeys(child, keys)
+        }
+      }
+      return keys
+    }
+
+    const { user, run } = await createTenantWithUser()
+    const api = await run(() =>
+      Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    )
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .post('/dashboard/evaluations')
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .form({
+        _csrf: tokens.create(csrfSecret),
+        apiId: api.publicId,
+        agentIds: ['codex'],
+        areaIds: ['core'],
+        shared: validSharedPins,
+        authentication: { method: 'bearer_token' },
+        sandbox: { url: 'https://sandbox.acme.com' },
+      })
+      .loginAs(user)
+
+    response.assertStatus(302)
+    await db.assertCount('evaluations', 1)
+
+    const evaluation = await run(() => Evaluation.query().firstOrFail())
+    const stored = evaluation.configurationSnapshot
+    const snapshot = typeof stored === 'string' ? JSON.parse(stored) : stored
+
+    assert.equal(snapshot.shared.api.displayValue, '2026-08')
+    assert.equal(snapshot.shared.sdk.packageName, '@acme/payments')
+    assert.equal(snapshot.shared.execution.runtime.displayValue, 'go1.24')
+    assert.lengthOf(snapshot.tasks, 1)
+    assert.equal(snapshot.tasks[0].key, 'core.create-resource')
+    assert.equal(snapshot.tasks[0].definition.displayValue, 'core.create-resource-v1')
+    assert.lengthOf(snapshot.credentialProvisioning, 1)
+    assert.equal(snapshot.credentialProvisioning[0].scope.evaluationId, evaluation.publicId)
+
+    const runRecord = await run(() => EvaluationRun.query().firstOrFail())
+    assert.equal(snapshot.credentialProvisioning[0].scope.runId, runRecord.publicId)
+
+    const keys = [...collectKeys(snapshot)]
+    assert.deepEqual(
+      keys.filter((key) => forbiddenKeys.test(key)),
+      []
+    )
+  })
+
   test('records duration when evaluation and run statuses change', async ({ assert }) => {
     const { user, run } = await createTenantWithUser()
 
@@ -249,8 +344,7 @@ test.group('Create evaluation', (group) => {
           apiId: api.publicId,
           agentIds: ['codex'],
           areaIds: ['core'],
-          apiVersion: '2026-08',
-          sdk: { name: '@acme/payments', version: '4.2.0' },
+          shared: validSharedPins,
           authentication: { method: 'bearer_token' },
           sandbox: { url: 'https://sandbox.acme.com' },
         },
@@ -307,8 +401,7 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
         apiId: api.publicId,
         agentIds: ['codex', 'claude-code'],
         areaIds: ['core'],
-        apiVersion: '2026-08',
-        sdk: { name: '@acme/payments', version: '4.2.0' },
+        shared: validSharedPins,
         authentication: { method: 'bearer_token' },
         sandbox: { url: 'https://sandbox.acme.com' },
       })
@@ -364,8 +457,7 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
         apiId: api.publicId,
         agentIds: ['codex'],
         areaIds: ['core'],
-        apiVersion: '2026-08',
-        sdk: { name: '@acme/payments', version: '4.2.0' },
+        shared: validSharedPins,
         authentication: { method: 'bearer_token' },
         sandbox: { url: 'https://sandbox.acme.com' },
       })
@@ -396,8 +488,7 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
         apiId: api.publicId,
         agentIds: ['codex'],
         areaIds: ['core'],
-        apiVersion: '2026-08',
-        sdk: { name: '@acme/payments', version: '4.2.0' },
+        shared: validSharedPins,
         authentication: { method: 'bearer_token' },
         sandbox: { url: 'https://sandbox.acme.com' },
       })
@@ -434,8 +525,7 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
         apiId: api.publicId,
         agentIds: ['codex'],
         areaIds: ['core'],
-        apiVersion: '2026-08',
-        sdk: { name: '@acme/payments', version: '4.2.0' },
+        shared: validSharedPins,
         authentication: { method: 'bearer_token' },
         sandbox: { url: 'https://sandbox.acme.com' },
       })
@@ -461,8 +551,7 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
           apiId: api.publicId,
           agentIds: ['codex'],
           areaIds: ['core'],
-          apiVersion: '2026-08',
-          sdk: { name: '@acme/payments', version: '4.2.0' },
+          shared: validSharedPins,
           authentication: { method: 'bearer_token' },
           sandbox: { url: 'https://sandbox.acme.com' },
         },
@@ -473,8 +562,7 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
           apiId: api.publicId,
           agentIds: ['claude-code'],
           areaIds: ['core'],
-          apiVersion: '2026-08',
-          sdk: { name: '@acme/payments', version: '4.2.0' },
+          shared: validSharedPins,
           authentication: { method: 'bearer_token' },
           sandbox: { url: 'https://sandbox.acme.com' },
         },

@@ -5,6 +5,7 @@ import Tenant from '#models/tenant'
 import User from '#models/user'
 import Api from '#models/api'
 import { createTenantWithUser } from '#tests/helpers/tenancy'
+import { validSharedPins } from '#tests/helpers/evaluation_payload'
 
 const tokens = new Tokens()
 
@@ -80,8 +81,7 @@ test.group('Tenancy', (group) => {
         apiId: aApi.publicId,
         agentIds: ['codex'],
         areaIds: ['core'],
-        apiVersion: '2026-08',
-        sdk: { name: '@a/api', version: '1.0.0' },
+        shared: validSharedPins,
         authentication: { method: 'bearer_token' },
         sandbox: { url: 'https://sandbox.a.example.com' },
       })

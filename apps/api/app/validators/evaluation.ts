@@ -6,15 +6,52 @@ import {
 } from '@api-agent-inspector/shared'
 import vine from '@vinejs/vine'
 
+const nonMutableRefPattern = /^(?!head$|latest$|main$|master$)/i
+const nonSecretLikePattern =
+  /^(?!.*api[_-]?key)(?!.*credential)(?!.*password)(?!.*secret)(?!.*token)/is
+const sha256DigestPattern = /^sha256:[a-f0-9]{64}$/i
+
+const immutableVersionPin = vine.object({
+  displayValue: vine.string().trim().minLength(1).maxLength(200).regex(nonSecretLikePattern),
+  immutableRef: vine
+    .string()
+    .trim()
+    .minLength(1)
+    .maxLength(500)
+    .regex(nonMutableRefPattern)
+    .regex(nonSecretLikePattern),
+  digest: vine.string().trim().maxLength(80).regex(sha256DigestPattern).optional(),
+  source: vine.string().trim().minLength(1).maxLength(200).regex(nonSecretLikePattern),
+  owner: vine.string().trim().minLength(1).maxLength(200).regex(nonSecretLikePattern),
+})
+
+const sharedPins = vine.object({
+  api: immutableVersionPin,
+  documentation: immutableVersionPin,
+  sdk: vine.object({
+    packageName: vine.string().trim().minLength(1).maxLength(160),
+    version: immutableVersionPin,
+  }),
+  execution: vine.object({
+    runtime: immutableVersionPin,
+    timeoutMs: vine.number().positive(),
+    resourceLimits: vine.object({
+      cpuCores: vine.number().positive(),
+      memoryMb: vine.number().positive(),
+      diskMb: vine.number().positive(),
+    }),
+    networkPolicy: vine.object({
+      allowInternet: vine.boolean(),
+      allowedHosts: vine.array(vine.string().trim().minLength(1).maxLength(255)),
+    }),
+  }),
+})
+
 export const createEvaluationValidator = vine.create({
   apiId: vine.string().trim().minLength(1).maxLength(30),
   agentIds: vine.array(vine.enum(evaluationAgentIds)).minLength(1),
   areaIds: vine.array(vine.enum(evaluationAreaIds)).minLength(1),
-  apiVersion: vine.string().trim().minLength(1).maxLength(80),
-  sdk: vine.object({
-    name: vine.string().trim().minLength(1).maxLength(160),
-    version: vine.string().trim().minLength(1).maxLength(80),
-  }),
+  shared: sharedPins,
   authentication: vine.object({
     method: vine.enum(evaluationAuthMethods),
   }),

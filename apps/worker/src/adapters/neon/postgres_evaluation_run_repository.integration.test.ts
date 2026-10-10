@@ -1,6 +1,7 @@
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PostgresEvaluationRunRepository } from "./postgres_evaluation_run_repository.js";
+import { validConfigurationSnapshot } from "../../testing/valid_configuration_snapshot.js";
 
 const connectionString = process.env.TEST_DATABASE_URL ?? "";
 const runIntegrationTest = describe.skipIf(connectionString.length === 0);
@@ -71,16 +72,8 @@ runIntegrationTest("PostgresEvaluationRunRepository concurrency", () => {
         apiId,
         userId,
         JSON.stringify({
+          ...validConfigurationSnapshot,
           apiId: apiPublicId,
-          apiVersion: "v1",
-          agentIds: ["codex"],
-          areaIds: ["core"],
-          taskKeys: ["core.create-resource"],
-          sdk: { name: "sample-sdk", version: "1.0.0" },
-          authentication: { method: "api_key" },
-          sandbox: { url: "https://api.example.test" },
-          webhook: null,
-          scenario: null,
         }),
         tenantId,
       ],
@@ -217,6 +210,45 @@ runIntegrationTest("PostgresEvaluationRunRepository concurrency", () => {
       expect(claimed.quarantinedOutboxIds).toEqual([badOutboxId]);
     } finally {
       await recoveryRepository.close();
+    }
+  });
+
+  it("reports an invalid snapshot instead of claiming when persisted state cannot be interpreted", async () => {
+    await admin.query(
+      "UPDATE evaluations SET configuration_snapshot = $1::json WHERE id = $2",
+      [
+        JSON.stringify({
+          apiId: apiPublicId,
+          apiVersion: "v1",
+          agentIds: ["codex"],
+          areaIds: ["core"],
+          taskKeys: ["core.create-resource"],
+          sdk: { name: "sample-sdk", version: "1.0.0" },
+          authentication: { method: "api_key" },
+          sandbox: { url: "https://api.example.test" },
+          webhook: null,
+          scenario: null,
+        }),
+        evaluationId,
+      ],
+    );
+    const repository = new PostgresEvaluationRunRepository(connectionString);
+
+    try {
+      const outcome = await repository.claim(
+        {
+          evaluationId: evaluationPublicId,
+          tenantId,
+          runId: runPublicId,
+          runInternalId: runId,
+          attempt: 1,
+        },
+        120,
+      );
+
+      expect(outcome.kind).toBe("invalid_snapshot");
+    } finally {
+      await repository.close();
     }
   });
 });

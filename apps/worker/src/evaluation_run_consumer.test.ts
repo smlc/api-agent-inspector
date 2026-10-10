@@ -5,6 +5,7 @@ import type {
   ClaimedEvaluationRun,
   EvaluationRunRepository,
 } from "./evaluation_run_repository.js";
+import { validConfigurationSnapshot } from "./testing/valid_configuration_snapshot.js";
 
 const tenantId = "00000000-0000-4000-8000-000000000001";
 const message = {
@@ -24,18 +25,7 @@ const claim: ClaimedEvaluationRun = {
     runTenantId: tenantId,
     evaluationTenantId: tenantId,
     status: "claimed",
-    configurationSnapshot: {
-      apiId: "api_123456789012345",
-      apiVersion: "v1",
-      agentIds: ["codex"],
-      areaIds: ["core"],
-      taskKeys: ["core.create-resource"],
-      sdk: { name: "sample-sdk", version: "1.0.0" },
-      authentication: { method: "api_key" },
-      sandbox: { url: "https://api.example.test" },
-      webhook: null,
-      scenario: null,
-    },
+    configurationSnapshot: validConfigurationSnapshot,
   },
   attemptId: 44,
   fencingToken: "1",

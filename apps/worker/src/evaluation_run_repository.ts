@@ -28,6 +28,7 @@ export type EvaluationRunClaimOutcome =
   | { kind: "already_terminal" }
   | { kind: "stale" }
   | { kind: "unknown_run" }
+  | { kind: "invalid_snapshot" }
   | { kind: "attempt_out_of_range" }
   | { kind: "not_claimable" };
 

@@ -282,7 +282,7 @@ Two runners, matched to each tool's strength. Do not migrate one to the other:
   - `credentials/`: credential provisioning (metadata only, never raw secret fields)
   - `evidence/`: observed evidence
   - `artifacts/`: artifact references
-  - `evaluation/`: persisted configuration snapshot
+  - `evaluation/`: persisted resolved configuration snapshot (identity/routing + `shared` pins + per-task entries + non-secret credential provisioning metadata)
   - `status/`: status enums, attempt results, status periods
   - `api/`: create-evaluation request/response and run summaries
   - `dispatch/`: dispatch and queue message contracts

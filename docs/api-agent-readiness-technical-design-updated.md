@@ -390,6 +390,8 @@ Consumers:
 - The persisted evaluation snapshot stores resolved target configuration only; observed evidence is collected separately.
 - Credential material is excluded from both contracts and is supplied through a separate secure provisioning boundary.
 
+The persisted `EvaluationConfigurationSnapshot` stores the frozen run input: identity/routing fields (`apiId`, `agentIds`, `areaIds`, authentication method, sandbox URL, webhook trigger, scenario); `shared` (API, documentation, SDK, and execution-policy pins common to every task); `tasks` (per-task `{ key, definition pin, grader pin }`); and `credentialProvisioning` (non-secret provisioning metadata — source, credential reference, scope, lifetime, revocation, audit, injection — for every planned run). Task keys and per-task pins are resolved by the control plane at creation time, and credential provisioning metadata is generated per planned run inside the same transaction. The validator rejects raw credential material, and the snapshot is immutable once the evaluation is queued.
+
 Persistence, canonical record resolution, evidence collection, and credential provisioning are implemented by their respective downstream tasks.
 
 Cloudflare-specific bindings are composed in worker adapters: `HYPERDRIVE` for PostgreSQL, `RUN_SANDBOXES` for the Sandbox Durable Object/container, and `EVIDENCE_BUCKET` for R2. The Sandbox Durable Object starts a container from the worker Dockerfile with internet access disabled by default; the R2 adapter stores artifacts under tenant/evaluation/run/attempt-scoped keys. `apps/worker/wrangler.jsonc` declares the Hyperdrive config ID and R2 bucket name for the current Cloudflare account; update both values when targeting another account.

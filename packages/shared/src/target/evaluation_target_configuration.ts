@@ -78,98 +78,134 @@ function validatePositiveNumber(
   }
 }
 
-export function validateEvaluationTargetConfiguration(
+export function validateSdkTargetPin(
   value: unknown,
 ): TargetConfigurationValidationIssue[] {
   const issues: TargetConfigurationValidationIssue[] = [];
 
   if (!isRecord(value)) {
+    return [{ field: "sdk", message: "must be an object" }];
+  }
+
+  validateIdentifier(value.packageName, "sdk.packageName", issues);
+  addPinIssues(issues, "sdk.version", value.version);
+
+  return issues;
+}
+
+export function validateTaskTargetPin(
+  value: unknown,
+): TargetConfigurationValidationIssue[] {
+  const issues: TargetConfigurationValidationIssue[] = [];
+
+  if (!isRecord(value)) {
+    return [{ field: "task", message: "must be an object" }];
+  }
+
+  validateIdentifier(value.key, "task.key", issues);
+  addPinIssues(issues, "task.definition", value.definition);
+
+  return issues;
+}
+
+export function validateGraderTargetPin(
+  value: unknown,
+): TargetConfigurationValidationIssue[] {
+  const issues: TargetConfigurationValidationIssue[] = [];
+
+  if (!isRecord(value)) {
+    return [{ field: "grader", message: "must be an object" }];
+  }
+
+  validateIdentifier(value.id, "grader.id", issues);
+  addPinIssues(issues, "grader.version", value.version);
+
+  return issues;
+}
+
+export function validateExecutionPolicyTarget(
+  value: unknown,
+): TargetConfigurationValidationIssue[] {
+  const issues: TargetConfigurationValidationIssue[] = [];
+
+  if (!isRecord(value)) {
+    return [{ field: "execution", message: "must be an object" }];
+  }
+
+  addPinIssues(issues, "execution.runtime", value.runtime);
+  validatePositiveNumber(value.timeoutMs, "execution.timeoutMs", issues);
+
+  if (!isRecord(value.resourceLimits)) {
+    issues.push({
+      field: "execution.resourceLimits",
+      message: "must be an object",
+    });
+  } else {
+    validatePositiveNumber(
+      value.resourceLimits.cpuCores,
+      "execution.resourceLimits.cpuCores",
+      issues,
+    );
+    validatePositiveNumber(
+      value.resourceLimits.memoryMb,
+      "execution.resourceLimits.memoryMb",
+      issues,
+    );
+    validatePositiveNumber(
+      value.resourceLimits.diskMb,
+      "execution.resourceLimits.diskMb",
+      issues,
+    );
+  }
+
+  if (!isRecord(value.networkPolicy)) {
+    issues.push({
+      field: "execution.networkPolicy",
+      message: "must be an object",
+    });
+  } else {
+    if (typeof value.networkPolicy.allowInternet !== "boolean") {
+      issues.push({
+        field: "execution.networkPolicy.allowInternet",
+        message: "must be a boolean",
+      });
+    }
+
+    if (!Array.isArray(value.networkPolicy.allowedHosts)) {
+      issues.push({
+        field: "execution.networkPolicy.allowedHosts",
+        message: "must be an array",
+      });
+    } else {
+      value.networkPolicy.allowedHosts.forEach((host, index) => {
+        if (typeof host !== "string" || host.trim() === "") {
+          issues.push({
+            field: `execution.networkPolicy.allowedHosts[${index}]`,
+            message: "must be a non-empty string",
+          });
+        }
+      });
+    }
+  }
+
+  return issues;
+}
+
+export function validateEvaluationTargetConfiguration(
+  value: unknown,
+): TargetConfigurationValidationIssue[] {
+  if (!isRecord(value)) {
     return [{ field: "configuration", message: "must be an object" }];
   }
 
+  const issues: TargetConfigurationValidationIssue[] = [];
+
   addPinIssues(issues, "api", value.api);
   addPinIssues(issues, "documentation", value.documentation);
-
-  if (!isRecord(value.sdk)) {
-    issues.push({ field: "sdk", message: "must be an object" });
-  } else {
-    validateIdentifier(value.sdk.packageName, "sdk.packageName", issues);
-    addPinIssues(issues, "sdk.version", value.sdk.version);
-  }
-
-  if (!isRecord(value.task)) {
-    issues.push({ field: "task", message: "must be an object" });
-  } else {
-    validateIdentifier(value.task.key, "task.key", issues);
-    addPinIssues(issues, "task.definition", value.task.definition);
-  }
-
-  if (!isRecord(value.grader)) {
-    issues.push({ field: "grader", message: "must be an object" });
-  } else {
-    validateIdentifier(value.grader.id, "grader.id", issues);
-    addPinIssues(issues, "grader.version", value.grader.version);
-  }
-
-  if (!isRecord(value.execution)) {
-    issues.push({ field: "execution", message: "must be an object" });
-  } else {
-    addPinIssues(issues, "execution.runtime", value.execution.runtime);
-    validatePositiveNumber(value.execution.timeoutMs, "execution.timeoutMs", issues);
-
-    if (!isRecord(value.execution.resourceLimits)) {
-      issues.push({
-        field: "execution.resourceLimits",
-        message: "must be an object",
-      });
-    } else {
-      validatePositiveNumber(
-        value.execution.resourceLimits.cpuCores,
-        "execution.resourceLimits.cpuCores",
-        issues,
-      );
-      validatePositiveNumber(
-        value.execution.resourceLimits.memoryMb,
-        "execution.resourceLimits.memoryMb",
-        issues,
-      );
-      validatePositiveNumber(
-        value.execution.resourceLimits.diskMb,
-        "execution.resourceLimits.diskMb",
-        issues,
-      );
-    }
-
-    if (!isRecord(value.execution.networkPolicy)) {
-      issues.push({
-        field: "execution.networkPolicy",
-        message: "must be an object",
-      });
-    } else {
-      if (typeof value.execution.networkPolicy.allowInternet !== "boolean") {
-        issues.push({
-          field: "execution.networkPolicy.allowInternet",
-          message: "must be a boolean",
-        });
-      }
-
-      if (!Array.isArray(value.execution.networkPolicy.allowedHosts)) {
-        issues.push({
-          field: "execution.networkPolicy.allowedHosts",
-          message: "must be an array",
-        });
-      } else {
-        value.execution.networkPolicy.allowedHosts.forEach((host, index) => {
-          if (typeof host !== "string" || host.trim() === "") {
-            issues.push({
-              field: `execution.networkPolicy.allowedHosts[${index}]`,
-              message: "must be a non-empty string",
-            });
-          }
-        });
-      }
-    }
-  }
+  issues.push(...validateSdkTargetPin(value.sdk));
+  issues.push(...validateTaskTargetPin(value.task));
+  issues.push(...validateGraderTargetPin(value.grader));
+  issues.push(...validateExecutionPolicyTarget(value.execution));
 
   return issues;
 }
@@ -178,6 +214,47 @@ export function isEvaluationTargetConfiguration(
   value: unknown,
 ): value is EvaluationTargetConfiguration {
   return validateEvaluationTargetConfiguration(value).length === 0;
+}
+
+export function normalizeSdkTargetPin(value: SdkTargetPin): SdkTargetPin {
+  return {
+    packageName: value.packageName.trim(),
+    version: normalizeImmutableVersionPin(value.version),
+  };
+}
+
+export function normalizeTaskTargetPin(value: TaskTargetPin): TaskTargetPin {
+  return {
+    key: value.key.trim(),
+    definition: normalizeImmutableVersionPin(value.definition),
+  };
+}
+
+export function normalizeGraderTargetPin(value: GraderTargetPin): GraderTargetPin {
+  return {
+    id: value.id.trim(),
+    version: normalizeImmutableVersionPin(value.version),
+  };
+}
+
+export function normalizeExecutionPolicyTarget(
+  value: ExecutionPolicyTarget,
+): ExecutionPolicyTarget {
+  return {
+    runtime: normalizeImmutableVersionPin(value.runtime),
+    timeoutMs: value.timeoutMs,
+    resourceLimits: {
+      cpuCores: value.resourceLimits.cpuCores,
+      memoryMb: value.resourceLimits.memoryMb,
+      diskMb: value.resourceLimits.diskMb,
+    },
+    networkPolicy: {
+      allowInternet: value.networkPolicy.allowInternet,
+      allowedHosts: [...value.networkPolicy.allowedHosts]
+        .map((host) => host.trim())
+        .sort(),
+    },
+  };
 }
 
 export function normalizeEvaluationTargetConfiguration(
@@ -193,33 +270,10 @@ export function normalizeEvaluationTargetConfiguration(
   return {
     api: normalizeImmutableVersionPin(value.api),
     documentation: normalizeImmutableVersionPin(value.documentation),
-    sdk: {
-      packageName: value.sdk.packageName.trim(),
-      version: normalizeImmutableVersionPin(value.sdk.version),
-    },
-    task: {
-      key: value.task.key.trim(),
-      definition: normalizeImmutableVersionPin(value.task.definition),
-    },
-    grader: {
-      id: value.grader.id.trim(),
-      version: normalizeImmutableVersionPin(value.grader.version),
-    },
-    execution: {
-      runtime: normalizeImmutableVersionPin(value.execution.runtime),
-      timeoutMs: value.execution.timeoutMs,
-      resourceLimits: {
-        cpuCores: value.execution.resourceLimits.cpuCores,
-        memoryMb: value.execution.resourceLimits.memoryMb,
-        diskMb: value.execution.resourceLimits.diskMb,
-      },
-      networkPolicy: {
-        allowInternet: value.execution.networkPolicy.allowInternet,
-        allowedHosts: [...value.execution.networkPolicy.allowedHosts]
-          .map((host) => host.trim())
-          .sort(),
-      },
-    },
+    sdk: normalizeSdkTargetPin(value.sdk),
+    task: normalizeTaskTargetPin(value.task),
+    grader: normalizeGraderTargetPin(value.grader),
+    execution: normalizeExecutionPolicyTarget(value.execution),
   };
 }
 

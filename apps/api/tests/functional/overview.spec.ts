@@ -3,6 +3,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import Api from '#models/api'
 import CreateEvaluationService from '#services/create_evaluation_service'
 import { createTenantWithUser } from '#tests/helpers/tenancy'
+import { validSharedPins } from '#tests/helpers/evaluation_payload'
 
 function pagePayload(html: string) {
   const match = html.match(/<script[^>]*data-page="app"[^>]*>([\s\S]*?)<\/script>/)
@@ -39,8 +40,7 @@ test.group('Overview evaluations', (group) => {
           apiId: api.publicId,
           agentIds: ['codex'],
           areaIds: ['core'],
-          apiVersion: '2026-08',
-          sdk: { name: '@acme/payments', version: '4.2.0' },
+          shared: validSharedPins,
           authentication: { method: 'bearer_token' },
           sandbox: { url: 'https://sandbox.acme.com' },
         },

@@ -4,6 +4,7 @@ import type {
   EvaluationAuthMethod,
   WebhookTrigger,
 } from "../common/ids.js";
+import type { EvaluationSharedPins } from "../evaluation/configuration_snapshot.js";
 import type {
   EvaluationRunStatus,
   EvaluationStatus,
@@ -14,11 +15,7 @@ export interface CreateEvaluationRequest {
   apiId: string;
   agentIds: EvaluationAgentId[];
   areaIds: EvaluationAreaId[];
-  apiVersion: string;
-  sdk: {
-    name: string;
-    version: string;
-  };
+  shared: EvaluationSharedPins;
   authentication: {
     method: EvaluationAuthMethod;
   };

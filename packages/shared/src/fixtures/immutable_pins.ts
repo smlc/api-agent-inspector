@@ -1,8 +1,10 @@
 import type {
+  EvaluationConfigurationSnapshot,
   EvaluationObservedEvidence,
   EvaluationTargetConfiguration,
   ImmutableVersionPin,
 } from "../index.js";
+import { validCredentialProvisioning } from "./valid_contracts.js";
 
 const digest = `sha256:${"a".repeat(64)}`;
 
@@ -45,6 +47,85 @@ export const completeTargetConfiguration: EvaluationTargetConfiguration = {
     },
   },
 };
+
+export const completeConfigurationSnapshot: EvaluationConfigurationSnapshot = {
+  apiId: "api_123456789012345",
+  agentIds: ["codex", "claude-code"],
+  areaIds: ["core", "sdk"],
+  authentication: { method: "bearer_token" },
+  sandbox: { url: "https://sandbox.acme.test" },
+  webhook: { event: "resource.created", trigger: "sandbox_transaction" },
+  scenario: "Create a resource",
+  shared: {
+    api: completeTargetConfiguration.api,
+    documentation: completeTargetConfiguration.documentation,
+    sdk: completeTargetConfiguration.sdk,
+    execution: completeTargetConfiguration.execution,
+  },
+  tasks: [
+    {
+      key: completeTargetConfiguration.task.key,
+      definition: completeTargetConfiguration.task.definition,
+      grader: completeTargetConfiguration.grader,
+    },
+  ],
+  credentialProvisioning: [validCredentialProvisioning],
+};
+
+export const invalidConfigurationSnapshotFixtures: ReadonlyArray<{
+  name: string;
+  value: unknown;
+  expectedField: string;
+}> = [
+  {
+    name: "missing shared pins",
+    value: { ...completeConfigurationSnapshot, shared: undefined },
+    expectedField: "shared",
+  },
+  {
+    name: "empty tasks",
+    value: { ...completeConfigurationSnapshot, tasks: [] },
+    expectedField: "tasks",
+  },
+  {
+    name: "duplicate task key",
+    value: {
+      ...completeConfigurationSnapshot,
+      tasks: [
+        completeConfigurationSnapshot.tasks[0],
+        completeConfigurationSnapshot.tasks[0],
+      ],
+    },
+    expectedField: "tasks[1].key",
+  },
+  {
+    name: "invalid shared execution policy",
+    value: {
+      ...completeConfigurationSnapshot,
+      shared: {
+        ...completeConfigurationSnapshot.shared,
+        execution: {
+          ...completeConfigurationSnapshot.shared.execution,
+          timeoutMs: 0,
+        },
+      },
+    },
+    expectedField: "shared.execution.timeoutMs",
+  },
+  {
+    name: "unsupported agent id",
+    value: { ...completeConfigurationSnapshot, agentIds: ["unknown"] },
+    expectedField: "agentIds[0]",
+  },
+  {
+    name: "raw credential material",
+    value: {
+      ...completeConfigurationSnapshot,
+      credentialProvisioning: [{ ...validCredentialProvisioning, value: "super-secret" }],
+    },
+    expectedField: "credentialProvisioning[0].value",
+  },
+];
 
 export const observedOnlyFixture: EvaluationObservedEvidence = {
   repository: { snapshotDigest: "sha256:repository" },
