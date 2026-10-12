@@ -152,6 +152,31 @@ The Cloudflare-specific adapter should encapsulate the Sandbox SDK and provide:
 
 Treat the sandbox as ephemeral execution state. Neon PostgreSQL is the source of truth. Copy important logs and artifacts to R2 before teardown.
 
+## Sandbox image and per-run input parameterization
+
+Sandboxes have no run-time egress, so every input is classified into one of three tiers.
+
+1. **Baked into the image at deploy time.** `wrangler.jsonc` named images use
+   `build_vars` to fill Dockerfile `ARG` placeholders: the base runtime
+   (`GO_VERSION`), the pinned agent CLI versions, and system tooling. Wrangler
+   builds each named image once per deploy from the base image plus
+   `cloudflare/sandbox` shim; images cannot be rebuilt per run. Multiple named
+   images (e.g. `workspace-go-1_24`) let the Durable Object select a runtime via
+   `container.images.<name>` under the `durable_object` scheduling policy.
+   The model is never installed in the image; only the agent CLI is.
+2. **Materialized per run by the Worker.** The Worker has network/R2 access, so
+   it resolves target-pinned artifacts — the API SDK under test (`sdk`), the task
+   repository fixture and its dependencies, and rendered task instructions — and
+   writes them into the sandbox via `writeFile`, installing offline or using
+   vendored dependencies. The sandbox never reaches a package registry.
+3. **Runtime environment only.** Model ID, AI Gateway base URL, and credentials
+   are passed as environment/secret injection; nothing is installed.
+
+`build_vars` and the `packages/shared` runtime pin cannot import each other, so a
+test asserts they agree and the sandbox fails closed when the installed runtime
+version does not match the run manifest. This realization targets one named image
+per supported runtime; revisit only if the runtime matrix grows.
+
 ## Two-environment model
 
 Each evaluation logically has:
