@@ -295,3 +295,9 @@ export interface SecureCredentialInjector {
     target: CredentialInjectionTarget,
   ): Promise<void>;
 }
+
+export { SANDBOX_IMAGE_PINS } from "./sandbox_image_pins.js";
+export type {
+  SandboxImageBuildVars,
+  SandboxImagePins,
+} from "./sandbox_image_pins.js";

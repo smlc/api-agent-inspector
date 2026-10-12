@@ -12,6 +12,12 @@
       "images": {
         "workspace": {
           "dockerfile": "./Dockerfile",
+          "build_vars": {
+            "GO_VERSION": "1.24.0",
+            "NODE_VERSION": "24.21.0",
+            "CLAUDE_CODE_VERSION": "2.1.296",
+            "CODEX_VERSION": "0.162.1",
+          },
         },
       },
     },
