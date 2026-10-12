@@ -1,5 +1,6 @@
 import {
   isEvaluationConfigurationSnapshot,
+  type EvaluationAgentId,
   type EvaluationConfigurationSnapshot,
   type EvaluationRunAttemptResult,
   type EvaluationRunQueueMessage,
@@ -10,6 +11,7 @@ import { parseEvaluationRunQueueMessage } from "../../evaluation_run_queue_messa
 import type {
   ClaimedEvaluationRun,
   EvaluationRunClaimOutcome,
+  EvaluationRunExecutionPhase,
   EvaluationRunRepository,
   ClaimedRetryDispatches,
   PendingRetryDispatch,
@@ -21,6 +23,8 @@ type RunRow = QueryResultRow & {
   runInternalId: number;
   runTenantId: string;
   evaluationTenantId: string;
+  agentId: string;
+  taskKey: string;
   status: string;
   fencingToken: string;
   configurationSnapshot: EvaluationConfigurationSnapshot;
@@ -78,6 +82,8 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
             run.id AS "runInternalId",
             run.tenant_id AS "runTenantId",
             evaluation.tenant_id AS "evaluationTenantId",
+            run.agent_id AS "agentId",
+            run.task_key AS "taskKey",
             run.status,
             run.fencing_token::text AS "fencingToken",
             evaluation.configuration_snapshot AS "configurationSnapshot"
@@ -105,6 +111,14 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
       }
 
       if (!isEvaluationConfigurationSnapshot(persistedRun.configurationSnapshot)) {
+        return { kind: "invalid_snapshot" };
+      }
+
+      if (
+        !persistedRun.configurationSnapshot.agentIds.includes(
+          persistedRun.agentId as EvaluationAgentId,
+        )
+      ) {
         return { kind: "invalid_snapshot" };
       }
 
@@ -242,7 +256,11 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
         kind: "claimed",
         claim: {
           message,
-          persistedRun: { ...persistedRun, status: "claimed" },
+          persistedRun: {
+            ...persistedRun,
+            agentId: persistedRun.agentId as EvaluationAgentId,
+            status: "claimed",
+          },
           attemptId,
           fencingToken,
           leaseExpiresAt: leaseExpiresAt.toISOString(),
@@ -251,9 +269,9 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
     });
   }
 
-  async completeSkipped(
+  async transitionRunPhase(
     claim: ClaimedEvaluationRun,
-    result: EvaluationRunAttemptResult,
+    phase: EvaluationRunExecutionPhase,
   ): Promise<boolean> {
     return this.transaction(async (client) => {
       const currentClaim = await client.query<{ id: number }>(
@@ -270,7 +288,7 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
             AND evaluation.public_id = $4
             AND evaluation.tenant_id = $2
             AND run.fencing_token = $5::bigint
-            AND run.status = 'claimed'
+            AND run.status IN ('claimed', 'provisioning', 'running')
             AND attempt.id = $6
             AND attempt.attempt = $7
             AND attempt.fencing_token = $5::bigint
@@ -296,16 +314,95 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
       const runUpdate = await client.query(
         `
           UPDATE evaluation_runs AS run
-          SET status = 'skipped',
+          SET status = $4,
               updated_at = clock_timestamp()
           WHERE run.id = $1
             AND run.tenant_id = $2
             AND run.fencing_token = $3::bigint
-            AND run.status = 'claimed'
+            AND run.status IN ('claimed', 'provisioning', 'running')
+          RETURNING run.id
+        `,
+        [
+          claim.persistedRun.runInternalId,
+          claim.message.tenantId,
+          claim.fencingToken,
+          phase,
+        ],
+      );
+
+      if (runUpdate.rowCount !== 1) {
+        throw new Error("Evaluation run phase transition was superseded");
+      }
+
+      await this.transitionRunStatus(
+        client,
+        claim.persistedRun.runInternalId,
+        claim.message.tenantId,
+        phase,
+        claim.fencingToken,
+      );
+      return true;
+    });
+  }
+
+  async completeAttempt(
+    claim: ClaimedEvaluationRun,
+    result: EvaluationRunAttemptResult,
+  ): Promise<boolean> {
+    const terminalStatus = result.outcome;
+    const evidenceReferences = result.observedEvidence?.artifacts ?? [];
+
+    return this.transaction(async (client) => {
+      const currentClaim = await client.query<{ id: number }>(
+        `
+          SELECT attempt.id
+          FROM evaluation_runs AS run
+          INNER JOIN evaluations AS evaluation
+            ON evaluation.id = run.evaluation_id
+          INNER JOIN evaluation_run_attempts AS attempt
+            ON attempt.evaluation_run_id = run.id
+          WHERE run.id = $1
+            AND run.tenant_id = $2
+            AND run.public_id = $3
+            AND evaluation.public_id = $4
+            AND evaluation.tenant_id = $2
+            AND run.fencing_token = $5::bigint
+            AND run.status IN ('claimed', 'provisioning', 'running', 'grading')
+            AND attempt.id = $6
+            AND attempt.attempt = $7
+            AND attempt.fencing_token = $5::bigint
+            AND attempt.status = 'claimed'
+            AND attempt.lease_expires_at > clock_timestamp()
+          FOR UPDATE OF run, attempt
+        `,
+        [
+          claim.persistedRun.runInternalId,
+          claim.message.tenantId,
+          claim.message.runId,
+          claim.message.evaluationId,
+          claim.fencingToken,
+          claim.attemptId,
+          claim.message.attempt,
+        ],
+      );
+
+      if (currentClaim.rows.length !== 1) {
+        return false;
+      }
+
+      const runUpdate = await client.query(
+        `
+          UPDATE evaluation_runs AS run
+          SET status = $4,
+              updated_at = clock_timestamp()
+          WHERE run.id = $1
+            AND run.tenant_id = $2
+            AND run.fencing_token = $3::bigint
+            AND run.status IN ('claimed', 'provisioning', 'running', 'grading')
             AND EXISTS (
               SELECT 1
               FROM evaluation_run_attempts AS active_attempt
-              WHERE active_attempt.id = $4
+              WHERE active_attempt.id = $5
                 AND active_attempt.evaluation_run_id = run.id
                 AND active_attempt.tenant_id = run.tenant_id
                 AND active_attempt.fencing_token = $3::bigint
@@ -318,6 +415,7 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
           claim.persistedRun.runInternalId,
           claim.message.tenantId,
           claim.fencingToken,
+          terminalStatus,
           claim.attemptId,
         ],
       );
@@ -329,7 +427,8 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
       const attemptUpdate = await client.query(
         `
           UPDATE evaluation_run_attempts AS attempt
-          SET status = 'skipped',
+          SET status = $4,
+              failure_category = $5,
               lease_expires_at = NULL,
               completed_at = clock_timestamp(),
               updated_at = clock_timestamp()
@@ -344,11 +443,17 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
               WHERE run.id = attempt.evaluation_run_id
                 AND run.tenant_id = attempt.tenant_id
                 AND run.fencing_token = $3::bigint
-                AND run.status = 'skipped'
+                AND run.status = $4
             )
           RETURNING attempt.id
         `,
-        [claim.attemptId, claim.message.tenantId, claim.fencingToken],
+        [
+          claim.attemptId,
+          claim.message.tenantId,
+          claim.fencingToken,
+          terminalStatus,
+          result.failureCategory,
+        ],
       );
 
       if (attemptUpdate.rowCount !== 1) {
@@ -366,24 +471,26 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
             created_at,
             updated_at
           )
-          SELECT $1, 'skipped', $2::json, '[]'::json, $3, clock_timestamp(), clock_timestamp()
+          SELECT $1, $2, $3::json, $4::json, $5, clock_timestamp(), clock_timestamp()
           WHERE EXISTS (
             SELECT 1
             FROM evaluation_runs AS run
             INNER JOIN evaluation_run_attempts AS attempt
               ON attempt.evaluation_run_id = run.id
-            WHERE run.id = $4
-              AND run.tenant_id = $3
-              AND run.fencing_token = $5::bigint
+            WHERE run.id = $6
+              AND run.tenant_id = $5
+              AND run.fencing_token = $7::bigint
               AND attempt.id = $1
-              AND attempt.tenant_id = $3
-              AND attempt.fencing_token = $5::bigint
-              AND attempt.status = 'skipped'
+              AND attempt.tenant_id = $5
+              AND attempt.fencing_token = $7::bigint
+              AND attempt.status = $2
           )
         `,
         [
           claim.attemptId,
+          terminalStatus,
           JSON.stringify(result),
+          JSON.stringify(evidenceReferences),
           claim.message.tenantId,
           claim.persistedRun.runInternalId,
           claim.fencingToken,
@@ -398,7 +505,7 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
         client,
         claim.persistedRun.runInternalId,
         claim.message.tenantId,
-        "skipped",
+        terminalStatus,
         claim.fencingToken,
       );
       return true;

@@ -92,8 +92,10 @@ const runQueueBatch = async (
   env: CloudflareEvaluationWorkerEnvironment,
 ) => {
   const adapters = createCloudflareWorkerAdapters(env);
-  const { evaluationRuns: repository } = adapters;
-  const runtime = ManagedRuntime.make(EvaluationRunConsumer.layer(repository));
+  const { evaluationRuns: repository, orchestrator } = adapters;
+  const runtime = ManagedRuntime.make(
+    EvaluationRunConsumer.layer({ repository, orchestrator }),
+  );
 
   try {
     await runtime.runPromise(handleBatch(batch));
