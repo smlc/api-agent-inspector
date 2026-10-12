@@ -16,26 +16,22 @@ import type {
   EvaluationRunAttemptResult,
   EvaluationRunFailureCategory,
   EvaluationTargetConfiguration,
-  EvaluationTaskDefinition,
   ArtifactReference,
 } from "@api-agent-inspector/shared";
 import type { ArtifactStore } from "./artifact_store.js";
 import type { EvaluationCredentialProvider } from "./credential_provider.js";
 import { provisionAgentRunCredentials } from "./credential_provider.js";
+import {
+  EvaluationSpecificationError,
+  type EvaluationExecutionSpecification,
+  type EvaluationExecutionSpecificationResolver,
+  type EvaluationSpecificationErrorCategory,
+} from "./evaluation_execution_specification.js";
 import type {
   ClaimedEvaluationRun,
   EvaluationRunRepository,
+  PersistedEvaluationRun,
 } from "./evaluation_run_repository.js";
-
-const workspaceDirectory = "/workspace";
-const instructionsFileName = "TASK.md";
-const destroyOn = [
-  "success",
-  "failure",
-  "timeout",
-  "cancellation",
-  "retry",
-] as const;
 
 export interface EvaluationRunOrchestratorDeps {
   repository: EvaluationRunRepository;
@@ -45,7 +41,7 @@ export interface EvaluationRunOrchestratorDeps {
   artifacts: ArtifactStore;
   harnesses: ReadonlyMap<EvaluationAgentId, AgentHarness>;
   graders: ReadonlyMap<string, Grader>;
-  taskDefinitions: ReadonlyMap<string, EvaluationTaskDefinition>;
+  specificationResolver: EvaluationExecutionSpecificationResolver;
 }
 
 interface PipelineErrorSummary {
@@ -66,15 +62,15 @@ export class EvaluationRunOrchestrator {
     const { persistedRun } = claim;
     const snapshot = persistedRun.configurationSnapshot;
 
-    const taskDefinition = this.deps.taskDefinitions.get(persistedRun.taskKey);
-    if (!taskDefinition) {
+    const resolution = this.resolveSpecification(persistedRun);
+    if (resolution.kind === "rejected") {
       return this.persist(
         claim,
-        failureResult("infrastructure", "task_definition_unavailable"),
+        failureResult("infrastructure", `specification_${resolution.category}`),
       );
     }
 
-    const target = this.buildTargetConfiguration(snapshot, persistedRun.taskKey);
+    const { target, taskDefinition, manifest } = resolution.specification;
     const harness = this.deps.harnesses.get(persistedRun.agentId);
     const grader = this.deps.graders.get(target.grader.id);
     if (!harness || !grader) {
@@ -86,13 +82,6 @@ export class EvaluationRunOrchestrator {
         ),
       );
     }
-
-    const manifest = buildEnvironmentManifest(
-      target,
-      taskDefinition,
-      persistedRun.agentId,
-      snapshot,
-    );
 
     await this.deps.repository.transitionRunPhase(claim, "provisioning");
 
@@ -113,7 +102,7 @@ export class EvaluationRunOrchestrator {
 
       await this.deps.execution.writeFile(
         environment,
-        `${workspaceDirectory}/${instructionsFileName}`,
+        manifest.task.instructionsPath,
         manifest.task.scenario,
       );
 
@@ -176,6 +165,24 @@ export class EvaluationRunOrchestrator {
 
     const cleanupFailures = await this.cleanup(credentialSession, environment);
     return this.persist(claim, result, cleanupFailures);
+  }
+
+  private resolveSpecification(
+    persistedRun: PersistedEvaluationRun,
+  ):
+    | { kind: "resolved"; specification: EvaluationExecutionSpecification }
+    | { kind: "rejected"; category: EvaluationSpecificationErrorCategory } {
+    try {
+      return {
+        kind: "resolved",
+        specification: this.deps.specificationResolver.resolve(persistedRun),
+      };
+    } catch (error) {
+      if (error instanceof EvaluationSpecificationError) {
+        return { kind: "rejected", category: error.category };
+      }
+      throw error;
+    }
   }
 
   private async collectObservedEvidence(
@@ -261,60 +268,6 @@ export class EvaluationRunOrchestrator {
     const persisted = await this.deps.repository.completeAttempt(claim, result);
     return { persisted, result, cleanupFailures };
   }
-
-  private buildTargetConfiguration(
-    snapshot: EvaluationConfigurationSnapshot,
-    taskKey: string,
-  ): EvaluationTargetConfiguration {
-    const task = snapshot.tasks.find((entry) => entry.key === taskKey);
-    if (!task) {
-      throw new Error("Evaluation run task is missing from the configuration snapshot");
-    }
-
-    return {
-      api: snapshot.shared.api,
-      documentation: snapshot.shared.documentation,
-      sdk: snapshot.shared.sdk,
-      task: { key: task.key, definition: task.definition },
-      grader: task.grader,
-      execution: snapshot.shared.execution,
-    };
-  }
-}
-
-function buildEnvironmentManifest(
-  target: EvaluationTargetConfiguration,
-  taskDefinition: EvaluationTaskDefinition,
-  agentId: EvaluationAgentId,
-  snapshot: EvaluationConfigurationSnapshot,
-): EnvironmentManifest {
-  const scenario = renderInstructions(
-    taskDefinition.instructionsTemplate,
-    snapshot.scenario,
-  );
-
-  return {
-    target,
-    agentId,
-    repository: { kind: "empty", workingDirectory: workspaceDirectory },
-    task: {
-      scenario,
-      instructionsPath: `${workspaceDirectory}/${instructionsFileName}`,
-      setupCommands: [...taskDefinition.setupCommands],
-      testCommands: [...taskDefinition.testCommands],
-    },
-    nonSecretEnvironmentVariableNames: [],
-    cleanup: {
-      destroyOn: [...destroyOn],
-      artifactPaths: taskDefinition.fixturePaths.map(
-        (path) => `${workspaceDirectory}/${path}`,
-      ),
-    },
-  };
-}
-
-function renderInstructions(template: string, scenario: string | null): string {
-  return template.replaceAll("{{scenario}}", scenario ?? "");
 }
 
 function findRunCredentialProvisioning(

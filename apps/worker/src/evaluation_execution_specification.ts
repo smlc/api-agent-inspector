@@ -1,0 +1,177 @@
+import type { EnvironmentManifest } from "@api-agent-inspector/execution";
+import type {
+  EvaluationAgentId,
+  EvaluationConfigurationSnapshot,
+  EvaluationTargetConfiguration,
+  EvaluationTaskDefinition,
+  ImmutableVersionPin,
+} from "@api-agent-inspector/shared";
+import type { PersistedEvaluationRun } from "./evaluation_run_repository.js";
+
+const workspaceDirectory = "/workspace";
+const instructionsFileName = "TASK.md";
+const destroyOn = [
+  "success",
+  "failure",
+  "timeout",
+  "cancellation",
+  "retry",
+] as const;
+
+export type EvaluationSpecificationErrorCategory =
+  | "identity_mismatch"
+  | "unknown_agent"
+  | "unknown_harness"
+  | "unknown_task"
+  | "task_pin_mismatch"
+  | "grader_pin_mismatch";
+
+export class EvaluationSpecificationError extends Error {
+  constructor(readonly category: EvaluationSpecificationErrorCategory) {
+    super(`Evaluation execution specification failed: ${category}`);
+    this.name = "EvaluationSpecificationError";
+  }
+}
+
+export interface EvaluationExecutionSpecification {
+  target: EvaluationTargetConfiguration;
+  taskDefinition: EvaluationTaskDefinition;
+  manifest: EnvironmentManifest;
+}
+
+export interface EvaluationExecutionSpecificationResolver {
+  resolve(persistedRun: PersistedEvaluationRun): EvaluationExecutionSpecification;
+}
+
+export interface EvaluationExecutionSpecificationInput {
+  persistedRun: PersistedEvaluationRun;
+  taskCatalog: ReadonlyMap<string, EvaluationTaskDefinition>;
+  availableAgentIds: ReadonlySet<EvaluationAgentId>;
+}
+
+export class StaticEvaluationExecutionSpecificationResolver
+  implements EvaluationExecutionSpecificationResolver
+{
+  constructor(
+    private readonly input: Omit<
+      EvaluationExecutionSpecificationInput,
+      "persistedRun"
+    >,
+  ) {}
+
+  resolve(persistedRun: PersistedEvaluationRun): EvaluationExecutionSpecification {
+    return resolveEvaluationExecutionSpecification({
+      ...this.input,
+      persistedRun,
+    });
+  }
+}
+
+function pinsMatch(
+  left: ImmutableVersionPin,
+  right: ImmutableVersionPin,
+): boolean {
+  if (left.immutableRef.trim() !== right.immutableRef.trim()) {
+    return false;
+  }
+  if (left.digest === undefined || right.digest === undefined) {
+    return true;
+  }
+  return left.digest.trim().toLowerCase() === right.digest.trim().toLowerCase();
+}
+
+export function resolveEvaluationExecutionSpecification(
+  input: EvaluationExecutionSpecificationInput,
+): EvaluationExecutionSpecification {
+  const { persistedRun, taskCatalog, availableAgentIds } = input;
+  const snapshot = persistedRun.configurationSnapshot;
+
+  if (persistedRun.runTenantId !== persistedRun.evaluationTenantId) {
+    throw new EvaluationSpecificationError("identity_mismatch");
+  }
+
+  if (!snapshot.agentIds.includes(persistedRun.agentId)) {
+    throw new EvaluationSpecificationError("identity_mismatch");
+  }
+
+  const taskSnapshot = snapshot.tasks.find(
+    (task) => task.key === persistedRun.taskKey,
+  );
+  if (!taskSnapshot) {
+    throw new EvaluationSpecificationError("unknown_task");
+  }
+
+  const taskDefinition = taskCatalog.get(persistedRun.taskKey);
+  if (!taskDefinition) {
+    throw new EvaluationSpecificationError("unknown_task");
+  }
+
+  if (taskDefinition.target.key !== persistedRun.taskKey) {
+    throw new EvaluationSpecificationError("identity_mismatch");
+  }
+
+  if (!pinsMatch(taskDefinition.target.definition, taskSnapshot.definition)) {
+    throw new EvaluationSpecificationError("task_pin_mismatch");
+  }
+
+  if (!taskDefinition.graderIds.includes(taskSnapshot.grader.id)) {
+    throw new EvaluationSpecificationError("grader_pin_mismatch");
+  }
+
+  if (!availableAgentIds.has(persistedRun.agentId)) {
+    throw new EvaluationSpecificationError("unknown_agent");
+  }
+
+  const target: EvaluationTargetConfiguration = {
+    api: snapshot.shared.api,
+    documentation: snapshot.shared.documentation,
+    sdk: snapshot.shared.sdk,
+    task: { key: taskSnapshot.key, definition: taskSnapshot.definition },
+    grader: taskSnapshot.grader,
+    execution: snapshot.shared.execution,
+  };
+
+  return {
+    target,
+    taskDefinition,
+    manifest: buildEnvironmentManifest(
+      target,
+      taskDefinition,
+      persistedRun.agentId,
+      snapshot,
+    ),
+  };
+}
+
+function buildEnvironmentManifest(
+  target: EvaluationTargetConfiguration,
+  taskDefinition: EvaluationTaskDefinition,
+  agentId: EvaluationAgentId,
+  snapshot: EvaluationConfigurationSnapshot,
+): EnvironmentManifest {
+  return {
+    target,
+    agentId,
+    repository: { kind: "empty", workingDirectory: workspaceDirectory },
+    task: {
+      scenario: renderInstructions(
+        taskDefinition.instructionsTemplate,
+        snapshot.scenario,
+      ),
+      instructionsPath: `${workspaceDirectory}/${instructionsFileName}`,
+      setupCommands: [...taskDefinition.setupCommands],
+      testCommands: [...taskDefinition.testCommands],
+    },
+    nonSecretEnvironmentVariableNames: [],
+    cleanup: {
+      destroyOn: [...destroyOn],
+      artifactPaths: taskDefinition.fixturePaths.map(
+        (path) => `${workspaceDirectory}/${path}`,
+      ),
+    },
+  };
+}
+
+function renderInstructions(template: string, scenario: string | null): string {
+  return template.replaceAll("{{scenario}}", scenario ?? "");
+}

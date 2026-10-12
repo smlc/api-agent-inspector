@@ -24,6 +24,7 @@ import type {
 import { describe, expect, it } from "vitest";
 import type { ArtifactScope, ArtifactStore } from "./artifact_store.js";
 import type { EvaluationCredentialProvider } from "./credential_provider.js";
+import { StaticEvaluationExecutionSpecificationResolver } from "./evaluation_execution_specification.js";
 import { EvaluationRunOrchestrator } from "./evaluation_run_orchestrator.js";
 import type {
   ClaimedEvaluationRun,
@@ -330,9 +331,12 @@ function build(options: {
     graders: new Map<string, Grader>([
       [graderId, new FakeGrader(options.graderOutcome ?? graderResult())],
     ]),
-    taskDefinitions: new Map<string, EvaluationTaskDefinition>([
-      [taskKey, taskDefinition],
-    ]),
+    specificationResolver: new StaticEvaluationExecutionSpecificationResolver({
+      taskCatalog: new Map<string, EvaluationTaskDefinition>([
+        [taskKey, taskDefinition],
+      ]),
+      availableAgentIds: new Set(harnesses.keys()),
+    }),
   });
 
   return { repository, execution, credentials, artifacts, orchestrator };
@@ -471,7 +475,7 @@ describe("EvaluationRunOrchestrator", () => {
 
     expect(executionOutcome.result).toMatchObject({
       outcome: "failed",
-      reason: "agent_harness_unavailable",
+      reason: "specification_unknown_agent",
       failureCategory: "infrastructure",
     });
     expect(repository.phases).toEqual([]);

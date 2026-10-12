@@ -7,11 +7,16 @@ import type {
 import { PostgresEvaluationRunRepository } from "../neon/postgres_evaluation_run_repository.js";
 import { CredentialProvisioningError } from "../../credential_provider.js";
 import type { EvaluationCredentialProvider } from "../../credential_provider.js";
+import { StaticEvaluationExecutionSpecificationResolver } from "../../evaluation_execution_specification.js";
 import { EvaluationRunOrchestrator } from "../../evaluation_run_orchestrator.js";
 import { DispatchWorkerClient } from "./dispatch_worker_client.js";
 import { CloudflareExecutionEnvironment } from "./cloudflare_execution_environment.js";
 import { R2ArtifactStore } from "./r2_artifact_store.js";
 import type { CloudflareEvaluationWorkerEnvironment } from "./cloudflare_environment.js";
+
+const harnesses = new Map<EvaluationAgentId, AgentHarness>();
+const graders = new Map<string, Grader>();
+const taskCatalog = new Map<string, EvaluationTaskDefinition>();
 
 const notConfiguredCredentialProvider: EvaluationCredentialProvider = {
   async provision() {
@@ -34,9 +39,12 @@ export const createCloudflareWorkerAdapters = (
     credentialInjector: execution,
     credentials: notConfiguredCredentialProvider,
     artifacts: new R2ArtifactStore(env.EVIDENCE_BUCKET),
-    harnesses: new Map<EvaluationAgentId, AgentHarness>(),
-    graders: new Map<string, Grader>(),
-    taskDefinitions: new Map<string, EvaluationTaskDefinition>(),
+    harnesses,
+    graders,
+    specificationResolver: new StaticEvaluationExecutionSpecificationResolver({
+      taskCatalog,
+      availableAgentIds: new Set(harnesses.keys()),
+    }),
   });
 
   return {
