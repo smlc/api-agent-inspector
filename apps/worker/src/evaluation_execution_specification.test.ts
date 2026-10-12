@@ -28,6 +28,19 @@ function pin(displayValue: string, digest?: string): ImmutableVersionPin {
   };
 }
 
+function rawPin(immutableRef: string, digest?: string): ImmutableVersionPin {
+  return {
+    displayValue: "pinned",
+    immutableRef,
+    ...(digest === undefined ? {} : { digest }),
+    source: "control-plane",
+    owner: "platform",
+  };
+}
+
+const taskPin = pin("core.create-resource-v1");
+const graderPin = pin("1.0.0");
+
 const snapshot: EvaluationConfigurationSnapshot = {
   apiId: "api_123456789012345",
   agentIds: ["codex"],
@@ -48,11 +61,7 @@ const snapshot: EvaluationConfigurationSnapshot = {
     },
   },
   tasks: [
-    {
-      key: taskKey,
-      definition: pin("core.create-resource-v1"),
-      grader: { id: graderId, version: pin("1.0.0") },
-    },
+    { key: taskKey, definition: taskPin, grader: { id: graderId, version: graderPin } },
   ],
   credentialProvisioning: [
     {
@@ -72,7 +81,7 @@ const snapshot: EvaluationConfigurationSnapshot = {
 };
 
 const taskDefinition: EvaluationTaskDefinition = {
-  target: { key: taskKey, definition: pin("core.create-resource-v1") },
+  target: { key: taskKey, definition: taskPin },
   instructionsTemplate: "Implement {{scenario}}",
   setupCommands: ["go mod download"],
   testCommands: ["go test ./..."],
@@ -98,8 +107,15 @@ const persistedRun = (
   ...overrides,
 });
 
+const withTaskSnapshot = (
+  task: EvaluationConfigurationSnapshot["tasks"][number],
+  base: EvaluationConfigurationSnapshot = snapshot,
+): EvaluationConfigurationSnapshot => ({ ...base, tasks: [task] });
+
 const catalog = (definition: EvaluationTaskDefinition = taskDefinition) =>
   new Map<string, EvaluationTaskDefinition>([[taskKey, definition]]);
+
+const graderCatalog = () => new Map<string, ImmutableVersionPin>([[graderId, graderPin]]);
 
 const agentIds = (...ids: EvaluationAgentId[]) => new Set(ids);
 
@@ -107,27 +123,39 @@ const resolve = (
   run: PersistedEvaluationRun = persistedRun(),
   options: {
     catalog?: Map<string, EvaluationTaskDefinition>;
+    graderCatalog?: Map<string, ImmutableVersionPin>;
     agents?: Set<EvaluationAgentId>;
   } = {},
 ) =>
   resolveEvaluationExecutionSpecification({
     persistedRun: run,
     taskCatalog: options.catalog ?? catalog(),
+    graderCatalog: options.graderCatalog ?? graderCatalog(),
     availableAgentIds: options.agents ?? agentIds("codex"),
   });
 
-const expectCategory = (
-  fn: () => unknown,
-  category: EvaluationSpecificationError["category"],
-) => {
+const captureCategory = (fn: () => unknown): EvaluationSpecificationError["category"] => {
+  let caught: unknown;
   try {
     fn();
-    throw new Error("expected the specification resolution to fail");
   } catch (error) {
-    expect(error).toBeInstanceOf(EvaluationSpecificationError);
-    expect((error as EvaluationSpecificationError).category).toBe(category);
+    caught = error;
   }
+  expect(caught).toBeInstanceOf(EvaluationSpecificationError);
+  return (caught as EvaluationSpecificationError).category;
 };
+
+function collectKeys(value: unknown, keys: string[] = []): string[] {
+  if (Array.isArray(value)) {
+    value.forEach((entry) => collectKeys(entry, keys));
+  } else if (value !== null && typeof value === "object") {
+    for (const [key, nested] of Object.entries(value)) {
+      keys.push(key);
+      collectKeys(nested, keys);
+    }
+  }
+  return keys;
+}
 
 describe("resolveEvaluationExecutionSpecification", () => {
   it("resolves a valid queued run into a manifest and task definition", () => {
@@ -154,115 +182,205 @@ describe("resolveEvaluationExecutionSpecification", () => {
     });
   });
 
-  it("produces a specification without credential material", () => {
+  it("produces a specification with no credential fields anywhere", () => {
     const specification = resolve();
-    const surface = JSON.stringify(specification);
 
-    expect(surface).not.toContain(credentialRef);
-    expect(surface).not.toContain("API_CREDENTIAL");
+    expect(JSON.stringify(specification)).not.toContain(credentialRef);
+    expect(JSON.stringify(specification)).not.toContain("API_CREDENTIAL");
     expect(
-      "credentialProvisioning" in
-        (specification as unknown as Record<string, unknown>),
+      collectKeys(specification).some((key) =>
+        /^(credential|secret|token|password|apikey|api_key|authorization)/i.test(key),
+      ),
     ).toBe(false);
   });
 
   it("fails when the run and evaluation tenants disagree", () => {
-    expectCategory(
-      () =>
+    expect(
+      captureCategory(() =>
         resolve(
           persistedRun({
             evaluationTenantId: "00000000-0000-4000-8000-0000000000ff",
           }),
         ),
-      "identity_mismatch",
-    );
+      ),
+    ).toBe("identity_mismatch");
   });
 
   it("fails when the run agent is not in the snapshot", () => {
-    expectCategory(
-      () => resolve(persistedRun({ agentId: "claude-code" as EvaluationAgentId })),
-      "identity_mismatch",
-    );
+    expect(
+      captureCategory(() =>
+        resolve(persistedRun({ agentId: "claude-code" as EvaluationAgentId })),
+      ),
+    ).toBe("identity_mismatch");
+  });
+
+  it("fails when the snapshot lists no agents", () => {
+    expect(
+      captureCategory(() =>
+        resolve(
+          persistedRun({
+            configurationSnapshot: { ...snapshot, agentIds: [] },
+          }),
+        ),
+      ),
+    ).toBe("identity_mismatch");
   });
 
   it("fails when no harness is available for the agent", () => {
-    expectCategory(() => resolve(persistedRun(), { agents: agentIds() }), "unknown_agent");
-  });
-
-  it("fails when the task key is absent from the snapshot", () => {
-    expectCategory(
-      () => resolve(persistedRun({ taskKey: "core.other-task" })),
-      "unknown_task",
+    expect(captureCategory(() => resolve(persistedRun(), { agents: agentIds() }))).toBe(
+      "unknown_harness",
     );
   });
 
+  it("fails when the task key is absent from the snapshot", () => {
+    expect(
+      captureCategory(() => resolve(persistedRun({ taskKey: "core.other-task" }))),
+    ).toBe("unknown_task");
+  });
+
   it("fails when the task is absent from the catalog", () => {
-    expectCategory(
-      () => resolve(persistedRun(), { catalog: new Map() }),
+    expect(captureCategory(() => resolve(persistedRun(), { catalog: new Map() }))).toBe(
       "unknown_task",
     );
   });
 
   it("fails when the catalog definition key disagrees with the run", () => {
-    expectCategory(
-      () =>
+    expect(
+      captureCategory(() =>
         resolve(persistedRun(), {
-          catalog: catalog({ ...taskDefinition, target: { ...taskDefinition.target, key: "core.other" } }),
+          catalog: catalog({
+            ...taskDefinition,
+            target: { ...taskDefinition.target, key: "core.other" },
+          }),
         }),
-      "identity_mismatch",
-    );
+      ),
+    ).toBe("identity_mismatch");
   });
 
-  it("fails when the pinned task definition does not match the snapshot", () => {
-    expectCategory(
-      () =>
+  it("fails when the pinned task definition ref does not match the snapshot", () => {
+    expect(
+      captureCategory(() =>
         resolve(persistedRun(), {
           catalog: catalog({
             ...taskDefinition,
             target: { key: taskKey, definition: pin("core.create-resource-v2") },
           }),
         }),
-      "task_pin_mismatch",
-    );
+      ),
+    ).toBe("task_pin_mismatch");
+  });
+
+  it("fails when only the immutable ref differs", () => {
+    expect(
+      captureCategory(() =>
+        resolve(
+          persistedRun({
+            configurationSnapshot: withTaskSnapshot({
+              key: taskKey,
+              definition: rawPin("ref:snapshot"),
+              grader: { id: graderId, version: graderPin },
+            }),
+          }),
+          {
+            catalog: catalog({
+              ...taskDefinition,
+              target: { key: taskKey, definition: rawPin("ref:catalog") },
+            }),
+          },
+        ),
+      ),
+    ).toBe("task_pin_mismatch");
   });
 
   it("fails when the task definition digest disagrees with the snapshot", () => {
-    expectCategory(
-      () =>
+    expect(
+      captureCategory(() =>
+        resolve(
+          persistedRun({
+            configurationSnapshot: withTaskSnapshot({
+              key: taskKey,
+              definition: rawPin("ref:same", `sha256:${"a".repeat(64)}`),
+              grader: { id: graderId, version: graderPin },
+            }),
+          }),
+          {
+            catalog: catalog({
+              ...taskDefinition,
+              target: { key: taskKey, definition: rawPin("ref:same", `sha256:${"b".repeat(64)}`) },
+            }),
+          },
+        ),
+      ),
+    ).toBe("task_pin_mismatch");
+  });
+
+  it("fails when only one side of the task pin carries a digest", () => {
+    expect(
+      captureCategory(() =>
+        resolve(
+          persistedRun({
+            configurationSnapshot: withTaskSnapshot({
+              key: taskKey,
+              definition: rawPin("ref:same", `sha256:${"a".repeat(64)}`),
+              grader: { id: graderId, version: graderPin },
+            }),
+          }),
+          {
+            catalog: catalog({
+              ...taskDefinition,
+              target: { key: taskKey, definition: rawPin("ref:same") },
+            }),
+          },
+        ),
+      ),
+    ).toBe("task_pin_mismatch");
+  });
+
+  it("fails when the snapshot repeats a task key", () => {
+    expect(
+      captureCategory(() =>
         resolve(
           persistedRun({
             configurationSnapshot: {
               ...snapshot,
               tasks: [
-                {
-                  key: taskKey,
-                  definition: pin("core.create-resource-v1", `sha256:${"a".repeat(64)}`),
-                  grader: { id: graderId, version: pin("1.0.0") },
-                },
+                { key: taskKey, definition: taskPin, grader: { id: graderId, version: graderPin } },
+                { key: taskKey, definition: taskPin, grader: { id: graderId, version: graderPin } },
               ],
             },
           }),
-          {
-            catalog: catalog({
-              ...taskDefinition,
-              target: {
-                key: taskKey,
-                definition: pin("core.create-resource-v1", `sha256:${"b".repeat(64)}`),
-              },
-            }),
-          },
         ),
-      "task_pin_mismatch",
-    );
+      ),
+    ).toBe("ambiguous_task");
   });
 
   it("fails when the pinned grader is not offered by the task definition", () => {
-    expectCategory(
-      () =>
+    expect(
+      captureCategory(() =>
         resolve(persistedRun(), {
           catalog: catalog({ ...taskDefinition, graderIds: ["other.grader"] }),
         }),
-      "grader_pin_mismatch",
-    );
+      ),
+    ).toBe("grader_pin_mismatch");
+  });
+
+  it("fails when the pinned grader is not registered", () => {
+    expect(
+      captureCategory(() =>
+        resolve(persistedRun(), {
+          graderCatalog: new Map<string, ImmutableVersionPin>(),
+        }),
+      ),
+    ).toBe("unknown_grader");
+  });
+
+  it("fails when the registered grader version disagrees with the snapshot", () => {
+    expect(
+      captureCategory(() =>
+        resolve(persistedRun(), {
+          graderCatalog: new Map<string, ImmutableVersionPin>([[graderId, pin("2.0.0")]]),
+        }),
+      ),
+    ).toBe("grader_pin_mismatch");
   });
 });

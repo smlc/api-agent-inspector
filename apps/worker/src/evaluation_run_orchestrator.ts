@@ -66,20 +66,23 @@ export class EvaluationRunOrchestrator {
     if (resolution.kind === "rejected") {
       return this.persist(
         claim,
-        failureResult("infrastructure", `specification_${resolution.category}`),
+        failureResult("configuration", `specification_${resolution.category}`),
       );
     }
 
     const { target, taskDefinition, manifest } = resolution.specification;
     const harness = this.deps.harnesses.get(persistedRun.agentId);
-    const grader = this.deps.graders.get(target.grader.id);
-    if (!harness || !grader) {
+    if (harness === undefined) {
       return this.persist(
         claim,
-        failureResult(
-          "infrastructure",
-          harness ? "grader_unavailable" : "agent_harness_unavailable",
-        ),
+        failureResult("configuration", "specification_unknown_harness"),
+      );
+    }
+    const grader = this.deps.graders.get(target.grader.id);
+    if (grader === undefined) {
+      return this.persist(
+        claim,
+        failureResult("configuration", "specification_unknown_grader"),
       );
     }
 

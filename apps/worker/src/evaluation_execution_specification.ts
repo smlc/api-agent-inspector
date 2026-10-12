@@ -23,7 +23,9 @@ export type EvaluationSpecificationErrorCategory =
   | "unknown_agent"
   | "unknown_harness"
   | "unknown_task"
+  | "ambiguous_task"
   | "task_pin_mismatch"
+  | "unknown_grader"
   | "grader_pin_mismatch";
 
 export class EvaluationSpecificationError extends Error {
@@ -43,10 +45,15 @@ export interface EvaluationExecutionSpecificationResolver {
   resolve(persistedRun: PersistedEvaluationRun): EvaluationExecutionSpecification;
 }
 
+export interface AgentAvailability {
+  has(agentId: EvaluationAgentId): boolean;
+}
+
 export interface EvaluationExecutionSpecificationInput {
   persistedRun: PersistedEvaluationRun;
   taskCatalog: ReadonlyMap<string, EvaluationTaskDefinition>;
-  availableAgentIds: ReadonlySet<EvaluationAgentId>;
+  graderCatalog: ReadonlyMap<string, ImmutableVersionPin>;
+  availableAgentIds: AgentAvailability;
 }
 
 export class StaticEvaluationExecutionSpecificationResolver
@@ -71,19 +78,22 @@ function pinsMatch(
   left: ImmutableVersionPin,
   right: ImmutableVersionPin,
 ): boolean {
-  if (left.immutableRef.trim() !== right.immutableRef.trim()) {
+  if (left.immutableRef !== right.immutableRef) {
     return false;
   }
-  if (left.digest === undefined || right.digest === undefined) {
+  if (left.digest === undefined && right.digest === undefined) {
     return true;
   }
-  return left.digest.trim().toLowerCase() === right.digest.trim().toLowerCase();
+  if (left.digest === undefined || right.digest === undefined) {
+    return false;
+  }
+  return left.digest.toLowerCase() === right.digest.toLowerCase();
 }
 
 export function resolveEvaluationExecutionSpecification(
   input: EvaluationExecutionSpecificationInput,
 ): EvaluationExecutionSpecification {
-  const { persistedRun, taskCatalog, availableAgentIds } = input;
+  const { persistedRun, taskCatalog, graderCatalog, availableAgentIds } = input;
   const snapshot = persistedRun.configurationSnapshot;
 
   if (persistedRun.runTenantId !== persistedRun.evaluationTenantId) {
@@ -94,12 +104,16 @@ export function resolveEvaluationExecutionSpecification(
     throw new EvaluationSpecificationError("identity_mismatch");
   }
 
-  const taskSnapshot = snapshot.tasks.find(
+  const matchingTasks = snapshot.tasks.filter(
     (task) => task.key === persistedRun.taskKey,
   );
-  if (!taskSnapshot) {
+  if (matchingTasks.length === 0) {
     throw new EvaluationSpecificationError("unknown_task");
   }
+  if (matchingTasks.length > 1) {
+    throw new EvaluationSpecificationError("ambiguous_task");
+  }
+  const taskSnapshot = matchingTasks[0];
 
   const taskDefinition = taskCatalog.get(persistedRun.taskKey);
   if (!taskDefinition) {
@@ -118,8 +132,17 @@ export function resolveEvaluationExecutionSpecification(
     throw new EvaluationSpecificationError("grader_pin_mismatch");
   }
 
+  const registeredGraderPin = graderCatalog.get(taskSnapshot.grader.id);
+  if (registeredGraderPin === undefined) {
+    throw new EvaluationSpecificationError("unknown_grader");
+  }
+
+  if (!pinsMatch(registeredGraderPin, taskSnapshot.grader.version)) {
+    throw new EvaluationSpecificationError("grader_pin_mismatch");
+  }
+
   if (!availableAgentIds.has(persistedRun.agentId)) {
-    throw new EvaluationSpecificationError("unknown_agent");
+    throw new EvaluationSpecificationError("unknown_harness");
   }
 
   const target: EvaluationTargetConfiguration = {
