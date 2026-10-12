@@ -7,22 +7,38 @@ interface WranglerImage {
   build_vars?: Record<string, string>;
 }
 
+interface WranglerContainer {
+  images?: Record<string, WranglerImage>;
+}
+
 interface WranglerConfig {
-  containers?: Array<{ images?: Record<string, WranglerImage> }>;
+  containers?: WranglerContainer[];
+}
+
+function stripJsonc(text: string): string {
+  return text
+    .replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (match) =>
+      match.startsWith('"') ? match : "",
+    )
+    .replace(/,(\s*[}\]])/g, "$1");
 }
 
 const packageRoot = new URL("../../../", import.meta.url).pathname;
 const wranglerConfig: WranglerConfig = JSON.parse(
-  String(readFileSync(`${packageRoot}wrangler.jsonc`)).replace(
-    /,(\s*[}\]])/g,
-    "$1",
-  ),
+  stripJsonc(String(readFileSync(`${packageRoot}wrangler.jsonc`))),
 );
 const dockerfile = String(readFileSync(`${packageRoot}Dockerfile`));
 
-const workspaceImage = wranglerConfig.containers?.[0]?.images?.workspace;
+const workspaceImage = wranglerConfig.containers
+  ?.flatMap((container) => Object.values(container.images ?? {}))
+  .find((image) => image.build_vars !== undefined);
 
 const secretLike = /secret|token|password|credential|api[_-]?key/i;
+const credentialShapes = [
+  /sk-[A-Za-z0-9]{10,}/,
+  /AKIA[0-9A-Z]{16}/,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+];
 
 describe("sandbox workspace image", () => {
   it("builds the Dockerfile template declared in wrangler", () => {
@@ -51,23 +67,41 @@ describe("sandbox workspace image", () => {
     expect(dockerfile).toContain("@openai/codex@${CODEX_VERSION}");
   });
 
-  it("bakes no credentials into build args, env, or the image", () => {
-    for (const name of Object.keys(workspaceImage?.build_vars ?? {})) {
-      expect(name).not.toMatch(secretLike);
+  it("keeps every build stage on the same Debian release", () => {
+    const fromStages = [...dockerfile.matchAll(/^FROM\s+(\S+)/gm)].map(
+      (match) => match[1],
+    );
+    expect(fromStages.length).toBeGreaterThanOrEqual(2);
+    for (const stage of fromStages) {
+      expect(stage).toContain("bookworm");
     }
-    for (const value of Object.values(workspaceImage?.build_vars ?? {})) {
+  });
+
+  it("bakes no credentials into build args, env, or the image", () => {
+    for (const [name, value] of Object.entries(
+      workspaceImage?.build_vars ?? {},
+    )) {
+      expect(name).not.toMatch(secretLike);
       expect(value).not.toMatch(secretLike);
     }
 
-    const declaredArguments = [...dockerfile.matchAll(/^ARG\s+(\w+)/gm)].map(
-      (match) => match[1],
-    );
-    const declaredEnvironment = [...dockerfile.matchAll(/^ENV\s+(\w+)/gm)].map(
-      (match) => match[1],
-    );
-
-    for (const name of [...declaredArguments, ...declaredEnvironment]) {
+    const declaredNames = [
+      ...[...dockerfile.matchAll(/^ARG\s+(\w+)/gm)].map((match) => match[1]),
+      ...[...dockerfile.matchAll(/^ENV\s+(\w+)/gm)].map((match) => match[1]),
+    ];
+    for (const name of declaredNames) {
       expect(name).not.toMatch(secretLike);
+    }
+
+    const declaredEnvValues = [
+      ...dockerfile.matchAll(/^ENV\s+\w+[=\s]+(.*)$/gm),
+    ].map((match) => match[1]);
+    for (const value of declaredEnvValues) {
+      expect(value).not.toMatch(secretLike);
+    }
+
+    for (const shape of credentialShapes) {
+      expect(dockerfile).not.toMatch(shape);
     }
   });
 });

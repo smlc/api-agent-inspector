@@ -160,10 +160,12 @@ Sandboxes have no run-time egress, so every input is classified into one of thre
    `build_vars` to fill Dockerfile `ARG` placeholders: the base runtime
    (`GO_VERSION`), the pinned agent CLI versions, and system tooling. Wrangler
    builds each named image once per deploy from the base image plus
-   `cloudflare/sandbox` shim; images cannot be rebuilt per run. Multiple named
-   images (e.g. `workspace-go-1_24`) let the Durable Object select a runtime via
-   `container.images.<name>` under the `durable_object` scheduling policy.
-   The model is never installed in the image; only the agent CLI is.
+   `cloudflare/sandbox` shim; images cannot be rebuilt per run. The Durable Object
+   selects an image via `container.images.<name>` under the `durable_object`
+   scheduling policy; the MVP ships a single `workspace` image, and additional
+   runtimes are added as further named images (e.g. `workspace-go-1_24`) only if
+   the runtime matrix grows. The model is never installed in the image; only the
+   agent CLI is.
 2. **Materialized per run by the Worker.** The Worker has network/R2 access, so
    it resolves target-pinned artifacts — the API SDK under test (`sdk`), the task
    repository fixture and its dependencies, and rendered task instructions — and
@@ -173,9 +175,12 @@ Sandboxes have no run-time egress, so every input is classified into one of thre
    are passed as environment/secret injection; nothing is installed.
 
 `build_vars` and the `packages/shared` runtime pin cannot import each other, so a
-test asserts they agree and the sandbox fails closed when the installed runtime
-version does not match the run manifest. This realization targets one named image
-per supported runtime; revisit only if the runtime matrix grows.
+test asserts the deployed `build_vars` agree with the execution image pins
+(`packages/execution` `SANDBOX_IMAGE_PINS`), and the image build itself asserts the
+installed Go, Node, and agent CLI versions match those build args. The run-time
+fail-closed comparison — the installed runtime against the persisted run manifest's
+`execution.runtime` pin — is performed by run orchestration (PRO-42) through
+`sandboxRuntimeMatchesPin` before a run starts.
 
 ## Two-environment model
 

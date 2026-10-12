@@ -296,11 +296,7 @@ export interface SecureCredentialInjector {
   ): Promise<void>;
 }
 
-export {
-  SANDBOX_IMAGE_PINS,
-  parseGoVersion,
-  sandboxRuntimeMatchesPin,
-} from "./sandbox_image_pins.js";
+export { SANDBOX_IMAGE_PINS } from "./sandbox_image_pins.js";
 export type {
   SandboxImageBuildVars,
   SandboxImagePins,

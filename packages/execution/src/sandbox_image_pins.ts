@@ -12,7 +12,7 @@ export interface SandboxImagePins {
   sandboxShimImage: string;
 }
 
-export const SANDBOX_IMAGE_PINS: SandboxImagePins = {
+export const SANDBOX_IMAGE_PINS = {
   buildVars: {
     GO_VERSION: "1.24.0",
     NODE_VERSION: "24.21.0",
@@ -20,7 +20,7 @@ export const SANDBOX_IMAGE_PINS: SandboxImagePins = {
     CODEX_VERSION: "0.162.1",
   },
   sandboxShimImage: "docker.io/cloudflare/sandbox:1.0.0",
-};
+} as const satisfies SandboxImagePins;
 
 export function parseGoVersion(installedOutput: string): string | undefined {
   const match = /\bgo(\d+\.\d+(?:\.\d+)?)\b/.exec(installedOutput);
