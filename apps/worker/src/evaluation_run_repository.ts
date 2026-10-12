@@ -1,7 +1,9 @@
 import type {
   EvaluationConfigurationSnapshot,
+  EvaluationAgentId,
   EvaluationRunAttemptResult,
   EvaluationRunQueueMessage,
+  EvaluationRunStatus,
 } from "@api-agent-inspector/shared";
 
 export type PersistedEvaluationRun = {
@@ -10,6 +12,8 @@ export type PersistedEvaluationRun = {
   runInternalId: number;
   runTenantId: string;
   evaluationTenantId: string;
+  agentId: EvaluationAgentId;
+  taskKey: string;
   status: string;
   configurationSnapshot: EvaluationConfigurationSnapshot;
 };
@@ -32,6 +36,11 @@ export type EvaluationRunClaimOutcome =
   | { kind: "attempt_out_of_range" }
   | { kind: "not_claimable" };
 
+export type EvaluationRunExecutionPhase = Extract<
+  EvaluationRunStatus,
+  "provisioning" | "running" | "grading"
+>;
+
 export type PendingRetryDispatch = {
   outboxId: number;
   claimToken: string;
@@ -48,7 +57,11 @@ export interface EvaluationRunRepository {
     message: EvaluationRunQueueMessage,
     leaseDurationSeconds: number,
   ): Promise<EvaluationRunClaimOutcome>;
-  completeSkipped(
+  transitionRunPhase(
+    claim: ClaimedEvaluationRun,
+    phase: EvaluationRunExecutionPhase,
+  ): Promise<boolean>;
+  completeAttempt(
     claim: ClaimedEvaluationRun,
     result: EvaluationRunAttemptResult,
   ): Promise<boolean>;

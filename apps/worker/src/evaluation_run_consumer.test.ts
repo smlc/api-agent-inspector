@@ -1,6 +1,11 @@
+import type { EvaluationRunAttemptResult } from "@api-agent-inspector/shared";
 import { Effect, ManagedRuntime } from "effect";
 import { describe, expect, it, vi } from "vitest";
 import { EvaluationRunConsumer } from "./evaluation_run_consumer.js";
+import type {
+  EvaluationRunExecution,
+  EvaluationRunOrchestrator,
+} from "./evaluation_run_orchestrator.js";
 import type {
   ClaimedEvaluationRun,
   EvaluationRunRepository,
@@ -24,6 +29,8 @@ const claim: ClaimedEvaluationRun = {
     runInternalId: message.runInternalId,
     runTenantId: tenantId,
     evaluationTenantId: tenantId,
+    agentId: "codex",
+    taskKey: "core.create-resource",
     status: "claimed",
     configurationSnapshot: validConfigurationSnapshot,
   },
@@ -32,11 +39,32 @@ const claim: ClaimedEvaluationRun = {
   leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(),
 };
 
+const completedResult: EvaluationRunAttemptResult = {
+  outcome: "completed",
+  reason: null,
+  failureCategory: null,
+  graderId: "builtin.api-readiness",
+  graderStatus: "pass",
+  graderExplanation: "Resource creation observed",
+  durationMs: 10,
+  evidence: [],
+  observedEvidence: {
+    repository: { snapshotDigest: "sha256:abc" },
+    runtime: { name: "go", version: "1.24" },
+    dependencies: [],
+    commands: [],
+    sdkUsage: [],
+    apiInteractions: [],
+    artifacts: [],
+  },
+};
+
 const repositoryFor = (
   overrides: Partial<EvaluationRunRepository> = {},
 ): EvaluationRunRepository => ({
   claim: vi.fn(async () => ({ kind: "claimed" as const, claim })),
-  completeSkipped: vi.fn(async () => true),
+  transitionRunPhase: vi.fn(async () => true),
+  completeAttempt: vi.fn(async () => true),
   recoverExpiredAttempts: vi.fn(async () => 0),
   claimPendingRetryDispatches: vi.fn(async () => ({
     pending: [],
@@ -47,6 +75,15 @@ const repositoryFor = (
   ...overrides,
 });
 
+const orchestratorFor = (
+  execution: EvaluationRunExecution = {
+    persisted: true,
+    result: completedResult,
+    cleanupFailures: [],
+  },
+): EvaluationRunOrchestrator =>
+  ({ execute: vi.fn(async () => execution) }) as unknown as EvaluationRunOrchestrator;
+
 const consume = Effect.fn("EvaluationRunConsumer.test.consume")(function* (
   bodies: ReadonlyArray<unknown>,
 ) {
@@ -56,9 +93,12 @@ const consume = Effect.fn("EvaluationRunConsumer.test.consume")(function* (
 
 const run = async (
   repository: EvaluationRunRepository,
+  orchestrator: EvaluationRunOrchestrator,
   bodies: ReadonlyArray<unknown>,
 ) => {
-  const runtime = ManagedRuntime.make(EvaluationRunConsumer.layer(repository));
+  const runtime = ManagedRuntime.make(
+    EvaluationRunConsumer.layer({ repository, orchestrator }),
+  );
   try {
     return await runtime.runPromise(consume(bodies));
   } finally {
@@ -67,14 +107,27 @@ const run = async (
 };
 
 describe("EvaluationRunConsumer", () => {
-  it("claims and persists the terminal mock result", async () => {
+  it("claims and reports the terminal execution outcome", async () => {
     const repository = repositoryFor();
+    const orchestrator = orchestratorFor();
 
-    await expect(run(repository, [message])).resolves.toEqual([
-      { message, outcome: "skipped" },
+    await expect(run(repository, orchestrator, [message])).resolves.toEqual([
+      { message, outcome: "completed" },
     ]);
     expect(repository.claim).toHaveBeenCalledWith(message, 120);
-    expect(repository.completeSkipped).toHaveBeenCalledOnce();
+    expect(orchestrator.execute).toHaveBeenCalledWith(claim);
+  });
+
+  it("reports a fenced execution without replacing the outcome", async () => {
+    const orchestrator = orchestratorFor({
+      persisted: false,
+      result: completedResult,
+      cleanupFailures: [],
+    });
+
+    await expect(run(repositoryFor(), orchestrator, [message])).resolves.toEqual(
+      [{ message, outcome: "fenced" }],
+    );
   });
 
   it.each(["already_active", "already_terminal", "stale"] as const)(
@@ -83,20 +136,21 @@ describe("EvaluationRunConsumer", () => {
       const repository = repositoryFor({
         claim: vi.fn(async () => ({ kind })),
       });
+      const orchestrator = orchestratorFor();
 
-      await expect(run(repository, [message])).resolves.toEqual([
+      await expect(run(repository, orchestrator, [message])).resolves.toEqual([
         { message, outcome: kind },
       ]);
-      expect(repository.completeSkipped).not.toHaveBeenCalled();
+      expect(orchestrator.execute).not.toHaveBeenCalled();
     },
   );
 
   it("rejects malformed messages before claiming", async () => {
     const repository = repositoryFor();
 
-    await expect(run(repository, [{ ...message, attempt: 0 }])).rejects.toThrow(
-      "Invalid evaluation run queue message",
-    );
+    await expect(
+      run(repository, orchestratorFor(), [{ ...message, attempt: 0 }]),
+    ).rejects.toThrow("Invalid evaluation run queue message");
     expect(repository.claim).not.toHaveBeenCalled();
   });
 });

@@ -1,9 +1,10 @@
 import type {
-  EvaluationRunAttemptResult,
+  EvaluationRunAttemptOutcome,
   EvaluationRunQueueMessage,
 } from "@api-agent-inspector/shared";
 import { Context, Effect, Layer } from "effect";
 import { parseEvaluationRunQueueMessage } from "./evaluation_run_queue_message_parser.js";
+import type { EvaluationRunOrchestrator } from "./evaluation_run_orchestrator.js";
 import type {
   EvaluationRunRepository,
   EvaluationRunClaimOutcome,
@@ -17,14 +18,15 @@ type ConsumableClaimOutcome = Exclude<
 
 export type EvaluationRunConsumptionResult = {
   message: EvaluationRunQueueMessage;
-  outcome: ConsumableClaimOutcome | "skipped" | "fenced";
+  outcome: ConsumableClaimOutcome | "fenced" | EvaluationRunAttemptOutcome;
 };
 
 const runLeaseDurationSeconds = 120;
-const mockAttemptResult: EvaluationRunAttemptResult = {
-  outcome: "skipped",
-  reason: "sandbox_execution_out_of_scope",
-};
+
+export interface EvaluationRunConsumerDeps {
+  repository: EvaluationRunRepository;
+  orchestrator: EvaluationRunOrchestrator;
+}
 
 export class EvaluationRunConsumer extends Context.Service<
   EvaluationRunConsumer,
@@ -34,7 +36,7 @@ export class EvaluationRunConsumer extends Context.Service<
     ) => Effect.Effect<ReadonlyArray<EvaluationRunConsumptionResult>, Error>;
   }
 >()("evaluation-worker/EvaluationRunConsumer") {
-  static layer(repository: EvaluationRunRepository) {
+  static layer(deps: EvaluationRunConsumerDeps) {
     return Layer.succeed(
       EvaluationRunConsumer,
       EvaluationRunConsumer.of({
@@ -55,7 +57,8 @@ export class EvaluationRunConsumer extends Context.Service<
           const outcomes: EvaluationRunConsumptionResult[] = [];
           for (const message of validatedMessages) {
             const claimOutcome = yield* Effect.tryPromise({
-              try: () => repository.claim(message, runLeaseDurationSeconds),
+              try: () =>
+                deps.repository.claim(message, runLeaseDurationSeconds),
               catch: (cause) =>
                 asSafeError(
                   "Failed to claim persisted evaluation run",
@@ -74,21 +77,25 @@ export class EvaluationRunConsumer extends Context.Service<
               continue;
             }
 
-            const completed = yield* Effect.tryPromise({
-              try: () =>
-                repository.completeSkipped(
-                  claimOutcome.claim,
-                  mockAttemptResult,
-                ),
+            const execution = yield* Effect.tryPromise({
+              try: () => deps.orchestrator.execute(claimOutcome.claim),
               catch: (cause) =>
-                asSafeError(
-                  "Failed to persist evaluation run attempt result",
-                  cause,
-                ),
+                asSafeError("Failed to execute evaluation run", cause),
             });
 
-            const outcome = completed ? "skipped" : "fenced";
-            yield* Effect.logInfo("Handled evaluation run queue message", {
+            if (execution.cleanupFailures.length > 0) {
+              yield* Effect.logError("Evaluation run cleanup failed", {
+                evaluationId: message.evaluationId,
+                runId: message.runId,
+                attempt: message.attempt,
+                resources: execution.cleanupFailures,
+              });
+            }
+
+            const outcome = execution.persisted
+              ? execution.result.outcome
+              : "fenced";
+            yield* Effect.logInfo("Executed evaluation run queue message", {
               evaluationId: message.evaluationId,
               runId: message.runId,
               attempt: message.attempt,

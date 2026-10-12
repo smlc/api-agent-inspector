@@ -45,6 +45,8 @@ describe("PostgresEvaluationRunRepository", () => {
             runInternalId: message.runInternalId,
             runTenantId: tenantId,
             evaluationTenantId: tenantId,
+            agentId: "codex",
+            taskKey: "core.create-resource",
             status: "queued",
             fencingToken: "0",
             configurationSnapshot: validConfigurationSnapshot,
