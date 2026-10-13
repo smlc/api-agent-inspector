@@ -82,7 +82,7 @@ const orchestratorFor = (
     cleanupFailures: [],
   },
 ): EvaluationRunOrchestrator =>
-  ({ execute: vi.fn(async () => execution) }) as unknown as EvaluationRunOrchestrator;
+  ({ execute: vi.fn(() => Effect.succeed(execution)) }) as unknown as EvaluationRunOrchestrator;
 
 const consume = Effect.fn("EvaluationRunConsumer.test.consume")(function* (
   bodies: ReadonlyArray<unknown>,

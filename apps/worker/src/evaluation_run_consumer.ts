@@ -77,11 +77,13 @@ export class EvaluationRunConsumer extends Context.Service<
               continue;
             }
 
-            const execution = yield* Effect.tryPromise({
-              try: () => deps.orchestrator.execute(claimOutcome.claim),
-              catch: (cause) =>
-                asSafeError("Failed to execute evaluation run", cause),
-            });
+            const execution = yield* deps.orchestrator
+              .execute(claimOutcome.claim)
+              .pipe(
+                Effect.mapError((error) =>
+                  asSafeError("Failed to execute evaluation run", error.cause),
+                ),
+              );
 
             if (execution.cleanupFailures.length > 0) {
               yield* Effect.logError("Evaluation run cleanup failed", {

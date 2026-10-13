@@ -1,5 +1,8 @@
 import type { AgentHarness, AgentRunResult } from "@api-agent-inspector/agents";
-import { mapEnvironmentManifestToAgentRun } from "@api-agent-inspector/agents";
+import {
+  AgentRunMappingError,
+  mapEnvironmentManifestToAgentRun,
+} from "@api-agent-inspector/agents";
 import type {
   EnvironmentHandle,
   EnvironmentManifest,
@@ -7,8 +10,12 @@ import type {
   SecureCredentialInjector,
 } from "@api-agent-inspector/execution";
 import type { Grader, GraderResult } from "@api-agent-inspector/graders";
-import { mapResolvedInputsToGraderInput } from "@api-agent-inspector/graders";
+import {
+  GraderInputMappingError,
+  mapResolvedInputsToGraderInput,
+} from "@api-agent-inspector/graders";
 import type {
+  ArtifactReference,
   EvaluationAgentId,
   EvaluationConfigurationSnapshot,
   EvaluationCredentialProvisioning,
@@ -16,16 +23,18 @@ import type {
   EvaluationRunAttemptResult,
   EvaluationRunFailureCategory,
   EvaluationTargetConfiguration,
-  ArtifactReference,
 } from "@api-agent-inspector/shared";
+import { Data, Effect, Schema } from "effect";
 import type { ArtifactStore } from "./artifact_store.js";
 import type { EvaluationCredentialProvider } from "./credential_provider.js";
-import { provisionAgentRunCredentials } from "./credential_provider.js";
+import {
+  CredentialProvisioningError,
+  provisionAgentRunCredentials,
+} from "./credential_provider.js";
 import {
   EvaluationSpecificationError,
   type EvaluationExecutionSpecification,
   type EvaluationExecutionSpecificationResolver,
-  type EvaluationSpecificationErrorCategory,
 } from "./evaluation_execution_specification.js";
 import type {
   ClaimedEvaluationRun,
@@ -44,10 +53,10 @@ export interface EvaluationRunOrchestratorDeps {
   specificationResolver: EvaluationExecutionSpecificationResolver;
 }
 
-interface PipelineErrorSummary {
-  category: EvaluationRunFailureCategory;
-  reason: string;
-}
+export class EvaluationRunOrchestrationError extends Schema.TaggedError<EvaluationRunOrchestrationError>()(
+  "EvaluationRunOrchestrationError",
+  { cause: Schema.Defect() },
+) {}
 
 export interface EvaluationRunExecution {
   persisted: boolean;
@@ -55,100 +64,189 @@ export interface EvaluationRunExecution {
   cleanupFailures: ReadonlyArray<string>;
 }
 
+type CleanupResource = "credentials" | "environment";
+
+class RunStageFailure extends Data.TaggedError("RunStageFailure")<{
+  readonly failureCategory: EvaluationRunFailureCategory;
+  readonly reason: string;
+  readonly observedEvidence: EvaluationObservedEvidence | null;
+}> {}
+
 export class EvaluationRunOrchestrator {
   constructor(private readonly deps: EvaluationRunOrchestratorDeps) {}
 
-  async execute(claim: ClaimedEvaluationRun): Promise<EvaluationRunExecution> {
-    const { persistedRun } = claim;
-    const snapshot = persistedRun.configurationSnapshot;
+  execute(
+    claim: ClaimedEvaluationRun,
+  ): Effect.Effect<EvaluationRunExecution, EvaluationRunOrchestrationError> {
+    return executeClaim(this.deps, claim);
+  }
+}
 
-    const resolution = this.resolveSpecification(persistedRun);
-    if (resolution.kind === "rejected") {
-      return this.persist(
-        claim,
-        failureResult("configuration", `specification_${resolution.category}`),
-      );
-    }
+const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
+  deps: EvaluationRunOrchestratorDeps,
+  claim: ClaimedEvaluationRun,
+): Effect.fn.Return<EvaluationRunExecution, EvaluationRunOrchestrationError> {
+  const { persistedRun } = claim;
 
-    const { target, taskDefinition, manifest } = resolution.specification;
-    const harness = this.deps.harnesses.get(persistedRun.agentId);
-    if (harness === undefined) {
-      return this.persist(
-        claim,
-        failureResult("configuration", "specification_unknown_harness"),
-      );
-    }
-    const grader = this.deps.graders.get(target.grader.id);
-    if (grader === undefined) {
-      return this.persist(
-        claim,
-        failureResult("configuration", "specification_unknown_grader"),
-      );
-    }
+  const resolution = yield* resolveSpecification(deps, persistedRun);
+  if (resolution.kind === "rejected") {
+    return yield* persistAttempt(
+      deps,
+      claim,
+      failureResult("configuration", `specification_${resolution.category}`),
+    );
+  }
 
-    await this.deps.repository.transitionRunPhase(claim, "provisioning");
+  const { target, taskDefinition, manifest } = resolution.specification;
+  const harness = deps.harnesses.get(persistedRun.agentId);
+  if (harness === undefined) {
+    return yield* persistAttempt(
+      deps,
+      claim,
+      failureResult("configuration", "specification_unknown_harness"),
+    );
+  }
+  const grader = deps.graders.get(target.grader.id);
+  if (grader === undefined) {
+    return yield* persistAttempt(
+      deps,
+      claim,
+      failureResult("configuration", "specification_unknown_grader"),
+    );
+  }
 
-    let environment: EnvironmentHandle | undefined;
-    let credentialSession: { cleanup(): Promise<void> } | undefined;
-    let agentResult: AgentRunResult | undefined;
-    let observedEvidence: EvaluationObservedEvidence | undefined;
-    let graderResult: GraderResult | undefined;
-    let result: EvaluationRunAttemptResult;
+  yield* Effect.tryPromise({
+    try: () => deps.repository.transitionRunPhase(claim, "provisioning"),
+    catch: (cause) => new EvaluationRunOrchestrationError({ cause }),
+  });
 
-    try {
-      environment = await this.deps.execution.create({
+  const cleanupFailures: string[] = [];
+  const result = yield* Effect.scoped(
+    runAttempt(
+      deps,
+      claim,
+      { target, taskDefinition, manifest },
+      harness,
+      grader,
+      cleanupFailures,
+    ).pipe(
+      Effect.catch((failure) => Effect.succeed(buildErrorResult(failure))),
+    ),
+  );
+
+  return yield* persistAttempt(deps, claim, result, cleanupFailures);
+});
+
+const resolveSpecification = Effect.fnUntraced(function* (
+  deps: EvaluationRunOrchestratorDeps,
+  persistedRun: PersistedEvaluationRun,
+) {
+  return yield* Effect.try({
+    try: () => deps.specificationResolver.resolve(persistedRun),
+    catch: (cause) => cause,
+  }).pipe(
+    Effect.map((specification) => ({
+      kind: "resolved" as const,
+      specification,
+    })),
+    Effect.catch((cause) =>
+      cause instanceof EvaluationSpecificationError
+        ? Effect.succeed({
+            kind: "rejected" as const,
+            category: cause.category,
+          })
+        : Effect.fail(new EvaluationRunOrchestrationError({ cause })),
+    ),
+  );
+});
+
+const runAttempt = Effect.fnUntraced(function* (
+  deps: EvaluationRunOrchestratorDeps,
+  claim: ClaimedEvaluationRun,
+  specification: Pick<
+    EvaluationExecutionSpecification,
+    "target" | "taskDefinition" | "manifest"
+  >,
+  harness: AgentHarness,
+  grader: Grader,
+  cleanupFailures: string[],
+) {
+  const { persistedRun } = claim;
+  const { target, taskDefinition, manifest } = specification;
+  const scope = {
+    tenantId: persistedRun.runTenantId,
+    evaluationId: persistedRun.evaluationId,
+    runId: persistedRun.runId,
+  };
+
+  const environment = yield* Effect.acquireRelease(
+    stage(() =>
+      deps.execution.create({
         evaluationId: persistedRun.evaluationId,
         runId: persistedRun.runId,
         attempt: claim.message.attempt,
         allowInternet: target.execution.networkPolicy.allowInternet,
-      });
+      }),
+    ),
+    (environment) =>
+      release(
+        "environment",
+        () => deps.execution.destroy(environment),
+        cleanupFailures,
+      ),
+  );
 
-      await this.deps.execution.writeFile(
-        environment,
-        manifest.task.instructionsPath,
-        manifest.task.scenario,
-      );
+  yield* stage(() =>
+    deps.execution.writeFile(
+      environment,
+      manifest.task.instructionsPath,
+      manifest.task.scenario,
+    ),
+  );
 
-      const preparedRun = mapEnvironmentManifestToAgentRun({
-        manifest,
-        environment,
-        execution: this.deps.execution,
-        credentialProvisioning: findRunCredentialProvisioning(
-          snapshot,
-          persistedRun.runId,
-        ),
-        credentialScope: {
-          tenantId: persistedRun.runTenantId,
-          evaluationId: persistedRun.evaluationId,
-          runId: persistedRun.runId,
-        },
-      });
+  const preparedRun = yield* stage(() =>
+    mapEnvironmentManifestToAgentRun({
+      manifest,
+      environment,
+      execution: deps.execution,
+      credentialProvisioning: findRunCredentialProvisioning(
+        persistedRun.configurationSnapshot,
+        persistedRun.runId,
+      ),
+      credentialScope: scope,
+    }),
+  );
 
-      credentialSession = await provisionAgentRunCredentials({
+  yield* Effect.acquireRelease(
+    stage(() =>
+      provisionAgentRunCredentials({
         preparedRun,
         environment,
-        expectedScope: {
-          tenantId: persistedRun.runTenantId,
-          evaluationId: persistedRun.evaluationId,
-          runId: persistedRun.runId,
-        },
-        provider: this.deps.credentials,
-        injector: this.deps.credentialInjector,
-      });
+        expectedScope: scope,
+        provider: deps.credentials,
+        injector: deps.credentialInjector,
+      }),
+    ),
+    (session) =>
+      release("credentials", () => session.cleanup(), cleanupFailures),
+  );
 
-      await this.deps.repository.transitionRunPhase(claim, "running");
-      agentResult = await harness.run(preparedRun.input);
+  yield* stage(() => deps.repository.transitionRunPhase(claim, "running"));
+  const agentResult = yield* stage(() => harness.run(preparedRun.input));
 
-      await this.deps.repository.transitionRunPhase(claim, "grading");
-      observedEvidence = await this.collectObservedEvidence(
-        claim,
-        environment,
-        manifest,
-        target,
-        agentResult,
-      );
+  yield* stage(() => deps.repository.transitionRunPhase(claim, "grading"));
+  const observedEvidence = yield* collectObservedEvidence(
+    deps,
+    claim,
+    environment,
+    manifest,
+    target,
+    agentResult,
+  );
 
-      graderResult = await grader.run(
+  const graderResult = yield* stage(
+    () =>
+      grader.run(
         mapResolvedInputsToGraderInput({
           evaluationId: persistedRun.evaluationId,
           runId: persistedRun.runId,
@@ -157,53 +255,32 @@ export class EvaluationRunOrchestrator {
           observedEvidence,
           agentResult,
           environment,
-          execution: this.deps.execution,
+          execution: deps.execution,
         }),
-      );
+      ),
+    observedEvidence,
+  );
 
-      result = buildGradedResult(graderResult, observedEvidence);
-    } catch (error) {
-      result = buildErrorResult(error, observedEvidence);
-    }
+  return buildGradedResult(graderResult, observedEvidence);
+});
 
-    const cleanupFailures = await this.cleanup(credentialSession, environment);
-    return this.persist(claim, result, cleanupFailures);
-  }
-
-  private resolveSpecification(
-    persistedRun: PersistedEvaluationRun,
-  ):
-    | { kind: "resolved"; specification: EvaluationExecutionSpecification }
-    | { kind: "rejected"; category: EvaluationSpecificationErrorCategory } {
-    try {
-      return {
-        kind: "resolved",
-        specification: this.deps.specificationResolver.resolve(persistedRun),
-      };
-    } catch (error) {
-      if (error instanceof EvaluationSpecificationError) {
-        return { kind: "rejected", category: error.category };
-      }
-      throw error;
-    }
-  }
-
-  private async collectObservedEvidence(
-    claim: ClaimedEvaluationRun,
-    environment: EnvironmentHandle,
-    manifest: EnvironmentManifest,
-    target: EvaluationTargetConfiguration,
-    agentResult: AgentRunResult,
-  ): Promise<EvaluationObservedEvidence> {
-    let artifacts: ArtifactReference[];
-    try {
-      const collected = await this.deps.execution.collectArtifacts(
+const collectObservedEvidence = Effect.fnUntraced(function* (
+  deps: EvaluationRunOrchestratorDeps,
+  claim: ClaimedEvaluationRun,
+  environment: EnvironmentHandle,
+  manifest: EnvironmentManifest,
+  target: EvaluationTargetConfiguration,
+  agentResult: AgentRunResult,
+) {
+  const artifacts = yield* Effect.tryPromise({
+    try: async () => {
+      const collected = await deps.execution.collectArtifacts(
         environment,
         manifest.cleanup.artifactPaths,
       );
-      artifacts = await Promise.all(
+      return Promise.all(
         collected.map((artifact) =>
-          this.deps.artifacts.store(
+          deps.artifacts.store(
             {
               tenantId: claim.persistedRun.runTenantId,
               evaluationId: claim.persistedRun.evaluationId,
@@ -214,64 +291,67 @@ export class EvaluationRunOrchestrator {
           ),
         ),
       );
-    } catch {
-      artifacts = [];
-    }
+    },
+    catch: (cause) => cause,
+  }).pipe(Effect.catch(() => Effect.succeed<ArtifactReference[]>([])));
 
-    return {
-      repository: { snapshotDigest: target.task.definition.immutableRef },
-      runtime: {
-        name: target.execution.runtime.displayValue,
-        version: target.execution.runtime.immutableRef,
+  return {
+    repository: { snapshotDigest: target.task.definition.immutableRef },
+    runtime: {
+      name: target.execution.runtime.displayValue,
+      version: target.execution.runtime.immutableRef,
+    },
+    dependencies: [],
+    commands: manifest.task.testCommands.map((command) => ({
+      command,
+      exitCode: agentResult.exitCode ?? 1,
+      durationMs: agentResult.durationMs,
+    })),
+    sdkUsage: [
+      {
+        packageName: target.sdk.packageName,
+        version: target.sdk.version.displayValue,
       },
-      dependencies: [],
-      commands: manifest.task.testCommands.map((command) => ({
-        command,
-        exitCode: agentResult.exitCode ?? 1,
-        durationMs: agentResult.durationMs,
-      })),
-      sdkUsage: [
-        { packageName: target.sdk.packageName, version: target.sdk.version.displayValue },
-      ],
-      apiInteractions: [],
-      artifacts,
-    };
-  }
+    ],
+    apiInteractions: [],
+    artifacts,
+  } satisfies EvaluationObservedEvidence;
+});
 
-  private async cleanup(
-    credentialSession: { cleanup(): Promise<void> } | undefined,
-    environment: EnvironmentHandle | undefined,
-  ): Promise<string[]> {
-    const resources: string[] = [];
+const persistAttempt = Effect.fnUntraced(function* (
+  deps: EvaluationRunOrchestratorDeps,
+  claim: ClaimedEvaluationRun,
+  result: EvaluationRunAttemptResult,
+  cleanupFailures: ReadonlyArray<string> = [],
+) {
+  const persisted = yield* Effect.tryPromise({
+    try: () => deps.repository.completeAttempt(claim, result),
+    catch: (cause) => new EvaluationRunOrchestrationError({ cause }),
+  });
+  return { persisted, result, cleanupFailures };
+});
 
-    if (credentialSession) {
-      try {
-        await credentialSession.cleanup();
-      } catch {
-        resources.push("credentials");
-      }
-    }
+const stage = <A>(
+  attempt: () => A | Promise<A>,
+  observedEvidence: EvaluationObservedEvidence | null = null,
+): Effect.Effect<A, RunStageFailure> =>
+  Effect.tryPromise({
+    try: async () => attempt(),
+    catch: (cause) => toStageFailure(cause, observedEvidence),
+  });
 
-    if (environment) {
-      try {
-        await this.deps.execution.destroy(environment);
-      } catch {
-        resources.push("environment");
-      }
-    }
-
-    return resources;
-  }
-
-  private async persist(
-    claim: ClaimedEvaluationRun,
-    result: EvaluationRunAttemptResult,
-    cleanupFailures: ReadonlyArray<string> = [],
-  ): Promise<EvaluationRunExecution> {
-    const persisted = await this.deps.repository.completeAttempt(claim, result);
-    return { persisted, result, cleanupFailures };
-  }
-}
+const release = (
+  resource: CleanupResource,
+  cleanup: () => Promise<void>,
+  cleanupFailures: string[],
+): Effect.Effect<void> =>
+  Effect.tryPromise({ try: cleanup, catch: () => resource }).pipe(
+    Effect.catch((failed) =>
+      Effect.sync(() => {
+        cleanupFailures.push(failed);
+      }),
+    ),
+  );
 
 function findRunCredentialProvisioning(
   snapshot: EvaluationConfigurationSnapshot,
@@ -322,44 +402,42 @@ function failureResult(
 }
 
 function buildErrorResult(
-  error: unknown,
-  observedEvidence: EvaluationObservedEvidence | undefined,
+  failure: RunStageFailure,
 ): EvaluationRunAttemptResult {
-  const summary = summarizeError(error);
   return {
-    ...failureResult(summary.category, summary.reason),
-    observedEvidence: observedEvidence ?? null,
+    ...failureResult(failure.failureCategory, failure.reason),
+    observedEvidence: failure.observedEvidence,
   };
 }
 
-function summarizeError(error: unknown): PipelineErrorSummary {
-  const name = error instanceof Error ? error.name : "";
-  const categoryValue = (error as { category?: unknown }).category;
-  const failureCategoryValue = (error as { failureCategory?: unknown }).failureCategory;
+function toStageFailure(
+  cause: unknown,
+  observedEvidence: EvaluationObservedEvidence | null,
+): RunStageFailure {
+  return new RunStageFailure({
+    ...summarizeStageError(cause),
+    observedEvidence,
+  });
+}
 
-  if (name === "CredentialProvisioningError") {
+function summarizeStageError(cause: unknown): {
+  failureCategory: EvaluationRunFailureCategory;
+  reason: string;
+} {
+  if (cause instanceof CredentialProvisioningError) {
+    return { failureCategory: "environment", reason: cause.category };
+  }
+
+  if (cause instanceof AgentRunMappingError) {
+    return { failureCategory: "infrastructure", reason: cause.category };
+  }
+
+  if (cause instanceof GraderInputMappingError) {
     return {
-      category: "environment",
-      reason: typeof categoryValue === "string" ? categoryValue : "credential_provisioning_failed",
+      failureCategory: "grader",
+      reason: `grader_${cause.failureCategory}`,
     };
   }
 
-  if (name === "AgentRunMappingError") {
-    return {
-      category: "infrastructure",
-      reason: typeof categoryValue === "string" ? categoryValue : "agent_run_mapping_failed",
-    };
-  }
-
-  if (name === "GraderInputMappingError") {
-    return {
-      category: "grader",
-      reason:
-        typeof failureCategoryValue === "string"
-          ? `grader_${failureCategoryValue}`
-          : "grader_mapping_failed",
-    };
-  }
-
-  return { category: "infrastructure", reason: "execution_failed" };
+  return { failureCategory: "infrastructure", reason: "execution_failed" };
 }
