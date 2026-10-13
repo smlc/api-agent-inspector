@@ -130,6 +130,26 @@
       "name": "Dashboard shell and sidebar navigation",
       "route": "dashboard.overview",
       "intent": "Persistent dashboard chrome: sidebar nav, responsive hamburger menu, workspace switcher, New evaluation CTA, topbar search and notifications.",
+      "description": "The persistent dashboard shell wraps every authenticated page: a left sidebar (navigation, workspace switcher, New evaluation CTA) and a top bar (hamburger, sync label, search field, notifications bell).",
+      "userPov": [
+        "Open any authenticated dashboard route (/dashboard/overview or /dashboard/evaluations/new); the shell renders around the page content.",
+        "At narrow viewports, choose Open navigation (the hamburger) in the top bar to slide the sidebar in; dismiss it with the overlay.",
+        "Choose New evaluation in the sidebar CTA to reach the evaluation setup form."
+      ],
+      "subFeatures": [
+        { "id": "shell-nav", "description": "Sidebar navigation links and counts (currently inert)." },
+        { "id": "mobile-drawer", "description": "Hamburger opens the sidebar over an overlay; the overlay dismisses it." },
+        { "id": "new-evaluation-cta", "description": "Sidebar CTA linking to the evaluation setup page." },
+        { "id": "topbar-search", "description": "Topbar search input, present but not wired to behavior." },
+        { "id": "topbar-notifications", "description": "Notification bell, present but not wired to behavior." }
+      ],
+      "gotchas": [
+        "Nav items are inert anchors (href=\"#\", preventDefault); clicking them does not navigate, so never assert a route change from a nav item.",
+        "Sidebar nav counts and the workspace switcher are hardcoded mock data, not tenant data.",
+        "The hamburger and overlay render only at narrow widths (the flow sets a 480px viewport); at 1440px the sidebar is always visible and nav-open is absent.",
+        "The mobile overlay covers the sidebar's center; click the overlay at a corner position, never its center.",
+        "Do not drive the shell through port 3333 (the user's reserved server); it can be a stale build."
+      ],
       "preconditions": ["authenticated"],
       "entry": {
         "description": "Any dashboard route renders the dashboard layout.",
@@ -233,6 +253,23 @@
       "name": "Self-signup",
       "route": "signup",
       "intent": "Create a new tenant and user, then establish a session. Redirects to home on success.",
+      "description": "Self-signup creates a brand-new tenant and user in one submission and starts a session, landing on the home page.",
+      "userPov": [
+        "Visit /signup while signed out (the guest middleware redirects authenticated users away).",
+        "Fill Organization name, Full name (optional), Email, Password and Confirm password, then choose Sign up."
+      ],
+      "subFeatures": [
+        { "id": "signup-open", "description": "The guest-only /signup form." },
+        { "id": "signup-submit", "description": "Creates a tenant + user and starts a session." },
+        { "id": "signup-validate", "description": "Server-side validation errors render beneath each field." }
+      ],
+      "gotchas": [
+        "Signup creates a real tenant + user in the dev database; every run needs a unique email or it fails on the uniqueness rule (the flow uses the {{unique}} token).",
+        "Password must be 8-32 characters and Organization name 2-120 characters.",
+        "Full name is optional; the form submits without it.",
+        "POST redirects to / (home), not the dashboard — assert the home landing ('It works'), not /dashboard/overview.",
+        "This flow saves the Playwright storage state for other authenticated flows; re-run it to get a fresh tenant when a flow's data preconditions no longer hold."
+      ],
       "preconditions": ["unauthenticated"],
       "entry": {
         "description": "Visit /signup while logged out.",
@@ -344,6 +381,21 @@
       "name": "Login",
       "route": "login",
       "intent": "Authenticate an existing user. Redirects to home on success.",
+      "description": "Login authenticates an existing user from stored credentials and starts a session.",
+      "userPov": [
+        "Visit /login while signed out.",
+        "Enter Email and Password, then choose Login."
+      ],
+      "subFeatures": [
+        { "id": "login-open", "description": "The guest-only /login form." },
+        { "id": "login-submit", "description": "Authenticates existing credentials and starts a session." }
+      ],
+      "gotchas": [
+        "Requires SELF_VERIFY_EMAIL / SELF_VERIFY_PASSWORD; `verify.mjs auth --login` fails fast when they are unset.",
+        "Login lands on / (home), not the dashboard.",
+        "Wrong credentials re-render the form with an error; there is no distinct error route.",
+        "Prefer `verify.mjs auth` (signup) for a disposable session; `--login` is for a known account only."
+      ],
       "preconditions": ["unauthenticated", "existing user credentials"],
       "entry": {
         "description": "Visit /login while logged out.",
@@ -409,6 +461,23 @@
       "name": "Overview — Get started (no API yet)",
       "route": "dashboard.overview",
       "intent": "First-run onboarding shown when the tenant has no API. Explains the 3 steps and opens the Create API modal.",
+      "description": "First-run onboarding on /dashboard/overview when the tenant has no API: three numbered steps and a CTA that opens the Create API dialog.",
+      "userPov": [
+        "Open /dashboard/overview with a tenant that has zero APIs.",
+        "Choose Add your first API (or the active step-1 link) to open the Create your API dialog.",
+        "Fill Name and Documentation URL and choose Continue to create the API."
+      ],
+      "subFeatures": [
+        { "id": "get-started-render", "description": "The three-step explainer with the active first step." },
+        { "id": "create-api-modal", "description": "Opens and closes via the CTA, X, Cancel, overlay click, or Escape." },
+        { "id": "create-api-submit", "description": "Persists an API and returns to the overview with the apiCreated flash." }
+      ],
+      "gotchas": [
+        "Renders only when the tenant has 0 APIs; with an API present the overview shows the first-evaluation or full-dashboard state instead.",
+        "The modal overlay sits behind the centered dialog; click the overlay at a corner position, not its center.",
+        "create-api is mutating and needs a fresh tenant with 0 APIs; re-run `verify.mjs auth` if it reports a precondition mismatch.",
+        "On success the page does not navigate; it flashes apiCreated and re-renders — assert the flash via `flash.apiCreated` (top-level, not under props), not the URL alone."
+      ],
       "preconditions": ["authenticated", "tenant has 0 APIs"],
       "entry": {
         "description": "Dashboard overview with no API rows.",
@@ -593,6 +662,21 @@
       "name": "Overview — First evaluation (API, no evaluations)",
       "route": "dashboard.overview",
       "intent": "Shown when the tenant has an API but no evaluations. Confirms the API is connected and links to run the first evaluation.",
+      "description": "The overview state shown when the tenant has an API but no evaluations: a success banner plus the connected-API card and a Run first evaluation CTA.",
+      "userPov": [
+        "Create an API for a tenant with no evaluations; the overview then shows this state.",
+        "Choose Run first evaluation to open the evaluation setup form."
+      ],
+      "subFeatures": [
+        { "id": "first-eval-banner", "description": "Flash-driven 'API created successfully' banner, dismissible." },
+        { "id": "api-card", "description": "Connected API name and docs URL with a Connected badge." },
+        { "id": "run-first-cta", "description": "Links to the evaluation setup form." }
+      ],
+      "gotchas": [
+        "Renders only with >= 1 API and 0 evaluations; create an API (not an evaluation) first.",
+        "The banner appears only when the apiCreated flash is present and dismisses on click (client state only).",
+        "The API card shows the most recent API and the docs URL entered when it was created."
+      ],
       "preconditions": [
         "authenticated",
         "tenant has >= 1 API",
@@ -662,6 +746,23 @@
       "name": "Overview — Full dashboard (evaluations exist)",
       "route": "dashboard.overview",
       "intent": "Full overview with KPI cards, readiness trend chart, monitored APIs table, issues to fix, and recent evaluations table.",
+      "description": "The full overview when evaluations exist: KPI cards, a 30-day readiness trend chart, a monitored-APIs table, an issues list, and a recent-evaluations table.",
+      "userPov": [
+        "Open /dashboard/overview with a tenant that has at least one evaluation."
+      ],
+      "subFeatures": [
+        { "id": "kpi-cards", "description": "Three headline KPI cards." },
+        { "id": "readiness-chart", "description": "30-day readiness trend rendered as an inline SVG." },
+        { "id": "monitored-apis", "description": "Monitored APIs table (static mock data)." },
+        { "id": "issues-to-fix", "description": "Issues list (static mock data)." },
+        { "id": "recent-evaluations", "description": "Recent evaluations table (real persisted data)." }
+      ],
+      "gotchas": [
+        "Requires at least one evaluation; otherwise the overview shows the get-started or first-evaluation state.",
+        "The KPI cards, monitored-APIs table and issues list are static mock data — do not assert them against database values.",
+        "Only the recent-evaluations table reflects real persisted data.",
+        "The chart is an inline SVG exposed as an img with an accessible name; assert it by role/name, not by pixels."
+      ],
       "preconditions": ["authenticated", "tenant has >= 1 evaluation"],
       "entry": {
         "description": "Dashboard overview with at least one evaluation.",
@@ -732,6 +833,28 @@
       "name": "Evaluation setup form",
       "route": "dashboard.evaluations.new",
       "intent": "Configure and start an evaluation: select coding agents, test areas, provide API/SDK/auth/sandbox details, optional webhook config, and a scenario. Live summary on the right.",
+      "description": "The evaluation setup form: choose coding agents and test areas, set API/SDK/auth/sandbox configuration, optional webhook config, and a scenario, with a live summary reflecting the choices.",
+      "userPov": [
+        "Choose New evaluation in the sidebar, or a Run first evaluation / overview CTA, to reach /dashboard/evaluations/new.",
+        "Toggle agents and test areas, fill the configuration fields, add a scenario, then choose Start evaluation."
+      ],
+      "subFeatures": [
+        { "id": "agent-selection", "description": "Toggle Codex, Claude Code, and OpenCode." },
+        { "id": "area-selection", "description": "Toggle Core API integration, SDK usage, Error handling, and Webhooks." },
+        { "id": "webhook-config", "description": "Required block that appears only while Webhooks is selected." },
+        { "id": "pinning-config", "description": "API version, SDK name/version, auth method, and sandbox URL." },
+        { "id": "scenario", "description": "Free-text scenario, max 2000 characters." },
+        { "id": "live-summary", "description": "Right-hand summary reflecting the current selections." },
+        { "id": "start-evaluation", "description": "Submits the form and queues the evaluation." }
+      ],
+      "gotchas": [
+        "Redirects to /dashboard/overview when the tenant has no API; create an API first.",
+        "Webhooks is selected by default, so the first click hides the webhook block; click again to restore it.",
+        "Start evaluation stays disabled until at least one agent and one area are selected, plus a webhook event when Webhooks is on.",
+        "start is mutating and dispatches runs to the Dispatch Worker; with `wrangler dev` down the rows still commit but the page surfaces a dispatch error.",
+        "The scenario field has no label; address it by its `#eval-scenario` id.",
+        "The start flow waits ~4s then asserts run/attempt/result/outbox rows; the agent sandbox is a stub, so attempts settle as `skipped`."
+      ],
       "preconditions": ["authenticated", "tenant has >= 1 API"],
       "entry": {
         "description": "Visit /dashboard/evaluations/new.",
@@ -1014,6 +1137,21 @@
       "name": "Programmatic evaluation API",
       "route": "api.v1.evaluations.store",
       "intent": "POST /api/v1/evaluations creates an evaluation for the current tenant, dispatches it to the Dispatch Worker, and returns 202 with serialized evaluation + runs once accepted; 422 with field errors; 502 when the Dispatch Worker is unreachable. Session-authenticated.",
+      "description": "Programmatic evaluation creation: POST /api/v1/evaluations creates an evaluation for the current tenant, dispatches it, and returns 202 with the serialized evaluation and runs.",
+      "userPov": [
+        "Send an authenticated HTTP POST to /api/v1/evaluations with the session cookie (there is no UI surface)."
+      ],
+      "subFeatures": [
+        { "id": "create-202", "description": "A valid payload returns 202 with the evaluation and runs after dispatch acceptance." },
+        { "id": "create-422", "description": "Validation failures return 422 with field errors." },
+        { "id": "create-502", "description": "An unreachable Dispatch Worker returns 502." },
+        { "id": "create-401", "description": "Unauthenticated requests are rejected." }
+      ],
+      "gotchas": [
+        "Session-authenticated (cookie + CSRF), not an API-key surface; there is no UI entry point.",
+        "This feature has no UI flow in the map — verify it with curl + the session cookie, or a Japa functional test, plus a read of the created rows.",
+        "Response status depends on the Dispatch Worker: 202 when it accepts, 502 when unreachable."
+      ],
       "preconditions": ["authenticated", "tenant has >= 1 API"],
       "entry": {
         "description": "HTTP POST, not a UI surface.",

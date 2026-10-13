@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   FEATURE_MAP_MD_PATH,
   FEATURE_MAP_PATH,
+  FEATURE_PAGES_DIR,
   loadFeatureMap,
   log,
   parseArgs,
@@ -69,6 +70,8 @@ function checkMap(map) {
     if (!routeIds.has(feature.route)) {
       errors.push(`Feature "${feature.id}" references unknown route "${feature.route}"`)
     }
+    if (!feature.gotchas?.length) warnings.push(`Feature "${feature.id}" has no gotchas`)
+    if (!feature.userPov?.length) warnings.push(`Feature "${feature.id}" has no userPov entry points`)
 
     const elementIds = new Set()
     for (const element of feature.elements ?? []) {
@@ -203,6 +206,7 @@ function renderMarkdown(map) {
     lines.push('')
     lines.push(`- Route: \`${feature.route}\``)
     lines.push(`- Intent: ${feature.intent}`)
+    lines.push(`- Verification page: \`features/${featureSlug(feature.id)}.md\``)
     if (feature.preconditions?.length) {
       lines.push(`- Preconditions: ${feature.preconditions.join('; ')}`)
     }
@@ -269,6 +273,146 @@ function renderMarkdown(map) {
 
 function renderToDisk(map) {
   writeFileSync(FEATURE_MAP_MD_PATH, renderMarkdown(map))
+}
+
+function featureSlug(id) {
+  return id
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .toLowerCase()
+}
+
+function summarizeStep(step) {
+  const parts = [step.do]
+  if (step.target) parts.push(step.target)
+  if (step.path) parts.push(step.path)
+  if (step.keys) parts.push(step.keys)
+  if (step.value !== undefined) parts.push(JSON.stringify(step.value))
+  if (step.text !== undefined) parts.push(JSON.stringify(step.text))
+  if (step.state) parts.push(`state=${step.state}`)
+  if (step.query) parts.push('sql')
+  return parts.join(' ')
+}
+
+function renderFeatureMarkdown(feature, map) {
+  const lines = []
+  lines.push(`# ${feature.name}`)
+  lines.push('')
+  lines.push(feature.description ?? feature.intent ?? '')
+  lines.push('')
+  lines.push(
+    '> Generated from `feature-map.json` by `node .opencode/skill/self-verification/scripts/feature-map.mjs render`. Do not edit by hand; edit the JSON and re-render.'
+  )
+  lines.push('')
+  lines.push(`- Route: \`${feature.route}\``)
+  lines.push(`- Feature id: \`${feature.id}\``)
+  lines.push('')
+
+  lines.push('## Sub-features')
+  lines.push('')
+  const subFeatures =
+    feature.subFeatures ??
+    (feature.flows ?? []).map((flow) => ({ id: `${feature.id}.${flow.id}`, description: flow.name }))
+  if (!subFeatures.length) lines.push('- (none recorded)')
+  for (const sub of subFeatures) lines.push(`- \`${sub.id}\` ${sub.description}`)
+  lines.push('')
+
+  lines.push('## How to get to it (user POV)')
+  lines.push('')
+  const entryPoints = feature.userPov ?? []
+  if (!entryPoints.length) lines.push('- (none recorded)')
+  for (const entry of entryPoints) lines.push(`- ${entry}`)
+  lines.push('')
+
+  lines.push('## Driving it with self-verification')
+  lines.push('')
+  lines.push('Preconditions:')
+  lines.push('')
+  lines.push('- `verify.mjs doctor` reports the app reachable at the resolved base URL.')
+  for (const precondition of feature.preconditions ?? []) lines.push(`- ${precondition}`)
+  lines.push('')
+  const flows = feature.flows ?? []
+  if (!flows.length) {
+    lines.push(
+      '- No UI flow is mapped for this feature. Drive it directly (HTTP/CLI) and record the evidence manually.'
+    )
+  }
+  for (const flow of flows) {
+    const tags = [flow.mutating ? 'mutating' : 'read-only']
+    if (flow.requiresCredentials) tags.push('credentials')
+    const flag = flow.mutating ? ' --allow-mutating' : ''
+    lines.push(`- **${flow.name}.** \`${feature.id}.${flow.id}\` (${tags.join(', ')}).`)
+    lines.push(
+      `  - Run \`node .opencode/skill/self-verification/scripts/verify.mjs feature ${feature.id} --flow ${flow.id}${flag}\`.`
+    )
+    const steps = (flow.steps ?? []).map((step, index) => `${index + 1}. \`${summarizeStep(step)}\``)
+    if (steps.length) lines.push(`  - Steps: ${steps.join(' · ')}.`)
+    lines.push(
+      `  - Passes when the flow reports PASS; evidence lands in \`${map.app.evidenceDir}/<timestamp>-${feature.id}.${flow.id}/\`.`
+    )
+  }
+  lines.push('')
+
+  lines.push('## Gotchas')
+  lines.push('')
+  const gotchas = feature.gotchas ?? []
+  if (!gotchas.length) lines.push('- (none recorded)')
+  for (const gotcha of gotchas) lines.push(`- ${gotcha}`)
+  lines.push('')
+
+  return `${lines.join('\n')}\n`
+}
+
+function renderFeatureIndex(map) {
+  const lines = []
+  lines.push(`# ${map.app.name} verification map`)
+  lines.push('')
+  lines.push(
+    'Generated from `feature-map.json` by `node .opencode/skill/self-verification/scripts/feature-map.mjs render`. Do not edit by hand; edit the JSON and re-render.'
+  )
+  lines.push('')
+  lines.push(
+    'Read `../SKILL.md` first for launch, doctor, driving, evidence, and cleanup. Each feature page below has four sections: Sub-features, How to get to it (user POV), Driving it with self-verification, and Gotchas.'
+  )
+  lines.push('')
+  lines.push('## Baseline preconditions')
+  lines.push('')
+  lines.push(
+    `- Launch with \`${map.app.devCommand}\` and confirm readiness with \`node .opencode/skill/self-verification/scripts/verify.mjs doctor\`.`
+  )
+  lines.push(
+    `- Port ${map.app.reservedPort} is reserved for the user's dev server: never bind to it or kill its process.`
+  )
+  lines.push(
+    '- Run `verify.mjs auth` once to save a session for authenticated flows; re-run it to reset a tenant whose data preconditions drifted.'
+  )
+  lines.push('')
+  lines.push('## Features')
+  lines.push('')
+  for (const feature of map.features) {
+    lines.push(
+      `- [${feature.name}](./${featureSlug(feature.id)}.md) — ${feature.description ?? feature.intent}`
+    )
+  }
+  lines.push('')
+  return lines.join('\n')
+}
+
+function renderFeaturePages(map) {
+  mkdirSync(FEATURE_PAGES_DIR, { recursive: true })
+  const keep = new Set(['README.md'])
+  for (const feature of map.features) {
+    const name = `${featureSlug(feature.id)}.md`
+    keep.add(name)
+    writeFileSync(join(FEATURE_PAGES_DIR, name), renderFeatureMarkdown(feature, map))
+  }
+  writeFileSync(join(FEATURE_PAGES_DIR, 'README.md'), renderFeatureIndex(map))
+  for (const entry of readdirSync(FEATURE_PAGES_DIR)) {
+    if (entry.endsWith('.md') && !keep.has(entry)) {
+      rmSync(join(FEATURE_PAGES_DIR, entry))
+    }
+  }
+  return keep.size
 }
 
 function findMatches(map, query) {
@@ -368,11 +512,13 @@ function main() {
     const { added, marked } = syncMap(map)
     writeJson(FEATURE_MAP_PATH, map)
     renderToDisk(map)
+    const pages = renderFeaturePages(map)
     log.title('Feature map sync')
     for (const path of added) log.warn(`Added route stub for ${path} (needs enrichment)`)
     for (const path of marked) log.warn(`Marked route stale: ${path}`)
     if (!added.length && !marked.length) log.ok('No route-level drift found')
     log.ok(`Rendered ${FEATURE_MAP_MD_PATH}`)
+    log.ok(`Rendered ${pages} feature page(s) to ${FEATURE_PAGES_DIR}`)
     const { errors } = checkMap(map)
     if (errors.length) {
       log.warn(`${errors.length} drift item(s) remain — enrich the map and re-run check`)
@@ -382,7 +528,9 @@ function main() {
 
   if (command === 'render') {
     renderToDisk(map)
+    const pages = renderFeaturePages(map)
     log.ok(`Rendered ${FEATURE_MAP_MD_PATH}`)
+    log.ok(`Rendered ${pages} feature page(s) to ${FEATURE_PAGES_DIR}`)
     return
   }
 

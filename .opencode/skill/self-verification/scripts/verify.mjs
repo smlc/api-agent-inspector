@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { spawn } from 'node:child_process'
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs'
+import { spawn, spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import http from 'node:http'
 import https from 'node:https'
@@ -10,12 +10,14 @@ import {
   isIgnorableConsoleError,
   launchBrowser,
   loadFeatureMap,
+  loadPlaywright,
   log,
   parseArgs,
   paint,
   repoRoot,
   resolveBaseUrl,
   resolveStorageState,
+  SKILL_DIR,
   substituteTokens,
   timestamp,
   unique,
@@ -71,6 +73,34 @@ function locatorFor(page, feature, target) {
     return page.locator(element.selector)
   }
   return page.locator(target)
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function descendantPids(rootPid) {
+  const found = []
+  const seen = new Set()
+  const stack = [rootPid]
+  while (stack.length) {
+    const pid = stack.pop()
+    if (seen.has(pid)) continue
+    seen.add(pid)
+    try {
+      const result = spawnSync('pgrep', ['-P', String(pid)], { encoding: 'utf8' })
+      for (const child of (result.stdout || '').trim().split(/\s+/).filter(Boolean)) {
+        const childPid = Number(child)
+        if (Number.isFinite(childPid)) {
+          found.push(childPid)
+          stack.push(childPid)
+        }
+      }
+    } catch {
+      // pgrep unavailable; fall back to the recorded pid only
+    }
+  }
+  return found
 }
 
 async function settle(page, ms = 350) {
@@ -668,6 +698,123 @@ async function commandHealth(map, positionals, flags) {
   }
 }
 
+async function commandDoctor(map, flags) {
+  const baseUrl = resolveBaseUrl(map, flags)
+  const envName = map.app.baseUrl.env
+  const baseUrlSource = flags['base-url']
+    ? '--base-url'
+    : process.env[envName]
+      ? `$${envName}`
+      : 'feature-map default'
+
+  log.title('Doctor')
+  log.info(`  base URL: ${baseUrl} (${baseUrlSource})`)
+  log.info('')
+
+  let hardFail = false
+  let appOk = false
+
+  try {
+    const response = await healthRequest(`${baseUrl}/login`, flags.insecure)
+    const type = response.headers['content-type'] ?? ''
+    const hasInertia = response.body.includes('data-page="app"')
+    const ok = response.status >= 200 && response.status < 400
+    if (ok) {
+      appOk = true
+      const mount = type.includes('text/html')
+        ? `, inertia mount ${hasInertia ? 'present' : paint('yellow', 'MISSING')}`
+        : ''
+      log.ok(`app reachable — ${response.status} ${type || 'no content-type'}${mount}`)
+    } else {
+      log.fail(`app returned ${response.status} for /login`)
+      hardFail = true
+    }
+  } catch (error) {
+    log.fail(`app unreachable — ${error.message}`)
+    log.warn(`  start it with: ${map.app.devCommand}`)
+    log.warn(`  ${map.app.portlessHint}`)
+    hardFail = true
+  }
+
+  try {
+    await loadPlaywright()
+    log.ok('playwright loadable')
+  } catch (error) {
+    log.fail(`playwright not loadable — ${error.message}`)
+    hardFail = true
+  }
+
+  const dir = evidenceDir(map, flags)
+  if (baseUrl.includes(`:${map.app.reservedPort}`)) {
+    log.warn(
+      `base URL is on port ${map.app.reservedPort} (the user's reserved dev server) — read-only use is fine; never bind to it or kill its process`
+    )
+  }
+  const pidFile = join(dir, 'app.pid')
+  if (existsSync(pidFile)) {
+    const pidText = readFileSync(pidFile, 'utf8').trim()
+    if (pidText) {
+      try {
+        process.kill(Number(pidText), 0)
+        log.ok(`tracked app process alive (pid ${pidText})`)
+      } catch {
+        log.warn(`tracked pid ${pidText} is not running (stale app.pid — run \`verify.mjs app stop\`)`)
+      }
+    }
+  }
+
+  const statePath = resolveStorageState(map, flags)
+  if (!existsSync(statePath)) {
+    log.warn(
+      `auth state missing at ${statePath} — run \`verify.mjs auth\` (authenticated flows need it)`
+    )
+  } else if (!appOk) {
+    log.warn('auth state not checked — app is not reachable')
+  } else {
+    try {
+      await ensureAuthenticated(baseUrl, statePath, flags)
+      log.ok(`auth state valid (${statePath})`)
+    } catch (error) {
+      log.warn(`auth state invalid — ${error.message}`)
+    }
+  }
+
+  const settings = databaseSettings(flags)
+  try {
+    await queryDatabase('SELECT 1 AS ok', flags)
+    log.ok(`database reachable — ${settings.source}`)
+  } catch (error) {
+    log.warn(`database unreachable — ${error.message}`)
+    log.info(`  connection source: ${settings.source}`)
+  }
+
+  try {
+    const result = spawnSync('node', [join(SKILL_DIR, 'scripts', 'feature-map.mjs'), 'check', '--json'], {
+      encoding: 'utf8',
+    })
+    const parsed = JSON.parse(result.stdout || '{}')
+    const errors = parsed.errors ?? []
+    const warnings = parsed.warnings ?? []
+    if (!errors.length) {
+      log.ok(`feature map in sync — ${map.routes.length} routes, ${map.features.length} features`)
+    } else {
+      log.warn(
+        `feature map drift — ${errors.length} error(s), ${warnings.length} warning(s); run \`feature-map.mjs check\``
+      )
+    }
+  } catch (error) {
+    log.warn(`feature map check failed — ${error.message}`)
+  }
+
+  log.info('')
+  if (hardFail) {
+    log.fail('Not ready to drive. Resolve the failures above.')
+    process.exitCode = 1
+  } else {
+    log.ok('Ready to drive.')
+  }
+}
+
 function commandFlows(map) {
   for (const feature of map.features) {
     if (!feature.flows?.length) continue
@@ -688,23 +835,19 @@ async function commandApp(map, positionals, flags) {
 
   if (sub === 'start') {
     const command = flags.command ?? map.app.devCommand
-    const out = (flags.quiet ? 'ignore' : 'pipe')
+    mkdirSync(dir, { recursive: true })
+    const out = flags.quiet ? 'ignore' : openSync(logFile, 'a')
     const child = spawn('sh', ['-c', command], {
       cwd: repoRoot(),
       detached: true,
       stdio: ['ignore', out, out],
     })
-    if (!flags.quiet) {
-      const { createWriteStream } = await import('node:fs')
-      const sink = createWriteStream(logFile, { flags: 'a' })
-      child.stdout?.pipe(sink)
-      child.stderr?.pipe(sink)
-    }
+    if (out !== 'ignore') closeSync(out)
     writeFileSync(pidFile, String(child.pid))
     child.unref()
     log.ok(`Started: ${command} (pid ${child.pid})`)
     log.info(`logs: ${logFile}`)
-    log.info(`wait for it, then: node .opencode/skill/self-verification/scripts/verify.mjs health`)
+    log.info(`wait for it, then: node .opencode/skill/self-verification/scripts/verify.mjs doctor`)
     return
   }
 
@@ -713,19 +856,48 @@ async function commandApp(map, positionals, flags) {
       log.warn('No app.pid found; nothing to stop')
       return
     }
-    const pid = Number(readFileSync(pidFile, 'utf8').trim())
+    const pidText = readFileSync(pidFile, 'utf8').trim()
+    if (!pidText) {
+      log.warn('app.pid is empty; nothing to stop')
+      return
+    }
+    const pid = Number(pidText)
+    const targets = new Set([pid, ...descendantPids(pid)])
     try {
       process.kill(-pid, 'SIGTERM')
-      log.ok(`Stopped process group ${pid}`)
     } catch {
+      // the process-group leader may already be gone; descendants are signalled below
+    }
+    for (const target of targets) {
       try {
-        process.kill(pid, 'SIGTERM')
-        log.ok(`Stopped process ${pid}`)
-      } catch (error) {
-        log.warn(`Could not stop pid ${pid}: ${error.message}`)
+        process.kill(target, 'SIGTERM')
+      } catch {
+        // already gone
+      }
+    }
+    await sleep(1500)
+    const survivors = []
+    for (const target of targets) {
+      try {
+        process.kill(target, 0)
+        survivors.push(target)
+      } catch {
+        // exited cleanly
+      }
+    }
+    for (const target of survivors) {
+      try {
+        process.kill(target, 'SIGKILL')
+      } catch {
+        // already gone
       }
     }
     writeFileSync(pidFile, '')
+    log.ok(
+      `Stopped ${targets.size} process(es) from group ${pid}${
+        survivors.length ? ` (force-killed ${survivors.length})` : ''
+      }`
+    )
     return
   }
 
@@ -955,6 +1127,7 @@ function printHelp() {
 
 Usage:
   verify.mjs health [path] [--base-url <url>]
+  verify.mjs doctor [--base-url <url>]
   verify.mjs app <start|stop|status|logs> [--command <cmd>] [--tail <n>] [--grep <text>]
   verify.mjs auth [--login]
   verify.mjs shot [path] [--name <n>]
@@ -991,6 +1164,9 @@ async function main() {
   switch (command) {
     case 'health':
       await commandHealth(map, positionals, flags)
+      return
+    case 'doctor':
+      await commandDoctor(map, flags)
       return
     case 'app':
       await commandApp(map, positionals, flags)
