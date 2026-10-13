@@ -224,12 +224,34 @@ describe("materializeEnvironment", () => {
       category: "setup_command_failed",
     });
     expect((error as EnvironmentMaterializationError).detail).toBe(
-      'setupCommands[1] "go build ./..." exited with 1: build failed token=[REDACTED]',
+      "setupCommands[1] exited with 1: build failed token=[REDACTED]",
     );
     expect(execution.execs.map((exec) => exec.command)).toEqual([
       "go mod tidy",
       "go build ./...",
     ]);
+  });
+
+  it("never records the setup command text in the failure detail", async () => {
+    const execution = new RecordingExecutionEnvironment();
+    execution.execResult = () => ({
+      exitCode: 1,
+      stdout: "",
+      stderr: "",
+      durationMs: 1,
+    });
+
+    const error = await materialize(execution, {
+      setupCommands: [
+        "git clone https://user:supersecret@example.test/repo.git",
+      ],
+    }).catch((cause: unknown) => cause);
+
+    expect(error).toBeInstanceOf(EnvironmentMaterializationError);
+    const detail = (error as EnvironmentMaterializationError).detail ?? "";
+    expect(detail).toBe("setupCommands[0] exited with 1: no output");
+    expect(detail).not.toContain("supersecret");
+    expect(detail).not.toContain("git clone");
   });
 
   it("redacts credentials from captured setup output", async () => {
@@ -270,5 +292,67 @@ describe("materializeEnvironment", () => {
       }),
     ).rejects.toMatchObject({ category: "invalid_path" });
     expect(execution.writes).toEqual([]);
+  });
+
+  it("rejects paths that escape or misname the workspace", async () => {
+    const rejections: Array<{ name: string; overrides: ManifestOverrides }> = [
+      {
+        name: "absolute path outside the base",
+        overrides: { instructionsPath: "/etc/passwd" },
+      },
+      {
+        name: "traversal above the base",
+        overrides: { instructionsPath: "/workspace/../etc/passwd" },
+      },
+      {
+        name: "path equal to the base",
+        overrides: { instructionsPath: "/workspace" },
+      },
+      {
+        name: "dot path",
+        overrides: { instructionsPath: "/workspace/." },
+      },
+      {
+        name: "null byte",
+        overrides: { instructionsPath: "/workspace/a\0b" },
+      },
+      {
+        name: "relative working directory",
+        overrides: {
+          repository: { kind: "empty", workingDirectory: "workspace" },
+        },
+      },
+    ];
+
+    for (const { name, overrides } of rejections) {
+      const execution = new RecordingExecutionEnvironment();
+      await expect(
+        materialize(execution, overrides),
+        name,
+      ).rejects.toMatchObject({ category: "invalid_path" });
+      expect(execution.writes, name).toEqual([]);
+    }
+  });
+
+  it("canonicalizes redundant separators inside the workspace", async () => {
+    const execution = new RecordingExecutionEnvironment();
+
+    const result = await materialize(execution, {
+      repository: {
+        kind: "inline",
+        workingDirectory: "/workspace/",
+        files: [
+          { path: "pkg//server.go", content: "package pkg" },
+          { path: "nested/../go.mod", content: "module example.com/app" },
+        ],
+      },
+      instructionsPath: "/workspace//TASK.md",
+    });
+
+    expect(result.writtenPaths).toEqual([
+      "/workspace/pkg/server.go",
+      "/workspace/go.mod",
+      "/workspace/TASK.md",
+    ]);
   });
 });

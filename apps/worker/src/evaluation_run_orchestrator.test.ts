@@ -254,8 +254,10 @@ class FakeExecutionEnvironment
 }
 
 class FakeHarness implements AgentHarness {
+  runs = 0;
   constructor(private readonly outcome: AgentRunResult | Error) {}
   async run(): Promise<AgentRunResult> {
+    this.runs += 1;
     if (this.outcome instanceof Error) throw this.outcome;
     return this.outcome;
   }
@@ -485,7 +487,9 @@ describe("EvaluationRunOrchestrator", () => {
   });
 
   it("cleans up the environment when a setup command fails", async () => {
+    const harness = new FakeHarness(completedAgentResult);
     const { execution, credentials, orchestrator } = build({
+      harnesses: new Map<EvaluationAgentId, AgentHarness>([["codex", harness]]),
       taskDefinition: {
         ...taskDefinition,
         setupCommands: ["go build ./..."],
@@ -506,6 +510,7 @@ describe("EvaluationRunOrchestrator", () => {
       reason: "setup_command_failed",
     });
     expect(execution.destroyed).toBe(true);
+    expect(harness.runs).toBe(0);
     expect(credentials.provisioned).toBe(0);
     expect(credentials.revoked).toBe(0);
   });

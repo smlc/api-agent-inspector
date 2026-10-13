@@ -89,7 +89,7 @@ export async function materializeEnvironment(
     if (result.exitCode !== 0) {
       throw new EnvironmentMaterializationError(
         "setup_command_failed",
-        `setupCommands[${index}] "${command}" exited with ${result.exitCode}: ${
+        `setupCommands[${index}] exited with ${result.exitCode}: ${
           firstLine(stderr) || firstLine(stdout) || "no output"
         }`,
       );
