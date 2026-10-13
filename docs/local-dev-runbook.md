@@ -1,0 +1,82 @@
+# Local development runbook
+
+Operational detail for running this stack locally and deploying the control plane. Referenced from `AGENTS.md`; load it when a task involves `wrangler dev`, queue dispatch, worker recovery, or a Railway deploy.
+
+## Cloudflare Worker local development
+
+```sh
+pnpm --filter @api-agent-inspector/dispatch-worker dev    # wrangler dev -> http://localhost:8787 (hot reload, no login needed)
+curl http://localhost:8787/                               # exercise the worker
+pnpm --filter @api-agent-inspector/dispatch-worker test   # vitest run (fast, no workerd)
+cd apps/dispatch-worker && npx wrangler deploy --dry-run  # validate the bundle without deploying
+```
+
+- `wrangler dev` runs on real workerd locally; local binding state (future Queues, etc.) persists in `.wrangler/state` — delete that directory to reset.
+- `wrangler dev --remote` runs against real Cloudflare bindings (requires `wrangler login`).
+- `npx wrangler tail` streams logs from a **deployed** worker only.
+- Use `wrangler dev --port <port>` if 8787 is busy; never bind a Worker to 3333, which the user's root `pnpm dev` API owns.
+- `neon link` normally pulls branch environment variables, including `DATABASE_URL`, into local `.env`; use `--no-env-pull` for project linking and `neon deploy --no-env-pull` to keep database credentials out of the working tree. Scope Neon MCP configuration with `--project-id <project-id>`.
+- If Wrangler cannot find Docker while Docker Desktop is running on macOS, add `/Applications/Docker.app/Contents/Resources/bin` to `PATH` and set `WRANGLER_DOCKER_BIN` to `/Applications/Docker.app/Contents/Resources/bin/docker` for the Wrangler command.
+- Root `pnpm dev` starts Compose PostgreSQL, runs API migrations, binds the user API to `http://localhost:3333`, and opens Turbo TUI tiles for PostgreSQL, API, and the combined Dispatch/Evaluation Wrangler session. Keep both Workers in one Wrangler process so the local Queue is shared. Code-agent UI runs use `pnpm --filter api dev:portless` so Portless assigns a worktree-prefixed URL and avoids colliding with the user API.
+
+### Port traps
+
+- `pnpm dev` preflights the API port before touching Docker: if `LOCAL_API_PORT` (default 3333) is busy it exits with the holding pid(s) rather than starting. AdonisJS's `serve` resolves its port through `get-port`, which probes every local interface address and silently falls back to a random port on `EADDRINUSE` — so "the app is not on 3333" is nearly always a stale listener, not a config problem. Inspect with `lsof -nP -iTCP:3333 -sTCP:LISTEN`. Probing only `localhost`/`0.0.0.0` is not enough on macOS: Node sets `SO_REUSEADDR`, so a listener bound to `127.0.0.1` does not block a wildcard bind. Probe each interface address, which is what `dev.mjs` does.
+- The API binds `[::1]` (IPv6 loopback) because `HOST=localhost` and `localhost` resolves to `::1` first here. Always use `http://localhost:3333`; `http://127.0.0.1:3333` is refused even when the server is healthy.
+- Orphaned `node ... bin/server.ts` processes (PPID 1) survive interrupted `pnpm dev` or ad-hoc `node ace serve` runs and keep 3333 with stale code — the one hit on 2026-10-07 was serving 500s from a deleted `/tmp/ci-check` copy. Confirm a suspect's cwd with `lsof -a -p <pid> -d cwd` before killing it.
+
+The Evaluation Worker is a queue-only Cloudflare Worker. Run `pnpm --filter @api-agent-inspector/worker dev` to start its local consumer; queue delivery logs appear in that Wrangler terminal.
+
+### Dispatch flow local dev
+
+- Keep `EVALUATION_RUNS_QUEUE` in `apps/dispatch-worker/wrangler.jsonc` bound to the existing `api-inspector-evaluations` Cloudflare Queue.
+- The control plane sends one `POST /internal/dispatch` per created evaluation, the Dispatch Worker validates the service token and publishes one message per run, and the Evaluation Worker validates the payload against Neon before claiming work. The full contract lives in `AGENTS.md` under Architecture; what matters locally is the wiring: `DISPATCH_WORKER_URL=http://localhost:8787` and `DISPATCH_SERVICE_TOKEN` in `apps/api/.env`, with the same token in `apps/dispatch-worker/.dev.vars` (see `.dev.vars.example`; both gitignored). Without `wrangler dev` running, evaluation creation still commits but flashes a dispatch error.
+- Gotcha: in `ace serve --hmr` dev, request-time `logger.info/error` output from the app process may not appear in the portless `app.log` (HMR supervisor stdio quirk); the same calls do appear in `node ace test` output — verify logging via tests, not the dev log.
+- Retry dispatch from the Evaluation Worker goes through the `DISPATCH_WORKER` service binding (`https://dispatch.internal/internal/dispatch`), not over HTTP. **That call does not complete under `wrangler dev`**: the Dispatch Worker logs `handling POST https://dispatch.internal/internal/dispatch` and never returns, so `markRetryDispatchPublished` is never reached and the retry outbox intent stays leased until it expires and is re-claimed on the next cron tick. Calling the same endpoint directly on `:8787` returns `202` and publishes normally, and the published message is consumed normally — so the handler is fine and this is the local service-binding hop. Consequence: a lease-expiry-recovered attempt never receives a message locally, so the full retry loop is only verifiable against a deployed worker. Recovered attempts waiting on this are visible as an unpublished `evaluation.run.retry_queued` outbox row plus a `queued` attempt row.
+- To exercise the Evaluation Worker's `scheduled()` recovery handler locally, use the Local Explorer endpoint with the cron in the **body**:
+
+  ```sh
+  curl -s -X POST "http://localhost:8787/cdn-cgi/local/explorer/api/local/scheduled?worker=api-agent-inspector-evaluation-worker" \
+    -H 'content-type: application/json' -d '{"cron":"* * * * *"}'
+  ```
+
+  `GET /cdn-cgi/local/scheduled` returns "we lack a handler for ScheduledEvents". The `worker` parameter must name the Evaluation Worker, otherwise the request lands on the Dispatch Worker. The response is `{"result":{"outcome":"ok"}}`; an `"exception"` outcome means the handler threw (often a stale Hyperdrive connection after `node ace migration:run` — re-run the migrations and retry).
+
+### Recovery cron — frequency and cost
+
+`"triggers": { "crons": ["* * * * *"] }` in `apps/worker/wrangler.jsonc` fires **once per minute**, not once per second: Cloudflare cron has no seconds field, and `* * * * *` is the finest granularity available (1,440 invocations/day, 43,200/month). Cost is not a concern on Workers Standard — that is 0.43% of the 10M included monthly requests, and an idle tick only runs two indexed Neon queries against an empty candidate set. Two caveats: the Workers **Free** plan caps CPU at 10ms per invocation, which an idle tick (~25-100ms wall locally) can exceed, and the retry publish is a worker-to-worker service-binding call, which is billed at the standard request rate.
+
+Keep it per-minute while the sandbox is a stub, but **revisit the lease/cron relationship once real execution lands**: `runLeaseDurationSeconds = 120` (`apps/worker/src/evaluation_run_consumer.ts`) plus minute-polling means recovery latency is bounded by the cron interval, and long real runs (provisioning, agent execution) will churn under a 120s lease. Tune the interval against observed run durations and actual lease-expiry rate — `*/2 * * * *` would already detect expiry well inside a 120s window. That is also the point to weigh Cloudflare Workflows, given the 15-minute ceiling on a single Queue consumer invocation.
+
+### Local logs, traces, and metrics
+
+While `wrangler dev` runs (wrangler >= 4.118; we pin `^4.141.0`):
+
+- **Console logs** stream to the terminal running `wrangler dev` — run it in the background with output redirected to a file, then grep the file (Effect `Effect.log*` output lands there).
+- **Local Explorer API** (agent-facing): `http://localhost:<port>/cdn-cgi/local/explorer/api` serves an OpenAPI schema, and `POST /cdn-cgi/local/explorer/api/local/observability/query` runs a **read-only SQL query** (`{"sql": "...", "params": [...]}`) over the local trace store — `spans` (trace_id, span_id, parent_id, name, kind, start_ms, duration_ms, outcome, error, JSONB `attributes` incl. HTTP status / cpu_time_ms) and `logs` (trace_id, ts_ms, level, message). Read JSONB attributes with `json(attributes)`; root invocation spans have `parent_id IS NULL`. Example:
+
+  ```sh
+  curl -s -X POST http://localhost:8787/cdn-cgi/local/explorer/api/local/observability/query \
+    -H 'content-type: application/json' \
+    -d '{"sql":"SELECT name, outcome, duration_ms, json(attributes) AS attrs FROM spans WHERE parent_id IS NULL ORDER BY start_ms DESC LIMIT 3"}'
+  ```
+
+- Press `e` in the `wrangler dev` terminal for the Local Explorer UI (human-facing traces/logs); `D` opens Chrome DevTools.
+- Local tracing is automatic — the `observability.enabled` setting in `wrangler.jsonc` applies to the **deployed** worker only.
+
+## Railway deploys (control plane)
+
+Railway project **graceful-enjoyment** (`production`) has four GitHub-connected services: `api` (control plane, built from `apps/api/Dockerfile`), `@api-agent-inspector/worker`, `@api-agent-inspector/dispatch-worker`, and `@api-agent-inspector/local-postgres`.
+
+- The `api` service deploys only when a push to `main` touches `apps/api/**` (`watchPatterns: ["/apps/api/**"]`; gitignore-style, a leading `/` anchors to the repo root).
+- **Wait for CI is enabled** on `api` (`checkSuites: true`): a push to `main` creates the deployment in `WAITING`, and Railway deploys only after every GitHub Actions workflow on that commit succeeds (`.github/workflows/ci.yml`, which runs on push to `main`); a failing workflow skips the deploy and production keeps the previous version. There is no GitHub Actions deploy job — Railway's native GitHub integration is the deployer.
+- The Railway MCP `update-service` tool does **not** expose `checkSuites`. Change it through the public GraphQL API with the authenticated CLI:
+
+  ```sh
+  # find the trigger id
+  railway api 'query($p:String!,$e:String!,$s:String!){deploymentTriggers(projectId:$p,environmentId:$e,serviceId:$s,first:10){edges{node{id branch checkSuites validCheckSuites repository}}}}' --var p=<projectId> --var e=<environmentId> --var s=<serviceId>
+  # enable Wait for CI
+  railway api 'mutation($id:String!,$input:DeploymentTriggerUpdateInput!){deploymentTriggerUpdate(id:$id,input:$input){id checkSuites}}' --variables '{"id":"<triggerId>","input":{"checkSuites":true}}'
+  ```
+
+  `validCheckSuites > 0` means Railway sees a workflow on `push` to the branch, which Wait for CI requires.
