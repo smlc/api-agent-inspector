@@ -21,6 +21,7 @@ import type {
   EvaluationTaskDefinition,
   ImmutableVersionPin,
 } from "@api-agent-inspector/shared";
+import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
 import type { ArtifactScope, ArtifactStore } from "./artifact_store.js";
 import type { EvaluationCredentialProvider } from "./credential_provider.js";
@@ -29,7 +30,11 @@ import {
   StaticEvaluationExecutionSpecificationResolver,
 } from "./evaluation_execution_specification.js";
 import type { EvaluationExecutionSpecificationResolver } from "./evaluation_execution_specification.js";
-import { EvaluationRunOrchestrator } from "./evaluation_run_orchestrator.js";
+import {
+  EvaluationRunOrchestrationError,
+  EvaluationRunOrchestrator,
+  type EvaluationRunExecution,
+} from "./evaluation_run_orchestrator.js";
 import type {
   ClaimedEvaluationRun,
   ClaimedRetryDispatches,
@@ -170,6 +175,7 @@ class FakeExecutionEnvironment
   readonly secrets = new Map<string, string>();
   destroyed = false;
   failDestroy = false;
+  failWrite = false;
   allowInternet: boolean | undefined;
   artifacts: Artifact[] = [];
   collectError: Error | undefined;
@@ -183,6 +189,7 @@ class FakeExecutionEnvironment
     path: string,
     content: string | Uint8Array,
   ): Promise<void> {
+    if (this.failWrite) throw new Error("write failed");
     this.files.set(
       path,
       typeof content === "string" ? content : new TextDecoder().decode(content),
@@ -350,11 +357,16 @@ function build(options: {
   return { repository, execution, credentials, artifacts, orchestrator };
 }
 
+const execute = (
+  orchestrator: EvaluationRunOrchestrator,
+  claim: ClaimedEvaluationRun,
+): Promise<EvaluationRunExecution> => Effect.runPromise(orchestrator.execute(claim));
+
 describe("EvaluationRunOrchestrator", () => {
   it("runs the full pipeline, persists the graded result, and cleans up", async () => {
     const { repository, execution, credentials, orchestrator } = build();
 
-    const executionOutcome = await orchestrator.execute(claimFor());
+    const executionOutcome = await execute(orchestrator, claimFor());
 
     expect(executionOutcome.persisted).toBe(true);
     expect(executionOutcome.cleanupFailures).toEqual([]);
@@ -383,7 +395,7 @@ describe("EvaluationRunOrchestrator", () => {
       },
     ];
 
-    const executionOutcome = await orchestrator.execute(claimFor());
+    const executionOutcome = await execute(orchestrator, claimFor());
 
     expect(executionOutcome.result.observedEvidence?.artifacts).toHaveLength(1);
     expect(executionOutcome.result.observedEvidence?.artifacts[0]).toMatchObject({
@@ -406,7 +418,7 @@ describe("EvaluationRunOrchestrator", () => {
       },
     };
 
-    await orchestrator.execute(claim);
+    await execute(orchestrator, claim);
 
     expect(execution.allowInternet).toBe(true);
   });
@@ -416,7 +428,7 @@ describe("EvaluationRunOrchestrator", () => {
       graderOutcome: graderResult({ status: "fail", failureCategory: "api_dx" }),
     });
 
-    const executionOutcome = await orchestrator.execute(claimFor());
+    const executionOutcome = await execute(orchestrator, claimFor());
 
     expect(executionOutcome.result).toMatchObject({
       outcome: "failed",
@@ -430,7 +442,7 @@ describe("EvaluationRunOrchestrator", () => {
       agentResult: new Error("harness exploded"),
     });
 
-    const executionOutcome = await orchestrator.execute(claimFor());
+    const executionOutcome = await execute(orchestrator, claimFor());
 
     expect(executionOutcome.result).toMatchObject({
       outcome: "failed",
@@ -442,10 +454,41 @@ describe("EvaluationRunOrchestrator", () => {
     expect(credentials.revoked).toBe(1);
   });
 
+  it("classifies a grader crash as infrastructure, keeps evidence, and still cleans up", async () => {
+    const { execution, credentials, orchestrator } = build({
+      graderOutcome: new Error("grader exploded"),
+    });
+
+    const executionOutcome = await execute(orchestrator, claimFor());
+
+    expect(executionOutcome.result).toMatchObject({
+      outcome: "failed",
+      reason: "execution_failed",
+      failureCategory: "infrastructure",
+    });
+    expect(executionOutcome.result.observedEvidence).not.toBeNull();
+    expect(execution.destroyed).toBe(true);
+    expect(credentials.revoked).toBe(1);
+  });
+
+  it("destroys the environment when a stage fails after it is created", async () => {
+    const { execution, orchestrator } = build();
+    execution.failWrite = true;
+
+    const executionOutcome = await execute(orchestrator, claimFor());
+
+    expect(executionOutcome.result).toMatchObject({
+      outcome: "failed",
+      reason: "execution_failed",
+      observedEvidence: null,
+    });
+    expect(execution.destroyed).toBe(true);
+  });
+
   it("classifies a credential provisioning failure as an environment failure", async () => {
     const { orchestrator } = build({ failProvision: true });
 
-    const executionOutcome = await orchestrator.execute(claimFor());
+    const executionOutcome = await execute(orchestrator, claimFor());
 
     expect(executionOutcome.result).toMatchObject({
       outcome: "failed",
@@ -458,7 +501,7 @@ describe("EvaluationRunOrchestrator", () => {
     const { execution, orchestrator } = build();
     execution.failDestroy = true;
 
-    const executionOutcome = await orchestrator.execute(claimFor());
+    const executionOutcome = await execute(orchestrator, claimFor());
 
     expect(executionOutcome.result.outcome).toBe("completed");
     expect(executionOutcome.cleanupFailures).toEqual(["environment"]);
@@ -468,7 +511,7 @@ describe("EvaluationRunOrchestrator", () => {
     const { repository, orchestrator } = build();
     repository.persistResult = false;
 
-    const executionOutcome = await orchestrator.execute(claimFor());
+    const executionOutcome = await execute(orchestrator, claimFor());
 
     expect(executionOutcome.persisted).toBe(false);
     expect(executionOutcome.result.outcome).toBe("completed");
@@ -479,7 +522,7 @@ describe("EvaluationRunOrchestrator", () => {
       harnesses: new Map<EvaluationAgentId, AgentHarness>(),
     });
 
-    const executionOutcome = await orchestrator.execute(claimFor());
+    const executionOutcome = await execute(orchestrator, claimFor());
 
     expect(executionOutcome.result).toMatchObject({
       outcome: "failed",
@@ -499,7 +542,7 @@ describe("EvaluationRunOrchestrator", () => {
       },
     });
 
-    const executionOutcome = await orchestrator.execute(claimFor());
+    const executionOutcome = await execute(orchestrator, claimFor());
 
     expect(executionOutcome.result).toMatchObject({
       outcome: "failed",
@@ -518,8 +561,11 @@ describe("EvaluationRunOrchestrator", () => {
       },
     });
 
-    await expect(orchestrator.execute(claimFor())).rejects.toThrow(
-      "resolver exploded",
+    const error = await Effect.runPromise(
+      Effect.flip(orchestrator.execute(claimFor())),
     );
+
+    expect(error).toBeInstanceOf(EvaluationRunOrchestrationError);
+    expect(error.cause).toMatchObject({ message: "resolver exploded" });
   });
 });
