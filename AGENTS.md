@@ -214,10 +214,17 @@ Watch out: `apps/api/inertia/css/app.css` contains global element selectors (`bu
 Verify UI/flow work with evidence, not lint/typecheck alone. Load the `self-verification`
 skill (`.opencode/skill/self-verification/SKILL.md`).
 
-- `feature-map.json` is the canonical site map (routes, features, selectors, shortcuts,
-  runnable flows). After changing routes/UI run
+- `feature-map.json` is the canonical site map (routes, features, user entry points,
+  gotchas, selectors, shortcuts, runnable flows). After changing routes/UI run
   `node .opencode/skill/self-verification/scripts/feature-map.mjs check` (drift), then
-  `sync`/`render`. Never hand-edit `FEATURE-MAP.md`.
+  `sync`/`render`; `render` also writes the generated per-feature recipe pages under
+  `features/`. Never hand-edit `FEATURE-MAP.md` or `features/*.md`.
+- Before driving anything run
+  `node .opencode/skill/self-verification/scripts/verify.mjs doctor` — one read-only check
+  that the app is reachable, Playwright loads, the DB is up, the saved session is valid, and
+  the map is in sync.
+- `verify.mjs app start`/`app stop` manage a detached dev server (reads `app.devCommand`);
+  `app stop` reaps the whole process tree — use it instead of killing by process name.
 - Drive flows and capture evidence:
   `node .opencode/skill/self-verification/scripts/verify.mjs feature <id> [--flow <flowId>]`.
   Mutating flows require `--allow-mutating`. Bundles land in `apps/api/tmp/self-verify/<run>/`

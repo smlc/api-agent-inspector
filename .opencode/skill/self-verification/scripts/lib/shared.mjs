@@ -29,6 +29,7 @@ export function fromRoot(...parts) {
 
 export const FEATURE_MAP_PATH = join(SKILL_DIR, 'feature-map.json')
 export const FEATURE_MAP_MD_PATH = join(SKILL_DIR, 'FEATURE-MAP.md')
+export const FEATURE_PAGES_DIR = join(SKILL_DIR, 'features')
 
 export function readJson(path) {
   return JSON.parse(readFileSync(path, 'utf8'))
