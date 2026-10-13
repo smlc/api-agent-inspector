@@ -1,16 +1,16 @@
-# Graph Report - api-agent-inspector  (2026-10-12)
+# Graph Report - api-agent-inspector  (2026-10-13)
 
 ## Corpus Check
-- 272 files · ~144,471 words
+- 274 files · ~146,161 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3008 nodes · 5297 edges · 270 communities (189 shown, 81 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 445 edges (avg confidence: 0.65)
+- 3038 nodes · 5359 edges · 274 communities (194 shown, 80 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 444 edges (avg confidence: 0.65)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `8401ccd1`
+- Built from commit: `1a92262c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -84,7 +84,6 @@
 - [[_COMMUNITY_Evaluation|Evaluation]]
 - [[_COMMUNITY_EvaluationRun|EvaluationRun]]
 - [[_COMMUNITY_Tenant|Tenant]]
-- [[_COMMUNITY_ApisController|ApisController]]
 - [[_COMMUNITY_GuestMiddleware|GuestMiddleware]]
 - [[_COMMUNITY_TenantMiddleware|TenantMiddleware]]
 - [[_COMMUNITY_User|User]]
@@ -264,6 +263,9 @@
 - [[_COMMUNITY_ref_path|ref_path]]
 - [[_COMMUNITY_ref_typescript_eslint|ref_typescript_eslint]]
 - [[_COMMUNITY_ref_vitest|ref_vitest]]
+- [[_COMMUNITY_remove|remove]]
+- [[_COMMUNITY_mergeProps|mergeProps]]
+- [[_COMMUNITY_save|save]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `a()` - 88 edges
@@ -278,16 +280,16 @@
 10. `API Agent Readiness Platform — Technical Design` - 28 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `repoRoot()` --calls--> `resolve()`  [INFERRED]
-  .opencode/skill/self-verification/scripts/lib/shared.mjs → apps/api/public/assets/react-vuJh4vCz.js
 - `runStaticEvaluation()` --calls--> `mapEnvironmentManifestToAgentRun()`  [INFERRED]
   apps/worker/src/static_evaluation_fixture.integration.test.ts → packages/agents/src/index.ts
 - `runStaticEvaluation()` --calls--> `mapResolvedInputsToGraderInput()`  [INFERRED]
   apps/worker/src/static_evaluation_fixture.integration.test.ts → packages/graders/src/index.ts
-- `repoRoot()` --calls--> `resolve()`  [INFERRED]
-  .opencode/skill/production-impact/scripts/lib/shared.mjs → apps/api/public/assets/react-vuJh4vCz.js
-- `gi()` --references--> `ui`  [EXTRACTED]
-  apps/api/public/assets/react-vuJh4vCz.js → turbo.json
+- `co()` --calls--> `a()`  [INFERRED]
+  apps/api/public/assets/react-vuJh4vCz.js → apps/api/public/assets/app-D3yGhjhj.js
+- `swap()` --calls--> `a()`  [INFERRED]
+  apps/api/public/assets/react-vuJh4vCz.js → apps/api/public/assets/app-D3yGhjhj.js
+- `wc()` --calls--> `a()`  [INFERRED]
+  apps/api/public/assets/react-vuJh4vCz.js → apps/api/public/assets/app-D3yGhjhj.js
 
 ## Import Cycles
 - 1-file cycle: `apps/api/config/app.ts -> apps/api/config/app.ts`
@@ -303,6 +305,7 @@
 - 1-file cycle: `apps/api/config/shield.ts -> apps/api/config/shield.ts`
 - 1-file cycle: `apps/api/config/static.ts -> apps/api/config/static.ts`
 - 1-file cycle: `apps/api/config/vite.ts -> apps/api/config/vite.ts`
+- 1-file cycle: `apps/api/eslint.config.js -> apps/api/eslint.config.js`
 - 1-file cycle: `apps/api/inertia/client.ts -> apps/api/inertia/client.ts`
 
 ## Hyperedges (group relationships)
@@ -310,7 +313,7 @@
 - **API → Environment → Tasks → Graders pipeline** — docs_api_agent_readiness_product_brief_md_four_core_primitives, docs_api_agent_readiness_product_brief_md_api_primitive, docs_api_agent_readiness_product_brief_md_environment_primitive, docs_api_agent_readiness_product_brief_md_task_primitive, docs_api_agent_readiness_product_brief_md_grader_primitive [EXTRACTED 1.00]
 - **Durable evaluation run protocol (Evaluation → Run → Attempt → GraderResult)** — docs_evaluation_api_architecture_review_html_evaluation, docs_evaluation_api_architecture_review_html_evaluation_run, docs_evaluation_api_architecture_review_html_execution_attempt, docs_evaluation_api_architecture_review_html_grader_result, docs_evaluation_api_architecture_review_html_outbox_pattern, docs_evaluation_api_architecture_review_html_configuration_snapshot [INFERRED 0.85]
 
-## Communities (270 total, 81 thin omitted)
+## Communities (274 total, 80 thin omitted)
 
 ### Community 0 - "static_evaluation_fixture.integration.test.ts"
 Cohesion: 0.12
@@ -325,8 +328,8 @@ Cohesion: 0.06
 Nodes (32): dependencies, @api-agent-inspector/agents, @api-agent-inspector/execution, @api-agent-inspector/graders, @api-agent-inspector/shared, @cloudflare/sandbox, effect, pg (+24 more)
 
 ### Community 3 - "SessionController"
-Cohesion: 0.20
-Nodes (4): SessionController, User, hashConfig, HashersList
+Cohesion: 0.09
+Nodes (21): AgentAvailability, buildEnvironmentManifest(), destroyOn, EvaluationExecutionSpecificationInput, EvaluationExecutionSpecificationResolver, EvaluationSpecificationError, pinsMatch(), renderInstructions() (+13 more)
 
 ### Community 4 - "schema.ts"
 Cohesion: 0.04
@@ -338,7 +341,7 @@ Nodes (18): ApiRow, apis, ApiSummary, chart, chartMeta, EvaluationRow, Issue, is
 
 ### Community 6 - "@adonisjs/eslint-config"
 Cohesion: 0.01
-Nodes (156): ac(), add(), an(), appendToProp(), appendWithMatching(), applyOptimisticUpdate(), ar(), cacheForToStaleAndExpires() (+148 more)
+Nodes (98): an(), appendToProp(), appendWithMatching(), applyOptimisticUpdate(), ar(), cacheForToStaleAndExpires(), cancel(), ch() (+90 more)
 
 ### Community 7 - "agents/package.json"
 Cohesion: 0.08
@@ -362,15 +365,15 @@ Nodes (24): dependencies, @adonisjs/auth, @adonisjs/core, @adonisjs/cors, @adoni
 
 ### Community 12 - "adonisrc.ts"
 Cohesion: 0.05
-Nodes (79): a(), matchesRouteNamePattern(), matchPathAgainstPattern(), V(), x(), as(), ba(), bc() (+71 more)
+Nodes (76): W(), A(), am(), as(), ba(), bc(), Bo(), ca() (+68 more)
 
 ### Community 13 - "new.tsx"
 Cohesion: 0.13
 Nodes (13): IconName, AgentOption, agents, ApiSummary, AreaOption, areas, authMethods, authMethodValues (+5 more)
 
 ### Community 14 - "scripts"
-Cohesion: 0.06
-Nodes (71): C(), ah(), am(), Au(), bh(), bm(), Bp(), ce() (+63 more)
+Cohesion: 0.11
+Nodes (26): Bp(), cm(), delete(), em(), fp(), gf(), Gp(), hf() (+18 more)
 
 ### Community 15 - "compilerOptions"
 Cohesion: 0.10
@@ -385,8 +388,8 @@ Cohesion: 0.67
 Nodes (3): DispatchEvaluationRequest, DispatchRunRequest, EvaluationRunQueueMessage
 
 ### Community 19 - "encryption.ts"
-Cohesion: 0.09
-Nodes (59): Ce(), i(), o(), al(), ap(), b(), c(), de() (+51 more)
+Cohesion: 0.08
+Nodes (77): a(), i(), matchesRouteNamePattern(), matchPathAgainstPattern(), o(), V(), x(), b() (+69 more)
 
 ### Community 20 - "dev.mjs"
 Cohesion: 0.11
@@ -407,10 +410,6 @@ Nodes (3): TenantMiddleware, storage, TenantContext
 ### Community 25 - "include"
 Cohesion: 0.22
 Nodes (8): compilerOptions, jsx, module, paths, extends, include, ~/*, @generated/*
-
-### Community 26 - "validators/user.ts"
-Cohesion: 0.18
-Nodes (4): NewAccountController, CreateAccountService, loginValidator, signupValidator
 
 ### Community 27 - "AuthMiddleware"
 Cohesion: 0.22
@@ -457,8 +456,8 @@ Cohesion: 0.04
 Nodes (44): Agent harness abstraction, API Agent Readiness Platform — Technical Design, Architectural boundary, Cloudflare Sandbox responsibilities, Core model, Dashboard MVP, Development phases, Evaluation lifecycle (+36 more)
 
 ### Community 41 - "configuration_snapshot.ts"
-Cohesion: 0.17
-Nodes (24): CreateEvaluationRequest, CreateEvaluationResponse, EvaluationRunSummary, EvaluationAgentId, evaluationAgentIds, EvaluationAreaId, evaluationAreaIds, EvaluationAuthMethod (+16 more)
+Cohesion: 0.15
+Nodes (27): CreateEvaluationRequest, CreateEvaluationResponse, EvaluationRunSummary, EvaluationAgentId, evaluationAgentIds, EvaluationAreaId, evaluationAreaIds, EvaluationAuthMethod (+19 more)
 
 ### Community 44 - "HttpExceptionHandler"
 Cohesion: 0.28
@@ -469,8 +468,8 @@ Cohesion: 0.04
 Nodes (44): Agent Prompt Guide, Border-First Elevation Philosophy, Border Radius, Components, CSS Custom Properties, Dashboard Card, Dashboard Table Row, Do (+36 more)
 
 ### Community 46 - "logger.ts"
-Cohesion: 0.08
-Nodes (36): ae(), Bn(), br(), ch(), clientVisit(), cr(), extend(), g() (+28 more)
+Cohesion: 0.11
+Nodes (30): ae(), Bn(), br(), clientVisit(), cr(), Gr(), handleDefault(), Hn() (+22 more)
 
 ### Community 47 - "opencode-logo-dark.svg"
 Cohesion: 0.83
@@ -482,19 +481,19 @@ Nodes (3): Inertia Dashboard Branding, Light Theme Logo Variant, OpenCode Brand 
 
 ### Community 49 - "types.ts"
 Cohesion: 0.09
-Nodes (35): af(), Bd(), cf(), d(), df(), dt(), ef(), Fd() (+27 more)
+Nodes (37): We(), af(), Bd(), cf(), df(), dt(), ef(), extend() (+29 more)
 
 ### Community 51 - "ContainerBindingsMiddleware"
-Cohesion: 0.12
-Nodes (35): Bu(), Ci(), cl(), Cp(), Cu(), eu(), Fu(), hu() (+27 more)
+Cohesion: 0.08
+Nodes (50): Au(), bl(), bm(), Bu(), Ci(), cl(), Cp(), createWayfinderCallback() (+42 more)
 
 ### Community 53 - "cors.ts"
 Cohesion: 0.08
-Nodes (24): B(), catch(), current(), de(), dt(), #f(), get(), head() (+16 more)
+Nodes (44): B(), c(), catch(), Ce(), constructor(), create(), current(), d() (+36 more)
 
 ### Community 56 - "1789747339600_create_apis_table.ts"
-Cohesion: 0.09
-Nodes (34): Oe(), W(), be(), bl(), ca(), createWayfinderCallback(), dp(), ep() (+26 more)
+Cohesion: 0.17
+Nodes (19): Oe(), be(), dp(), h(), j(), Je(), ke(), le() (+11 more)
 
 ### Community 57 - "1789747339603_create_evaluation_status_history_table.ts"
 Cohesion: 0.08
@@ -513,7 +512,7 @@ Cohesion: 0.29
 Nodes (6): type, url, mcp, Doc Cloudflare, plugin, $schema
 
 ### Community 61 - "api/eslint.config.js"
-Cohesion: 0.47
+Cohesion: 0.70
 Nodes (3): boundaryElements, boundaryPlugin, httpClientPackages
 
 ### Community 65 - "NewAccountController"
@@ -521,12 +520,12 @@ Cohesion: 0.08
 Nodes (25): 10. Task progression, 11. Primitive #4 — Graders, 13. Evaluation model, 14. The evaluation lifecycle, 15. Evidence, 16. Agent Readiness Score, 17. Why a single score is not enough, 19. Failure taxonomy (+17 more)
 
 ### Community 66 - "Api"
-Cohesion: 0.16
-Nodes (20): ds(), et(), fs(), gs(), hs(), ks(), Ld(), Md() (+12 more)
+Cohesion: 0.15
+Nodes (20): bs(), ds(), et(), fs(), ks(), Ld(), Md(), ms() (+12 more)
 
 ### Community 67 - "EvaluationSandboxDurableObject"
-Cohesion: 0.12
-Nodes (5): CloudflareEvaluationWorkerEnvironment, CloudflareExecutionEnvironment, EvaluationSandboxDurableObject, normalizeWorkspacePath(), notConfiguredCredentialProvider
+Cohesion: 0.14
+Nodes (5): EvaluationSandboxDurableObject, normalizeWorkspacePath(), createObject(), createStorage(), execCalls
 
 ### Community 68 - "ref_vitest"
 Cohesion: 0.12
@@ -541,16 +540,16 @@ Cohesion: 0.11
 Nodes (16): classifyAgentRunFailure(), FailureCategory, Grader, GraderEvidence, GraderInput, GraderInputMappingError, GraderInputMappingRequest, GraderResult (+8 more)
 
 ### Community 72 - "Evaluation"
-Cohesion: 0.14
-Nodes (15): bs(), bt(), cc(), dh(), gf(), Gh(), go(), ja() (+7 more)
+Cohesion: 0.10
+Nodes (35): bt(), cc(), dc(), dh(), di(), ea(), Ei(), es() (+27 more)
 
 ### Community 73 - "EvaluationRun"
-Cohesion: 0.16
-Nodes (14): constructor(), create(), delete(), #e(), fe(), finally(), #g(), #h() (+6 more)
+Cohesion: 0.09
+Nodes (28): ac(), add(), ah(), bh(), Du(), exists(), findCached(), findInFlight() (+20 more)
 
 ### Community 74 - "Tenant"
-Cohesion: 0.16
-Nodes (6): Tenant, tokens, tokens, validSharedPins, createTenantWithUser(), createEvaluation()
+Cohesion: 0.09
+Nodes (11): NewAccountController, SessionController, Tenant, User, CreateAccountService, hashConfig, HashersList, tokens (+3 more)
 
 ### Community 76 - "GuestMiddleware"
 Cohesion: 0.18
@@ -561,8 +560,8 @@ Cohesion: 0.18
 Nodes (11): 2. Overview / Home Dashboard, Agent readiness, APIs monitored, APIs section, Evaluations, Goal, Header area, Issues to fix (+3 more)
 
 ### Community 78 - "User"
-Cohesion: 0.29
-Nodes (10): doReload(), getHeader(), handleNonInertiaResponse(), hasHeader(), hasStatus(), isInertiaRedirect(), isInertiaResponse(), isLocationVisit() (+2 more)
+Cohesion: 0.39
+Nodes (8): getHeader(), handleNonInertiaResponse(), hasHeader(), hasStatus(), isInertiaRedirect(), isInertiaResponse(), isLocationVisit(), locationVisit()
 
 ### Community 79 - "UserTransformer"
 Cohesion: 0.20
@@ -577,28 +576,24 @@ Cohesion: 0.22
 Nodes (9): scripts, build, dev, dev:portless, format, lint, start, test (+1 more)
 
 ### Community 82 - "1789747339601_create_evaluations_table.ts"
-Cohesion: 0.44
-Nodes (9): c(), d(), flush(), n(), r(), s(), st(), transform() (+1 more)
+Cohesion: 0.19
+Nodes (3): taskKeysByArea, tokens, validSharedPins
 
 ### Community 83 - "1789747339602_create_evaluation_runs_table.ts"
-Cohesion: 0.53
-Nodes (9): r(), bi(), fi(), gi(), hi(), _i(), mi(), pi() (+1 more)
+Cohesion: 0.26
+Nodes (14): r(), bi(), fi(), gi(), hi(), _i(), Ji(), Ki() (+6 more)
 
 ### Community 84 - "1789747339604_create_evaluation_outbox_table.ts"
-Cohesion: 0.31
-Nodes (9): A(), Do(), Fo(), no(), oe(), oo(), Po(), rc() (+1 more)
-
-### Community 85 - "1789747339605_create_evaluation_run_status_history_table.ts"
-Cohesion: 0.39
-Nodes (5): b(), E(), S(), T(), w()
+Cohesion: 0.18
+Nodes (12): er(), fireInternalEvent(), handlePopstateEvent(), hasPendingOptimistic(), onMissingHistoryItem(), pageUrl(), preserveEqualProps(), preserveOptimisticProps() (+4 more)
 
 ### Community 87 - "evaluations.spec.ts"
 Cohesion: 0.25
 Nodes (8): inertia/app.tsx, css, dynamicImports, file, imports, isEntry, name, src
 
 ### Community 88 - "tenancy.spec.ts"
-Cohesion: 0.29
-Nodes (3): createObject(), createStorage(), execCalls
+Cohesion: 0.20
+Nodes (10): constructor(), create(), fire(), resolveType(), scheduleNext(), setupVisibilityListener(), start(), stop() (+2 more)
 
 ### Community 89 - "verify.mjs"
 Cohesion: 0.06
@@ -607,6 +602,10 @@ Nodes (72): checkMap(), featureSlug(), findMatches(), main(), normalizePath(), p
 ### Community 90 - "dispatch-worker/package.json"
 Cohesion: 0.08
 Nodes (24): dependencies, @api-agent-inspector/shared, effect, devDependencies, @cloudflare/workers-types, eslint, @eslint/js, typescript (+16 more)
+
+### Community 91 - "evaluation_outbox.ts"
+Cohesion: 0.24
+Nodes (10): doReload(), getPendingVisit(), getPrefetchParams(), getVisitEvents(), patch(), post(), prefetch(), put() (+2 more)
 
 ### Community 92 - "evaluation_run_status_history.ts"
 Cohesion: 0.25
@@ -645,8 +644,8 @@ Cohesion: 0.29
 Nodes (7): 10. API Detail --- Configuration Tab, Actions, API connection, Authentication, Configuration sections, Evaluation settings, Goal
 
 ### Community 105 - "prelude.mjs"
-Cohesion: 0.08
-Nodes (57): resolve(), resolveComponent(), set(), setPropsQuietly(), setQuietly(), BOOLEAN_FLAGS, commandCheck(), commandResources() (+49 more)
+Cohesion: 0.09
+Nodes (52): BOOLEAN_FLAGS, commandCheck(), commandResources(), commandVerdict(), hasCitation(), isCitation(), main(), printFinding() (+44 more)
 
 ### Community 106 - "dispatch-worker/src/index.ts"
 Cohesion: 0.15
@@ -765,8 +764,8 @@ Cohesion: 0.18
 Nodes (4): plugins, runnerHooks, FakeDispatchWorker, RecordedDispatchRequest
 
 ### Community 141 - "evaluation_response_service.ts"
-Cohesion: 0.11
-Nodes (13): Evaluation, EvaluationOutbox, EvaluationRun, EvaluationRunStatusHistory, EvaluationStatusHistory, CreateEvaluationService, taskKeysByArea, DispatchEvaluationService (+5 more)
+Cohesion: 0.12
+Nodes (11): Evaluation, EvaluationOutbox, EvaluationRun, EvaluationRunStatusHistory, EvaluationStatusHistory, CreateEvaluationService, DispatchEvaluationService, EvaluationResponseService (+3 more)
 
 ### Community 142 - "OutboundHttpClientProvider"
 Cohesion: 0.40
@@ -793,8 +792,8 @@ Cohesion: 0.40
 Nodes (5): 8. API Detail --- Failures Tab, Failure detail, Failure list, Failure overview, Goal
 
 ### Community 148 - "evaluation_run_orchestrator.test.ts"
-Cohesion: 0.11
-Nodes (13): artifactPathSegments(), R2ArtifactStore, ArtifactScope, ArtifactStore, EvaluationRunOrchestratorDeps, build(), completedAgentResult, FakeArtifactStore (+5 more)
+Cohesion: 0.12
+Nodes (13): artifactPathSegments(), R2ArtifactStore, ArtifactScope, ArtifactStore, build(), completedAgentResult, FakeArtifactStore, FakeGrader (+5 more)
 
 ### Community 149 - "WebSocket Servers"
 Cohesion: 0.40
@@ -913,24 +912,28 @@ Cohesion: 0.50
 Nodes (4): 18. Recommendations engine, Critical, High impact, Medium
 
 ### Community 185 - "evaluation_execution_specification.test.ts"
-Cohesion: 0.22
-Nodes (9): activeRunStatuses, AttemptRow, OutboxRow, RecoveryRow, RunRow, terminalRunStatuses, decodeEvaluationRunQueueMessage, evaluationRunQueueMessageSchema (+1 more)
+Cohesion: 0.20
+Nodes (10): flushByCacheTags(), getDataFromResponse(), getPageResponse(), getScopedErrors(), isHttpException(), process(), processNext(), processQueue() (+2 more)
 
 ### Community 186 - "main.ts"
-Cohesion: 0.16
-Nodes (17): createCloudflareWorkerAdapters(), ConsumableClaimOutcome, EvaluationRunConsumer, EvaluationRunConsumptionResult, PendingRetryDispatch, PersistedEvaluationRun, dispatchRetry(), EvaluationRunBatch (+9 more)
+Cohesion: 0.11
+Nodes (20): CloudflareEvaluationWorkerEnvironment, DispatchWorkerClient, createCloudflareWorkerAdapters(), notConfiguredCredentialProvider, ConsumableClaimOutcome, EvaluationRunConsumer, EvaluationRunConsumptionResult, PendingRetryDispatch (+12 more)
 
 ### Community 187 - "postgres_evaluation_run_repository.ts"
-Cohesion: 0.12
-Nodes (6): PostgresEvaluationRunRepository, claimFor(), FakeRepository, ClaimedRetryDispatches, EvaluationRunClaimOutcome, EvaluationRunExecutionPhase
+Cohesion: 0.07
+Nodes (19): activeRunStatuses, AttemptRow, runIntegrationTest, OutboxRow, PostgresEvaluationRunRepository, RecoveryRow, RunRow, terminalRunStatuses (+11 more)
 
 ### Community 188 - "evaluation_task_definition.ts"
 Cohesion: 0.18
 Nodes (19): isRecord(), isImmutableVersionPin(), mutableReferenceAliases, normalizeImmutableVersionPin(), PinValidationIssue, serializeImmutableVersionPin(), validateImmutableVersionPin(), validateRequiredText() (+11 more)
 
 ### Community 189 - "evaluation_run_consumer.test.ts"
-Cohesion: 0.13
-Nodes (10): runIntegrationTest, claim, completedResult, consume, message, run(), EvaluationRunExecution, message (+2 more)
+Cohesion: 0.12
+Nodes (7): claim, completedResult, consume, message, run(), EvaluationRunExecution, EvaluationRunRepository
+
+### Community 190 - "DispatchWorkerClient"
+Cohesion: 0.29
+Nodes (7): createVisitId(), flash(), performClientVisit(), performInstantSwap(), preserveOncePropsOnInstantVisit(), resolvePreserveOption(), setPreserveOptions()
 
 ### Community 191 - "redaction.ts"
 Cohesion: 0.31
@@ -953,8 +956,8 @@ Cohesion: 0.50
 Nodes (4): 9. API Detail --- Recommendations Tab, Goal, Recommendation detail, Recommendation list
 
 ### Community 198 - "evaluation_run_orchestrator.ts"
-Cohesion: 0.18
-Nodes (13): EvaluationRunConsumerDeps, buildEnvironmentManifest(), buildErrorResult(), buildGradedResult(), destroyOn, EvaluationRunOrchestrator, failureResult(), findRunCredentialProvisioning() (+5 more)
+Cohesion: 0.19
+Nodes (12): EvaluationExecutionSpecification, EvaluationSpecificationErrorCategory, EvaluationRunConsumerDeps, buildErrorResult(), buildGradedResult(), EvaluationRunOrchestrator, failureResult(), findRunCredentialProvisioning() (+4 more)
 
 ### Community 199 - "WebSocket Servers"
 Cohesion: 0.50
@@ -981,8 +984,20 @@ Cohesion: 0.25
 Nodes (6): credentialShapes, dockerfile, workspaceImage, WranglerConfig, WranglerContainer, WranglerImage
 
 ### Community 213 - "immutable_pins.ts"
-Cohesion: 0.15
-Nodes (13): isEvaluationConfigurationSnapshot(), normalizeEvaluationConfigurationSnapshot(), serializeEvaluationConfigurationSnapshot(), completeConfigurationSnapshot, completeTargetConfiguration, invalidConfigurationSnapshotFixtures, invalidTargetFixtures, observedOnlyFixture (+5 more)
+Cohesion: 0.17
+Nodes (10): completeConfigurationSnapshot, completeTargetConfiguration, invalidConfigurationSnapshotFixtures, invalidTargetFixtures, observedOnlyFixture, validCredentialProvisioning, validObservedEvidence, validPin (+2 more)
+
+### Community 270 - "remove"
+Cohesion: 0.40
+Nodes (5): clear(), clearTimer(), flush(), remove(), scheduleForRemoval()
+
+### Community 271 - "mergeProps"
+Cohesion: 0.50
+Nodes (5): deepMergeObjects(), isObject(), mergeProps(), mergeRescuedProps(), shouldPreserveErrors()
+
+### Community 272 - "save"
+Cohesion: 0.40
+Nodes (5): getScrollRegions(), onScroll(), regions(), restoreScrollRegions(), save()
 
 ## Ambiguous Edges - Review These
 - `Recommendations Engine` → `Configuration Snapshot (frozen versions per evaluation)`  [AMBIGUOUS]
@@ -991,9 +1006,9 @@ Nodes (13): isEvaluationConfigurationSnapshot(), normalizeEvaluationConfiguratio
   apps/api/inertia/assets/opencode-logo-dark.svg · relation: rationale_for
 
 ## Knowledge Gaps
-- **1143 isolated node(s):** `$schema`, `plugin`, `type`, `url`, `@opencode-ai/plugin` (+1138 more)
+- **1146 isolated node(s):** `$schema`, `plugin`, `type`, `url`, `@opencode-ai/plugin` (+1141 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **81 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **80 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
@@ -1002,12 +1017,12 @@ _Questions this graph is uniquely positioned to answer:_
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
 - **What is the exact relationship between `OpenCode Brand Logo` and `opencode-logo-dark.svg`?**
   _Edge tagged AMBIGUOUS (relation: rationale_for) - confidence is low._
-- **Why does `resolve()` connect `prelude.mjs` to `verify.mjs`, `@adonisjs/eslint-config`?**
-  _High betweenness centrality (0.157) - this node is a cross-community bridge._
-- **Why does `repoRoot()` connect `verify.mjs` to `prelude.mjs`?**
-  _High betweenness centrality (0.149) - this node is a cross-community bridge._
-- **Why does `normalizeEvaluationConfigurationSnapshot()` connect `immutable_pins.ts` to `configuration_snapshot.ts`, `evaluation_task_definition.ts`, `evaluation_response_service.ts`?**
-  _High betweenness centrality (0.098) - this node is a cross-community bridge._
+- **Why does `normalizeEvaluationConfigurationSnapshot()` connect `configuration_snapshot.ts` to `evaluation_task_definition.ts`, `evaluation_response_service.ts`?**
+  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+- **Why does `mapResolvedInputsToGraderInput()` connect `graders/src/index.test.ts` to `static_evaluation_fixture.integration.test.ts`, `evaluation_observed_evidence.ts`, `evaluation_task_definition.ts`, `evaluation_run_orchestrator.ts`?**
+  _High betweenness centrality (0.026) - this node is a cross-community bridge._
+- **Why does `normalizeImmutableVersionPin()` connect `evaluation_task_definition.ts` to `configuration_snapshot.ts`?**
+  _High betweenness centrality (0.022) - this node is a cross-community bridge._
 - **Are the 81 inferred relationships involving `a()` (e.g. with `i()` and `n()`) actually correct?**
   _`a()` has 81 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 43 inferred relationships involving `n()` (e.g. with `al()` and `bt()`) actually correct?**

@@ -565,8 +565,8 @@
     "semantic_hash": "3bca9c12d94167526e83585441a0aff6"
   },
   "AGENTS.md": {
-    "mtime": 1791723969.5179775,
-    "ast_hash": "a21250fa087c386e51fda25dc9e68ece",
+    "mtime": 1791893895.717469,
+    "ast_hash": "aec6bceffcbcbacdc2bc539992a4deac",
     "semantic_hash": ""
   },
   "README.md": {
@@ -580,8 +580,8 @@
     "semantic_hash": ""
   },
   "docs/api-agent-readiness-technical-design-updated.md": {
-    "mtime": 1791841873.3350546,
-    "ast_hash": "b0ee03165bb6f599f1d22faf667f742e",
+    "mtime": 1791894008.0729477,
+    "ast_hash": "90930ffdf6a2e12831af5b407a35f27d",
     "semantic_hash": ""
   },
   "docs/api-agent-readiness-ui-spec.md": {
@@ -670,27 +670,27 @@
     "semantic_hash": ""
   },
   ".opencode/skill/self-verification/scripts/feature-map.mjs": {
-    "mtime": 1791842117.8552394,
+    "mtime": 1791893895.7142825,
     "ast_hash": "5bdb4f45c743fe08e858c70ffd9b57e3",
     "semantic_hash": ""
   },
   ".opencode/skill/self-verification/scripts/lib/shared.mjs": {
-    "mtime": 1791842091.3595352,
+    "mtime": 1791893895.7155688,
     "ast_hash": "8aa04a12343aeccdaac84478d9fa3ba5",
     "semantic_hash": ""
   },
   ".opencode/skill/self-verification/scripts/verify.mjs": {
-    "mtime": 1791842451.4649794,
+    "mtime": 1791893895.716506,
     "ast_hash": "e8a7a82126fa04819222f79ecea560f6",
     "semantic_hash": ""
   },
   ".opencode/skill/self-verification/FEATURE-MAP.md": {
-    "mtime": 1791842121.9760416,
+    "mtime": 1791893895.7088733,
     "ast_hash": "dd2a1a6cf189f484c6d2f2eb0d4a203d",
     "semantic_hash": ""
   },
   ".opencode/skill/self-verification/SKILL.md": {
-    "mtime": 1791842228.3369358,
+    "mtime": 1791893895.7095487,
     "ast_hash": "65d4833606d403781656a1a2e87e1c75",
     "semantic_hash": ""
   },
@@ -855,8 +855,8 @@
     "semantic_hash": ""
   },
   "apps/worker/src/adapters/cloudflare/worker_adapters.ts": {
-    "mtime": 1791841873.3302007,
-    "ast_hash": "93b1ca5c55e7602b24988f96bacf7e30",
+    "mtime": 1791894008.0647867,
+    "ast_hash": "07078b407198d20c7936c45b1895b150",
     "semantic_hash": ""
   },
   "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.ts": {
@@ -1249,8 +1249,8 @@
     "semantic_hash": ""
   },
   "packages/shared/src/status/evaluation_status.ts": {
-    "mtime": 1791841873.3478694,
-    "ast_hash": "509fd566d11930fe4036d48c1daf57c9",
+    "mtime": 1791894008.0937915,
+    "ast_hash": "ca74f65a02a57cef2bf31fa9c7d05715",
     "semantic_hash": ""
   },
   "packages/shared/src/task/evaluation_task_definition.test.ts": {
@@ -1284,13 +1284,13 @@
     "semantic_hash": ""
   },
   "apps/worker/src/evaluation_run_orchestrator.test.ts": {
-    "mtime": 1791841873.331938,
-    "ast_hash": "7f511ea3126c67fd4c259b4f273fa49c",
+    "mtime": 1791894008.0686593,
+    "ast_hash": "7eb19adcdce8cbf1cd7125ced9eb31e0",
     "semantic_hash": ""
   },
   "apps/worker/src/evaluation_run_orchestrator.ts": {
-    "mtime": 1791841873.3332255,
-    "ast_hash": "e0b29c76cab5606ed5ae33f05c0d90d5",
+    "mtime": 1791894008.070009,
+    "ast_hash": "1ec700d0fbaaed3f9d31f33405548179",
     "semantic_hash": ""
   },
   "apps/worker/src/testing/valid_configuration_snapshot.ts": {
@@ -1324,7 +1324,7 @@
     "semantic_hash": ""
   },
   ".opencode/skill/self-verification/feature-map.json": {
-    "mtime": 1791842065.9808226,
+    "mtime": 1791893895.710331,
     "ast_hash": "18f719ce8c83fa721ecec139d6f1c83f",
     "semantic_hash": ""
   },
@@ -1389,47 +1389,47 @@
     "semantic_hash": ""
   },
   ".opencode/skill/self-verification/features/README.md": {
-    "mtime": 1791842121.9811954,
+    "mtime": 1791893895.7109792,
     "ast_hash": "99f046305995819d99cd8b31a5517975",
     "semantic_hash": ""
   },
   ".opencode/skill/self-verification/features/api-v1-evaluations.md": {
-    "mtime": 1791842121.9807634,
+    "mtime": 1791893895.7113605,
     "ast_hash": "13dced1d7df665ffd26faf567d3d0dea",
     "semantic_hash": ""
   },
   ".opencode/skill/self-verification/features/auth-login.md": {
-    "mtime": 1791842121.9791493,
+    "mtime": 1791893895.7117026,
     "ast_hash": "bc2e70ca6f3790b39c380ac2ff08c449",
     "semantic_hash": ""
   },
   ".opencode/skill/self-verification/features/auth-signup.md": {
-    "mtime": 1791842121.9788454,
+    "mtime": 1791893895.7120318,
     "ast_hash": "7f7c77c84ebb328b29b3de5f34fd0dfb",
     "semantic_hash": ""
   },
   ".opencode/skill/self-verification/features/evaluations-new.md": {
-    "mtime": 1791842121.9804842,
+    "mtime": 1791893895.7123485,
     "ast_hash": "3d55a42467f58e7fb8cf5411337c56cc",
     "semantic_hash": ""
   },
   ".opencode/skill/self-verification/features/overview-dashboard.md": {
-    "mtime": 1791842121.9801285,
+    "mtime": 1791893895.7126694,
     "ast_hash": "26c286cd5621a5ffaadeebbd8c1fd4ba",
     "semantic_hash": ""
   },
   ".opencode/skill/self-verification/features/overview-first-evaluation.md": {
-    "mtime": 1791842121.979796,
+    "mtime": 1791893895.7129948,
     "ast_hash": "bf824173faa51d61e289df9fb05f4194",
     "semantic_hash": ""
   },
   ".opencode/skill/self-verification/features/overview-get-started.md": {
-    "mtime": 1791842121.9794946,
+    "mtime": 1791893895.713329,
     "ast_hash": "a10918dd32e717a4dc5da73a58a6d4ba",
     "semantic_hash": ""
   },
   ".opencode/skill/self-verification/features/shell-sidebar.md": {
-    "mtime": 1791842121.978422,
+    "mtime": 1791893895.7136805,
     "ast_hash": "572809f0684a6f4919aa6fb91f5cbcd2",
     "semantic_hash": ""
   },
@@ -1451,6 +1451,16 @@
   "apps/api/public/assets/writing-Chb9JeCe.svg": {
     "mtime": 1791560674.5078301,
     "ast_hash": "95e679d6fa2ae1a0c39836d4fcc9e0a1",
+    "semantic_hash": ""
+  },
+  "apps/worker/src/evaluation_execution_specification.test.ts": {
+    "mtime": 1791894008.065622,
+    "ast_hash": "4faa8b31aed71dacb0a50fe6863a51d0",
+    "semantic_hash": ""
+  },
+  "apps/worker/src/evaluation_execution_specification.ts": {
+    "mtime": 1791894008.066236,
+    "ast_hash": "5dbe48a9ed749f9fbf85f260ba5c65d0",
     "semantic_hash": ""
   }
 }

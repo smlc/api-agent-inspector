@@ -70,6 +70,7 @@ export const evaluationRunFailureCategories = [
   "agent",
   "environment",
   "infrastructure",
+  "configuration",
   "grader",
 ] as const;
 export type EvaluationRunFailureCategory =
