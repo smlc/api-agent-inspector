@@ -24,6 +24,11 @@ import type {
 import { describe, expect, it } from "vitest";
 import type { ArtifactScope, ArtifactStore } from "./artifact_store.js";
 import type { EvaluationCredentialProvider } from "./credential_provider.js";
+import {
+  EvaluationSpecificationError,
+  StaticEvaluationExecutionSpecificationResolver,
+} from "./evaluation_execution_specification.js";
+import type { EvaluationExecutionSpecificationResolver } from "./evaluation_execution_specification.js";
 import { EvaluationRunOrchestrator } from "./evaluation_run_orchestrator.js";
 import type {
   ClaimedEvaluationRun,
@@ -308,6 +313,7 @@ function build(options: {
   graderOutcome?: GraderResult | Error;
   failProvision?: boolean;
   harnesses?: Map<EvaluationAgentId, AgentHarness>;
+  specificationResolver?: EvaluationExecutionSpecificationResolver;
 } = {}): Harness {
   const repository = new FakeRepository();
   const execution = new FakeExecutionEnvironment();
@@ -330,9 +336,15 @@ function build(options: {
     graders: new Map<string, Grader>([
       [graderId, new FakeGrader(options.graderOutcome ?? graderResult())],
     ]),
-    taskDefinitions: new Map<string, EvaluationTaskDefinition>([
-      [taskKey, taskDefinition],
-    ]),
+    specificationResolver:
+      options.specificationResolver ??
+      new StaticEvaluationExecutionSpecificationResolver({
+        taskCatalog: new Map<string, EvaluationTaskDefinition>([
+          [taskKey, taskDefinition],
+        ]),
+        graderCatalog: new Map([[graderId, pin("1.0.0")]]),
+        availableAgentIds: harnesses,
+      }),
   });
 
   return { repository, execution, credentials, artifacts, orchestrator };
@@ -471,10 +483,43 @@ describe("EvaluationRunOrchestrator", () => {
 
     expect(executionOutcome.result).toMatchObject({
       outcome: "failed",
-      reason: "agent_harness_unavailable",
-      failureCategory: "infrastructure",
+      reason: "specification_unknown_harness",
+      failureCategory: "configuration",
     });
     expect(repository.phases).toEqual([]);
     expect(execution.destroyed).toBe(false);
+  });
+
+  it("records a specification rejection as a configuration failure", async () => {
+    const { repository, orchestrator } = build({
+      specificationResolver: {
+        resolve: () => {
+          throw new EvaluationSpecificationError("grader_pin_mismatch");
+        },
+      },
+    });
+
+    const executionOutcome = await orchestrator.execute(claimFor());
+
+    expect(executionOutcome.result).toMatchObject({
+      outcome: "failed",
+      reason: "specification_grader_pin_mismatch",
+      failureCategory: "configuration",
+    });
+    expect(repository.phases).toEqual([]);
+  });
+
+  it("propagates unexpected specification resolver errors", async () => {
+    const { orchestrator } = build({
+      specificationResolver: {
+        resolve: () => {
+          throw new Error("resolver exploded");
+        },
+      },
+    });
+
+    await expect(orchestrator.execute(claimFor())).rejects.toThrow(
+      "resolver exploded",
+    );
   });
 });
