@@ -75,7 +75,7 @@ describe("environment manifest", () => {
       expect.arrayContaining([
         {
           field: "repository.kind",
-          message: "must be empty",
+          message: "must be empty or inline",
         },
         {
           field: "repository.workingDirectory",
@@ -106,6 +106,63 @@ describe("environment manifest", () => {
       "cancellation",
       "retry",
     ]);
-    expect(serializeEnvironmentManifest(manifest)).toBe(JSON.stringify(normalized));
+    expect(serializeEnvironmentManifest(manifest)).toBe(
+      JSON.stringify(normalized),
+    );
+  });
+
+  it("accepts and normalizes inline repository files", () => {
+    const inlineManifest: EnvironmentManifest = {
+      ...manifest,
+      repository: {
+        kind: "inline",
+        workingDirectory: "/workspace",
+        files: [
+          { path: " server.go ", content: "package main" },
+          { path: "go.mod", content: "module example.com/app" },
+        ],
+      },
+    };
+
+    expect(validateEnvironmentManifest(inlineManifest)).toEqual([]);
+    expect(isEnvironmentManifest(inlineManifest)).toBe(true);
+    expect(normalizeEnvironmentManifest(inlineManifest).repository).toEqual({
+      kind: "inline",
+      workingDirectory: "/workspace",
+      files: [
+        { path: "go.mod", content: "module example.com/app" },
+        { path: "server.go", content: "package main" },
+      ],
+    });
+  });
+
+  it("rejects repository files that escape the workspace", () => {
+    const issues = validateEnvironmentManifest({
+      ...manifest,
+      repository: {
+        kind: "inline",
+        workingDirectory: "/workspace",
+        files: [
+          { path: "/etc/passwd", content: "x" },
+          { path: "../outside.go", content: "x" },
+          { path: "dup.go", content: "x" },
+          { path: "dup.go", content: "y" },
+        ],
+      },
+    });
+
+    expect(issues).toEqual(
+      expect.arrayContaining([
+        {
+          field: "repository.files[0].path",
+          message: "must be a relative path without parent traversal",
+        },
+        {
+          field: "repository.files[1].path",
+          message: "must be a relative path without parent traversal",
+        },
+        { field: "repository.files[3].path", message: "must be unique" },
+      ]),
+    );
   });
 });

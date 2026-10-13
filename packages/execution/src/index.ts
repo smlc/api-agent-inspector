@@ -15,10 +15,18 @@ export interface EnvironmentHandle {
 export type EnvironmentCleanupTrigger =
   "success" | "failure" | "timeout" | "cancellation" | "retry";
 
-export interface EnvironmentRepository {
-  kind: "empty";
-  workingDirectory: string;
+export interface EnvironmentRepositoryFile {
+  path: string;
+  content: string;
 }
+
+export type EnvironmentRepository =
+  | { kind: "empty"; workingDirectory: string }
+  | {
+      kind: "inline";
+      workingDirectory: string;
+      files: EnvironmentRepositoryFile[];
+    };
 
 export interface EnvironmentTask {
   scenario: string;
@@ -83,6 +91,62 @@ function validatePath(
   }
 }
 
+function validateRelativePath(
+  value: unknown,
+  field: string,
+  issues: EnvironmentManifestValidationIssue[],
+) {
+  validateText(value, field, issues);
+  const path = typeof value === "string" ? value.trim() : "";
+  if (path !== "" && (path.startsWith("/") || path.includes(".."))) {
+    issues.push({
+      field,
+      message: "must be a relative path without parent traversal",
+    });
+  }
+}
+
+function validateRepositoryFiles(
+  value: unknown,
+  issues: EnvironmentManifestValidationIssue[],
+) {
+  const field = "repository.files";
+  if (!Array.isArray(value)) {
+    issues.push({ field, message: "must be an array" });
+    return;
+  }
+
+  const seen = new Set<string>();
+  value.forEach((file, index) => {
+    if (!isRecord(file)) {
+      issues.push({
+        field: `${field}[${index}]`,
+        message: "must be an object",
+      });
+      return;
+    }
+
+    validateRelativePath(file.path, `${field}[${index}].path`, issues);
+    if (typeof file.content !== "string") {
+      issues.push({
+        field: `${field}[${index}].content`,
+        message: "must be a string",
+      });
+    }
+
+    if (typeof file.path === "string") {
+      const normalizedPath = file.path.trim();
+      if (seen.has(normalizedPath)) {
+        issues.push({
+          field: `${field}[${index}].path`,
+          message: "must be unique",
+        });
+      }
+      seen.add(normalizedPath);
+    }
+  });
+}
+
 function validateCommands(
   value: unknown,
   field: string,
@@ -116,14 +180,22 @@ export function validateEnvironmentManifest(
   if (!isRecord(value.repository)) {
     issues.push({ field: "repository", message: "must be an object" });
   } else {
-    if (value.repository.kind !== "empty") {
-      issues.push({ field: "repository.kind", message: "must be empty" });
+    const kind = value.repository.kind;
+    if (kind !== "empty" && kind !== "inline") {
+      issues.push({
+        field: "repository.kind",
+        message: "must be empty or inline",
+      });
     }
     validatePath(
       value.repository.workingDirectory,
       "repository.workingDirectory",
       issues,
     );
+
+    if (kind === "inline") {
+      validateRepositoryFiles(value.repository.files, issues);
+    }
   }
 
   if (!isRecord(value.task)) {
@@ -189,6 +261,25 @@ export function isEnvironmentManifest(
   return validateEnvironmentManifest(value).length === 0;
 }
 
+function normalizeRepository(
+  repository: EnvironmentRepository,
+): EnvironmentRepository {
+  if (repository.kind === "empty") {
+    return {
+      kind: "empty",
+      workingDirectory: repository.workingDirectory.trim(),
+    };
+  }
+
+  return {
+    kind: "inline",
+    workingDirectory: repository.workingDirectory.trim(),
+    files: [...repository.files]
+      .map((file) => ({ path: file.path.trim(), content: file.content }))
+      .sort((left, right) => left.path.localeCompare(right.path)),
+  };
+}
+
 export function normalizeEnvironmentManifest(
   value: EnvironmentManifest,
 ): EnvironmentManifest {
@@ -206,10 +297,7 @@ export function normalizeEnvironmentManifest(
   return {
     target: normalizeEvaluationTargetConfiguration(value.target),
     agentId: value.agentId,
-    repository: {
-      kind: "empty",
-      workingDirectory: value.repository.workingDirectory.trim(),
-    },
+    repository: normalizeRepository(value.repository),
     task: {
       scenario: value.task.scenario.trim(),
       instructionsPath: value.task.instructionsPath.trim(),

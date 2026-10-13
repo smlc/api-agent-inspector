@@ -74,11 +74,18 @@ const snapshot: EvaluationConfigurationSnapshot = {
       runtime: pin("go1.24"),
       timeoutMs: 300000,
       resourceLimits: { cpuCores: 1, memoryMb: 512, diskMb: 1024 },
-      networkPolicy: { allowInternet: false, allowedHosts: ["api.example.test"] },
+      networkPolicy: {
+        allowInternet: false,
+        allowedHosts: ["api.example.test"],
+      },
     },
   },
   tasks: [
-    { key: taskKey, definition: pin("core.create-resource-v1"), grader: { id: graderId, version: pin("1.0.0") } },
+    {
+      key: taskKey,
+      definition: pin("core.create-resource-v1"),
+      grader: { id: graderId, version: pin("1.0.0") },
+    },
   ],
   credentialProvisioning: [
     {
@@ -90,7 +97,10 @@ const snapshot: EvaluationConfigurationSnapshot = {
         issuedAt: "2026-01-01T00:00:00.000Z",
         expiresAt: "2099-01-01T00:15:00.000Z",
       },
-      revocation: { revocable: true, revocationRef: "revoke_run_123456789012345" },
+      revocation: {
+        revocable: true,
+        revocationRef: "revoke_run_123456789012345",
+      },
       audit: { auditId: "audit_run_123456789012345" },
       injection: { kind: "environment", name: "API_CREDENTIAL" },
     },
@@ -103,7 +113,11 @@ const taskDefinition: EvaluationTaskDefinition = {
   setupCommands: [],
   testCommands: ["go test ./..."],
   expectedOutcomes: [
-    { id: "resource-created", description: "creates a resource", evidenceKind: "api_interaction" },
+    {
+      id: "resource-created",
+      description: "creates a resource",
+      evidenceKind: "api_interaction",
+    },
   ],
   fixturePaths: ["server.go"],
   graderIds: [graderId],
@@ -165,7 +179,9 @@ function graderResult(overrides: Partial<GraderResult> = {}): GraderResult {
 }
 
 function targetKey(target: CredentialInjectionTarget): string {
-  return target.kind === "environment" ? `environment:${target.name}` : `file:${target.path}`;
+  return target.kind === "environment"
+    ? `environment:${target.name}`
+    : `file:${target.path}`;
 }
 
 class FakeExecutionEnvironment
@@ -198,8 +214,20 @@ class FakeExecutionEnvironment
   async readFile(): Promise<Uint8Array> {
     return new Uint8Array();
   }
-  async exec(): Promise<ExecResult> {
-    return { exitCode: 0, stdout: "", stderr: "", durationMs: 0 };
+  readonly commands: string[] = [];
+  execOutcome: (command: string) => ExecResult = () => ({
+    exitCode: 0,
+    stdout: "",
+    stderr: "",
+    durationMs: 0,
+  });
+
+  async exec(
+    _environment: EnvironmentHandle,
+    command: string,
+  ): Promise<ExecResult> {
+    this.commands.push(command);
+    return this.execOutcome(command);
   }
   async collectArtifacts(): Promise<Artifact[]> {
     if (this.collectError) throw this.collectError;
@@ -262,7 +290,10 @@ class FakeCredentialProvider implements EvaluationCredentialProvider {
 
 class FakeArtifactStore implements ArtifactStore {
   readonly scopes: ArtifactScope[] = [];
-  async store(scope: ArtifactScope, artifact: Artifact): Promise<ArtifactReference> {
+  async store(
+    scope: ArtifactScope,
+    artifact: Artifact,
+  ): Promise<ArtifactReference> {
     this.scopes.push(scope);
     return {
       storage: "r2",
@@ -315,16 +346,21 @@ interface Harness {
   orchestrator: EvaluationRunOrchestrator;
 }
 
-function build(options: {
-  agentResult?: AgentRunResult | Error;
-  graderOutcome?: GraderResult | Error;
-  failProvision?: boolean;
-  harnesses?: Map<EvaluationAgentId, AgentHarness>;
-  specificationResolver?: EvaluationExecutionSpecificationResolver;
-} = {}): Harness {
+function build(
+  options: {
+    agentResult?: AgentRunResult | Error;
+    graderOutcome?: GraderResult | Error;
+    failProvision?: boolean;
+    harnesses?: Map<EvaluationAgentId, AgentHarness>;
+    specificationResolver?: EvaluationExecutionSpecificationResolver;
+    taskDefinition?: EvaluationTaskDefinition;
+  } = {},
+): Harness {
   const repository = new FakeRepository();
   const execution = new FakeExecutionEnvironment();
-  const credentials = new FakeCredentialProvider(options.failProvision ?? false);
+  const credentials = new FakeCredentialProvider(
+    options.failProvision ?? false,
+  );
   const artifacts = new FakeArtifactStore();
 
   const harnesses =
@@ -347,7 +383,7 @@ function build(options: {
       options.specificationResolver ??
       new StaticEvaluationExecutionSpecificationResolver({
         taskCatalog: new Map<string, EvaluationTaskDefinition>([
-          [taskKey, taskDefinition],
+          [taskKey, options.taskDefinition ?? taskDefinition],
         ]),
         graderCatalog: new Map([[graderId, pin("1.0.0")]]),
         availableAgentIds: harnesses,
@@ -360,7 +396,8 @@ function build(options: {
 const execute = (
   orchestrator: EvaluationRunOrchestrator,
   claim: ClaimedEvaluationRun,
-): Promise<EvaluationRunExecution> => Effect.runPromise(orchestrator.execute(claim));
+): Promise<EvaluationRunExecution> =>
+  Effect.runPromise(orchestrator.execute(claim));
 
 describe("EvaluationRunOrchestrator", () => {
   it("runs the full pipeline, persists the graded result, and cleans up", async () => {
@@ -382,7 +419,9 @@ describe("EvaluationRunOrchestrator", () => {
     expect(execution.destroyed).toBe(true);
     expect(execution.secrets.size).toBe(0);
     expect(execution.allowInternet).toBe(false);
-    expect(execution.files.get("/workspace/TASK.md")).toBe("Implement create a resource");
+    expect(execution.files.get("/workspace/TASK.md")).toBe(
+      "Implement create a resource",
+    );
   });
 
   it("stores collected artifacts and records them on the observed evidence", async () => {
@@ -398,7 +437,9 @@ describe("EvaluationRunOrchestrator", () => {
     const executionOutcome = await execute(orchestrator, claimFor());
 
     expect(executionOutcome.result.observedEvidence?.artifacts).toHaveLength(1);
-    expect(executionOutcome.result.observedEvidence?.artifacts[0]).toMatchObject({
+    expect(
+      executionOutcome.result.observedEvidence?.artifacts[0],
+    ).toMatchObject({
       storage: "r2",
       contentType: "text/plain",
     });
@@ -423,9 +464,58 @@ describe("EvaluationRunOrchestrator", () => {
     expect(execution.allowInternet).toBe(true);
   });
 
+  it("materializes the workspace and runs setup commands before the agent", async () => {
+    const { execution, orchestrator } = build({
+      taskDefinition: {
+        ...taskDefinition,
+        setupCommands: ["go mod init example.com/app", "go build ./..."],
+      },
+    });
+
+    const executionOutcome = await execute(orchestrator, claimFor());
+
+    expect(executionOutcome.result.outcome).toBe("completed");
+    expect(execution.commands).toEqual([
+      "go mod init example.com/app",
+      "go build ./...",
+    ]);
+    expect(execution.files.get("/workspace/TASK.md")).toBe(
+      "Implement create a resource",
+    );
+  });
+
+  it("cleans up the environment when a setup command fails", async () => {
+    const { execution, credentials, orchestrator } = build({
+      taskDefinition: {
+        ...taskDefinition,
+        setupCommands: ["go build ./..."],
+      },
+    });
+    execution.execOutcome = () => ({
+      exitCode: 1,
+      stdout: "",
+      stderr: "build failed",
+      durationMs: 4,
+    });
+
+    const executionOutcome = await execute(orchestrator, claimFor());
+
+    expect(executionOutcome.result).toMatchObject({
+      outcome: "failed",
+      failureCategory: "environment",
+      reason: "setup_command_failed",
+    });
+    expect(execution.destroyed).toBe(true);
+    expect(credentials.provisioned).toBe(0);
+    expect(credentials.revoked).toBe(0);
+  });
+
   it("classifies a failing grader as an agent-independent failure", async () => {
     const { orchestrator } = build({
-      graderOutcome: graderResult({ status: "fail", failureCategory: "api_dx" }),
+      graderOutcome: graderResult({
+        status: "fail",
+        failureCategory: "api_dx",
+      }),
     });
 
     const executionOutcome = await execute(orchestrator, claimFor());

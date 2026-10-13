@@ -32,6 +32,10 @@ import {
   provisionAgentRunCredentials,
 } from "./credential_provider.js";
 import {
+  EnvironmentMaterializationError,
+  materializeEnvironment,
+} from "./environment_materializer.js";
+import {
   EvaluationSpecificationError,
   type EvaluationExecutionSpecification,
   type EvaluationExecutionSpecificationResolver,
@@ -69,6 +73,7 @@ type CleanupResource = "credentials" | "environment";
 class RunStageFailure extends Data.TaggedError("RunStageFailure")<{
   readonly failureCategory: EvaluationRunFailureCategory;
   readonly reason: string;
+  readonly detail: string | null;
   readonly observedEvidence: EvaluationObservedEvidence | null;
 }> {}
 
@@ -130,6 +135,16 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
       grader,
       cleanupFailures,
     ).pipe(
+      Effect.tapError((failure) =>
+        Effect.logWarning("Evaluation run attempt failed", {
+          evaluationId: persistedRun.evaluationId,
+          runId: persistedRun.runId,
+          attempt: claim.message.attempt,
+          failureCategory: failure.failureCategory,
+          reason: failure.reason,
+          detail: failure.detail,
+        }),
+      ),
       Effect.catch((failure) => Effect.succeed(buildErrorResult(failure))),
     ),
   );
@@ -197,11 +212,11 @@ const runAttempt = Effect.fnUntraced(function* (
   );
 
   yield* stage(() =>
-    deps.execution.writeFile(
+    materializeEnvironment({
+      execution: deps.execution,
       environment,
-      manifest.task.instructionsPath,
-      manifest.task.scenario,
-    ),
+      manifest,
+    }),
   );
 
   const preparedRun = yield* stage(() =>
@@ -423,21 +438,43 @@ function toStageFailure(
 function summarizeStageError(cause: unknown): {
   failureCategory: EvaluationRunFailureCategory;
   reason: string;
+  detail: string | null;
 } {
   if (cause instanceof CredentialProvisioningError) {
-    return { failureCategory: "environment", reason: cause.category };
+    return {
+      failureCategory: "environment",
+      reason: cause.category,
+      detail: null,
+    };
+  }
+
+  if (cause instanceof EnvironmentMaterializationError) {
+    return {
+      failureCategory: "environment",
+      reason: cause.category,
+      detail: cause.detail,
+    };
   }
 
   if (cause instanceof AgentRunMappingError) {
-    return { failureCategory: "infrastructure", reason: cause.category };
+    return {
+      failureCategory: "infrastructure",
+      reason: cause.category,
+      detail: null,
+    };
   }
 
   if (cause instanceof GraderInputMappingError) {
     return {
       failureCategory: "grader",
       reason: `grader_${cause.failureCategory}`,
+      detail: null,
     };
   }
 
-  return { failureCategory: "infrastructure", reason: "execution_failed" };
+  return {
+    failureCategory: "infrastructure",
+    reason: "execution_failed",
+    detail: null,
+  };
 }
