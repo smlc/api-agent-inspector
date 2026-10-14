@@ -1,0 +1,48 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "api-agent-inspector-hello-world-sandbox",
+  "main": "src/dev/hello_world_worker.ts",
+  "compatibility_date": "2026-09-27",
+  "compatibility_flags": ["nodejs_compat"],
+  "containers": [
+    {
+      "class_name": "EvaluationSandboxDurableObject",
+      "name": "api-agent-inspector-hello-world-sandbox-v1",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "workspace": {
+          "dockerfile": "./Dockerfile",
+          "build_vars": {
+            "GO_VERSION": "1.24.0",
+            "NODE_VERSION": "24.21.0",
+            "CLAUDE_CODE_VERSION": "2.1.296",
+            "CODEX_VERSION": "0.162.1",
+          },
+        },
+      },
+    },
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "RUN_SANDBOXES",
+        "class_name": "EvaluationSandboxDurableObject",
+      },
+    ],
+  },
+  "exports": {
+    "EvaluationSandboxDurableObject": {
+      "type": "durable-object",
+      "storage": "sqlite",
+    },
+  },
+  "r2_buckets": [
+    {
+      "binding": "EVIDENCE_BUCKET",
+      "bucket_name": "api-agent-inspector-evidence",
+    },
+  ],
+  "observability": {
+    "enabled": true,
+  },
+}
