@@ -68,7 +68,7 @@ export default tseslint.config(
     ignores: [".wrangler", "dist", "node_modules", "coverage"],
   },
 
-  // R1 — the Worker entrypoint is a thin adapter over the run execution module.
+  // The Worker entrypoint is a thin adapter over the run execution module.
   {
     files: ["src/main.ts", "src/index.ts"],
     rules: {
@@ -76,7 +76,7 @@ export default tseslint.config(
     },
   },
 
-  // R3 — no test doubles in shipped code (tests and src/dev are exempt).
+  // No test doubles in shipped code (tests and src/dev are exempt).
   {
     files: ["src/**/*.ts"],
     ignores: [
@@ -91,7 +91,7 @@ export default tseslint.config(
     },
   },
 
-  // R4 — the run execution module depends on ports, not adapters.
+  // The run execution module depends on ports, not adapters.
   {
     files: ["src/run/**/*.ts"],
     ignores: ["src/**/*.test.ts"],
@@ -100,7 +100,7 @@ export default tseslint.config(
     },
   },
 
-  // R7 — tests reuse the shared doubles instead of re-implementing ports.
+  // Tests reuse the shared doubles instead of re-implementing ports.
   {
     files: ["src/**/*.test.ts"],
     plugins: { boundary: boundaryPlugin },
