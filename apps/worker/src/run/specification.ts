@@ -6,7 +6,7 @@ import type {
   EvaluationTaskDefinition,
   ImmutableVersionPin,
 } from "@api-agent-inspector/shared";
-import type { PersistedEvaluationRun } from "./evaluation_run_repository.js";
+import type { PersistedEvaluationRun } from "./repository.js";
 
 const workspaceDirectory = "/workspace";
 const instructionsFileName = "TASK.md";

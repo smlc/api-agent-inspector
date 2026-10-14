@@ -7,7 +7,7 @@ import {
 } from "@api-agent-inspector/shared";
 import type { QueryResultRow } from "pg";
 import { Client } from "pg";
-import { parseEvaluationRunQueueMessage } from "../../evaluation_run_queue_message_parser.js";
+import { parseEvaluationRunQueueMessage } from "../../run/message_parser.js";
 import type {
   ClaimedEvaluationRun,
   EvaluationRunClaimOutcome,
@@ -15,7 +15,7 @@ import type {
   EvaluationRunRepository,
   ClaimedRetryDispatches,
   PendingRetryDispatch,
-} from "../../evaluation_run_repository.js";
+} from "../../run/repository.js";
 
 type RunRow = QueryResultRow & {
   runId: string;

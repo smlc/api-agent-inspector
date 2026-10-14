@@ -1,11 +1,10 @@
 import type { AgentHarness } from "@api-agent-inspector/agents";
 import type { EvaluationAgentId } from "@api-agent-inspector/shared";
-import { Effect, ManagedRuntime } from "effect";
 import { describe, expect, it } from "vitest";
-import { EvaluationRunConsumer } from "./evaluation_run_consumer.js";
-import { EvaluationRunOrchestrator } from "./evaluation_run_orchestrator.js";
-import { StaticEvaluationExecutionSpecificationResolver } from "./evaluation_execution_specification.js";
-import type { ClaimedEvaluationRun } from "./evaluation_run_repository.js";
+import { EvaluationRunExecutor } from "./run/index.js";
+import { EvaluationRunOrchestrator } from "./run/orchestrator.js";
+import { StaticEvaluationExecutionSpecificationResolver } from "./run/specification.js";
+import type { ClaimedEvaluationRun } from "./run/repository.js";
 import { FakeCredentialProvider } from "./testing/fake_credential_provider.js";
 import { InMemoryEvaluationRunRepository } from "./testing/in_memory_evaluation_run_repository.js";
 import { InMemoryExecutionEnvironment } from "./testing/in_memory_execution_environment.js";
@@ -49,13 +48,6 @@ const claim: ClaimedEvaluationRun = {
   leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(),
 };
 
-const consume = Effect.fn("HelloWorldRun.test.consume")(function* (
-  bodies: ReadonlyArray<unknown>,
-) {
-  const consumer = yield* EvaluationRunConsumer;
-  return yield* consumer.consume(bodies);
-});
-
 async function runHelloWorld() {
   const repository = new InMemoryEvaluationRunRepository({
     claimOutcome: { kind: "claimed", claim },
@@ -81,18 +73,21 @@ async function runHelloWorld() {
     }),
   });
 
-  const runtime = ManagedRuntime.make(
-    EvaluationRunConsumer.layer({ repository, orchestrator }),
-  );
+  const executor = new EvaluationRunExecutor({
+    repository,
+    retryDispatcher: { dispatch: async () => {} },
+    orchestrator,
+  });
+
   try {
-    const outcomes = await runtime.runPromise(consume([message]));
+    const outcomes = await executor.consume([message]);
     return { outcomes, repository, execution, credentials };
   } finally {
-    await runtime.dispose();
+    await executor.close();
   }
 }
 
-describe("hello world run (consumer -> orchestrator -> fake sandbox)", () => {
+describe("hello world run (executor -> orchestrator -> fake sandbox)", () => {
   it("materializes the workspace, runs the hello harness, grades, and cleans up", async () => {
     const { outcomes, repository, execution, credentials } =
       await runHelloWorld();

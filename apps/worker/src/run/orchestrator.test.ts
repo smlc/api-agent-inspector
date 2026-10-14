@@ -11,18 +11,18 @@ import { describe, expect, it } from "vitest";
 import {
   EvaluationSpecificationError,
   StaticEvaluationExecutionSpecificationResolver,
-} from "./evaluation_execution_specification.js";
-import type { EvaluationExecutionSpecificationResolver } from "./evaluation_execution_specification.js";
+} from "./specification.js";
+import type { EvaluationExecutionSpecificationResolver } from "./specification.js";
 import {
   EvaluationRunOrchestrationError,
   EvaluationRunOrchestrator,
   type EvaluationRunExecution,
-} from "./evaluation_run_orchestrator.js";
-import type { ClaimedEvaluationRun } from "./evaluation_run_repository.js";
-import { FakeCredentialProvider } from "./testing/fake_credential_provider.js";
-import { InMemoryEvaluationRunRepository } from "./testing/in_memory_evaluation_run_repository.js";
-import { InMemoryExecutionEnvironment } from "./testing/in_memory_execution_environment.js";
-import { RecordingArtifactStore } from "./testing/recording_artifact_store.js";
+} from "./orchestrator.js";
+import type { ClaimedEvaluationRun } from "./repository.js";
+import { FakeCredentialProvider } from "../testing/fake_credential_provider.js";
+import { InMemoryEvaluationRunRepository } from "../testing/in_memory_evaluation_run_repository.js";
+import { InMemoryExecutionEnvironment } from "../testing/in_memory_execution_environment.js";
+import { RecordingArtifactStore } from "../testing/recording_artifact_store.js";
 
 const evaluationId = "eval_123456789012345";
 const runId = "run_123456789012345";

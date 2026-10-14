@@ -8,7 +8,7 @@ import type {
   EvaluationRunClaimOutcome,
   EvaluationRunExecutionPhase,
   EvaluationRunRepository,
-} from "../evaluation_run_repository.js";
+} from "../run/repository.js";
 
 export interface ClaimCall {
   message: EvaluationRunQueueMessage;

@@ -9,12 +9,12 @@ import { Effect } from "effect";
 import { CloudflareExecutionEnvironment } from "../adapters/cloudflare/cloudflare_execution_environment.js";
 import type { EvaluationSandboxDurableObject } from "../adapters/cloudflare/evaluation_sandbox_durable_object.js";
 import { R2ArtifactStore } from "../adapters/cloudflare/r2_artifact_store.js";
-import { EvaluationRunOrchestrator } from "../evaluation_run_orchestrator.js";
-import { StaticEvaluationExecutionSpecificationResolver } from "../evaluation_execution_specification.js";
+import { EvaluationRunOrchestrator } from "../run/orchestrator.js";
+import { StaticEvaluationExecutionSpecificationResolver } from "../run/specification.js";
 import type {
   ClaimedEvaluationRun,
   EvaluationRunExecutionPhase,
-} from "../evaluation_run_repository.js";
+} from "../run/repository.js";
 import { FakeCredentialProvider } from "../testing/fake_credential_provider.js";
 import { InMemoryEvaluationRunRepository } from "../testing/in_memory_evaluation_run_repository.js";
 import {
