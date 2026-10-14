@@ -4,15 +4,7 @@ import type {
   AgentRunResult,
 } from "@api-agent-inspector/agents";
 import { mapEnvironmentManifestToAgentRun } from "@api-agent-inspector/agents";
-import type {
-  EnvironmentHandle,
-  EnvironmentManifest,
-  CreateEnvironmentInput,
-  ExecOptions,
-  ExecResult,
-  ExecutionEnvironment,
-  SecureCredentialInjector,
-} from "@api-agent-inspector/execution";
+import type { EnvironmentManifest } from "@api-agent-inspector/execution";
 import type {
   EvaluationCredentialProvisioning,
   EvaluationObservedEvidence,
@@ -32,6 +24,7 @@ import {
   provisionAgentRunCredentials,
 } from "./credential_provider.js";
 import { FakeCredentialProvider } from "./testing/fake_credential_provider.js";
+import { InMemoryExecutionEnvironment } from "./testing/in_memory_execution_environment.js";
 
 const evaluationId = "eval-credential-fixture";
 const runId = "run-credential-fixture";
@@ -40,7 +33,6 @@ const taskKey = "core.create-resource";
 const graderId = "builtin.api-readiness";
 const credentialReference = "fake-credential-ref-1";
 const fakeSecret = "synthetic-fixture-bearer-token";
-const environmentHandle: EnvironmentHandle = { id: "credentialed-fixture" };
 const fixtureTime = new Date("2026-01-01T00:01:00.000Z");
 
 const digest = `sha256:${"b".repeat(64)}`;
@@ -120,35 +112,24 @@ const credentialProvisioning: EvaluationCredentialProvisioning = {
 };
 
 const expectedScope = { tenantId, evaluationId, runId };
+const injectedTokenKey = "environment:FAKE_API_TOKEN";
 
-class FakeCredentialedApiEnvironment
-  implements ExecutionEnvironment, SecureCredentialInjector
-{
-  readonly commandOutputs: string[] = [];
-  readonly apiInteractions: EvaluationObservedEvidence["apiInteractions"] = [];
-  private readonly secrets = new Map<string, string>();
+interface CredentialedApiFixture {
+  execution: InMemoryExecutionEnvironment;
+  apiInteractions: EvaluationObservedEvidence["apiInteractions"];
+  commandOutputs: string[];
+}
 
-  async create(input: CreateEnvironmentInput): Promise<EnvironmentHandle> {
-    void input;
-    return environmentHandle;
-  }
+function createCredentialedApi(): CredentialedApiFixture {
+  const execution = new InMemoryExecutionEnvironment();
+  const apiInteractions: EvaluationObservedEvidence["apiInteractions"] = [];
+  const commandOutputs: string[] = [];
 
-  async writeFile(): Promise<void> {}
-
-  async readFile(): Promise<Uint8Array> {
-    return new Uint8Array();
-  }
-
-  async exec(
-    _environment: EnvironmentHandle,
-    command: string,
-    _options?: ExecOptions,
-  ): Promise<ExecResult> {
-    void _options;
-    const token = this.secrets.get("environment:FAKE_API_TOKEN");
+  execution.execOutcome = (command) => {
+    const token = execution.secrets.get(injectedTokenKey);
     const accepted = command === "POST /v1/resources" && token === fakeSecret;
     const statusCode = accepted ? 201 : 401;
-    this.apiInteractions.push({
+    apiInteractions.push({
       method: "POST",
       path: "/v1/resources",
       statusCode,
@@ -156,53 +137,17 @@ class FakeCredentialedApiEnvironment
     const stdout = accepted
       ? "resource created with status 201"
       : "unauthorized status 401";
-    this.commandOutputs.push(stdout);
+    commandOutputs.push(stdout);
     return {
       exitCode: accepted ? 0 : 1,
       stdout,
       stderr: "",
       durationMs: 8,
     };
-  }
+  };
 
-  async collectArtifacts() {
-    return [];
-  }
-
-  async destroy(): Promise<void> {
-    this.secrets.clear();
-  }
-
-  async injectSecret(
-    _environment: EnvironmentHandle,
-    target: CredentialProvisioningPlanTarget,
-    secretValue: string,
-  ): Promise<void> {
-    const key =
-      target.kind === "environment"
-        ? `environment:${target.name}`
-        : `file:${target.path}`;
-    this.secrets.set(key, secretValue);
-  }
-
-  async clearSecret(
-    _environment: EnvironmentHandle,
-    target: CredentialProvisioningPlanTarget,
-  ): Promise<void> {
-    const key =
-      target.kind === "environment"
-        ? `environment:${target.name}`
-        : `file:${target.path}`;
-    this.secrets.delete(key);
-  }
-
-  hasCredential(targetName: string): boolean {
-    return this.secrets.has(`environment:${targetName}`);
-  }
+  return { execution, apiInteractions, commandOutputs };
 }
-
-type CredentialProvisioningPlanTarget =
-  EvaluationCredentialProvisioning["injection"];
 
 class FakeAuthenticatedAgentHarness implements AgentHarness {
   async run(input: AgentRunInput): Promise<AgentRunResult> {
@@ -267,7 +212,8 @@ class FakeAuthenticatedResourceGrader implements Grader {
 
 describe("credentialed evaluation fixture with fake provider", () => {
   it("injects a scoped synthetic credential, uses it, grades the result, and revokes it", async () => {
-    const execution = new FakeCredentialedApiEnvironment();
+    const { execution, apiInteractions, commandOutputs } =
+      createCredentialedApi();
     const environment = await execution.create({
       evaluationId,
       runId,
@@ -315,7 +261,7 @@ describe("credentialed evaluation fixture with fake provider", () => {
           },
         ],
         sdkUsage: [],
-        apiInteractions: [...execution.apiInteractions],
+        apiInteractions: [...apiInteractions],
         artifacts: [],
       };
       const graderInput = mapResolvedInputsToGraderInput({
@@ -345,7 +291,7 @@ describe("credentialed evaluation fixture with fake provider", () => {
       expect(JSON.stringify(preparedRun.input)).not.toContain(
         credentialReference,
       );
-      expect(execution.commandOutputs).toEqual([
+      expect(commandOutputs).toEqual([
         "resource created with status 201",
       ]);
       expect(observedEvidence.apiInteractions).toEqual([
@@ -357,17 +303,17 @@ describe("credentialed evaluation fixture with fake provider", () => {
       });
       expect(persistedEvidenceSurface).not.toContain(fakeSecret);
       expect(provider.provisionedCredentialRefs).toEqual([credentialReference]);
-      expect(execution.hasCredential("FAKE_API_TOKEN")).toBe(true);
+      expect(execution.secrets.has(injectedTokenKey)).toBe(true);
     } finally {
       await credentialSession.cleanup();
     }
 
-    expect(execution.hasCredential("FAKE_API_TOKEN")).toBe(false);
+    expect(execution.secrets.has(injectedTokenKey)).toBe(false);
     expect(provider.revokedCredentialRefs).toEqual([credentialReference]);
   });
 
   it("rejects expired and mismatched credentials before injecting them", async () => {
-    const execution = new FakeCredentialedApiEnvironment();
+    const { execution } = createCredentialedApi();
     const environment = await execution.create({
       evaluationId,
       runId,
@@ -411,7 +357,7 @@ describe("credentialed evaluation fixture with fake provider", () => {
       category: "credential_expired",
     });
 
-    expect(execution.hasCredential("FAKE_API_TOKEN")).toBe(false);
+    expect(execution.secrets.has(injectedTokenKey)).toBe(false);
     expect(provider.provisionedCredentialRefs).toEqual([]);
   });
 });

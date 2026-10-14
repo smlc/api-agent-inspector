@@ -9,13 +9,13 @@ import { Effect } from "effect";
 import { CloudflareExecutionEnvironment } from "../adapters/cloudflare/cloudflare_execution_environment.js";
 import type { EvaluationSandboxDurableObject } from "../adapters/cloudflare/evaluation_sandbox_durable_object.js";
 import { R2ArtifactStore } from "../adapters/cloudflare/r2_artifact_store.js";
-import type { EvaluationCredentialProvider } from "../credential_provider.js";
 import { EvaluationRunOrchestrator } from "../evaluation_run_orchestrator.js";
 import { StaticEvaluationExecutionSpecificationResolver } from "../evaluation_execution_specification.js";
 import type {
   ClaimedEvaluationRun,
   EvaluationRunExecutionPhase,
 } from "../evaluation_run_repository.js";
+import { FakeCredentialProvider } from "../testing/fake_credential_provider.js";
 import { InMemoryEvaluationRunRepository } from "../testing/in_memory_evaluation_run_repository.js";
 import {
   HelloWorldGrader,
@@ -71,10 +71,7 @@ const claim: ClaimedEvaluationRun = {
   leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(),
 };
 
-const noopCredentialProvider: EvaluationCredentialProvider = {
-  async provision() {},
-  async revoke() {},
-};
+const noopCredentialProvider = new FakeCredentialProvider({});
 
 export async function runHelloWorldSandbox(
   env: CloudflareHelloWorldSandboxEnvironment,

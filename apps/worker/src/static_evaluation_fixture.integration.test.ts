@@ -4,14 +4,7 @@ import type {
   AgentRunResult,
 } from "@api-agent-inspector/agents";
 import { mapEnvironmentManifestToAgentRun } from "@api-agent-inspector/agents";
-import type {
-  ExecutionEnvironment,
-  EnvironmentHandle,
-  EnvironmentManifest,
-  CreateEnvironmentInput,
-  ExecOptions,
-  ExecResult,
-} from "@api-agent-inspector/execution";
+import type { EnvironmentManifest } from "@api-agent-inspector/execution";
 import type {
   EvaluationObservedEvidence,
   EvaluationTargetConfiguration,
@@ -23,10 +16,10 @@ import { mapResolvedInputsToGraderInput } from "@api-agent-inspector/graders";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath, URL as NodeURL } from "node:url";
 import { describe, expect, it } from "vitest";
+import { InMemoryExecutionEnvironment } from "./testing/in_memory_execution_environment.js";
 
 const taskKey = "core.create-resource";
 const graderId = "builtin.api-readiness";
-const environmentHandle: EnvironmentHandle = { id: "credential-free-fixture" };
 const fixtureRepositoryPath = new NodeURL(
   "./fixtures/credential-free-resource-api/",
   import.meta.url,
@@ -93,66 +86,6 @@ const environmentManifest: EnvironmentManifest = {
     artifactPaths: ["/workspace/server.go", "/workspace/server_test.go"],
   },
 };
-
-class StaticFixtureExecutionEnvironment implements ExecutionEnvironment {
-  readonly files = new Map<string, string>();
-  readonly commands: string[] = [];
-
-  async create(input: CreateEnvironmentInput): Promise<EnvironmentHandle> {
-    void input;
-    return environmentHandle;
-  }
-
-  async writeFile(
-    _environment: EnvironmentHandle,
-    path: string,
-    content: string | Uint8Array,
-  ): Promise<void> {
-    this.files.set(
-      path,
-      typeof content === "string" ? content : new TextDecoder().decode(content),
-    );
-  }
-
-  async readFile(_environment: EnvironmentHandle, path: string): Promise<Uint8Array> {
-    const content = this.files.get(path);
-    if (content === undefined) {
-      throw new Error(`Fixture file not found: ${path}`);
-    }
-    return new TextEncoder().encode(content);
-  }
-
-  async exec(
-    _environment: EnvironmentHandle,
-    command: string,
-    options?: ExecOptions,
-  ): Promise<ExecResult> {
-    void options;
-    this.commands.push(command);
-    const serverSource = this.files.get("/workspace/server.go") ?? "";
-    const testSource = this.files.get("/workspace/server_test.go") ?? "";
-    const hasPassingResourceTest =
-      this.files.has("/workspace/go.mod") &&
-      command === "go test ./..." &&
-      serverSource.includes("http.StatusCreated") &&
-      testSource.includes("TestNewResourceHandlerCreatesResource") &&
-      testSource.includes("response.Code != http.StatusCreated");
-    return {
-      exitCode: hasPassingResourceTest ? 0 : 1,
-      stdout: hasPassingResourceTest
-        ? "ok fixture.local/resource-api"
-        : "resource creation test did not pass",
-      stderr: "",
-      durationMs: 12,
-    };
-  }
-
-  async collectArtifacts() {
-    return [];
-  }
-
-  async destroy() {}
-}
 
 class StaticFixtureAgentHarness implements AgentHarness {
   constructor(
@@ -269,7 +202,25 @@ async function runStaticEvaluation() {
   const resolvedTask = taskRegistry.get(environmentManifest.target.task.key);
   if (!resolvedTask) throw new Error("Task key did not resolve in fixture registry");
 
-  const execution = new StaticFixtureExecutionEnvironment();
+  const execution = new InMemoryExecutionEnvironment();
+  execution.execOutcome = (command) => {
+    const serverSource = execution.files.get("/workspace/server.go") ?? "";
+    const testSource = execution.files.get("/workspace/server_test.go") ?? "";
+    const hasPassingResourceTest =
+      execution.files.has("/workspace/go.mod") &&
+      command === "go test ./..." &&
+      serverSource.includes("http.StatusCreated") &&
+      testSource.includes("TestNewResourceHandlerCreatesResource") &&
+      testSource.includes("response.Code != http.StatusCreated");
+    return {
+      exitCode: hasPassingResourceTest ? 0 : 1,
+      stdout: hasPassingResourceTest
+        ? "ok fixture.local/resource-api"
+        : "resource creation test did not pass",
+      stderr: "",
+      durationMs: 12,
+    };
+  };
   const environment = await execution.create({
     evaluationId: "eval-static-1",
     runId: "run-static-1",
