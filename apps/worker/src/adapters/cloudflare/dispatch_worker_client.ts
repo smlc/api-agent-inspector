@@ -3,7 +3,7 @@ import type {
   EvaluationRunQueueMessage,
 } from "@api-agent-inspector/shared";
 import { dispatchRequestPath } from "@api-agent-inspector/shared";
-import type { RetryDispatcher } from "../../retry_dispatcher.js";
+import type { RetryDispatcher } from "../../run/retry_dispatcher.js";
 
 export class DispatchWorkerClient implements RetryDispatcher {
   constructor(

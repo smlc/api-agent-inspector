@@ -8,8 +8,8 @@ import { describe, expect, it } from "vitest";
 import {
   EvaluationSpecificationError,
   resolveEvaluationExecutionSpecification,
-} from "./evaluation_execution_specification.js";
-import type { PersistedEvaluationRun } from "./evaluation_run_repository.js";
+} from "./specification.js";
+import type { PersistedEvaluationRun } from "./repository.js";
 
 const evaluationId = "eval_123456789012345";
 const runId = "run_123456789012345";

@@ -179,7 +179,7 @@ Cloudflare Sandbox + R2 = Isolated execution + artifacts
 
 ### Contract ownership
 
-- `apps/worker/src/evaluation_run_repository.ts` owns the persistence port; its PostgreSQL/Hyperdrive implementation belongs under `apps/worker/src/adapters/neon/`.
+- `apps/worker/src/run/repository.ts` owns the persistence port; its PostgreSQL/Hyperdrive implementation belongs under `apps/worker/src/adapters/neon/`. The run-execution module lives under `apps/worker/src/run/`, where `index.ts` is its interface.
 - Cloudflare binding types and composition, the Sandbox Durable Object, and R2 adapters live under `apps/worker/src/adapters/cloudflare/`.
 - `ExecutionEnvironment` belongs in `packages/execution`, `AgentHarness` in `packages/agents` (which depends on execution), `Grader`/`GraderResult` in `packages/graders`.
 - Shared persisted configuration and artifact references belong in `packages/shared`. An artifact reference carries a `storage` implementation identifier (such as `r2`) so consumers can tell the backing store apart, plus a generic `key`, content type, and size; provider-specific addressing and storage operations stay inside the adapter.

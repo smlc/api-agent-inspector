@@ -25,26 +25,26 @@ import type {
   EvaluationTargetConfiguration,
 } from "@api-agent-inspector/shared";
 import { Data, Effect, Schema } from "effect";
-import type { ArtifactStore } from "./artifact_store.js";
-import type { EvaluationCredentialProvider } from "./credential_provider.js";
+import type { ArtifactStore } from "../artifact_store.js";
+import type { EvaluationCredentialProvider } from "../credential_provider.js";
 import {
   CredentialProvisioningError,
   provisionAgentRunCredentials,
-} from "./credential_provider.js";
+} from "../credential_provider.js";
 import {
   EnvironmentMaterializationError,
   materializeEnvironment,
-} from "./environment_materializer.js";
+} from "../environment_materializer.js";
 import {
   EvaluationSpecificationError,
   type EvaluationExecutionSpecification,
   type EvaluationExecutionSpecificationResolver,
-} from "./evaluation_execution_specification.js";
+} from "./specification.js";
 import type {
   ClaimedEvaluationRun,
   EvaluationRunRepository,
   PersistedEvaluationRun,
-} from "./evaluation_run_repository.js";
+} from "./repository.js";
 
 export interface EvaluationRunOrchestratorDeps {
   repository: EvaluationRunRepository;

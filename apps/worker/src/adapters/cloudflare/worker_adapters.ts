@@ -8,8 +8,9 @@ import type {
 import { PostgresEvaluationRunRepository } from "../neon/postgres_evaluation_run_repository.js";
 import { CredentialProvisioningError } from "../../credential_provider.js";
 import type { EvaluationCredentialProvider } from "../../credential_provider.js";
-import { StaticEvaluationExecutionSpecificationResolver } from "../../evaluation_execution_specification.js";
-import { EvaluationRunOrchestrator } from "../../evaluation_run_orchestrator.js";
+import { EvaluationRunExecutor } from "../../run/index.js";
+import { EvaluationRunOrchestrator } from "../../run/orchestrator.js";
+import { StaticEvaluationExecutionSpecificationResolver } from "../../run/specification.js";
 import { DispatchWorkerClient } from "./dispatch_worker_client.js";
 import { CloudflareExecutionEnvironment } from "./cloudflare_execution_environment.js";
 import { R2ArtifactStore } from "./r2_artifact_store.js";
@@ -26,14 +27,14 @@ export const createCloudflareWorkerAdapters = (
   env: CloudflareEvaluationWorkerEnvironment,
 ) => {
   const execution = new CloudflareExecutionEnvironment(env.RUN_SANDBOXES);
-  const evaluationRuns = new PostgresEvaluationRunRepository(
+  const repository = new PostgresEvaluationRunRepository(
     env.HYPERDRIVE.connectionString,
   );
   const harnesses = new Map<EvaluationAgentId, AgentHarness>();
   const graders = new Map<string, Grader>();
 
   const orchestrator = new EvaluationRunOrchestrator({
-    repository: evaluationRuns,
+    repository,
     execution,
     credentialInjector: execution,
     credentials: notConfiguredCredentialProvider,
@@ -47,15 +48,14 @@ export const createCloudflareWorkerAdapters = (
     }),
   });
 
-  return {
-    evaluationRuns,
+  const executor = new EvaluationRunExecutor({
+    repository,
     retryDispatcher: new DispatchWorkerClient(
       env.DISPATCH_WORKER,
       env.DISPATCH_SERVICE_TOKEN,
     ),
-    execution,
-    credentialInjector: execution,
-    artifacts: new R2ArtifactStore(env.EVIDENCE_BUCKET),
     orchestrator,
-  };
+  });
+
+  return { executor };
 };

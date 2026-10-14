@@ -11,6 +11,7 @@ import {
   provisionAgentRunCredentials,
 } from "./credential_provider.js";
 import { FakeCredentialProvider } from "./testing/fake_credential_provider.js";
+import { InMemoryExecutionEnvironment } from "./testing/in_memory_execution_environment.js";
 import { describe, expect, it } from "vitest";
 
 const environment: EnvironmentHandle = { id: "sandbox-1" };
@@ -50,33 +51,9 @@ const preparedRun: PreparedAgentRun = {
   credentialInjectionPlans: [plan],
 };
 
-class FakeSecureCredentialInjector implements SecureCredentialInjector {
-  readonly values = new Map<string, string>();
-
-  async injectSecret(
-    handle: EnvironmentHandle,
-    target: CredentialInjectionPlan["injection"],
-    secretValue: string,
-  ) {
-    this.values.set(
-      `${handle.id}:${target.kind}:${target.kind === "environment" ? target.name : target.path}`,
-      secretValue,
-    );
-  }
-
-  async clearSecret(
-    handle: EnvironmentHandle,
-    target: CredentialInjectionPlan["injection"],
-  ) {
-    this.values.delete(
-      `${handle.id}:${target.kind}:${target.kind === "environment" ? target.name : target.path}`,
-    );
-  }
-}
-
 describe("worker credential provider boundary", () => {
   it("injects through the secure destination without returning secret material", async () => {
-    const injector = new FakeSecureCredentialInjector();
+    const injector = new InMemoryExecutionEnvironment();
     const provider = new FakeCredentialProvider({
       [plan.credentialRef]: "provider-secret-value",
     });
@@ -90,7 +67,7 @@ describe("worker credential provider boundary", () => {
       now: new Date("2026-01-01T00:01:00.000Z"),
     });
 
-    expect(injector.values.get("sandbox-1:environment:API_ACCESS_TOKEN")).toBe(
+    expect(injector.secrets.get("environment:API_ACCESS_TOKEN")).toBe(
       "provider-secret-value",
     );
     expect(JSON.stringify(session)).not.toContain("provider-secret-value");
@@ -100,14 +77,14 @@ describe("worker credential provider boundary", () => {
 
     await session.cleanup();
 
-    expect(injector.values.size).toBe(0);
+    expect(injector.secrets.size).toBe(0);
     expect(provider.revokedCredentialRefs).toEqual([plan.credentialRef]);
     await session.cleanup();
     expect(provider.revokedCredentialRefs).toHaveLength(1);
   });
 
   it("tears down exactly once under concurrent cleanup calls", async () => {
-    const injector = new FakeSecureCredentialInjector();
+    const injector = new InMemoryExecutionEnvironment();
     const provider = new FakeCredentialProvider({
       [plan.credentialRef]: "provider-secret-value",
     });
@@ -139,7 +116,7 @@ describe("worker credential provider boundary", () => {
   });
 
   it("rejects a mismatched run scope or expired credential before provider access", async () => {
-    const injector = new FakeSecureCredentialInjector();
+    const injector = new InMemoryExecutionEnvironment();
     const provider = new FakeCredentialProvider({
       [plan.credentialRef]: "provider-secret-value",
     });
@@ -169,11 +146,11 @@ describe("worker credential provider boundary", () => {
       category: "credential_expired",
     });
 
-    expect(injector.values.size).toBe(0);
+    expect(injector.secrets.size).toBe(0);
   });
 
   it("rolls back injected values and revokes when provider provisioning fails", async () => {
-    const injector = new FakeSecureCredentialInjector();
+    const injector = new InMemoryExecutionEnvironment();
     const provider = new FakeCredentialProvider(
       { [plan.credentialRef]: "provider-secret-value" },
       { failAfterInjection: true },
@@ -192,7 +169,7 @@ describe("worker credential provider boundary", () => {
       category: "credential_provider_failed",
     });
 
-    expect(injector.values.size).toBe(0);
+    expect(injector.secrets.size).toBe(0);
     expect(provider.revokedCredentialRefs).toEqual([plan.credentialRef]);
   });
 });

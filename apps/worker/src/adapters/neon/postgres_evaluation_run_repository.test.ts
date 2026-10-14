@@ -11,8 +11,8 @@ const postgres = vi.hoisted(() => ({
 
 vi.mock("pg", () => ({ Client: postgres.Client }));
 
-import { PostgresEvaluationRunRepository } from "./adapters/neon/postgres_evaluation_run_repository.js";
-import { validConfigurationSnapshot } from "./testing/valid_configuration_snapshot.js";
+import { PostgresEvaluationRunRepository } from "./postgres_evaluation_run_repository.js";
+import { validConfigurationSnapshot } from "../../testing/valid_configuration_snapshot.js";
 
 const tenantId = "00000000-0000-4000-8000-000000000001";
 const message = {

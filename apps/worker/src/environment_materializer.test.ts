@@ -1,10 +1,6 @@
 import type {
-  Artifact,
   EnvironmentHandle,
   EnvironmentManifest,
-  ExecOptions,
-  ExecResult,
-  ExecutionEnvironment,
 } from "@api-agent-inspector/execution";
 import type {
   EvaluationTargetConfiguration,
@@ -16,6 +12,7 @@ import {
   defaultSetupCommandTimeoutMs,
   materializeEnvironment,
 } from "./environment_materializer.js";
+import { InMemoryExecutionEnvironment } from "./testing/in_memory_execution_environment.js";
 
 const handle: EnvironmentHandle = { id: "materializer-env" };
 const digest = `sha256:${"a".repeat(64)}`;
@@ -73,57 +70,8 @@ function manifest(overrides: ManifestOverrides = {}): EnvironmentManifest {
   };
 }
 
-class RecordingExecutionEnvironment implements ExecutionEnvironment {
-  readonly writes: Array<{ path: string; content: string }> = [];
-  readonly execs: Array<{ command: string; options: ExecOptions | undefined }> =
-    [];
-  execResult: (command: string) => ExecResult = () => ({
-    exitCode: 0,
-    stdout: "",
-    stderr: "",
-    durationMs: 1,
-  });
-
-  async create(): Promise<EnvironmentHandle> {
-    return handle;
-  }
-
-  async writeFile(
-    _environment: EnvironmentHandle,
-    path: string,
-    content: string | Uint8Array,
-  ): Promise<void> {
-    this.writes.push({
-      path,
-      content:
-        typeof content === "string"
-          ? content
-          : new TextDecoder().decode(content),
-    });
-  }
-
-  async readFile(): Promise<Uint8Array> {
-    return new Uint8Array();
-  }
-
-  async exec(
-    _environment: EnvironmentHandle,
-    command: string,
-    options?: ExecOptions,
-  ): Promise<ExecResult> {
-    this.execs.push({ command, options });
-    return this.execResult(command);
-  }
-
-  async collectArtifacts(): Promise<Artifact[]> {
-    return [];
-  }
-
-  async destroy(): Promise<void> {}
-}
-
 async function materialize(
-  execution: RecordingExecutionEnvironment,
+  execution: InMemoryExecutionEnvironment,
   overrides: ManifestOverrides = {},
 ) {
   return materializeEnvironment({
@@ -135,7 +83,7 @@ async function materialize(
 
 describe("materializeEnvironment", () => {
   it("writes repository files then the rendered instructions, in order", async () => {
-    const execution = new RecordingExecutionEnvironment();
+    const execution = new InMemoryExecutionEnvironment();
 
     const result = await materialize(execution, {
       repository: {
@@ -165,8 +113,8 @@ describe("materializeEnvironment", () => {
   });
 
   it("runs setup commands in declared order and captures their output", async () => {
-    const execution = new RecordingExecutionEnvironment();
-    execution.execResult = (command) => ({
+    const execution = new InMemoryExecutionEnvironment();
+    execution.execOutcome = (command) => ({
       exitCode: 0,
       stdout: `ran ${command}`,
       stderr: "",
@@ -204,8 +152,8 @@ describe("materializeEnvironment", () => {
   });
 
   it("stops at the first failing setup command and records the redacted failure", async () => {
-    const execution = new RecordingExecutionEnvironment();
-    execution.execResult = (command) =>
+    const execution = new InMemoryExecutionEnvironment();
+    execution.execOutcome = (command) =>
       command === "go build ./..."
         ? {
             exitCode: 1,
@@ -233,8 +181,8 @@ describe("materializeEnvironment", () => {
   });
 
   it("never records the setup command text in the failure detail", async () => {
-    const execution = new RecordingExecutionEnvironment();
-    execution.execResult = () => ({
+    const execution = new InMemoryExecutionEnvironment();
+    execution.execOutcome = () => ({
       exitCode: 1,
       stdout: "",
       stderr: "",
@@ -255,8 +203,8 @@ describe("materializeEnvironment", () => {
   });
 
   it("redacts credentials from captured setup output", async () => {
-    const execution = new RecordingExecutionEnvironment();
-    execution.execResult = () => ({
+    const execution = new InMemoryExecutionEnvironment();
+    execution.execOutcome = () => ({
       exitCode: 0,
       stdout: "API_KEY=supersecretvalue",
       stderr: "",
@@ -271,7 +219,7 @@ describe("materializeEnvironment", () => {
   });
 
   it("rejects an instructions path outside the working directory", async () => {
-    const execution = new RecordingExecutionEnvironment();
+    const execution = new InMemoryExecutionEnvironment();
 
     await expect(
       materialize(execution, { instructionsPath: "/etc/passwd" }),
@@ -280,7 +228,7 @@ describe("materializeEnvironment", () => {
   });
 
   it("rejects a repository file that escapes the workspace", async () => {
-    const execution = new RecordingExecutionEnvironment();
+    const execution = new InMemoryExecutionEnvironment();
 
     await expect(
       materialize(execution, {
@@ -325,7 +273,7 @@ describe("materializeEnvironment", () => {
     ];
 
     for (const { name, overrides } of rejections) {
-      const execution = new RecordingExecutionEnvironment();
+      const execution = new InMemoryExecutionEnvironment();
       await expect(
         materialize(execution, overrides),
         name,
@@ -335,7 +283,7 @@ describe("materializeEnvironment", () => {
   });
 
   it("canonicalizes redundant separators inside the workspace", async () => {
-    const execution = new RecordingExecutionEnvironment();
+    const execution = new InMemoryExecutionEnvironment();
 
     const result = await materialize(execution, {
       repository: {

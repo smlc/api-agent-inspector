@@ -1,53 +1,35 @@
-import type {
-  AgentHarness,
-  AgentRunResult,
-  CredentialInjectionPlan,
-} from "@api-agent-inspector/agents";
-import type {
-  Artifact,
-  CreateEnvironmentInput,
-  EnvironmentHandle,
-  ExecResult,
-  ExecutionEnvironment,
-  SecureCredentialInjector,
-} from "@api-agent-inspector/execution";
+import type { AgentHarness, AgentRunResult } from "@api-agent-inspector/agents";
 import type { Grader, GraderResult } from "@api-agent-inspector/graders";
 import type {
-  ArtifactReference,
-  CredentialInjectionTarget,
   EvaluationAgentId,
   EvaluationConfigurationSnapshot,
-  EvaluationRunAttemptResult,
   EvaluationTaskDefinition,
   ImmutableVersionPin,
 } from "@api-agent-inspector/shared";
 import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
-import type { ArtifactScope, ArtifactStore } from "./artifact_store.js";
-import type { EvaluationCredentialProvider } from "./credential_provider.js";
 import {
   EvaluationSpecificationError,
   StaticEvaluationExecutionSpecificationResolver,
-} from "./evaluation_execution_specification.js";
-import type { EvaluationExecutionSpecificationResolver } from "./evaluation_execution_specification.js";
+} from "./specification.js";
+import type { EvaluationExecutionSpecificationResolver } from "./specification.js";
 import {
   EvaluationRunOrchestrationError,
   EvaluationRunOrchestrator,
   type EvaluationRunExecution,
-} from "./evaluation_run_orchestrator.js";
-import type {
-  ClaimedEvaluationRun,
-  ClaimedRetryDispatches,
-  EvaluationRunClaimOutcome,
-  EvaluationRunExecutionPhase,
-  EvaluationRunRepository,
-} from "./evaluation_run_repository.js";
+} from "./orchestrator.js";
+import type { ClaimedEvaluationRun } from "./repository.js";
+import { FakeCredentialProvider } from "../testing/fake_credential_provider.js";
+import { InMemoryEvaluationRunRepository } from "../testing/in_memory_evaluation_run_repository.js";
+import { InMemoryExecutionEnvironment } from "../testing/in_memory_execution_environment.js";
+import { RecordingArtifactStore } from "../testing/recording_artifact_store.js";
 
 const evaluationId = "eval_123456789012345";
 const runId = "run_123456789012345";
 const tenantId = "00000000-0000-4000-8000-000000000001";
 const taskKey = "core.create-resource";
 const graderId = "builtin.api-readiness";
+const credentialRef = "credref_run_123456789012345";
 
 function pin(displayValue: string): ImmutableVersionPin {
   return {
@@ -91,7 +73,7 @@ const snapshot: EvaluationConfigurationSnapshot = {
     {
       authMethod: "api_key",
       source: "mock",
-      credentialRef: "credref_run_123456789012345",
+      credentialRef,
       scope: { tenantId, evaluationId, runId },
       lifetime: {
         issuedAt: "2026-01-01T00:00:00.000Z",
@@ -178,81 +160,6 @@ function graderResult(overrides: Partial<GraderResult> = {}): GraderResult {
   };
 }
 
-function targetKey(target: CredentialInjectionTarget): string {
-  return target.kind === "environment"
-    ? `environment:${target.name}`
-    : `file:${target.path}`;
-}
-
-class FakeExecutionEnvironment
-  implements ExecutionEnvironment, SecureCredentialInjector
-{
-  readonly files = new Map<string, string>();
-  readonly secrets = new Map<string, string>();
-  destroyed = false;
-  failDestroy = false;
-  failWrite = false;
-  allowInternet: boolean | undefined;
-  artifacts: Artifact[] = [];
-  collectError: Error | undefined;
-
-  async create(input: CreateEnvironmentInput): Promise<EnvironmentHandle> {
-    this.allowInternet = input.allowInternet;
-    return { id: "fake-env" };
-  }
-  async writeFile(
-    _environment: EnvironmentHandle,
-    path: string,
-    content: string | Uint8Array,
-  ): Promise<void> {
-    if (this.failWrite) throw new Error("write failed");
-    this.files.set(
-      path,
-      typeof content === "string" ? content : new TextDecoder().decode(content),
-    );
-  }
-  async readFile(): Promise<Uint8Array> {
-    return new Uint8Array();
-  }
-  readonly commands: string[] = [];
-  execOutcome: (command: string) => ExecResult = () => ({
-    exitCode: 0,
-    stdout: "",
-    stderr: "",
-    durationMs: 0,
-  });
-
-  async exec(
-    _environment: EnvironmentHandle,
-    command: string,
-  ): Promise<ExecResult> {
-    this.commands.push(command);
-    return this.execOutcome(command);
-  }
-  async collectArtifacts(): Promise<Artifact[]> {
-    if (this.collectError) throw this.collectError;
-    return this.artifacts;
-  }
-  async destroy(): Promise<void> {
-    if (this.failDestroy) throw new Error("destroy failed");
-    this.destroyed = true;
-    this.secrets.clear();
-  }
-  async injectSecret(
-    _e: EnvironmentHandle,
-    target: CredentialInjectionTarget,
-    value: string,
-  ): Promise<void> {
-    this.secrets.set(targetKey(target), value);
-  }
-  async clearSecret(
-    _e: EnvironmentHandle,
-    target: CredentialInjectionTarget,
-  ): Promise<void> {
-    this.secrets.delete(targetKey(target));
-  }
-}
-
 class FakeHarness implements AgentHarness {
   runs = 0;
   constructor(private readonly outcome: AgentRunResult | Error) {}
@@ -271,80 +178,11 @@ class FakeGrader implements Grader {
   }
 }
 
-class FakeCredentialProvider implements EvaluationCredentialProvider {
-  provisioned = 0;
-  revoked = 0;
-  constructor(private readonly failProvision = false) {}
-  async provision(
-    _plan: CredentialInjectionPlan,
-    destination: { injectSecret(secretValue: string): Promise<void> },
-  ): Promise<void> {
-    if (this.failProvision) {
-      throw new Error("provider unavailable");
-    }
-    this.provisioned += 1;
-    await destination.injectSecret("synthetic-secret");
-  }
-  async revoke(): Promise<void> {
-    this.revoked += 1;
-  }
-}
-
-class FakeArtifactStore implements ArtifactStore {
-  readonly scopes: ArtifactScope[] = [];
-  async store(
-    scope: ArtifactScope,
-    artifact: Artifact,
-  ): Promise<ArtifactReference> {
-    this.scopes.push(scope);
-    return {
-      storage: "r2",
-      key: `${scope.tenantId}/${scope.runId}/${artifact.path}`,
-      contentType: artifact.contentType,
-      size: artifact.content.byteLength,
-    };
-  }
-}
-
-class FakeRepository implements EvaluationRunRepository {
-  readonly phases: EvaluationRunExecutionPhase[] = [];
-  readonly results: EvaluationRunAttemptResult[] = [];
-  persistResult = true;
-
-  async claim(): Promise<EvaluationRunClaimOutcome> {
-    return { kind: "claimed", claim: claimFor() };
-  }
-  async transitionRunPhase(
-    _claim: ClaimedEvaluationRun,
-    phase: EvaluationRunExecutionPhase,
-  ): Promise<boolean> {
-    this.phases.push(phase);
-    return true;
-  }
-  async completeAttempt(
-    _claim: ClaimedEvaluationRun,
-    result: EvaluationRunAttemptResult,
-  ): Promise<boolean> {
-    this.results.push(result);
-    return this.persistResult;
-  }
-  async recoverExpiredAttempts(): Promise<number> {
-    return 0;
-  }
-  async claimPendingRetryDispatches(): Promise<ClaimedRetryDispatches> {
-    return { pending: [], quarantinedOutboxIds: [] };
-  }
-  async markRetryDispatchPublished(): Promise<boolean> {
-    return true;
-  }
-  async close(): Promise<void> {}
-}
-
 interface Harness {
-  repository: FakeRepository;
-  execution: FakeExecutionEnvironment;
+  repository: InMemoryEvaluationRunRepository;
+  execution: InMemoryExecutionEnvironment;
   credentials: FakeCredentialProvider;
-  artifacts: FakeArtifactStore;
+  artifacts: RecordingArtifactStore;
   orchestrator: EvaluationRunOrchestrator;
 }
 
@@ -358,12 +196,15 @@ function build(
     taskDefinition?: EvaluationTaskDefinition;
   } = {},
 ): Harness {
-  const repository = new FakeRepository();
-  const execution = new FakeExecutionEnvironment();
+  const repository = new InMemoryEvaluationRunRepository({
+    claimOutcome: { kind: "claimed", claim: claimFor() },
+  });
+  const execution = new InMemoryExecutionEnvironment();
   const credentials = new FakeCredentialProvider(
-    options.failProvision ?? false,
+    { [credentialRef]: "synthetic-secret" },
+    { failAfterInjection: options.failProvision ?? false },
   );
-  const artifacts = new FakeArtifactStore();
+  const artifacts = new RecordingArtifactStore();
 
   const harnesses =
     options.harnesses ??
@@ -416,8 +257,8 @@ describe("EvaluationRunOrchestrator", () => {
       failureCategory: null,
     });
     expect(repository.phases).toEqual(["provisioning", "running", "grading"]);
-    expect(credentials.provisioned).toBe(1);
-    expect(credentials.revoked).toBe(1);
+    expect(credentials.provisionedCredentialRefs).toHaveLength(1);
+    expect(credentials.revokedCredentialRefs).toHaveLength(1);
     expect(execution.destroyed).toBe(true);
     expect(execution.secrets.size).toBe(0);
     expect(execution.allowInternet).toBe(false);
@@ -511,8 +352,8 @@ describe("EvaluationRunOrchestrator", () => {
     });
     expect(execution.destroyed).toBe(true);
     expect(harness.runs).toBe(0);
-    expect(credentials.provisioned).toBe(0);
-    expect(credentials.revoked).toBe(0);
+    expect(credentials.provisionedCredentialRefs).toHaveLength(0);
+    expect(credentials.revokedCredentialRefs).toHaveLength(0);
   });
 
   it("classifies a failing grader as an agent-independent failure", async () => {
@@ -546,7 +387,7 @@ describe("EvaluationRunOrchestrator", () => {
     });
     expect(execution.destroyed).toBe(true);
     expect(execution.secrets.size).toBe(0);
-    expect(credentials.revoked).toBe(1);
+    expect(credentials.revokedCredentialRefs).toHaveLength(1);
   });
 
   it("classifies a grader crash as infrastructure, keeps evidence, and still cleans up", async () => {
@@ -563,7 +404,7 @@ describe("EvaluationRunOrchestrator", () => {
     });
     expect(executionOutcome.result.observedEvidence).not.toBeNull();
     expect(execution.destroyed).toBe(true);
-    expect(credentials.revoked).toBe(1);
+    expect(credentials.revokedCredentialRefs).toHaveLength(1);
   });
 
   it("destroys the environment when a stage fails after it is created", async () => {
