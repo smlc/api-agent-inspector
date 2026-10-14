@@ -62,7 +62,7 @@
     },
   ],
   "triggers": {
-    "crons": ["0 0 * * *"],
+    "crons": ["0 12 * * *"],
   },
   "observability": {
     "enabled": true,
