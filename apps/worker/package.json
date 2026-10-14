@@ -6,6 +6,7 @@
   "main": "./dist/main.js",
   "scripts": {
     "dev": "wrangler dev --local --config ../dispatch-worker/wrangler.jsonc --config wrangler.jsonc",
+    "dev:hello-world": "wrangler dev --local --config wrangler.hello-world.jsonc --port 8788",
     "deploy": "wrangler deploy",
     "build": "tsc -p tsconfig.json --noEmit false --outDir dist",
     "typecheck": "tsc --noEmit",

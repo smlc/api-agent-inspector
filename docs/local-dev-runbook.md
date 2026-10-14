@@ -27,6 +27,17 @@ cd apps/dispatch-worker && npx wrangler deploy --dry-run  # validate the bundle 
 
 The Evaluation Worker is a queue-only Cloudflare Worker. Run `pnpm --filter @api-agent-inspector/worker dev` to start its local consumer; queue delivery logs appear in that Wrangler terminal.
 
+### Hello-world sandbox smoke test (local)
+
+Exercises the evaluation pipeline against a **real** Cloudflare Sandbox container without the control plane, queue, or database. It wires an in-memory run repository and the `HelloWorldHarness`/`HelloWorldGrader` fixtures to the real `CloudflareExecutionEnvironment`, so it is the quickest way to confirm the container path (create → materialize → run → grade → destroy) works.
+
+```sh
+pnpm --filter @api-agent-inspector/worker dev:hello-world   # wrangler dev on :8788, needs Docker
+curl -sS -X POST http://localhost:8788/run
+```
+
+The response is a JSON report: `phases` (`provisioning` → `running` → `grading`), `outcome`, `graderStatus`, and grader `evidence` whose `observed.stdout` contains the materialized `TASK.md` text plus the harness output; `cleanupFailures` must be empty. First run builds the container image with Docker and can take a few minutes; later runs are fast. If Wrangler cannot find Docker on macOS, apply the `WRANGLER_DOCKER_BIN` note above. The dev worker is a separate, local-only entrypoint (`wrangler.hello-world.jsonc`, `src/dev/`) so the deployed Evaluation Worker stays queue-only.
+
 ### Dispatch flow local dev
 
 - Keep `EVALUATION_RUNS_QUEUE` in `apps/dispatch-worker/wrangler.jsonc` bound to the existing `api-inspector-evaluations` Cloudflare Queue.
