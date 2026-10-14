@@ -10,6 +10,10 @@ import type {
   ClaimedEvaluationRun,
   EvaluationRunRepository,
 } from "./evaluation_run_repository.js";
+import {
+  InMemoryEvaluationRunRepository,
+  type InMemoryEvaluationRunRepositoryOptions,
+} from "./testing/in_memory_evaluation_run_repository.js";
 import { validConfigurationSnapshot } from "./testing/valid_configuration_snapshot.js";
 
 const tenantId = "00000000-0000-4000-8000-000000000001";
@@ -60,20 +64,12 @@ const completedResult: EvaluationRunAttemptResult = {
 };
 
 const repositoryFor = (
-  overrides: Partial<EvaluationRunRepository> = {},
-): EvaluationRunRepository => ({
-  claim: vi.fn(async () => ({ kind: "claimed" as const, claim })),
-  transitionRunPhase: vi.fn(async () => true),
-  completeAttempt: vi.fn(async () => true),
-  recoverExpiredAttempts: vi.fn(async () => 0),
-  claimPendingRetryDispatches: vi.fn(async () => ({
-    pending: [],
-    quarantinedOutboxIds: [],
-  })),
-  markRetryDispatchPublished: vi.fn(async () => true),
-  close: vi.fn(async () => undefined),
-  ...overrides,
-});
+  options: InMemoryEvaluationRunRepositoryOptions = {},
+): InMemoryEvaluationRunRepository =>
+  new InMemoryEvaluationRunRepository({
+    claimOutcome: { kind: "claimed", claim },
+    ...options,
+  });
 
 const orchestratorFor = (
   execution: EvaluationRunExecution = {
@@ -114,7 +110,9 @@ describe("EvaluationRunConsumer", () => {
     await expect(run(repository, orchestrator, [message])).resolves.toEqual([
       { message, outcome: "completed" },
     ]);
-    expect(repository.claim).toHaveBeenCalledWith(message, 120);
+    expect(repository.claimCalls).toEqual([
+      { message, leaseDurationSeconds: 120 },
+    ]);
     expect(orchestrator.execute).toHaveBeenCalledWith(claim);
   });
 
@@ -134,7 +132,7 @@ describe("EvaluationRunConsumer", () => {
     "does not execute a %s delivery",
     async (kind) => {
       const repository = repositoryFor({
-        claim: vi.fn(async () => ({ kind })),
+        claimOutcome: { kind },
       });
       const orchestrator = orchestratorFor();
 
@@ -151,6 +149,6 @@ describe("EvaluationRunConsumer", () => {
     await expect(
       run(repository, orchestratorFor(), [{ ...message, attempt: 0 }]),
     ).rejects.toThrow("Invalid evaluation run queue message");
-    expect(repository.claim).not.toHaveBeenCalled();
+    expect(repository.claimCalls).toEqual([]);
   });
 });

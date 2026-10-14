@@ -10,7 +10,6 @@ import type {
 import type {
   ArtifactReference,
   EvaluationAgentId,
-  EvaluationRunAttemptResult,
 } from "@api-agent-inspector/shared";
 import { Effect, ManagedRuntime } from "effect";
 import { describe, expect, it } from "vitest";
@@ -19,13 +18,8 @@ import type { EvaluationCredentialProvider } from "./credential_provider.js";
 import { EvaluationRunConsumer } from "./evaluation_run_consumer.js";
 import { EvaluationRunOrchestrator } from "./evaluation_run_orchestrator.js";
 import { StaticEvaluationExecutionSpecificationResolver } from "./evaluation_execution_specification.js";
-import type {
-  ClaimedEvaluationRun,
-  ClaimedRetryDispatches,
-  EvaluationRunClaimOutcome,
-  EvaluationRunExecutionPhase,
-  EvaluationRunRepository,
-} from "./evaluation_run_repository.js";
+import type { ClaimedEvaluationRun } from "./evaluation_run_repository.js";
+import { InMemoryEvaluationRunRepository } from "./testing/in_memory_evaluation_run_repository.js";
 import {
   HelloWorldGrader,
   HelloWorldHarness,
@@ -127,45 +121,6 @@ class RecordingExecutionEnvironment
   async clearSecret(): Promise<void> {}
 }
 
-class RecordingRepository implements EvaluationRunRepository {
-  readonly phases: EvaluationRunExecutionPhase[] = [];
-  readonly results: EvaluationRunAttemptResult[] = [];
-
-  async claim(): Promise<EvaluationRunClaimOutcome> {
-    return { kind: "claimed", claim };
-  }
-
-  async transitionRunPhase(
-    _claim: ClaimedEvaluationRun,
-    phase: EvaluationRunExecutionPhase,
-  ): Promise<boolean> {
-    this.phases.push(phase);
-    return true;
-  }
-
-  async completeAttempt(
-    _claim: ClaimedEvaluationRun,
-    result: EvaluationRunAttemptResult,
-  ): Promise<boolean> {
-    this.results.push(result);
-    return true;
-  }
-
-  async recoverExpiredAttempts(): Promise<number> {
-    return 0;
-  }
-
-  async claimPendingRetryDispatches(): Promise<ClaimedRetryDispatches> {
-    return { pending: [], quarantinedOutboxIds: [] };
-  }
-
-  async markRetryDispatchPublished(): Promise<boolean> {
-    return true;
-  }
-
-  async close(): Promise<void> {}
-}
-
 class NoopArtifactStore implements ArtifactStore {
   async store(
     scope: ArtifactScope,
@@ -199,7 +154,9 @@ const consume = Effect.fn("HelloWorldRun.test.consume")(function* (
 });
 
 async function runHelloWorld() {
-  const repository = new RecordingRepository();
+  const repository = new InMemoryEvaluationRunRepository({
+    claimOutcome: { kind: "claimed", claim },
+  });
   const execution = new RecordingExecutionEnvironment();
   const credentials = new RecordingCredentialProvider();
   const harnesses = new Map<EvaluationAgentId, AgentHarness>([

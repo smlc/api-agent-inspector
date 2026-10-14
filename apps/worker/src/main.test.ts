@@ -1,5 +1,5 @@
 import { Effect, Layer, ManagedRuntime } from "effect";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { EvaluationRunConsumer } from "./evaluation_run_consumer.js";
 import type {
   EvaluationRunRepository,
@@ -7,6 +7,7 @@ import type {
 } from "./evaluation_run_repository.js";
 import { recoverExpiredRuns } from "./main.js";
 import worker, { handleBatch } from "./main.js";
+import { InMemoryEvaluationRunRepository } from "./testing/in_memory_evaluation_run_repository.js";
 
 const retryMessage: PendingRetryDispatch["message"] = {
   evaluationId: "eval_123456789012345",
@@ -28,15 +29,12 @@ const pendingDispatch = (
 const repositoryWithPending = (
   pending: PendingRetryDispatch[],
   quarantinedOutboxIds: number[] = [],
-): EvaluationRunRepository => ({
-  claim: async () => ({ kind: "already_terminal" }),
-  transitionRunPhase: async () => false,
-  completeAttempt: async () => false,
-  recoverExpiredAttempts: async () => 1,
-  claimPendingRetryDispatches: async () => ({ pending, quarantinedOutboxIds }),
-  markRetryDispatchPublished: async () => true,
-  close: async () => undefined,
-});
+): InMemoryEvaluationRunRepository =>
+  new InMemoryEvaluationRunRepository({
+    claimOutcome: { kind: "already_terminal" },
+    recoveredAttempts: 1,
+    pendingRetryDispatches: { pending, quarantinedOutboxIds },
+  });
 
 const runRecovery = (
   repository: EvaluationRunRepository,
@@ -82,37 +80,33 @@ describe("evaluation worker queue handler", () => {
   it("dispatches recovered attempts and marks the intent published", async () => {
     const repository = repositoryWithPending([pendingDispatch()]);
     const dispatched: unknown[] = [];
-    const markPublished = vi.fn(async () => true);
-    repository.markRetryDispatchPublished = markPublished;
 
     await runRecovery(repository, async (message) => {
       dispatched.push(message);
     });
 
     expect(dispatched).toHaveLength(1);
-    expect(markPublished).toHaveBeenCalledWith(9, "claim-token");
+    expect(repository.publishedRetryDispatches).toEqual([
+      { outboxId: 9, claimToken: "claim-token" },
+    ]);
   });
 
   it("leaves a retry intent leased when dispatch fails", async () => {
-    const markPublished = vi.fn(async () => true);
     const repository = repositoryWithPending([pendingDispatch()]);
-    repository.markRetryDispatchPublished = markPublished;
 
     await runRecovery(repository, async () => {
       throw new Error("dispatch unavailable");
     });
 
-    expect(markPublished).not.toHaveBeenCalled();
+    expect(repository.publishedRetryDispatches).toEqual([]);
   });
 
   it("keeps publishing after one dispatch fails", async () => {
-    const markPublished = vi.fn(async () => true);
     const repository = repositoryWithPending([
       pendingDispatch({ outboxId: 9, claimToken: "first-token" }),
       pendingDispatch({ outboxId: 10, claimToken: "second-token" }),
       pendingDispatch({ outboxId: 11, claimToken: "third-token" }),
     ]);
-    repository.markRetryDispatchPublished = markPublished;
     const dispatched: number[] = [];
 
     await runRecovery(repository, async (message) => {
@@ -124,18 +118,17 @@ describe("evaluation worker queue handler", () => {
     });
 
     expect(dispatched).toHaveLength(3);
-    expect(markPublished).toHaveBeenCalledTimes(2);
-    expect(markPublished).toHaveBeenCalledWith(10, "second-token");
-    expect(markPublished).toHaveBeenCalledWith(11, "third-token");
+    expect(repository.publishedRetryDispatches).toEqual([
+      { outboxId: 10, claimToken: "second-token" },
+      { outboxId: 11, claimToken: "third-token" },
+    ]);
   });
 
   it("continues past quarantined payloads", async () => {
-    const markPublished = vi.fn(async () => true);
     const repository = repositoryWithPending(
       [pendingDispatch({ outboxId: 10, claimToken: "second-token" })],
       [7],
     );
-    repository.markRetryDispatchPublished = markPublished;
     const dispatched: unknown[] = [];
 
     await runRecovery(repository, async (message) => {
@@ -143,6 +136,8 @@ describe("evaluation worker queue handler", () => {
     });
 
     expect(dispatched).toHaveLength(1);
-    expect(markPublished).toHaveBeenCalledWith(10, "second-token");
+    expect(repository.publishedRetryDispatches).toEqual([
+      { outboxId: 10, claimToken: "second-token" },
+    ]);
   });
 });

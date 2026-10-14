@@ -14,11 +14,9 @@ import { EvaluationRunOrchestrator } from "../evaluation_run_orchestrator.js";
 import { StaticEvaluationExecutionSpecificationResolver } from "../evaluation_execution_specification.js";
 import type {
   ClaimedEvaluationRun,
-  ClaimedRetryDispatches,
-  EvaluationRunClaimOutcome,
   EvaluationRunExecutionPhase,
-  EvaluationRunRepository,
 } from "../evaluation_run_repository.js";
+import { InMemoryEvaluationRunRepository } from "../testing/in_memory_evaluation_run_repository.js";
 import {
   HelloWorldGrader,
   HelloWorldHarness,
@@ -78,50 +76,13 @@ const noopCredentialProvider: EvaluationCredentialProvider = {
   async revoke() {},
 };
 
-class InMemoryEvaluationRunRepository implements EvaluationRunRepository {
-  readonly phases: EvaluationRunExecutionPhase[] = [];
-  readonly results: EvaluationRunAttemptResult[] = [];
-
-  async claim(): Promise<EvaluationRunClaimOutcome> {
-    return { kind: "claimed", claim };
-  }
-
-  async transitionRunPhase(
-    _claim: ClaimedEvaluationRun,
-    phase: EvaluationRunExecutionPhase,
-  ): Promise<boolean> {
-    this.phases.push(phase);
-    return true;
-  }
-
-  async completeAttempt(
-    _claim: ClaimedEvaluationRun,
-    result: EvaluationRunAttemptResult,
-  ): Promise<boolean> {
-    this.results.push(result);
-    return true;
-  }
-
-  async recoverExpiredAttempts(): Promise<number> {
-    return 0;
-  }
-
-  async claimPendingRetryDispatches(): Promise<ClaimedRetryDispatches> {
-    return { pending: [], quarantinedOutboxIds: [] };
-  }
-
-  async markRetryDispatchPublished(): Promise<boolean> {
-    return true;
-  }
-
-  async close(): Promise<void> {}
-}
-
 export async function runHelloWorldSandbox(
   env: CloudflareHelloWorldSandboxEnvironment,
 ): Promise<HelloWorldSandboxReport> {
   const execution = new CloudflareExecutionEnvironment(env.RUN_SANDBOXES);
-  const repository = new InMemoryEvaluationRunRepository();
+  const repository = new InMemoryEvaluationRunRepository({
+    claimOutcome: { kind: "claimed", claim },
+  });
   const harnesses = new Map<EvaluationAgentId, AgentHarness>([
     ["codex", new HelloWorldHarness()],
   ]);

@@ -17,7 +17,6 @@ import type {
   CredentialInjectionTarget,
   EvaluationAgentId,
   EvaluationConfigurationSnapshot,
-  EvaluationRunAttemptResult,
   EvaluationTaskDefinition,
   ImmutableVersionPin,
 } from "@api-agent-inspector/shared";
@@ -35,13 +34,8 @@ import {
   EvaluationRunOrchestrator,
   type EvaluationRunExecution,
 } from "./evaluation_run_orchestrator.js";
-import type {
-  ClaimedEvaluationRun,
-  ClaimedRetryDispatches,
-  EvaluationRunClaimOutcome,
-  EvaluationRunExecutionPhase,
-  EvaluationRunRepository,
-} from "./evaluation_run_repository.js";
+import type { ClaimedEvaluationRun } from "./evaluation_run_repository.js";
+import { InMemoryEvaluationRunRepository } from "./testing/in_memory_evaluation_run_repository.js";
 
 const evaluationId = "eval_123456789012345";
 const runId = "run_123456789012345";
@@ -306,42 +300,8 @@ class FakeArtifactStore implements ArtifactStore {
   }
 }
 
-class FakeRepository implements EvaluationRunRepository {
-  readonly phases: EvaluationRunExecutionPhase[] = [];
-  readonly results: EvaluationRunAttemptResult[] = [];
-  persistResult = true;
-
-  async claim(): Promise<EvaluationRunClaimOutcome> {
-    return { kind: "claimed", claim: claimFor() };
-  }
-  async transitionRunPhase(
-    _claim: ClaimedEvaluationRun,
-    phase: EvaluationRunExecutionPhase,
-  ): Promise<boolean> {
-    this.phases.push(phase);
-    return true;
-  }
-  async completeAttempt(
-    _claim: ClaimedEvaluationRun,
-    result: EvaluationRunAttemptResult,
-  ): Promise<boolean> {
-    this.results.push(result);
-    return this.persistResult;
-  }
-  async recoverExpiredAttempts(): Promise<number> {
-    return 0;
-  }
-  async claimPendingRetryDispatches(): Promise<ClaimedRetryDispatches> {
-    return { pending: [], quarantinedOutboxIds: [] };
-  }
-  async markRetryDispatchPublished(): Promise<boolean> {
-    return true;
-  }
-  async close(): Promise<void> {}
-}
-
 interface Harness {
-  repository: FakeRepository;
+  repository: InMemoryEvaluationRunRepository;
   execution: FakeExecutionEnvironment;
   credentials: FakeCredentialProvider;
   artifacts: FakeArtifactStore;
@@ -358,7 +318,9 @@ function build(
     taskDefinition?: EvaluationTaskDefinition;
   } = {},
 ): Harness {
-  const repository = new FakeRepository();
+  const repository = new InMemoryEvaluationRunRepository({
+    claimOutcome: { kind: "claimed", claim: claimFor() },
+  });
   const execution = new FakeExecutionEnvironment();
   const credentials = new FakeCredentialProvider(
     options.failProvision ?? false,
