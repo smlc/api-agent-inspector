@@ -13,6 +13,11 @@ const WORKSPACE = "/workspace";
 const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
 const ENVIRONMENT_SECRET_KEY_PREFIX = "injected-environment-secret:";
 
+// The sandbox image is ~3 GB, larger than the `lite` default (2 GB disk), so the
+// container fails to start unless a larger instance is requested. `standard-1` is
+// the smallest runtime-selectable instance whose disk holds the image.
+export const SANDBOX_CONTAINER_INSTANCE = "standard-1";
+
 const normalizeWorkspacePath = (path: string, allowRoot = false): string => {
   if (path.length === 0 || path.includes("\0")) {
     throw new Error("Invalid sandbox path");
@@ -216,6 +221,7 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
   private async startContainer(allowInternet: boolean): Promise<void> {
     this.container.start({
       image: this.container.images.workspace,
+      instance: SANDBOX_CONTAINER_INSTANCE,
       enableInternet: allowInternet,
     });
     await this.container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
