@@ -213,6 +213,88 @@ runIntegrationTest("PostgresEvaluationRunRepository concurrency", () => {
     }
   });
 
+  it("persists a completed attempt result and transitions the run to a terminal status", async () => {
+    const completionRunPublicId = `run_${crypto
+      .randomUUID()
+      .replaceAll("-", "")
+      .slice(0, 15)}`;
+    const completionRun = await admin.query<{ id: number }>(
+      `
+        INSERT INTO evaluation_runs (
+          public_id, evaluation_id, agent_id, task_key, status,
+          fencing_token, tenant_id, created_at, updated_at
+        )
+        VALUES ($1, $2, 'codex', 'sdk.install-and-use', 'queued', 0, $3, clock_timestamp(), clock_timestamp())
+        RETURNING id
+      `,
+      [completionRunPublicId, evaluationId, tenantId],
+    );
+    const completionRunId = completionRun.rows[0].id;
+    await admin.query(
+      `
+        INSERT INTO evaluation_run_status_history (
+          evaluation_run_id, status, ended_at, duration_ms, tenant_id, created_at, updated_at
+        )
+        VALUES ($1, 'queued', NULL, NULL, $2, clock_timestamp(), clock_timestamp())
+      `,
+      [completionRunId, tenantId],
+    );
+
+    const repository = new PostgresEvaluationRunRepository(connectionString);
+
+    try {
+      const claim = await repository.claim(
+        {
+          evaluationId: evaluationPublicId,
+          tenantId,
+          runId: completionRunPublicId,
+          runInternalId: completionRunId,
+          attempt: 1,
+        },
+        120,
+      );
+      expect(claim.kind).toBe("claimed");
+      if (claim.kind !== "claimed") {
+        throw new Error(`Expected a claimed run, received ${claim.kind}`);
+      }
+
+      const persisted = await repository.completeAttempt(claim.claim, {
+        outcome: "completed",
+        reason: null,
+        failureCategory: null,
+        graderId: "builtin.api-readiness",
+        graderStatus: "pass",
+        graderExplanation: "hello world command completed in the sandbox",
+        durationMs: 12,
+        evidence: [
+          {
+            kind: "agent_run",
+            expected: { exitCode: 0 },
+            observed: { exitCode: 0, stdout: "hello world\n" },
+            artifacts: [],
+          },
+        ],
+        observedEvidence: null,
+      });
+
+      expect(persisted).toBe(true);
+
+      const storedResult = await admin.query<{ outcome: string }>(
+        "SELECT outcome FROM evaluation_run_results WHERE evaluation_run_attempt_id = $1",
+        [claim.claim.attemptId],
+      );
+      expect(storedResult.rows).toEqual([{ outcome: "completed" }]);
+
+      const storedRun = await admin.query<{ status: string }>(
+        "SELECT status FROM evaluation_runs WHERE id = $1",
+        [completionRunId],
+      );
+      expect(storedRun.rows).toEqual([{ status: "completed" }]);
+    } finally {
+      await repository.close();
+    }
+  });
+
   it("reports an invalid snapshot instead of claiming when persisted state cannot be interpreted", async () => {
     await admin.query(
       "UPDATE evaluations SET configuration_snapshot = $1::json WHERE id = $2",

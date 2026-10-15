@@ -1,13 +1,5 @@
-import type { AgentHarness } from "@api-agent-inspector/agents";
-import type { Grader } from "@api-agent-inspector/graders";
-import type {
-  EvaluationAgentId,
-  EvaluationTaskDefinition,
-  ImmutableVersionPin,
-} from "@api-agent-inspector/shared";
 import { PostgresEvaluationRunRepository } from "../neon/postgres_evaluation_run_repository.js";
-import { CredentialProvisioningError } from "../../credential_provider.js";
-import type { EvaluationCredentialProvider } from "../../credential_provider.js";
+import { createBuiltinWorkerCatalog } from "../../catalog/index.js";
 import { EvaluationRunExecutor } from "../../run/index.js";
 import { EvaluationRunOrchestrator } from "../../run/orchestrator.js";
 import { StaticEvaluationExecutionSpecificationResolver } from "../../run/specification.js";
@@ -16,13 +8,6 @@ import { CloudflareExecutionEnvironment } from "./cloudflare_execution_environme
 import { R2ArtifactStore } from "./r2_artifact_store.js";
 import type { CloudflareEvaluationWorkerEnvironment } from "./cloudflare_environment.js";
 
-const notConfiguredCredentialProvider: EvaluationCredentialProvider = {
-  async provision() {
-    throw new CredentialProvisioningError("credential_provider_failed");
-  },
-  async revoke() {},
-};
-
 export const createCloudflareWorkerAdapters = (
   env: CloudflareEvaluationWorkerEnvironment,
 ) => {
@@ -30,20 +15,20 @@ export const createCloudflareWorkerAdapters = (
   const repository = new PostgresEvaluationRunRepository(
     env.HYPERDRIVE.connectionString,
   );
-  const harnesses = new Map<EvaluationAgentId, AgentHarness>();
-  const graders = new Map<string, Grader>();
+  const { taskCatalog, graderCatalog, harnesses, graders, credentials } =
+    createBuiltinWorkerCatalog();
 
   const orchestrator = new EvaluationRunOrchestrator({
     repository,
     execution,
     credentialInjector: execution,
-    credentials: notConfiguredCredentialProvider,
+    credentials,
     artifacts: new R2ArtifactStore(env.EVIDENCE_BUCKET),
     harnesses,
     graders,
     specificationResolver: new StaticEvaluationExecutionSpecificationResolver({
-      taskCatalog: new Map<string, EvaluationTaskDefinition>(),
-      graderCatalog: new Map<string, ImmutableVersionPin>(),
+      taskCatalog,
+      graderCatalog,
       availableAgentIds: harnesses,
     }),
   });

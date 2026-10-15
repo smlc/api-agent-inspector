@@ -270,12 +270,8 @@ Canonical map: `feature-map.json` · routes: 10 · features: 8
   8. `expectDb` 
   9. `expectDb` 
   10. `expectDb` 
-  11. `expectDb` 
-  12. `expectDb` 
-  13. `expectDb` 
-  14. `expectDb` 
-  15. `screenshot` 
-  16. `expectNoConsoleErrors` 
+  11. `screenshot` 
+  12. `expectNoConsoleErrors` 
 
 ### Programmatic evaluation API (`api.v1.evaluations`)
 

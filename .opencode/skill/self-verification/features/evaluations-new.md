@@ -36,7 +36,7 @@ Preconditions:
   - Passes when the flow reports PASS; evidence lands in `apps/api/tmp/self-verify/<timestamp>-evaluations.new.configure/`.
 - **Start an evaluation and verify it is queued.** `evaluations.new.start` (mutating).
   - Run `node .opencode/skill/self-verification/scripts/verify.mjs feature evaluations.new --flow start --allow-mutating`.
-  - Steps: 1. `goto /dashboard/evaluations/new` · 2. `assertVisible @start` · 3. `fill @scenario "Self verify: create a payment and check its status."` · 4. `click @start` · 5. `assertUrl /dashboard/overview` · 6. `expectInertia flash.success` · 7. `wait` · 8. `expectDb sql` · 9. `expectDb sql` · 10. `expectDb sql` · 11. `expectDb sql` · 12. `expectDb sql` · 13. `expectDb sql` · 14. `expectDb sql` · 15. `screenshot` · 16. `expectNoConsoleErrors`.
+  - Steps: 1. `goto /dashboard/evaluations/new` · 2. `assertVisible @start` · 3. `fill @scenario "Self verify: create a payment and check its status."` · 4. `click @start` · 5. `assertUrl /dashboard/overview` · 6. `expectInertia flash.success` · 7. `wait` · 8. `expectDb sql` · 9. `expectDb sql` · 10. `expectDb sql` · 11. `screenshot` · 12. `expectNoConsoleErrors`.
   - Passes when the flow reports PASS; evidence lands in `apps/api/tmp/self-verify/<timestamp>-evaluations.new.start/`.
 
 ## Gotchas
@@ -46,5 +46,5 @@ Preconditions:
 - Start evaluation stays disabled until at least one agent and one area are selected, plus a webhook event when Webhooks is on.
 - start is mutating and dispatches runs to the Dispatch Worker; with `wrangler dev` down the rows still commit but the page surfaces a dispatch error.
 - The scenario field has no label; address it by its `#eval-scenario` id.
-- The start flow waits ~4s then asserts run/attempt/result/outbox rows; the agent sandbox is a stub, so attempts settle as `skipped`.
+- The start flow asserts only the committed queued state (4 runs plus 4 `evaluation.run.queued` outbox rows). The runs then execute in a real Cloudflare Sandbox (Docker required) and settle to a terminal outcome in the worker, which is verified separately against `evaluation_run_results`.
 

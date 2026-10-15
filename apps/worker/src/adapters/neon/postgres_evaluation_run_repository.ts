@@ -471,7 +471,7 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
             created_at,
             updated_at
           )
-          SELECT $1, $2, $3::json, $4::json, $5, clock_timestamp(), clock_timestamp()
+          SELECT $1, $2::varchar, $3::json, $4::json, $5, clock_timestamp(), clock_timestamp()
           WHERE EXISTS (
             SELECT 1
             FROM evaluation_runs AS run
