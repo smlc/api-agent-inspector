@@ -853,7 +853,7 @@
         "Start evaluation stays disabled until at least one agent and one area are selected, plus a webhook event when Webhooks is on.",
         "start is mutating and dispatches runs to the Dispatch Worker; with `wrangler dev` down the rows still commit but the page surfaces a dispatch error.",
         "The scenario field has no label; address it by its `#eval-scenario` id.",
-        "The start flow waits ~4s then asserts run/attempt/result/outbox rows; the agent sandbox is a stub, so attempts settle as `skipped`."
+        "The start flow asserts only the committed queued state (4 runs plus 4 `evaluation.run.queued` outbox rows). The runs then execute in a real Cloudflare Sandbox (Docker required) and settle to a terminal outcome in the worker, which is verified separately against `evaluation_run_results`."
       ],
       "preconditions": ["authenticated", "tenant has >= 1 API"],
       "entry": {
@@ -1087,38 +1087,13 @@
             { "do": "wait", "ms": 4000 },
             {
               "do": "expectDb",
-              "query": "SELECT count(*)::int AS attempts FROM evaluation_run_attempts WHERE evaluation_run_id IN (SELECT id FROM evaluation_runs WHERE evaluation_id = (SELECT id FROM evaluations ORDER BY id DESC LIMIT 1))",
-              "row": { "attempts": 4 }
+              "query": "SELECT count(*)::int AS runs FROM evaluation_runs WHERE evaluation_id = (SELECT id FROM evaluations ORDER BY id DESC LIMIT 1)",
+              "row": { "runs": 4 }
             },
             {
               "do": "expectDb",
-              "query": "SELECT a.status FROM evaluation_run_attempts a WHERE a.evaluation_run_id IN (SELECT id FROM evaluation_runs WHERE evaluation_id = (SELECT id FROM evaluations ORDER BY id DESC LIMIT 1))",
-              "column": "status",
-              "values": ["skipped", "skipped", "skipped", "skipped"]
-            },
-            {
-              "do": "expectDb",
-              "query": "SELECT a.attempt FROM evaluation_run_attempts a WHERE a.evaluation_run_id IN (SELECT id FROM evaluation_runs WHERE evaluation_id = (SELECT id FROM evaluations ORDER BY id DESC LIMIT 1))",
-              "column": "attempt",
-              "values": [1, 1, 1, 1]
-            },
-            {
-              "do": "expectDb",
-              "query": "SELECT res.outcome FROM evaluation_run_results res JOIN evaluation_run_attempts a ON a.id = res.evaluation_run_attempt_id WHERE a.evaluation_run_id IN (SELECT id FROM evaluation_runs WHERE evaluation_id = (SELECT id FROM evaluations ORDER BY id DESC LIMIT 1))",
-              "column": "outcome",
-              "values": ["skipped", "skipped", "skipped", "skipped"]
-            },
-            {
-              "do": "expectDb",
-              "query": "SELECT r.status FROM evaluation_runs r WHERE r.evaluation_id = (SELECT id FROM evaluations ORDER BY id DESC LIMIT 1)",
-              "column": "status",
-              "values": ["skipped", "skipped", "skipped", "skipped"]
-            },
-            {
-              "do": "expectDb",
-              "query": "SELECT r.fencing_token::int AS fencing_token FROM evaluation_runs r WHERE r.evaluation_id = (SELECT id FROM evaluations ORDER BY id DESC LIMIT 1)",
-              "column": "fencing_token",
-              "values": [1, 1, 1, 1]
+              "query": "SELECT run_count FROM evaluations ORDER BY id DESC LIMIT 1",
+              "row": { "run_count": 4 }
             },
             {
               "do": "expectDb",
