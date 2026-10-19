@@ -62,6 +62,12 @@ describe("PostgresEvaluationRunRepository", () => {
       .mockResolvedValueOnce({ rows: [{ id: 1, status: "queued" }] })
       .mockResolvedValueOnce({ rowCount: 1 })
       .mockResolvedValueOnce({ rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{ id: 501 }] })
+      .mockResolvedValueOnce({ rows: [{ status: "claimed" }] })
+      .mockResolvedValueOnce({ rows: [{ id: 1, status: "queued" }] })
+      .mockResolvedValueOnce({ rowCount: 1 })
+      .mockResolvedValueOnce({ rowCount: 1 })
+      .mockResolvedValueOnce({ rowCount: 1 })
       .mockResolvedValueOnce({ command: "COMMIT", rowCount: null });
 
     const repository = new PostgresEvaluationRunRepository(
