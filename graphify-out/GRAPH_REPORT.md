@@ -1,16 +1,16 @@
 # Graph Report - api-agent-inspector  (2026-10-19)
 
 ## Corpus Check
-- 288 files · ~145,897 words
+- 288 files · ~146,252 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2600 nodes · 3478 edges · 296 communities (193 shown, 103 thin omitted)
+- 2600 nodes · 3478 edges · 297 communities (193 shown, 104 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 43 edges (avg confidence: 0.7)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `372bd31b`
+- Built from commit: `d340b183`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -214,7 +214,7 @@
 - Three-Plane Architecture (Control / Orchestrator / Execution)
 - UI Validation Visual Feedback Loop (portless + Playwright)
 - tenancy.spec.ts
-- @adonisjs/eslint-config
+- PostgresEvaluationRunRepository
 - GraderResult (pass/fail/partial + evidence refs)
 - worker/package.json
 - @adonisjs/prettier-config
@@ -272,6 +272,7 @@
 - WebSocket Servers
 - wrangler
 - API Agent Inspector
+- @adonisjs/assembler
 
 ## God Nodes (most connected - your core abstractions)
 1. `API Agent Readiness Platform — Technical Design` - 28 edges
@@ -305,7 +306,7 @@
 - **API → Environment → Tasks → Graders pipeline** — docs_api_agent_readiness_product_brief_md_four_core_primitives, docs_api_agent_readiness_product_brief_md_api_primitive, docs_api_agent_readiness_product_brief_md_environment_primitive, docs_api_agent_readiness_product_brief_md_task_primitive, docs_api_agent_readiness_product_brief_md_grader_primitive [EXTRACTED 1.00]
 - **Durable evaluation run protocol (Evaluation → Run → Attempt → GraderResult)** — docs_evaluation_api_architecture_review_html_evaluation, docs_evaluation_api_architecture_review_html_evaluation_run, docs_evaluation_api_architecture_review_html_execution_attempt, docs_evaluation_api_architecture_review_html_grader_result, docs_evaluation_api_architecture_review_html_outbox_pattern, docs_evaluation_api_architecture_review_html_configuration_snapshot [INFERRED 0.85]
 
-## Communities (296 total, 103 thin omitted)
+## Communities (297 total, 104 thin omitted)
 
 ### Community 0 - "static_evaluation_fixture.integration.test.ts"
 Cohesion: 0.15
@@ -476,8 +477,8 @@ Cohesion: 0.10
 Nodes (9): runIntegrationTest, message, postgres, claim, completedResult, message, EvaluationRunExecution, validConfigurationSnapshot (+1 more)
 
 ### Community 53 - "InMemoryEvaluationRunRepository"
-Cohesion: 0.12
-Nodes (11): PostgresEvaluationRunRepository, HelloWorldSandboxReport, ClaimedEvaluationRun, ClaimedRetryDispatches, EvaluationRunClaimOutcome, EvaluationRunExecutionPhase, ClaimCall, emptyRetryDispatches (+3 more)
+Cohesion: 0.16
+Nodes (9): HelloWorldSandboxReport, ClaimedRetryDispatches, EvaluationRunClaimOutcome, EvaluationRunExecutionPhase, ClaimCall, emptyRetryDispatches, InMemoryEvaluationRunRepository, InMemoryEvaluationRunRepositoryOptions (+1 more)
 
 ### Community 56 - "packages_shared_dist_src_index"
 Cohesion: 0.10
@@ -593,7 +594,7 @@ Nodes (6): newResourceHandler(), TestNewResourceHandlerCreatesResource(), resour
 
 ### Community 103 - "devDependencies"
 Cohesion: 0.29
-Nodes (7): @adonisjs/assembler, @adonisjs/tsconfig, devDependencies, @adonisjs/assembler, @adonisjs/tsconfig, @types/react, @types/react
+Nodes (7): @adonisjs/eslint-config, @adonisjs/tsconfig, devDependencies, @adonisjs/eslint-config, @adonisjs/tsconfig, @types/react, @types/react
 
 ### Community 104 - "Configuration sections"
 Cohesion: 0.29
@@ -932,7 +933,7 @@ Nodes (4): Client must reconnect, Heartbeat (keep the socket alive), Keeping cli
 ## Knowledge Gaps
 - **1171 isolated node(s):** `$schema`, `.opencode/plugins/graphify.js`, `type`, `url`, `BOOLEAN_FLAGS` (+1166 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **103 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **104 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
@@ -945,7 +946,7 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.010) - this node is a cross-community bridge._
 - **Why does `CloudflareExecutionEnvironment` connect `EvaluationSandboxDurableObject` to `worker_adapters.ts`, `hello_world_sandbox_run.ts`?**
   _High betweenness centrality (0.004) - this node is a cross-community bridge._
-- **Why does `PostgresEvaluationRunRepository` connect `InMemoryEvaluationRunRepository` to `postgres_evaluation_run_repository.ts`, `ref_vitest`, `run/index.ts`, `worker_adapters.ts`?**
+- **Why does `PostgresEvaluationRunRepository` connect `PostgresEvaluationRunRepository` to `postgres_evaluation_run_repository.ts`, `ref_vitest`, `run/index.ts`, `worker_adapters.ts`?**
   _High betweenness centrality (0.003) - this node is a cross-community bridge._
 - **What connects `$schema`, `.opencode/plugins/graphify.js`, `type` to the rest of the system?**
   _1171 weakly-connected nodes found - possible documentation gaps or missing edges._
