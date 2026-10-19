@@ -4,9 +4,11 @@ import {
   type EvaluationConfigurationSnapshot,
   type EvaluationRunAttemptResult,
   type EvaluationRunQueueMessage,
+  type EvaluationStatus,
 } from "@api-agent-inspector/shared";
 import type { QueryResultRow } from "pg";
 import { Client } from "pg";
+import { deriveEvaluationStatus } from "../../run/evaluation_status.js";
 import { parseEvaluationRunQueueMessage } from "../../run/message_parser.js";
 import type {
   ClaimedEvaluationRun,
@@ -110,7 +112,9 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
         return { kind: "unknown_run" };
       }
 
-      if (!isEvaluationConfigurationSnapshot(persistedRun.configurationSnapshot)) {
+      if (
+        !isEvaluationConfigurationSnapshot(persistedRun.configurationSnapshot)
+      ) {
         return { kind: "invalid_snapshot" };
       }
 
@@ -251,6 +255,11 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
         "claimed",
         fencingToken,
       );
+      await this.syncEvaluationStatus(
+        client,
+        message.evaluationId,
+        message.tenantId,
+      );
 
       return {
         kind: "claimed",
@@ -340,6 +349,11 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
         claim.message.tenantId,
         phase,
         claim.fencingToken,
+      );
+      await this.syncEvaluationStatus(
+        client,
+        claim.message.evaluationId,
+        claim.message.tenantId,
       );
       return true;
     });
@@ -508,6 +522,11 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
         terminalStatus,
         claim.fencingToken,
       );
+      await this.syncEvaluationStatus(
+        client,
+        claim.message.evaluationId,
+        claim.message.tenantId,
+      );
       return true;
     });
   }
@@ -609,6 +628,11 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
           expired.tenantId,
           nextRunStatus,
           (BigInt(expired.fencingToken) + 1n).toString(),
+        );
+        await this.syncEvaluationStatus(
+          client,
+          expired.evaluationId,
+          expired.tenantId,
         );
 
         if (nextAttempt <= maxAttempts) {
@@ -768,6 +792,133 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
     if (this.connected) {
       this.connected = false;
       await this.client.end();
+    }
+  }
+
+  private async syncEvaluationStatus(
+    client: Client,
+    evaluationPublicId: string,
+    tenantId: string,
+  ) {
+    const evaluation = await client.query<{ id: number }>(
+      `
+        SELECT id
+        FROM evaluations
+        WHERE public_id = $1
+          AND tenant_id = $2
+        FOR UPDATE
+      `,
+      [evaluationPublicId, tenantId],
+    );
+    const evaluationInternalId = evaluation.rows[0]?.id;
+
+    if (evaluationInternalId === undefined) {
+      throw new Error("Evaluation status mutation was superseded");
+    }
+
+    const runs = await client.query<{ status: string }>(
+      `
+        SELECT status
+        FROM evaluation_runs
+        WHERE evaluation_id = $1
+          AND tenant_id = $2
+      `,
+      [evaluationInternalId, tenantId],
+    );
+
+    await this.transitionEvaluationStatus(
+      client,
+      evaluationInternalId,
+      tenantId,
+      deriveEvaluationStatus(runs.rows.map((run) => run.status)),
+    );
+  }
+
+  private async transitionEvaluationStatus(
+    client: Client,
+    evaluationInternalId: number,
+    tenantId: string,
+    status: EvaluationStatus,
+  ) {
+    const currentPeriod = await client.query<{
+      id: number;
+      status: string;
+    }>(
+      `
+        SELECT id, status
+        FROM evaluation_status_history
+        WHERE evaluation_id = $1
+          AND tenant_id = $2
+          AND ended_at IS NULL
+        ORDER BY created_at DESC
+        LIMIT 1
+        FOR UPDATE
+      `,
+      [evaluationInternalId, tenantId],
+    );
+    const current = currentPeriod.rows[0];
+
+    if (current?.status === status) {
+      return;
+    }
+
+    if (current) {
+      await client.query(
+        `
+          UPDATE evaluation_status_history
+          SET ended_at = clock_timestamp(),
+              duration_ms = GREATEST(
+                0,
+                FLOOR(EXTRACT(EPOCH FROM (clock_timestamp() - created_at)) * 1000)::integer
+              ),
+              updated_at = clock_timestamp()
+          WHERE id = $1
+            AND tenant_id = $2
+            AND evaluation_id = $3
+        `,
+        [current.id, tenantId, evaluationInternalId],
+      );
+    }
+
+    const evaluationUpdate = await client.query(
+      `
+        UPDATE evaluations
+        SET status = $3,
+            updated_at = clock_timestamp()
+        WHERE id = $1
+          AND tenant_id = $2
+      `,
+      [evaluationInternalId, tenantId, status],
+    );
+
+    if (evaluationUpdate.rowCount !== 1) {
+      throw new Error("Evaluation status mutation was superseded");
+    }
+
+    const insertResult = await client.query(
+      `
+        INSERT INTO evaluation_status_history (
+          evaluation_id,
+          status,
+          ended_at,
+          duration_ms,
+          tenant_id,
+          created_at,
+          updated_at
+        )
+        SELECT $1, $2, NULL, NULL, $3, clock_timestamp(), clock_timestamp()
+        WHERE EXISTS (
+          SELECT 1
+          FROM evaluations
+          WHERE id = $1
+            AND tenant_id = $3
+        )
+      `,
+      [evaluationInternalId, status, tenantId],
+    );
+
+    if (insertResult.rowCount !== 1) {
+      throw new Error("Evaluation status mutation was superseded");
     }
   }
 

@@ -1,5 +1,10 @@
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type {
+  EvaluationRunAttemptOutcome,
+  EvaluationRunAttemptResult,
+  EvaluationRunFailureCategory,
+} from "@api-agent-inspector/shared";
 import { PostgresEvaluationRunRepository } from "./postgres_evaluation_run_repository.js";
 import { validConfigurationSnapshot } from "../../testing/valid_configuration_snapshot.js";
 
@@ -333,6 +338,313 @@ runIntegrationTest("PostgresEvaluationRunRepository concurrency", () => {
       await repository.close();
     }
   });
+
+  it("tracks the evaluation aggregate through the run phases", async () => {
+    const seed = await seedQueuedRun(admin, {
+      tenantId,
+      apiId,
+      apiPublicId,
+      userEmail,
+    });
+    const repository = new PostgresEvaluationRunRepository(connectionString);
+
+    try {
+      const claim = await repository.claim(
+        {
+          evaluationId: seed.evaluationPublicId,
+          tenantId,
+          runId: seed.runPublicId,
+          runInternalId: seed.runId,
+          attempt: 1,
+        },
+        120,
+      );
+      expect(claim.kind).toBe("claimed");
+      if (claim.kind !== "claimed") {
+        throw new Error(`Expected a claimed run, received ${claim.kind}`);
+      }
+
+      expect(await readEvaluationStatus(admin, seed.evaluationId)).toBe(
+        "provisioning",
+      );
+
+      await repository.transitionRunPhase(claim.claim, "running");
+      expect(await readEvaluationStatus(admin, seed.evaluationId)).toBe(
+        "running",
+      );
+
+      await repository.transitionRunPhase(claim.claim, "grading");
+      expect(await readEvaluationStatus(admin, seed.evaluationId)).toBe(
+        "grading",
+      );
+
+      await repository.completeAttempt(
+        claim.claim,
+        attemptResult("completed", null),
+      );
+      expect(await readEvaluationStatus(admin, seed.evaluationId)).toBe(
+        "completed",
+      );
+      expect(await readEvaluationHistory(admin, seed.evaluationId)).toEqual([
+        { status: "queued", ended: true },
+        { status: "provisioning", ended: true },
+        { status: "running", ended: true },
+        { status: "grading", ended: true },
+        { status: "completed", ended: false },
+      ]);
+    } finally {
+      await repository.close();
+    }
+  });
+
+  it.each([
+    ["completed", null],
+    ["failed", "agent"],
+    ["timed_out", "infrastructure"],
+    ["cancelled", "agent"],
+  ] as const)(
+    "persists a %s attempt result and closes the evaluation at that outcome",
+    async (outcome, failureCategory) => {
+      const seed = await seedQueuedRun(admin, {
+        tenantId,
+        apiId,
+        apiPublicId,
+        userEmail,
+      });
+      const repository = new PostgresEvaluationRunRepository(connectionString);
+
+      try {
+        const claim = await repository.claim(
+          {
+            evaluationId: seed.evaluationPublicId,
+            tenantId,
+            runId: seed.runPublicId,
+            runInternalId: seed.runId,
+            attempt: 1,
+          },
+          120,
+        );
+        expect(claim.kind).toBe("claimed");
+        if (claim.kind !== "claimed") {
+          throw new Error(`Expected a claimed run, received ${claim.kind}`);
+        }
+
+        const persisted = await repository.completeAttempt(
+          claim.claim,
+          attemptResult(outcome, failureCategory),
+        );
+        expect(persisted).toBe(true);
+
+        const storedResult = await admin.query<{
+          outcome: string;
+          result: { outcome: string; failureCategory: string | null };
+        }>(
+          "SELECT outcome, result FROM evaluation_run_results WHERE evaluation_run_attempt_id = $1",
+          [claim.claim.attemptId],
+        );
+        expect(storedResult.rows).toEqual([
+          {
+            outcome,
+            result: expect.objectContaining({
+              outcome,
+              failureCategory,
+            }),
+          },
+        ]);
+
+        const storedAttempt = await admin.query<{
+          status: string;
+          failure_category: string | null;
+        }>(
+          "SELECT status, failure_category FROM evaluation_run_attempts WHERE id = $1",
+          [claim.claim.attemptId],
+        );
+        expect(storedAttempt.rows).toEqual([
+          { status: outcome, failure_category: failureCategory },
+        ]);
+
+        expect(await readEvaluationStatus(admin, seed.evaluationId)).toBe(
+          outcome,
+        );
+        expect(await readEvaluationHistory(admin, seed.evaluationId)).toEqual([
+          { status: "queued", ended: true },
+          { status: "provisioning", ended: true },
+          { status: outcome, ended: false },
+        ]);
+      } finally {
+        await repository.close();
+      }
+    },
+  );
+
+  it("ignores a duplicate completion without rewriting the result or history", async () => {
+    const seed = await seedQueuedRun(admin, {
+      tenantId,
+      apiId,
+      apiPublicId,
+      userEmail,
+    });
+    const repository = new PostgresEvaluationRunRepository(connectionString);
+
+    try {
+      const claim = await repository.claim(
+        {
+          evaluationId: seed.evaluationPublicId,
+          tenantId,
+          runId: seed.runPublicId,
+          runInternalId: seed.runId,
+          attempt: 1,
+        },
+        120,
+      );
+      expect(claim.kind).toBe("claimed");
+      if (claim.kind !== "claimed") {
+        throw new Error(`Expected a claimed run, received ${claim.kind}`);
+      }
+
+      expect(
+        await repository.completeAttempt(
+          claim.claim,
+          attemptResult("completed", null),
+        ),
+      ).toBe(true);
+      expect(
+        await repository.completeAttempt(
+          claim.claim,
+          attemptResult("failed", "agent"),
+        ),
+      ).toBe(false);
+
+      const storedResults = await admin.query<{ count: string }>(
+        "SELECT COUNT(*)::text AS count FROM evaluation_run_results WHERE evaluation_run_attempt_id = $1",
+        [claim.claim.attemptId],
+      );
+      expect(storedResults.rows[0].count).toBe("1");
+      expect(await readEvaluationStatus(admin, seed.evaluationId)).toBe(
+        "completed",
+      );
+      expect(await readEvaluationHistory(admin, seed.evaluationId)).toEqual([
+        { status: "queued", ended: true },
+        { status: "provisioning", ended: true },
+        { status: "completed", ended: false },
+      ]);
+    } finally {
+      await repository.close();
+    }
+  });
+
+  it("rejects completion after the attempt lease expired", async () => {
+    const seed = await seedQueuedRun(admin, {
+      tenantId,
+      apiId,
+      apiPublicId,
+      userEmail,
+    });
+    const repository = new PostgresEvaluationRunRepository(connectionString);
+
+    try {
+      const claim = await repository.claim(
+        {
+          evaluationId: seed.evaluationPublicId,
+          tenantId,
+          runId: seed.runPublicId,
+          runInternalId: seed.runId,
+          attempt: 1,
+        },
+        120,
+      );
+      expect(claim.kind).toBe("claimed");
+      if (claim.kind !== "claimed") {
+        throw new Error(`Expected a claimed run, received ${claim.kind}`);
+      }
+
+      await admin.query(
+        "UPDATE evaluation_run_attempts SET lease_expires_at = clock_timestamp() - interval '1 second' WHERE id = $1",
+        [claim.claim.attemptId],
+      );
+
+      expect(
+        await repository.completeAttempt(
+          claim.claim,
+          attemptResult("completed", null),
+        ),
+      ).toBe(false);
+
+      const storedResults = await admin.query<{ count: string }>(
+        "SELECT COUNT(*)::text AS count FROM evaluation_run_results WHERE evaluation_run_attempt_id = $1",
+        [claim.claim.attemptId],
+      );
+      expect(storedResults.rows[0].count).toBe("0");
+      expect(await readRunStatus(admin, seed.runId)).toBe("claimed");
+
+      expect(await repository.recoverExpiredAttempts(10, 0)).toBe(1);
+
+      const recoveredAttempt = await admin.query<{
+        status: string;
+        failure_category: string | null;
+      }>(
+        "SELECT status, failure_category FROM evaluation_run_attempts WHERE id = $1",
+        [claim.claim.attemptId],
+      );
+      expect(recoveredAttempt.rows).toEqual([
+        { status: "expired", failure_category: "lease_expired" },
+      ]);
+      expect(await readRunStatus(admin, seed.runId)).toBe("timed_out");
+      expect(await readEvaluationStatus(admin, seed.evaluationId)).toBe(
+        "timed_out",
+      );
+    } finally {
+      await repository.close();
+    }
+  });
+
+  it("rejects completion from a stale fencing token", async () => {
+    const seed = await seedQueuedRun(admin, {
+      tenantId,
+      apiId,
+      apiPublicId,
+      userEmail,
+    });
+    const repository = new PostgresEvaluationRunRepository(connectionString);
+
+    try {
+      const claim = await repository.claim(
+        {
+          evaluationId: seed.evaluationPublicId,
+          tenantId,
+          runId: seed.runPublicId,
+          runInternalId: seed.runId,
+          attempt: 1,
+        },
+        120,
+      );
+      expect(claim.kind).toBe("claimed");
+      if (claim.kind !== "claimed") {
+        throw new Error(`Expected a claimed run, received ${claim.kind}`);
+      }
+
+      await admin.query(
+        "UPDATE evaluation_runs SET fencing_token = fencing_token + 1 WHERE id = $1",
+        [seed.runId],
+      );
+
+      expect(
+        await repository.completeAttempt(
+          claim.claim,
+          attemptResult("completed", null),
+        ),
+      ).toBe(false);
+
+      const storedResults = await admin.query<{ count: string }>(
+        "SELECT COUNT(*)::text AS count FROM evaluation_run_results WHERE evaluation_run_attempt_id = $1",
+        [claim.claim.attemptId],
+      );
+      expect(storedResults.rows[0].count).toBe("0");
+      expect(await readRunStatus(admin, seed.runId)).toBe("claimed");
+    } finally {
+      await repository.close();
+    }
+  });
 });
 
 const seedRetryOutboxRow = async (
@@ -364,4 +676,130 @@ const seedRetryOutboxRow = async (
   );
 
   return inserted.rows[0].id;
+};
+
+const seedQueuedRun = async (
+  admin: Client,
+  params: {
+    tenantId: string;
+    apiId: number;
+    apiPublicId: string;
+    userEmail: string;
+  },
+) => {
+  const user = await admin.query<{ id: number }>(
+    "SELECT id FROM users WHERE email = $1",
+    [params.userEmail],
+  );
+  const evaluationPublicId = `eval_${crypto
+    .randomUUID()
+    .replaceAll("-", "")
+    .slice(0, 15)}`;
+  const runPublicId = `run_${crypto
+    .randomUUID()
+    .replaceAll("-", "")
+    .slice(0, 15)}`;
+  const evaluation = await admin.query<{ id: number }>(
+    `
+      INSERT INTO evaluations (
+        public_id, api_id, created_by_user_id, status, configuration_snapshot,
+        run_count, tenant_id, created_at, updated_at
+      )
+      VALUES ($1, $2, $3, 'queued', $4::json, 1, $5, clock_timestamp(), clock_timestamp())
+      RETURNING id
+    `,
+    [
+      evaluationPublicId,
+      params.apiId,
+      user.rows[0].id,
+      JSON.stringify({
+        ...validConfigurationSnapshot,
+        apiId: params.apiPublicId,
+      }),
+      params.tenantId,
+    ],
+  );
+  const evaluationId = evaluation.rows[0].id;
+
+  await admin.query(
+    `
+      INSERT INTO evaluation_status_history (
+        evaluation_id, status, ended_at, duration_ms, tenant_id, created_at, updated_at
+      )
+      VALUES ($1, 'queued', NULL, NULL, $2, clock_timestamp(), clock_timestamp())
+    `,
+    [evaluationId, params.tenantId],
+  );
+
+  const run = await admin.query<{ id: number }>(
+    `
+      INSERT INTO evaluation_runs (
+        public_id, evaluation_id, agent_id, task_key, status,
+        fencing_token, tenant_id, created_at, updated_at
+      )
+      VALUES ($1, $2, 'codex', 'core.create-resource', 'queued', 0, $3, clock_timestamp(), clock_timestamp())
+      RETURNING id
+    `,
+    [runPublicId, evaluationId, params.tenantId],
+  );
+  const runId = run.rows[0].id;
+
+  await admin.query(
+    `
+      INSERT INTO evaluation_run_status_history (
+        evaluation_run_id, status, ended_at, duration_ms, tenant_id, created_at, updated_at
+      )
+      VALUES ($1, 'queued', NULL, NULL, $2, clock_timestamp(), clock_timestamp())
+    `,
+    [runId, params.tenantId],
+  );
+
+  return { evaluationId, evaluationPublicId, runId, runPublicId };
+};
+
+const attemptResult = (
+  outcome: EvaluationRunAttemptOutcome,
+  failureCategory: EvaluationRunFailureCategory | null,
+): EvaluationRunAttemptResult => ({
+  outcome,
+  reason: outcome === "completed" ? null : `simulated_${outcome}`,
+  failureCategory,
+  graderId: outcome === "completed" ? "builtin.api-readiness" : null,
+  graderStatus: outcome === "completed" ? "pass" : null,
+  graderExplanation: null,
+  durationMs: 10,
+  evidence: [],
+  observedEvidence: null,
+});
+
+const readEvaluationStatus = async (admin: Client, evaluationId: number) => {
+  const result = await admin.query<{ status: string }>(
+    "SELECT status FROM evaluations WHERE id = $1",
+    [evaluationId],
+  );
+
+  return result.rows[0].status;
+};
+
+const readEvaluationHistory = async (admin: Client, evaluationId: number) => {
+  const result = await admin.query<{ status: string; ended: boolean }>(
+    `
+      SELECT status, ended_at IS NOT NULL AS ended
+      FROM evaluation_status_history
+      WHERE evaluation_id = $1
+      ORDER BY created_at ASC, id ASC
+    `,
+    [evaluationId],
+  );
+
+  return result.rows;
+};
+
+const readRunStatus = async (admin: Client, runId: number) => {
+  const result = await admin.query<{ status: string }>(
+    "SELECT status FROM evaluation_runs WHERE id = $1",
+    [runId],
+  );
+
+  return result.rows[0].status;
 };
