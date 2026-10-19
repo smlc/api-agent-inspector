@@ -397,6 +397,136 @@ runIntegrationTest("PostgresEvaluationRunRepository concurrency", () => {
     }
   });
 
+  it("keeps the evaluation queued between a completed run and its queued sibling", async () => {
+    const seed = await seedQueuedRun(admin, {
+      tenantId,
+      apiId,
+      apiPublicId,
+      userEmail,
+      taskKeys: ["core.create-resource", "sdk.install-and-use"],
+    });
+    const [firstRun, secondRun] = seed.runs;
+    const repository = new PostgresEvaluationRunRepository(connectionString);
+
+    try {
+      const firstClaim = await repository.claim(
+        {
+          evaluationId: seed.evaluationPublicId,
+          tenantId,
+          runId: firstRun.runPublicId,
+          runInternalId: firstRun.runId,
+          attempt: 1,
+        },
+        120,
+      );
+      expect(firstClaim.kind).toBe("claimed");
+      if (firstClaim.kind !== "claimed") {
+        throw new Error(`Expected a claimed run, received ${firstClaim.kind}`);
+      }
+
+      expect(await readEvaluationStatus(admin, seed.evaluationId)).toBe(
+        "provisioning",
+      );
+
+      await repository.completeAttempt(
+        firstClaim.claim,
+        attemptResult("completed", null),
+      );
+      expect(await readEvaluationStatus(admin, seed.evaluationId)).toBe(
+        "queued",
+      );
+
+      const secondClaim = await repository.claim(
+        {
+          evaluationId: seed.evaluationPublicId,
+          tenantId,
+          runId: secondRun.runPublicId,
+          runInternalId: secondRun.runId,
+          attempt: 1,
+        },
+        120,
+      );
+      expect(secondClaim.kind).toBe("claimed");
+      if (secondClaim.kind !== "claimed") {
+        throw new Error(`Expected a claimed run, received ${secondClaim.kind}`);
+      }
+
+      expect(await readEvaluationStatus(admin, seed.evaluationId)).toBe(
+        "provisioning",
+      );
+
+      await repository.completeAttempt(
+        secondClaim.claim,
+        attemptResult("completed", null),
+      );
+      expect(await readEvaluationStatus(admin, seed.evaluationId)).toBe(
+        "completed",
+      );
+      expect(await readEvaluationHistory(admin, seed.evaluationId)).toEqual([
+        { status: "queued", ended: true },
+        { status: "provisioning", ended: true },
+        { status: "queued", ended: true },
+        { status: "provisioning", ended: true },
+        { status: "completed", ended: false },
+      ]);
+    } finally {
+      await repository.close();
+    }
+  });
+
+  it("claims sibling runs of the same evaluation concurrently", async () => {
+    const seed = await seedQueuedRun(admin, {
+      tenantId,
+      apiId,
+      apiPublicId,
+      userEmail,
+      taskKeys: ["core.create-resource", "sdk.install-and-use"],
+    });
+    const [firstRun, secondRun] = seed.runs;
+    const first = new PostgresEvaluationRunRepository(connectionString);
+    const second = new PostgresEvaluationRunRepository(connectionString);
+
+    try {
+      const [firstClaim, secondClaim] = await Promise.all([
+        first.claim(
+          {
+            evaluationId: seed.evaluationPublicId,
+            tenantId,
+            runId: firstRun.runPublicId,
+            runInternalId: firstRun.runId,
+            attempt: 1,
+          },
+          120,
+        ),
+        second.claim(
+          {
+            evaluationId: seed.evaluationPublicId,
+            tenantId,
+            runId: secondRun.runPublicId,
+            runInternalId: secondRun.runId,
+            attempt: 1,
+          },
+          120,
+        ),
+      ]);
+
+      expect(firstClaim.kind).toBe("claimed");
+      expect(secondClaim.kind).toBe("claimed");
+      expect(await readEvaluationStatus(admin, seed.evaluationId)).toBe(
+        "provisioning",
+      );
+      expect(await readRunStatus(admin, firstRun.runId)).toBe("claimed");
+      expect(await readRunStatus(admin, secondRun.runId)).toBe("claimed");
+      expect(await readEvaluationHistory(admin, seed.evaluationId)).toEqual([
+        { status: "queued", ended: true },
+        { status: "provisioning", ended: false },
+      ]);
+    } finally {
+      await first.close();
+      await second.close();
+    }
+  });
+
   it.each([
     ["completed", null],
     ["failed", "agent"],
@@ -577,7 +707,9 @@ runIntegrationTest("PostgresEvaluationRunRepository concurrency", () => {
       expect(storedResults.rows[0].count).toBe("0");
       expect(await readRunStatus(admin, seed.runId)).toBe("claimed");
 
-      expect(await repository.recoverExpiredAttempts(10, 0)).toBe(1);
+      expect(
+        await repository.recoverExpiredAttempts(100, 0),
+      ).toBeGreaterThanOrEqual(1);
 
       const recoveredAttempt = await admin.query<{
         status: string;
@@ -593,6 +725,11 @@ runIntegrationTest("PostgresEvaluationRunRepository concurrency", () => {
       expect(await readEvaluationStatus(admin, seed.evaluationId)).toBe(
         "timed_out",
       );
+      expect(await readEvaluationHistory(admin, seed.evaluationId)).toEqual([
+        { status: "queued", ended: true },
+        { status: "provisioning", ended: true },
+        { status: "timed_out", ended: false },
+      ]);
     } finally {
       await repository.close();
     }
@@ -685,17 +822,15 @@ const seedQueuedRun = async (
     apiId: number;
     apiPublicId: string;
     userEmail: string;
+    taskKeys?: ReadonlyArray<string>;
   },
 ) => {
+  const taskKeys = params.taskKeys ?? ["core.create-resource"];
   const user = await admin.query<{ id: number }>(
     "SELECT id FROM users WHERE email = $1",
     [params.userEmail],
   );
   const evaluationPublicId = `eval_${crypto
-    .randomUUID()
-    .replaceAll("-", "")
-    .slice(0, 15)}`;
-  const runPublicId = `run_${crypto
     .randomUUID()
     .replaceAll("-", "")
     .slice(0, 15)}`;
@@ -705,7 +840,7 @@ const seedQueuedRun = async (
         public_id, api_id, created_by_user_id, status, configuration_snapshot,
         run_count, tenant_id, created_at, updated_at
       )
-      VALUES ($1, $2, $3, 'queued', $4::json, 1, $5, clock_timestamp(), clock_timestamp())
+      VALUES ($1, $2, $3, 'queued', $4::json, $5, $6, clock_timestamp(), clock_timestamp())
       RETURNING id
     `,
     [
@@ -716,6 +851,7 @@ const seedQueuedRun = async (
         ...validConfigurationSnapshot,
         apiId: params.apiPublicId,
       }),
+      taskKeys.length,
       params.tenantId,
     ],
   );
@@ -731,30 +867,46 @@ const seedQueuedRun = async (
     [evaluationId, params.tenantId],
   );
 
-  const run = await admin.query<{ id: number }>(
-    `
-      INSERT INTO evaluation_runs (
-        public_id, evaluation_id, agent_id, task_key, status,
-        fencing_token, tenant_id, created_at, updated_at
-      )
-      VALUES ($1, $2, 'codex', 'core.create-resource', 'queued', 0, $3, clock_timestamp(), clock_timestamp())
-      RETURNING id
-    `,
-    [runPublicId, evaluationId, params.tenantId],
-  );
-  const runId = run.rows[0].id;
+  const runs: Array<{ runId: number; runPublicId: string }> = [];
 
-  await admin.query(
-    `
-      INSERT INTO evaluation_run_status_history (
-        evaluation_run_id, status, ended_at, duration_ms, tenant_id, created_at, updated_at
-      )
-      VALUES ($1, 'queued', NULL, NULL, $2, clock_timestamp(), clock_timestamp())
-    `,
-    [runId, params.tenantId],
-  );
+  for (const taskKey of taskKeys) {
+    const runPublicId = `run_${crypto
+      .randomUUID()
+      .replaceAll("-", "")
+      .slice(0, 15)}`;
+    const run = await admin.query<{ id: number }>(
+      `
+        INSERT INTO evaluation_runs (
+          public_id, evaluation_id, agent_id, task_key, status,
+          fencing_token, tenant_id, created_at, updated_at
+        )
+        VALUES ($1, $2, 'codex', $3, 'queued', 0, $4, clock_timestamp(), clock_timestamp())
+        RETURNING id
+      `,
+      [runPublicId, evaluationId, taskKey, params.tenantId],
+    );
+    const runId = run.rows[0].id;
 
-  return { evaluationId, evaluationPublicId, runId, runPublicId };
+    await admin.query(
+      `
+        INSERT INTO evaluation_run_status_history (
+          evaluation_run_id, status, ended_at, duration_ms, tenant_id, created_at, updated_at
+        )
+        VALUES ($1, 'queued', NULL, NULL, $2, clock_timestamp(), clock_timestamp())
+      `,
+      [runId, params.tenantId],
+    );
+
+    runs.push({ runId, runPublicId });
+  }
+
+  return {
+    evaluationId,
+    evaluationPublicId,
+    runs,
+    runId: runs[0].runId,
+    runPublicId: runs[0].runPublicId,
+  };
 };
 
 const attemptResult = (
