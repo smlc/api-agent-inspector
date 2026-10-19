@@ -782,7 +782,216 @@ runIntegrationTest("PostgresEvaluationRunRepository concurrency", () => {
       await repository.close();
     }
   });
+
+  it("extends the lease of the current fenced attempt while it is active", async () => {
+    const seed = await seedQueuedRun(admin, {
+      tenantId,
+      apiId,
+      apiPublicId,
+      userEmail,
+    });
+    const repository = new PostgresEvaluationRunRepository(connectionString);
+
+    try {
+      const claim = await claimSeededRun(repository, tenantId, seed);
+      await admin.query(
+        "UPDATE evaluation_run_attempts SET lease_expires_at = clock_timestamp() + interval '5 seconds' WHERE id = $1",
+        [claim.attemptId],
+      );
+      const historyBefore = await readEvaluationHistory(
+        admin,
+        seed.evaluationId,
+      );
+
+      expect(await repository.renewLease(claim, 120)).toBe(true);
+      expect(await readLeaseExtendedPastOneMinute(admin, claim.attemptId)).toBe(
+        true,
+      );
+      expect(await readRunStatus(admin, seed.runId)).toBe("claimed");
+      expect(await readEvaluationHistory(admin, seed.evaluationId)).toEqual(
+        historyBefore,
+      );
+    } finally {
+      await repository.close();
+    }
+  });
+
+  it("rejects lease renewal after the attempt lease expired and leaves it expired", async () => {
+    const seed = await seedQueuedRun(admin, {
+      tenantId,
+      apiId,
+      apiPublicId,
+      userEmail,
+    });
+    const repository = new PostgresEvaluationRunRepository(connectionString);
+
+    try {
+      const claim = await claimSeededRun(repository, tenantId, seed);
+      await admin.query(
+        "UPDATE evaluation_run_attempts SET lease_expires_at = clock_timestamp() - interval '1 second' WHERE id = $1",
+        [claim.attemptId],
+      );
+
+      expect(await repository.renewLease(claim, 120)).toBe(false);
+      expect(await readLeaseExtendedPastOneMinute(admin, claim.attemptId)).toBe(
+        false,
+      );
+      expect(await readRunStatus(admin, seed.runId)).toBe("claimed");
+    } finally {
+      await repository.close();
+    }
+  });
+
+  it("rejects lease renewal after recovery reclaimed the expired attempt", async () => {
+    const seed = await seedQueuedRun(admin, {
+      tenantId,
+      apiId,
+      apiPublicId,
+      userEmail,
+    });
+    const repository = new PostgresEvaluationRunRepository(connectionString);
+
+    try {
+      const claim = await claimSeededRun(repository, tenantId, seed);
+      await admin.query(
+        "UPDATE evaluation_run_attempts SET lease_expires_at = clock_timestamp() - interval '1 second' WHERE id = $1",
+        [claim.attemptId],
+      );
+      expect(
+        await repository.recoverExpiredAttempts(100, 3),
+      ).toBeGreaterThanOrEqual(1);
+
+      expect(await repository.renewLease(claim, 120)).toBe(false);
+
+      const recoveredAttempt = await admin.query<{
+        status: string;
+        lease_expires_at: Date | null;
+      }>(
+        "SELECT status, lease_expires_at FROM evaluation_run_attempts WHERE id = $1",
+        [claim.attemptId],
+      );
+      expect(recoveredAttempt.rows).toEqual([
+        { status: "expired", lease_expires_at: null },
+      ]);
+    } finally {
+      await repository.close();
+    }
+  });
+
+  it("rejects lease renewal from a stale fencing token without moving the lease", async () => {
+    const seed = await seedQueuedRun(admin, {
+      tenantId,
+      apiId,
+      apiPublicId,
+      userEmail,
+    });
+    const repository = new PostgresEvaluationRunRepository(connectionString);
+
+    try {
+      const claim = await claimSeededRun(repository, tenantId, seed);
+      const leaseBefore = await readLeaseExpiry(admin, claim.attemptId);
+
+      await admin.query(
+        "UPDATE evaluation_runs SET fencing_token = fencing_token + 1 WHERE id = $1",
+        [seed.runId],
+      );
+
+      expect(await repository.renewLease(claim, 120)).toBe(false);
+      expect(await readLeaseExpiry(admin, claim.attemptId)).toBe(leaseBefore);
+    } finally {
+      await repository.close();
+    }
+  });
+
+  it.each([
+    ["timed_out", "infrastructure"],
+    ["cancelled", "infrastructure"],
+  ] as const)(
+    "rejects a late lease renewal after the attempt was persisted as %s",
+    async (outcome, failureCategory) => {
+      const seed = await seedQueuedRun(admin, {
+        tenantId,
+        apiId,
+        apiPublicId,
+        userEmail,
+      });
+      const repository = new PostgresEvaluationRunRepository(connectionString);
+
+      try {
+        const claim = await claimSeededRun(repository, tenantId, seed);
+        expect(
+          await repository.completeAttempt(
+            claim,
+            attemptResult(outcome, failureCategory),
+          ),
+        ).toBe(true);
+
+        expect(await repository.renewLease(claim, 120)).toBe(false);
+
+        const terminalAttempt = await admin.query<{
+          status: string;
+          lease_expires_at: Date | null;
+        }>(
+          "SELECT status, lease_expires_at FROM evaluation_run_attempts WHERE id = $1",
+          [claim.attemptId],
+        );
+        expect(terminalAttempt.rows).toEqual([
+          { status: outcome, lease_expires_at: null },
+        ]);
+        expect(await readRunStatus(admin, seed.runId)).toBe(outcome);
+      } finally {
+        await repository.close();
+      }
+    },
+  );
 });
+
+const claimSeededRun = async (
+  repository: PostgresEvaluationRunRepository,
+  tenantId: string,
+  seed: { evaluationPublicId: string; runId: number; runPublicId: string },
+) => {
+  const claim = await repository.claim(
+    {
+      evaluationId: seed.evaluationPublicId,
+      tenantId,
+      runId: seed.runPublicId,
+      runInternalId: seed.runId,
+      attempt: 1,
+    },
+    120,
+  );
+  if (claim.kind !== "claimed") {
+    throw new Error(`Expected a claimed run, received ${claim.kind}`);
+  }
+
+  return claim.claim;
+};
+
+const readLeaseExtendedPastOneMinute = async (
+  admin: Client,
+  attemptId: number,
+) => {
+  const result = await admin.query<{ extended: boolean }>(
+    "SELECT lease_expires_at > clock_timestamp() + interval '60 seconds' AS extended FROM evaluation_run_attempts WHERE id = $1",
+    [attemptId],
+  );
+
+  return result.rows[0].extended;
+};
+
+const readLeaseExpiry = async (admin: Client, attemptId: number) => {
+  const result = await admin.query<{ leaseExpiresAt: string | null }>(
+    `
+      SELECT to_char(lease_expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US') AS "leaseExpiresAt"
+      FROM evaluation_run_attempts
+      WHERE id = $1
+    `,
+    [attemptId],
+  );
+
+  return result.rows[0].leaseExpiresAt;
+};
 
 const seedRetryOutboxRow = async (
   admin: Client,

@@ -4,6 +4,7 @@ import type {
 } from "@api-agent-inspector/shared";
 import { Effect } from "effect";
 import { asSafeError } from "../safe_error.js";
+import { runLeaseDurationSeconds } from "./execution_budget.js";
 import { parseEvaluationRunQueueMessage } from "./message_parser.js";
 import type { EvaluationRunOrchestrator } from "./orchestrator.js";
 import { recoverExpiredRuns } from "./recovery.js";
@@ -12,8 +13,6 @@ import type {
   EvaluationRunRepository,
 } from "./repository.js";
 import type { RetryDispatcher } from "./retry_dispatcher.js";
-
-const runLeaseDurationSeconds = 120;
 
 type ConsumableClaimOutcome = Exclude<
   EvaluationRunClaimOutcome,

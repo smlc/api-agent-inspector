@@ -36,6 +36,12 @@ import {
   materializeEnvironment,
 } from "../environment_materializer.js";
 import {
+  leaseRenewalIntervalMs,
+  maxAttemptBudgetMs,
+  runLeaseDurationSeconds,
+} from "./execution_budget.js";
+import { renewLeaseUntilLost } from "./lease_renewal.js";
+import {
   EvaluationSpecificationError,
   type EvaluationExecutionSpecification,
   type EvaluationExecutionSpecificationResolver,
@@ -55,6 +61,7 @@ export interface EvaluationRunOrchestratorDeps {
   harnesses: ReadonlyMap<EvaluationAgentId, AgentHarness>;
   graders: ReadonlyMap<string, Grader>;
   specificationResolver: EvaluationExecutionSpecificationResolver;
+  leaseDurationSeconds?: number;
 }
 
 export class EvaluationRunOrchestrationError extends Schema.TaggedError<EvaluationRunOrchestrationError>()(
@@ -71,6 +78,7 @@ export interface EvaluationRunExecution {
 type CleanupResource = "credentials" | "environment";
 
 class RunStageFailure extends Data.TaggedError("RunStageFailure")<{
+  readonly outcome: "failed" | "timed_out";
   readonly failureCategory: EvaluationRunFailureCategory;
   readonly reason: string;
   readonly detail: string | null;
@@ -120,37 +128,110 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
     );
   }
 
+  if (target.execution.timeoutMs > maxAttemptBudgetMs) {
+    return yield* persistAttempt(
+      deps,
+      claim,
+      failureResult(
+        "configuration",
+        "specification_timeout_exceeds_attempt_budget",
+      ),
+    );
+  }
+
   yield* Effect.tryPromise({
     try: () => deps.repository.transitionRunPhase(claim, "provisioning"),
     catch: (cause) => new EvaluationRunOrchestrationError({ cause }),
   });
 
+  const leaseDurationSeconds =
+    deps.leaseDurationSeconds ?? runLeaseDurationSeconds;
   const cleanupFailures: string[] = [];
-  const result = yield* Effect.scoped(
-    runAttempt(
-      deps,
-      claim,
-      { target, taskDefinition, manifest },
-      harness,
-      grader,
-      cleanupFailures,
-    ).pipe(
-      Effect.tapError((failure) =>
-        Effect.logWarning("Evaluation run attempt failed", {
-          evaluationId: persistedRun.evaluationId,
-          runId: persistedRun.runId,
-          attempt: claim.message.attempt,
-          failureCategory: failure.failureCategory,
-          reason: failure.reason,
-          detail: failure.detail,
+  const attempt = yield* Effect.onInterrupt(
+    Effect.scoped(
+      runAttempt(
+        deps,
+        claim,
+        { target, taskDefinition, manifest },
+        harness,
+        grader,
+        cleanupFailures,
+      ).pipe(
+        Effect.timeoutOrElse({
+          duration: target.execution.timeoutMs,
+          orElse: () =>
+            Effect.fail(
+              new RunStageFailure({
+                outcome: "timed_out",
+                failureCategory: "infrastructure",
+                reason: "attempt_timed_out",
+                detail: null,
+                observedEvidence: null,
+              }),
+            ),
         }),
+        Effect.raceFirst(
+          renewLeaseUntilLost(
+            () => deps.repository.renewLease(claim, leaseDurationSeconds),
+            leaseRenewalIntervalMs(leaseDurationSeconds),
+          ),
+        ),
+        Effect.map((result) => ({ leaseHeld: true, result })),
+        Effect.catchTag("EvaluationRunLeaseLost", () =>
+          Effect.logWarning("Evaluation run lease lost", {
+            evaluationId: persistedRun.evaluationId,
+            runId: persistedRun.runId,
+            attempt: claim.message.attempt,
+          }).pipe(
+            Effect.map(() => ({
+              leaseHeld: false,
+              result: failureResult("infrastructure", "lease_lost"),
+            })),
+          ),
+        ),
+        Effect.catch((failure) =>
+          Effect.logWarning("Evaluation run attempt failed", {
+            evaluationId: persistedRun.evaluationId,
+            runId: persistedRun.runId,
+            attempt: claim.message.attempt,
+            failureCategory: failure.failureCategory,
+            reason: failure.reason,
+            detail: failure.detail,
+          }).pipe(
+            Effect.map(() => ({
+              leaseHeld: true,
+              result: buildErrorResult(failure),
+            })),
+          ),
+        ),
       ),
-      Effect.catch((failure) => Effect.succeed(buildErrorResult(failure))),
     ),
+    () => persistCancelledAttempt(deps, claim),
   );
 
-  return yield* persistAttempt(deps, claim, result, cleanupFailures);
+  if (!attempt.leaseHeld) {
+    return {
+      persisted: false,
+      result: attempt.result,
+      cleanupFailures,
+    } satisfies EvaluationRunExecution;
+  }
+
+  return yield* persistAttempt(deps, claim, attempt.result, cleanupFailures);
 });
+
+const persistCancelledAttempt = (
+  deps: EvaluationRunOrchestratorDeps,
+  claim: ClaimedEvaluationRun,
+) =>
+  Effect.tryPromise({
+    try: () =>
+      deps.repository.completeAttempt(claim, {
+        ...failureResult("infrastructure", "attempt_cancelled"),
+        outcome: "cancelled",
+      }),
+    catch: (cause) => cause,
+  }).pipe(Effect.ignore);
 
 const resolveSpecification = Effect.fnUntraced(function* (
   deps: EvaluationRunOrchestratorDeps,
@@ -421,6 +502,7 @@ function buildErrorResult(
 ): EvaluationRunAttemptResult {
   return {
     ...failureResult(failure.failureCategory, failure.reason),
+    outcome: failure.outcome,
     observedEvidence: failure.observedEvidence,
   };
 }
@@ -430,6 +512,7 @@ function toStageFailure(
   observedEvidence: EvaluationObservedEvidence | null,
 ): RunStageFailure {
   return new RunStageFailure({
+    outcome: "failed",
     ...summarizeStageError(cause),
     observedEvidence,
   });
