@@ -91,3 +91,50 @@ Railway project **graceful-enjoyment** (`production`) has four GitHub-connected 
   ```
 
   `validCheckSuites > 0` means Railway sees a workflow on `push` to the branch, which Wait for CI requires.
+
+## Cloudflare Workers production deploy
+
+Two Workers run in production: `api-agent-inspector-dispatch-worker` (`apps/dispatch-worker`, queue producer) and `api-agent-inspector-evaluation-worker` (`apps/worker`, queue consumer with the Sandbox container). Deploying either one **requires explicit user approval**. This section does not cover the Railway `api` control plane, which the user owns.
+
+- Both configs have no `env.production` block. `wrangler deploy` uses the top-level config and uploads the **current working tree**, so deploy from a clean checkout of the intended commit.
+- Deploy the Dispatch Worker first, then the Evaluation Worker, so the queue producer and consumer move together. PRO-56 did not change dispatch-worker code, so that redeploy mainly keeps the pair on the same commit; the Evaluation Worker carries the code change.
+- The Evaluation Worker deploy rebuilds the Sandbox container image (`containers` in `apps/worker/wrangler.jsonc`, `apps/worker/Dockerfile`). Wrangler builds it **locally with Docker**, so Docker must be running. On macOS, if Wrangler cannot find Docker, apply the `WRANGLER_DOCKER_BIN` note above.
+- Before deploying the Evaluation Worker, check for in-flight runs. The container rollout can interrupt a running sandbox; the run then recovers through lease expiry in the `scheduled()` handler.
+
+Preflight and validation (no mutation):
+
+```sh
+git status --short                                  # expect no output
+git rev-parse --short HEAD                          # the commit being deployed
+docker info --format '{{.ServerVersion}}'           # Docker daemon must be running
+npx wrangler whoami                                 # account must be the production account
+cd apps/dispatch-worker && npx wrangler deploy --dry-run
+cd apps/worker && npx wrangler deploy --dry-run     # also builds the Sandbox image locally
+```
+
+- `--dry-run` on `apps/worker` builds the Sandbox container image through Docker (it prints the Docker build steps, then untags the image). It does not push the image or upload the Worker. A missing or unreachable Docker daemon fails the dry-run.
+
+Production deploy (only after approval):
+
+```sh
+cd apps/dispatch-worker && npx wrangler deploy
+cd apps/worker && npx wrangler deploy
+```
+
+Post-deploy verification (read-only):
+
+```sh
+cd apps/worker
+npx wrangler deployments status --name api-agent-inspector-evaluation-worker
+npx wrangler deployments status --name api-agent-inspector-dispatch-worker
+npx wrangler secret list --name api-agent-inspector-evaluation-worker     # DISPATCH_SERVICE_TOKEN
+npx wrangler secret list --name api-agent-inspector-dispatch-worker       # DISPATCH_SERVICE_TOKEN
+npx wrangler queues list                                                  # api-inspector-evaluations: 1 producer, 1 consumer
+npx wrangler hyperdrive list                                              # 0672dec82bd5415993b2e99f94312e75 -> Neon neondb
+npx wrangler r2 bucket list                                               # api-agent-inspector-evidence
+npx wrangler tail api-agent-inspector-evaluation-worker                   # streams logs; Ctrl-C to stop
+```
+
+- `deployments status` should show the new version at 100%. The current production versions are the 2026-10-14 uploads (Evaluation `8c7acdc5-…`, Dispatch `9abba6c2-…`) and predate the PRO-56 catalog.
+- The `DISPATCH_SERVICE_TOKEN` secret is set on both Workers. Rotating it means updating both sides in the same change.
+- `wrangler tail` streams logs from the deployed Worker only, so run it during the evaluation flow, not after it.

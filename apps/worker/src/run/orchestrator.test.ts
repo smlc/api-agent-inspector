@@ -382,7 +382,7 @@ describe("EvaluationRunOrchestrator", () => {
 
     expect(executionOutcome.result).toMatchObject({
       outcome: "failed",
-      reason: "execution_failed",
+      reason: "execution_failed: harness exploded",
       failureCategory: "infrastructure",
     });
     expect(execution.destroyed).toBe(true);
@@ -399,7 +399,7 @@ describe("EvaluationRunOrchestrator", () => {
 
     expect(executionOutcome.result).toMatchObject({
       outcome: "failed",
-      reason: "execution_failed",
+      reason: "execution_failed: grader exploded",
       failureCategory: "infrastructure",
     });
     expect(executionOutcome.result.observedEvidence).not.toBeNull();
@@ -415,7 +415,7 @@ describe("EvaluationRunOrchestrator", () => {
 
     expect(executionOutcome.result).toMatchObject({
       outcome: "failed",
-      reason: "execution_failed",
+      reason: "execution_failed: write failed",
       observedEvidence: null,
     });
     expect(execution.destroyed).toBe(true);

@@ -435,6 +435,19 @@ function toStageFailure(
   });
 }
 
+const MAX_FAILURE_DETAIL_LENGTH = 300;
+
+function describeFailureCause(cause: unknown): string | null {
+  const message =
+    cause instanceof Error
+      ? cause.message
+      : typeof cause === "string"
+        ? cause
+        : null;
+  const trimmed = message?.trim() ?? "";
+  return trimmed === "" ? null : trimmed.slice(0, MAX_FAILURE_DETAIL_LENGTH);
+}
+
 function summarizeStageError(cause: unknown): {
   failureCategory: EvaluationRunFailureCategory;
   reason: string;
@@ -472,9 +485,11 @@ function summarizeStageError(cause: unknown): {
     };
   }
 
+  const detail = describeFailureCause(cause);
   return {
     failureCategory: "infrastructure",
-    reason: "execution_failed",
-    detail: null,
+    reason:
+      detail === null ? "execution_failed" : `execution_failed: ${detail}`,
+    detail,
   };
 }

@@ -1,4 +1,7 @@
-import { EvaluationSandboxDurableObject } from "./evaluation_sandbox_durable_object.js";
+import {
+  EvaluationSandboxDurableObject,
+  SANDBOX_CONTAINER_INSTANCE,
+} from "./evaluation_sandbox_durable_object.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("cloudflare:workers", () => ({
@@ -101,6 +104,36 @@ describe("EvaluationSandboxDurableObject", () => {
 
     expect(execCalls.at(-1)?.options).toMatchObject({
       env: { API_TOKEN: "secret-value" },
+    });
+  });
+
+  it("starts the sandbox with an instance large enough for the image", async () => {
+    const storage = createStorage();
+    const container = {
+      running: false,
+      images: { workspace: "workspace-image" },
+      start: vi.fn(),
+      exec: vi.fn(async () => ({
+        output: async () => ({
+          exitCode: 0,
+          stdout: new Uint8Array(),
+          stderr: new Uint8Array(),
+        }),
+      })),
+      setInactivityTimeout: vi.fn(async () => undefined),
+      destroy: vi.fn(async () => undefined),
+    };
+    const object = new EvaluationSandboxDurableObject(
+      { container, storage, blockConcurrencyWhile: vi.fn() } as never,
+      {} as never,
+    );
+
+    await object.create({ allowInternet: false } as never);
+
+    expect(container.start).toHaveBeenCalledWith({
+      image: "workspace-image",
+      instance: SANDBOX_CONTAINER_INSTANCE,
+      enableInternet: false,
     });
   });
 
