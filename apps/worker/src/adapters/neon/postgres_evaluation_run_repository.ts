@@ -359,6 +359,72 @@ export class PostgresEvaluationRunRepository implements EvaluationRunRepository 
     });
   }
 
+  async renewLease(
+    claim: ClaimedEvaluationRun,
+    leaseDurationSeconds: number,
+  ): Promise<boolean> {
+    return this.transaction(async (client) => {
+      const currentClaim = await client.query<{ id: number }>(
+        `
+          SELECT attempt.id
+          FROM evaluation_runs AS run
+          INNER JOIN evaluations AS evaluation
+            ON evaluation.id = run.evaluation_id
+          INNER JOIN evaluation_run_attempts AS attempt
+            ON attempt.evaluation_run_id = run.id
+          WHERE run.id = $1
+            AND run.tenant_id = $2
+            AND run.public_id = $3
+            AND evaluation.public_id = $4
+            AND evaluation.tenant_id = $2
+            AND run.fencing_token = $5::bigint
+            AND run.status IN ('claimed', 'provisioning', 'running', 'grading')
+            AND attempt.id = $6
+            AND attempt.attempt = $7
+            AND attempt.fencing_token = $5::bigint
+            AND attempt.status = 'claimed'
+            AND attempt.lease_expires_at > clock_timestamp()
+          FOR UPDATE OF run, attempt
+        `,
+        [
+          claim.persistedRun.runInternalId,
+          claim.message.tenantId,
+          claim.message.runId,
+          claim.message.evaluationId,
+          claim.fencingToken,
+          claim.attemptId,
+          claim.message.attempt,
+        ],
+      );
+
+      if (currentClaim.rows.length !== 1) {
+        return false;
+      }
+
+      const renewal = await client.query(
+        `
+          UPDATE evaluation_run_attempts
+          SET lease_expires_at = clock_timestamp() + make_interval(secs => $4::int),
+              updated_at = clock_timestamp()
+          WHERE id = $1
+            AND tenant_id = $2
+            AND fencing_token = $3::bigint
+            AND status = 'claimed'
+            AND lease_expires_at > clock_timestamp()
+          RETURNING id
+        `,
+        [
+          claim.attemptId,
+          claim.message.tenantId,
+          claim.fencingToken,
+          leaseDurationSeconds,
+        ],
+      );
+
+      return renewal.rowCount === 1;
+    });
+  }
+
   async completeAttempt(
     claim: ClaimedEvaluationRun,
     result: EvaluationRunAttemptResult,

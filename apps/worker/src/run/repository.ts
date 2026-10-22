@@ -61,6 +61,10 @@ export interface EvaluationRunRepository {
     claim: ClaimedEvaluationRun,
     phase: EvaluationRunExecutionPhase,
   ): Promise<boolean>;
+  renewLease(
+    claim: ClaimedEvaluationRun,
+    leaseDurationSeconds: number,
+  ): Promise<boolean>;
   completeAttempt(
     claim: ClaimedEvaluationRun,
     result: EvaluationRunAttemptResult,

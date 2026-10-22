@@ -6,8 +6,9 @@ import type {
   EvaluationTaskDefinition,
   ImmutableVersionPin,
 } from "@api-agent-inspector/shared";
-import { Effect } from "effect";
+import { Effect, Fiber } from "effect";
 import { describe, expect, it } from "vitest";
+import { maxAttemptBudgetMs } from "./execution_budget.js";
 import {
   EvaluationSpecificationError,
   StaticEvaluationExecutionSpecificationResolver,
@@ -186,6 +187,43 @@ interface Harness {
   orchestrator: EvaluationRunOrchestrator;
 }
 
+class BlockingHarness implements AgentHarness {
+  started = 0;
+  async run(): Promise<AgentRunResult> {
+    this.started += 1;
+    return new Promise<AgentRunResult>(() => undefined);
+  }
+}
+
+class RenewalGatedHarness implements AgentHarness {
+  constructor(private readonly renewalsObserved: () => number) {}
+  async run(): Promise<AgentRunResult> {
+    while (this.renewalsObserved() < 2) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    return completedAgentResult;
+  }
+}
+
+function withExecutionTimeout(
+  claim: ClaimedEvaluationRun,
+  timeoutMs: number,
+): ClaimedEvaluationRun {
+  return {
+    ...claim,
+    persistedRun: {
+      ...claim.persistedRun,
+      configurationSnapshot: {
+        ...snapshot,
+        shared: {
+          ...snapshot.shared,
+          execution: { ...snapshot.shared.execution, timeoutMs },
+        },
+      },
+    },
+  };
+}
+
 function build(
   options: {
     agentResult?: AgentRunResult | Error;
@@ -194,10 +232,13 @@ function build(
     harnesses?: Map<EvaluationAgentId, AgentHarness>;
     specificationResolver?: EvaluationExecutionSpecificationResolver;
     taskDefinition?: EvaluationTaskDefinition;
+    renewLeaseOutcomes?: boolean[];
+    leaseDurationSeconds?: number;
   } = {},
 ): Harness {
   const repository = new InMemoryEvaluationRunRepository({
     claimOutcome: { kind: "claimed", claim: claimFor() },
+    renewLeaseOutcomes: options.renewLeaseOutcomes,
   });
   const execution = new InMemoryExecutionEnvironment();
   const credentials = new FakeCredentialProvider(
@@ -231,6 +272,7 @@ function build(
         graderCatalog: new Map([[graderId, pin("1.0.0")]]),
         availableAgentIds: harnesses,
       }),
+    leaseDurationSeconds: options.leaseDurationSeconds,
   });
 
   return { repository, execution, credentials, artifacts, orchestrator };
@@ -503,5 +545,122 @@ describe("EvaluationRunOrchestrator", () => {
 
     expect(error).toBeInstanceOf(EvaluationRunOrchestrationError);
     expect(error.cause).toMatchObject({ message: "resolver exploded" });
+  });
+
+  it("renews the lease while the agent runs and stops renewing at completion", async () => {
+    let renewalsObserved = (): number => 0;
+    const { repository, execution, orchestrator } = build({
+      harnesses: new Map<EvaluationAgentId, AgentHarness>([
+        ["codex", new RenewalGatedHarness(() => renewalsObserved())],
+      ]),
+      leaseDurationSeconds: 1,
+    });
+    renewalsObserved = () => repository.renewLeaseCalls.length;
+
+    const executionOutcome = await execute(orchestrator, claimFor());
+    const renewalsAtCompletion = repository.renewLeaseCalls.length;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    expect(executionOutcome).toMatchObject({
+      persisted: true,
+      result: { outcome: "completed" },
+    });
+    expect(renewalsAtCompletion).toBeGreaterThanOrEqual(2);
+    expect(repository.renewLeaseCalls.length).toBe(renewalsAtCompletion);
+    expect(repository.renewLeaseCalls[0]).toMatchObject({
+      leaseDurationSeconds: 1,
+      claim: { attemptId: 44, fencingToken: "1" },
+    });
+    expect(execution.destroyed).toBe(true);
+  });
+
+  it("stops the agent and persists nothing when the lease renewal is rejected", async () => {
+    const { repository, execution, credentials, orchestrator } = build({
+      harnesses: new Map<EvaluationAgentId, AgentHarness>([
+        ["codex", new BlockingHarness()],
+      ]),
+      renewLeaseOutcomes: [false],
+      leaseDurationSeconds: 1,
+    });
+
+    const executionOutcome = await execute(orchestrator, claimFor());
+
+    expect(executionOutcome.persisted).toBe(false);
+    expect(executionOutcome.result).toMatchObject({
+      outcome: "failed",
+      reason: "lease_lost",
+      failureCategory: "infrastructure",
+    });
+    expect(repository.results).toEqual([]);
+    expect(repository.phases).toEqual(["provisioning", "running"]);
+    expect(execution.destroyed).toBe(true);
+    expect(credentials.revokedCredentialRefs).toHaveLength(1);
+  });
+
+  it("times out at the execution budget, stops the agent, and persists a timed-out attempt", async () => {
+    const harness = new BlockingHarness();
+    const { repository, execution, orchestrator } = build({
+      harnesses: new Map<EvaluationAgentId, AgentHarness>([["codex", harness]]),
+    });
+
+    const executionOutcome = await execute(
+      orchestrator,
+      withExecutionTimeout(claimFor(), 50),
+    );
+
+    expect(harness.started).toBe(1);
+    expect(executionOutcome.persisted).toBe(true);
+    expect(executionOutcome.result).toMatchObject({
+      outcome: "timed_out",
+      reason: "attempt_timed_out",
+      failureCategory: "infrastructure",
+    });
+    expect(repository.results).toHaveLength(1);
+    expect(repository.phases).not.toContain("grading");
+    expect(execution.destroyed).toBe(true);
+  });
+
+  it("cancels the agent and persists a cancelled attempt when the attempt is interrupted", async () => {
+    const harness = new BlockingHarness();
+    const { repository, execution, orchestrator } = build({
+      harnesses: new Map<EvaluationAgentId, AgentHarness>([["codex", harness]]),
+    });
+
+    const fiber = Effect.runFork(orchestrator.execute(claimFor()));
+    while (harness.started === 0) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    await Effect.runPromise(Fiber.interrupt(fiber));
+
+    expect(execution.destroyed).toBe(true);
+    expect(repository.results).toEqual([
+      expect.objectContaining({
+        outcome: "cancelled",
+        reason: "attempt_cancelled",
+        failureCategory: "infrastructure",
+      }),
+    ]);
+  });
+
+  it("fails closed before provisioning when the execution timeout exceeds the attempt budget", async () => {
+    const harness = new BlockingHarness();
+    const { repository, execution, orchestrator } = build({
+      harnesses: new Map<EvaluationAgentId, AgentHarness>([["codex", harness]]),
+    });
+
+    const executionOutcome = await execute(
+      orchestrator,
+      withExecutionTimeout(claimFor(), maxAttemptBudgetMs + 1),
+    );
+
+    expect(executionOutcome.result).toMatchObject({
+      outcome: "failed",
+      reason: "specification_timeout_exceeds_attempt_budget",
+      failureCategory: "configuration",
+    });
+    expect(harness.started).toBe(0);
+    expect(repository.phases).toEqual([]);
+    expect(repository.renewLeaseCalls).toEqual([]);
+    expect(execution.allowInternet).toBeUndefined();
   });
 });

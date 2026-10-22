@@ -20,11 +20,17 @@ export interface PublishedRetryDispatch {
   claimToken: string;
 }
 
+export interface RenewLeaseCall {
+  claim: ClaimedEvaluationRun;
+  leaseDurationSeconds: number;
+}
+
 export interface InMemoryEvaluationRunRepositoryOptions {
   claimOutcome?: EvaluationRunClaimOutcome;
   persistResult?: boolean;
   recoveredAttempts?: number;
   pendingRetryDispatches?: ClaimedRetryDispatches;
+  renewLeaseOutcomes?: boolean[];
 }
 
 const emptyRetryDispatches: ClaimedRetryDispatches = {
@@ -32,19 +38,19 @@ const emptyRetryDispatches: ClaimedRetryDispatches = {
   quarantinedOutboxIds: [],
 };
 
-export class InMemoryEvaluationRunRepository
-  implements EvaluationRunRepository
-{
+export class InMemoryEvaluationRunRepository implements EvaluationRunRepository {
   readonly claimCalls: ClaimCall[] = [];
   readonly phases: EvaluationRunExecutionPhase[] = [];
   readonly results: EvaluationRunAttemptResult[] = [];
   readonly publishedRetryDispatches: PublishedRetryDispatch[] = [];
+  readonly renewLeaseCalls: RenewLeaseCall[] = [];
   closeCalls = 0;
 
   claimOutcome: EvaluationRunClaimOutcome;
   persistResult: boolean;
   recoveredAttempts: number;
   pendingRetryDispatches: ClaimedRetryDispatches;
+  renewLeaseOutcomes: boolean[];
 
   constructor(options: InMemoryEvaluationRunRepositoryOptions = {}) {
     this.claimOutcome = options.claimOutcome ?? { kind: "not_claimable" };
@@ -52,6 +58,7 @@ export class InMemoryEvaluationRunRepository
     this.recoveredAttempts = options.recoveredAttempts ?? 0;
     this.pendingRetryDispatches =
       options.pendingRetryDispatches ?? emptyRetryDispatches;
+    this.renewLeaseOutcomes = [...(options.renewLeaseOutcomes ?? [])];
   }
 
   async claim(
@@ -68,6 +75,14 @@ export class InMemoryEvaluationRunRepository
   ): Promise<boolean> {
     this.phases.push(phase);
     return true;
+  }
+
+  async renewLease(
+    claim: ClaimedEvaluationRun,
+    leaseDurationSeconds: number,
+  ): Promise<boolean> {
+    this.renewLeaseCalls.push({ claim, leaseDurationSeconds });
+    return this.renewLeaseOutcomes.shift() ?? true;
   }
 
   async completeAttempt(
