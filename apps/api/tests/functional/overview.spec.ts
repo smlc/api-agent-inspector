@@ -1,6 +1,10 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
+import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
+import type { CreateEvaluationRequest } from '@api-agent-inspector/shared'
 import Api from '#models/api'
+import Evaluation from '#models/evaluation'
 import CreateEvaluationService from '#services/create_evaluation_service'
 import { createTenantWithUser } from '#tests/helpers/tenancy'
 import { validSharedPins } from '#tests/helpers/evaluation_payload'
@@ -24,6 +28,54 @@ test.group('Overview evaluations', (group) => {
     response.assertStatus(200)
     const page = pagePayload(response.text())
     assert.deepEqual(page.props.recentEvaluations, [])
+    assert.deepEqual(page.props.evaluationSummary, {
+      total: 0,
+      apiCount: 0,
+      currentPeriod: 0,
+      previousPeriod: 0,
+      active: 0,
+    })
+  })
+
+  test('summarizes evaluation totals, trend periods, and active runs', async ({
+    client,
+    assert,
+  }) => {
+    const { user, run } = await createTenantWithUser()
+
+    await run(async () => {
+      const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+      const input: CreateEvaluationRequest = {
+        apiId: api.publicId,
+        agentIds: ['codex'],
+        areaIds: ['core'],
+        shared: validSharedPins,
+        authentication: { method: 'bearer_token' },
+        sandbox: { url: 'https://sandbox.acme.com' },
+      }
+
+      await new CreateEvaluationService().handle(input, user.id)
+      await new CreateEvaluationService().handle(input, user.id)
+      const older = await new CreateEvaluationService().handle(input, user.id)
+
+      const format = Evaluation.query().client!.dialect.dateTimeFormat
+      await db
+        .from('evaluations')
+        .where('id', older.evaluation.id)
+        .update({ created_at: DateTime.now().minus({ days: 45 }).toFormat(format) })
+    })
+
+    const response = await client.get('/dashboard/overview').loginAs(user)
+
+    response.assertStatus(200)
+    const page = pagePayload(response.text())
+    assert.deepEqual(page.props.evaluationSummary, {
+      total: 3,
+      apiCount: 1,
+      currentPeriod: 2,
+      previousPeriod: 1,
+      active: 3,
+    })
   })
 
   test('returns created evaluations for the recent evaluations section', async ({
@@ -52,6 +104,7 @@ test.group('Overview evaluations', (group) => {
 
     response.assertStatus(200)
     const page = pagePayload(response.text())
+    assert.equal(page.props.evaluationSummary.total, 1)
     assert.lengthOf(page.props.recentEvaluations, 1)
     assert.equal(page.props.recentEvaluations[0].api, 'Acme Payments')
     assert.equal(page.props.recentEvaluations[0].status, 'Queued')
