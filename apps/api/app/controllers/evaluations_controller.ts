@@ -5,6 +5,7 @@ import { errors as vineErrors } from '@vinejs/vine'
 import type { CreateEvaluationRequest } from '@api-agent-inspector/shared'
 import { createEvaluationValidator } from '#validators/evaluation'
 import EvaluationResponseService from '#services/evaluation_response_service'
+import ApiSummaryService from '#services/api_summary_service'
 import EvaluationSummaryService from '#services/evaluation_summary_service'
 import ListRecentEvaluationsService from '#services/list_recent_evaluations_service'
 import SubmitEvaluationService from '#services/submit_evaluation_service'
@@ -32,9 +33,11 @@ export default class EvaluationsController {
   async overview({ inertia }: HttpContext) {
     const { api, recentEvaluations } = await new ListRecentEvaluationsService().handle()
     const evaluationSummary = await new EvaluationSummaryService().handle()
+    const apiSummary = await new ApiSummaryService().handle()
 
     return inertia.render('dashboard/overview', {
       api,
+      apiSummary,
       evaluationSummary,
       recentEvaluations,
     })

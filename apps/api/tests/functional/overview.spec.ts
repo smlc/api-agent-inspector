@@ -35,6 +35,51 @@ test.group('Overview evaluations', (group) => {
       previousPeriod: 0,
       active: 0,
     })
+    assert.deepEqual(page.props.apiSummary, {
+      total: 0,
+      recent: 0,
+      stale: 0,
+      oldestStaleDays: null,
+    })
+  })
+
+  test('summarizes API coverage by recency of evaluations', async ({ client, assert }) => {
+    const { user, run } = await createTenantWithUser()
+
+    await run(async () => {
+      const input = (apiId: string): CreateEvaluationRequest => ({
+        apiId,
+        agentIds: ['codex'],
+        areaIds: ['core'],
+        shared: validSharedPins,
+        authentication: { method: 'bearer_token' },
+        sandbox: { url: 'https://sandbox.acme.com' },
+      })
+      const format = Evaluation.query().client!.dialect.dateTimeFormat
+
+      const recent = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+      const stale = await Api.create({ name: 'Acme Search', docsUrl: 'https://search.acme.com' })
+      await Api.create({ name: 'Acme Identity', docsUrl: 'https://id.acme.com' })
+
+      await new CreateEvaluationService().handle(input(recent.publicId), user.id)
+      const old = await new CreateEvaluationService().handle(input(stale.publicId), user.id)
+
+      await db
+        .from('evaluations')
+        .where('id', old.evaluation.id)
+        .update({ created_at: DateTime.now().minus({ days: 45 }).toFormat(format) })
+    })
+
+    const response = await client.get('/dashboard/overview').loginAs(user)
+
+    response.assertStatus(200)
+    const page = pagePayload(response.text())
+    assert.deepEqual(page.props.apiSummary, {
+      total: 3,
+      recent: 1,
+      stale: 1,
+      oldestStaleDays: 45,
+    })
   })
 
   test('summarizes evaluation totals, trend periods, and active runs', async ({

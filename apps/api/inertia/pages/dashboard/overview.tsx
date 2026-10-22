@@ -53,7 +53,14 @@ interface EvaluationSummary {
   active: number
 }
 
-function buildKpis(summary: EvaluationSummary): Kpi[] {
+interface ApiCoverage {
+  total: number
+  recent: number
+  stale: number
+  oldestStaleDays: number | null
+}
+
+function buildKpis(summary: EvaluationSummary, apis: ApiCoverage): Kpi[] {
   const delta = summary.currentPeriod - summary.previousPeriod
   return [
     {
@@ -77,9 +84,15 @@ function buildKpis(summary: EvaluationSummary): Kpi[] {
     },
     {
       label: 'APIs monitored',
-      value: '4',
-      sub: '3 with recent evaluation data',
-      badge: { variant: 'warning', text: '1 stale · 32d since last eval' },
+      value: String(apis.total),
+      sub: `${apis.recent} with recent evaluation data`,
+      badge:
+        apis.stale > 0
+          ? {
+              variant: 'warning',
+              text: `${apis.stale} stale · ${apis.oldestStaleDays}d since last eval`,
+            }
+          : undefined,
     },
   ]
 }
@@ -428,11 +441,17 @@ function FirstEvaluation({ api }: { api: ApiSummary }) {
 
 type OverviewProps = Record<string, JSONDataTypes> & {
   api: { name: string; docsUrl: string } | null
+  apiSummary: ApiCoverage
   evaluationSummary: EvaluationSummary
   recentEvaluations: EvaluationRow[]
 }
 
-export default function Overview({ api, evaluationSummary, recentEvaluations }: OverviewProps) {
+export default function Overview({
+  api,
+  apiSummary,
+  evaluationSummary,
+  recentEvaluations,
+}: OverviewProps) {
   const [createOpen, setCreateOpen] = useState(false)
   const hasEvaluations = recentEvaluations.length > 0
 
@@ -440,7 +459,11 @@ export default function Overview({ api, evaluationSummary, recentEvaluations }: 
     <>
       {api ? (
         hasEvaluations ? (
-          <OverviewContent evaluations={recentEvaluations} evaluationSummary={evaluationSummary} />
+          <OverviewContent
+            evaluations={recentEvaluations}
+            apiSummary={apiSummary}
+            evaluationSummary={evaluationSummary}
+          />
         ) : (
           <FirstEvaluation api={api} />
         )
@@ -531,9 +554,11 @@ function CreateApiModal({ open, onClose }: { open: boolean; onClose: () => void 
 
 function OverviewContent({
   evaluations,
+  apiSummary,
   evaluationSummary,
 }: {
   evaluations: EvaluationRow[]
+  apiSummary: ApiCoverage
   evaluationSummary: EvaluationSummary
 }) {
   return (
@@ -562,7 +587,7 @@ function OverviewContent({
       </div>
 
       <div className="kpi-grid">
-        {buildKpis(evaluationSummary).map((kpi) => (
+        {buildKpis(evaluationSummary, apiSummary).map((kpi) => (
           <a
             key={kpi.label}
             href="#"
