@@ -20,6 +20,14 @@ export const evaluationStatuses = [
 ] as const;
 export type EvaluationStatus = (typeof evaluationStatuses)[number];
 
+export const activeEvaluationStatuses = [
+  "queued",
+  "provisioning",
+  "running",
+  "grading",
+  "collecting_evidence",
+] as const satisfies readonly EvaluationStatus[];
+
 export const evaluationRunStatuses = [
   "queued",
   "claimed",
@@ -131,12 +139,21 @@ function validateArtifactReference(
     return;
   }
   if (value.storage !== "r2") {
-    issues.push({ field: `${field}.storage`, message: "must be a supported store" });
+    issues.push({
+      field: `${field}.storage`,
+      message: "must be a supported store",
+    });
   }
   if (typeof value.key !== "string" || value.key.trim() === "") {
-    issues.push({ field: `${field}.key`, message: "must be a non-empty string" });
+    issues.push({
+      field: `${field}.key`,
+      message: "must be a non-empty string",
+    });
   }
-  if (typeof value.contentType !== "string" || value.contentType.trim() === "") {
+  if (
+    typeof value.contentType !== "string" ||
+    value.contentType.trim() === ""
+  ) {
     issues.push({
       field: `${field}.contentType`,
       message: "must be a non-empty string",
@@ -230,7 +247,10 @@ export function validateEvaluationRunAttemptResult(
         });
       }
       if (!Array.isArray(entry.artifacts)) {
-        issues.push({ field: `${prefix}.artifacts`, message: "must be an array" });
+        issues.push({
+          field: `${prefix}.artifacts`,
+          message: "must be an array",
+        });
       } else {
         entry.artifacts.forEach((artifact, artifactIndex) => {
           validateArtifactReference(
@@ -244,7 +264,9 @@ export function validateEvaluationRunAttemptResult(
   }
 
   if (value.observedEvidence !== null) {
-    for (const issue of validateEvaluationObservedEvidence(value.observedEvidence)) {
+    for (const issue of validateEvaluationObservedEvidence(
+      value.observedEvidence,
+    )) {
       issues.push({
         field: `observedEvidence.${issue.field}`,
         message: issue.message,

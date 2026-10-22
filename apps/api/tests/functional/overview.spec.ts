@@ -59,15 +59,21 @@ test.group('Overview evaluations', (group) => {
 
       const recent = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
       const stale = await Api.create({ name: 'Acme Search', docsUrl: 'https://search.acme.com' })
+      const legacy = await Api.create({ name: 'Acme Legacy', docsUrl: 'https://legacy.acme.com' })
       await Api.create({ name: 'Acme Identity', docsUrl: 'https://id.acme.com' })
 
       await new CreateEvaluationService().handle(input(recent.publicId), user.id)
       const old = await new CreateEvaluationService().handle(input(stale.publicId), user.id)
+      const oldest = await new CreateEvaluationService().handle(input(legacy.publicId), user.id)
 
       await db
         .from('evaluations')
         .where('id', old.evaluation.id)
         .update({ created_at: DateTime.now().minus({ days: 45 }).toFormat(format) })
+      await db
+        .from('evaluations')
+        .where('id', oldest.evaluation.id)
+        .update({ created_at: DateTime.now().minus({ days: 70 }).toFormat(format) })
     })
 
     const response = await client.get('/dashboard/overview').loginAs(user)
@@ -75,10 +81,10 @@ test.group('Overview evaluations', (group) => {
     response.assertStatus(200)
     const page = pagePayload(response.text())
     assert.deepEqual(page.props.apiSummary, {
-      total: 3,
+      total: 4,
       recent: 1,
-      stale: 1,
-      oldestStaleDays: 45,
+      stale: 2,
+      oldestStaleDays: 70,
     })
   })
 
@@ -99,7 +105,7 @@ test.group('Overview evaluations', (group) => {
         sandbox: { url: 'https://sandbox.acme.com' },
       }
 
-      await new CreateEvaluationService().handle(input, user.id)
+      const finished = await new CreateEvaluationService().handle(input, user.id)
       await new CreateEvaluationService().handle(input, user.id)
       const older = await new CreateEvaluationService().handle(input, user.id)
 
@@ -108,6 +114,10 @@ test.group('Overview evaluations', (group) => {
         .from('evaluations')
         .where('id', older.evaluation.id)
         .update({ created_at: DateTime.now().minus({ days: 45 }).toFormat(format) })
+      await db
+        .from('evaluations')
+        .where('id', finished.evaluation.id)
+        .update({ status: 'completed' })
     })
 
     const response = await client.get('/dashboard/overview').loginAs(user)
@@ -119,7 +129,7 @@ test.group('Overview evaluations', (group) => {
       apiCount: 1,
       currentPeriod: 2,
       previousPeriod: 1,
-      active: 3,
+      active: 2,
     })
   })
 

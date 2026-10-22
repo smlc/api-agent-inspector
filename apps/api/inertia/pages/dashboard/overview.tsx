@@ -73,13 +73,16 @@ function buildKpis(summary: EvaluationSummary, apis: ApiCoverage): Kpi[] {
       label: 'Evaluations',
       value: String(summary.total),
       sub: `${summary.apiCount} ${summary.apiCount === 1 ? 'API' : 'APIs'} included in scoring`,
-      trend: {
-        direction: delta >= 0 ? 'up' : 'down',
-        text: `${delta >= 0 ? '+' : ''}${delta} vs last period`,
-      },
+      trend:
+        delta === 0
+          ? undefined
+          : {
+              direction: delta > 0 ? 'up' : 'down',
+              text: `${delta > 0 ? '+' : ''}${delta} vs last period`,
+            },
       badge:
         summary.active > 0
-          ? { variant: 'running', text: `${summary.active} running now` }
+          ? { variant: 'running', text: `${summary.active} in progress` }
           : undefined,
     },
     {

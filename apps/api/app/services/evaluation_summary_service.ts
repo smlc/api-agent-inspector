@@ -1,23 +1,16 @@
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
-import type { EvaluationStatus } from '@api-agent-inspector/shared'
+import { activeEvaluationStatuses } from '@api-agent-inspector/shared'
 import Evaluation from '#models/evaluation'
-
-const activeStatuses: EvaluationStatus[] = [
-  'queued',
-  'provisioning',
-  'running',
-  'grading',
-  'collecting_evidence',
-]
+import { summaryWindowDays } from '#services/summary_window'
 
 export default class EvaluationSummaryService {
-  async handle(now = DateTime.now()) {
+  async handle(now: DateTime = DateTime.now()) {
     const query = Evaluation.query()
     const format = query.client!.dialect.dateTimeFormat
-    const currentPeriodStart = now.minus({ days: 30 }).toFormat(format)
-    const previousPeriodStart = now.minus({ days: 60 }).toFormat(format)
-    const activePlaceholders = activeStatuses.map(() => '?').join(', ')
+    const currentPeriodStart = now.minus({ days: summaryWindowDays }).toFormat(format)
+    const previousPeriodStart = now.minus({ days: summaryWindowDays * 2 }).toFormat(format)
+    const activePlaceholders = activeEvaluationStatuses.map(() => '?').join(', ')
 
     const [row] = await query.select(
       db.raw('COUNT(*) AS total'),
@@ -29,10 +22,9 @@ export default class EvaluationSummaryService {
         'SUM(CASE WHEN created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) AS previous_period',
         [previousPeriodStart, currentPeriodStart]
       ),
-      db.raw(
-        `SUM(CASE WHEN status IN (${activePlaceholders}) THEN 1 ELSE 0 END) AS active`,
-        activeStatuses
-      )
+      db.raw(`SUM(CASE WHEN status IN (${activePlaceholders}) THEN 1 ELSE 0 END) AS active`, [
+        ...activeEvaluationStatuses,
+      ])
     )
 
     const totals = row.$extras
