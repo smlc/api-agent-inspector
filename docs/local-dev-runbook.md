@@ -4,6 +4,11 @@ Operational detail for running this stack locally and deploying the control plan
 
 ## Cloudflare Worker local development
 
+The API dev server's HMR loader requires Node.js `24.22.1` or newer. The older
+`24.5.0` runtime can fail while loading CommonJS dependencies through the
+customization-hook chain. The repository pins the tested runtime in
+`.node-version` and declares the minimum in the root and API package manifests.
+
 ```sh
 pnpm --filter @api-agent-inspector/dispatch-worker dev    # wrangler dev -> http://localhost:8787 (hot reload, no login needed)
 curl http://localhost:8787/                               # exercise the worker
