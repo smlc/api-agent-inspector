@@ -2,6 +2,9 @@
   "name": "api-agent-inspector",
   "private": true,
   "packageManager": "pnpm@10.12.4",
+  "engines": {
+    "node": ">=24.22.1"
+  },
   "scripts": {
     "build": "turbo run build",
     "dev": "node dev.mjs",
