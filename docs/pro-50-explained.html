@@ -1,0 +1,1675 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="A visual, plain-language guide to PRO-50: evaluation run leases, fencing, renewal, timeout, cancellation, and cleanup."
+    />
+    <title>PRO-50 explained — keeping long-running evaluations safe</title>
+    <style>
+      :root {
+        --color-canvas-white: #ffffff;
+        --color-paper-mist: #f5f5f5;
+        --color-ash: #e5e5e5;
+        --color-smoke: #d4d4d4;
+        --color-charcoal: #171717;
+        --color-graphite: #262626;
+        --color-steel: #525252;
+        --color-fog: #737373;
+        --color-electric-blue: #2563eb;
+        --color-deep-sapphire: #1e40af;
+        --color-soft-mint: #dcfce7;
+        --color-soft-blue: #dbeaff;
+        --color-soft-amber: #fef3c7;
+        --color-vivid-green: #16a34a;
+        --color-tangerine: #ea580c;
+        --color-lavender: #7c3aed;
+        --font-inter:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", Roboto, sans-serif;
+        --font-geist-mono:
+          "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          monospace;
+        --text-caption: 11px;
+        --text-body: 14px;
+        --text-body-lg: 16px;
+        --text-body-xl: 18px;
+        --text-subheading: 20px;
+        --text-heading-sm: 24px;
+        --text-heading: 30px;
+        --text-heading-lg: 36px;
+        --text-display: 48px;
+        --spacing-4: 4px;
+        --spacing-8: 8px;
+        --spacing-12: 12px;
+        --spacing-16: 16px;
+        --spacing-20: 20px;
+        --spacing-24: 24px;
+        --spacing-32: 32px;
+        --spacing-40: 40px;
+        --spacing-48: 48px;
+        --spacing-64: 64px;
+        --radius-tags: 9999px;
+        --radius-cards: 12px;
+        --radius-buttons: 8px;
+        --page-max-width: 1200px;
+        --leading-body: 1.5;
+        --leading-heading: 1.11;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 88px;
+      }
+
+      body {
+        margin: 0;
+        color: var(--color-charcoal);
+        background: var(--color-canvas-white);
+        font: 400 var(--text-body-lg) / var(--leading-body) var(--font-inter);
+      }
+
+      a {
+        color: var(--color-electric-blue);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+      }
+
+      a:hover {
+        color: var(--color-deep-sapphire);
+      }
+
+      code,
+      pre,
+      .mono {
+        font-family: var(--font-geist-mono);
+        font-size: 0.92em;
+      }
+
+      code {
+        overflow-wrap: anywhere;
+        padding: 2px 5px;
+        border: 1px solid var(--color-ash);
+        border-radius: 6px;
+        background: var(--color-paper-mist);
+      }
+
+      .topbar {
+        position: sticky;
+        z-index: 5;
+        top: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--spacing-16);
+        min-height: 60px;
+        padding: 0 max(var(--spacing-24), calc((100vw - 1200px) / 2));
+        border-bottom: 1px solid var(--color-ash);
+        background: rgb(255 255 255 / 94%);
+        backdrop-filter: blur(12px);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-8);
+        color: var(--color-charcoal);
+        font-size: var(--text-body);
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 26px;
+        height: 26px;
+        place-items: center;
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-buttons);
+        color: var(--color-electric-blue);
+        font-family: var(--font-geist-mono);
+        font-size: 12px;
+      }
+
+      .topnav {
+        display: flex;
+        gap: var(--spacing-20);
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .topnav a {
+        color: var(--color-steel);
+        font-size: var(--text-caption);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .topnav a:hover {
+        color: var(--color-charcoal);
+      }
+
+      .issue-link {
+        padding: 6px 10px;
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-tags);
+        color: var(--color-charcoal);
+        font-size: var(--text-caption);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      main {
+        width: min(calc(100% - 48px), var(--page-max-width));
+        margin: 0 auto;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(340px, 0.95fr);
+        align-items: center;
+        gap: var(--spacing-48);
+        padding: 76px 0 64px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--spacing-8);
+        margin: 0 0 var(--spacing-16);
+        color: var(--color-fog);
+        font-size: var(--text-caption);
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .eyebrow::before {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--color-electric-blue);
+        content: "";
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
+      }
+
+      h1 {
+        max-width: 720px;
+        margin-bottom: var(--spacing-20);
+        font-size: clamp(38px, 5.3vw, var(--text-display));
+        font-weight: 500;
+        letter-spacing: -0.045em;
+        line-height: 1.02;
+      }
+
+      h1 span {
+        color: var(--color-electric-blue);
+      }
+
+      .hero-copy {
+        max-width: 650px;
+        margin-bottom: var(--spacing-24);
+        color: var(--color-steel);
+        font-size: var(--text-body-xl);
+      }
+
+      .hero-callout {
+        display: flex;
+        gap: var(--spacing-12);
+        align-items: flex-start;
+        padding: var(--spacing-16);
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-cards);
+        background: var(--color-paper-mist);
+        font-size: var(--text-body);
+      }
+
+      .hero-callout strong {
+        display: block;
+        margin-bottom: var(--spacing-4);
+      }
+
+      .hero-callout p {
+        margin: 0;
+        color: var(--color-steel);
+      }
+
+      .hero-icon {
+        display: grid;
+        flex: 0 0 30px;
+        width: 30px;
+        height: 30px;
+        place-items: center;
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-buttons);
+        background: var(--color-canvas-white);
+        color: var(--color-electric-blue);
+        font-family: var(--font-geist-mono);
+      }
+
+      .hero-visual {
+        padding: var(--spacing-20);
+        border: 1px solid var(--color-ash);
+        border-radius: 16px;
+        background:
+          radial-gradient(circle at 1px 1px, var(--color-smoke) 1px, transparent 0)
+            0 0 / 18px 18px,
+          var(--color-paper-mist);
+      }
+
+      .hero-visual svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .diagram-caption {
+        margin: var(--spacing-12) 0 0;
+        color: var(--color-fog);
+        font-size: var(--text-caption);
+        text-align: center;
+      }
+
+      .section {
+        padding: var(--spacing-64) 0;
+        border-top: 1px solid var(--color-ash);
+      }
+
+      .section-heading {
+        display: grid;
+        grid-template-columns: minmax(0, 0.8fr) minmax(240px, 0.5fr);
+        align-items: end;
+        gap: var(--spacing-32);
+        margin-bottom: var(--spacing-32);
+      }
+
+      h2 {
+        margin-bottom: var(--spacing-8);
+        font-size: var(--text-heading-lg);
+        font-weight: 500;
+        letter-spacing: -0.035em;
+        line-height: var(--leading-heading);
+      }
+
+      h3 {
+        margin-bottom: var(--spacing-8);
+        font-size: var(--text-subheading);
+        font-weight: 600;
+        line-height: 1.3;
+      }
+
+      .section-intro {
+        max-width: 470px;
+        margin: 0 0 2px;
+        color: var(--color-steel);
+        font-size: var(--text-body);
+      }
+
+      .plain-language {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--spacing-12);
+      }
+
+      .term-card {
+        min-height: 142px;
+        padding: var(--spacing-16);
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-cards);
+        background: var(--color-canvas-white);
+      }
+
+      .term-card .term {
+        display: inline-block;
+        margin-bottom: var(--spacing-12);
+        color: var(--color-electric-blue);
+        font-family: var(--font-geist-mono);
+        font-size: var(--text-body);
+        font-weight: 500;
+      }
+
+      .term-card p {
+        margin-bottom: 0;
+        color: var(--color-steel);
+        font-size: var(--text-body);
+      }
+
+      .before-after {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--spacing-16);
+      }
+
+      .section-gap {
+        margin-top: var(--spacing-24);
+      }
+
+      .scenario {
+        overflow: hidden;
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-cards);
+      }
+
+      .scenario-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--spacing-12);
+        padding: var(--spacing-16);
+        border-bottom: 1px solid var(--color-ash);
+        background: var(--color-paper-mist);
+      }
+
+      .scenario-head h3 {
+        margin: 0;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 9px;
+        border-radius: var(--radius-tags);
+        font-size: var(--text-caption);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .badge::before {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentcolor;
+        content: "";
+      }
+
+      .badge-risk {
+        background: var(--color-soft-amber);
+        color: var(--color-tangerine);
+      }
+
+      .badge-safe {
+        background: var(--color-soft-mint);
+        color: var(--color-vivid-green);
+      }
+
+      .scenario-body {
+        padding: var(--spacing-16);
+      }
+
+      .timeline {
+        display: grid;
+        gap: 0;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .timeline li {
+        position: relative;
+        display: grid;
+        grid-template-columns: 72px 18px 1fr;
+        gap: var(--spacing-8);
+        min-height: 58px;
+        color: var(--color-steel);
+        font-size: var(--text-body);
+      }
+
+      .timeline li:not(:last-child)::after {
+        position: absolute;
+        top: 19px;
+        bottom: -1px;
+        left: 88px;
+        width: 1px;
+        background: var(--color-ash);
+        content: "";
+      }
+
+      .timeline time {
+        padding-top: 1px;
+        color: var(--color-fog);
+        font-family: var(--font-geist-mono);
+        font-size: var(--text-caption);
+      }
+
+      .timeline .dot {
+        position: relative;
+        z-index: 1;
+        width: 9px;
+        height: 9px;
+        margin-top: 5px;
+        border: 2px solid var(--color-canvas-white);
+        border-radius: 50%;
+        background: var(--color-smoke);
+        box-shadow: 0 0 0 1px var(--color-smoke);
+      }
+
+      .timeline .dot-blue {
+        background: var(--color-electric-blue);
+        box-shadow: 0 0 0 1px var(--color-electric-blue);
+      }
+
+      .timeline .dot-orange {
+        background: var(--color-tangerine);
+        box-shadow: 0 0 0 1px var(--color-tangerine);
+      }
+
+      .timeline strong {
+        color: var(--color-charcoal);
+        font-weight: 600;
+      }
+
+      .scenario-note {
+        margin: var(--spacing-8) 0 0;
+        padding: var(--spacing-12);
+        border-radius: var(--radius-buttons);
+        background: var(--color-paper-mist);
+        color: var(--color-steel);
+        font-size: var(--text-body);
+      }
+
+      .fence-visual {
+        display: grid;
+        grid-template-columns: 1fr 40px 1fr;
+        align-items: center;
+        gap: var(--spacing-12);
+        margin-top: var(--spacing-16);
+        padding: var(--spacing-16);
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-cards);
+        background: var(--color-paper-mist);
+      }
+
+      .fence-worker {
+        padding: var(--spacing-12);
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-buttons);
+        background: var(--color-canvas-white);
+        text-align: center;
+      }
+
+      .fence-worker strong,
+      .fence-worker span {
+        display: block;
+      }
+
+      .fence-worker span {
+        margin-top: 4px;
+        color: var(--color-fog);
+        font-family: var(--font-geist-mono);
+        font-size: var(--text-caption);
+      }
+
+      .fence-barrier {
+        color: var(--color-electric-blue);
+        font-family: var(--font-geist-mono);
+        font-size: 24px;
+        text-align: center;
+      }
+
+      .fence-label {
+        grid-column: 1 / -1;
+        margin: 0;
+        color: var(--color-steel);
+        font-size: var(--text-caption);
+        text-align: center;
+      }
+
+      .flow-wrap {
+        overflow-x: auto;
+        padding: var(--spacing-20);
+        border: 1px solid var(--color-ash);
+        border-radius: 16px;
+        background: var(--color-paper-mist);
+      }
+
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(118px, 1fr));
+        align-items: stretch;
+        min-width: 970px;
+      }
+
+      .flow-step {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 112px;
+        padding: var(--spacing-12);
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-buttons);
+        background: var(--color-canvas-white);
+      }
+
+      .flow-step:not(:last-child)::after {
+        position: absolute;
+        z-index: 1;
+        top: 50%;
+        right: -13px;
+        width: 24px;
+        height: 1px;
+        background: var(--color-electric-blue);
+        content: "";
+      }
+
+      .flow-step:not(:last-child)::before {
+        position: absolute;
+        z-index: 2;
+        top: calc(50% - 3px);
+        right: -13px;
+        width: 6px;
+        height: 6px;
+        transform: rotate(45deg);
+        border-top: 1px solid var(--color-electric-blue);
+        border-right: 1px solid var(--color-electric-blue);
+        content: "";
+      }
+
+      .flow-step .step-no {
+        margin-bottom: var(--spacing-8);
+        color: var(--color-fog);
+        font-family: var(--font-geist-mono);
+        font-size: var(--text-caption);
+      }
+
+      .flow-step strong {
+        font-size: var(--text-body);
+        line-height: 1.3;
+      }
+
+      .flow-step small {
+        margin-top: 5px;
+        color: var(--color-fog);
+        font-size: var(--text-caption);
+        line-height: 1.35;
+      }
+
+      .flow-step.is-accent {
+        border-color: var(--color-electric-blue);
+      }
+
+      .heartbeat {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-8);
+        width: fit-content;
+        margin: var(--spacing-16) auto 0;
+        padding: 7px 12px;
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-tags);
+        background: var(--color-soft-blue);
+        color: var(--color-deep-sapphire);
+        font-size: var(--text-caption);
+        font-weight: 600;
+      }
+
+      .heartbeat .pulse {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--color-electric-blue);
+      }
+
+      .branch-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--spacing-12);
+        margin-top: var(--spacing-24);
+      }
+
+      .branch {
+        padding: var(--spacing-16);
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-cards);
+      }
+
+      .branch .branch-label {
+        display: inline-block;
+        margin-bottom: var(--spacing-8);
+        color: var(--color-electric-blue);
+        font-family: var(--font-geist-mono);
+        font-size: var(--text-caption);
+      }
+
+      .branch p {
+        margin: 0;
+        color: var(--color-steel);
+        font-size: var(--text-body);
+      }
+
+      .branch strong {
+        color: var(--color-charcoal);
+      }
+
+      .db-visual {
+        display: grid;
+        grid-template-columns: 1fr 90px 1fr;
+        align-items: stretch;
+        gap: var(--spacing-12);
+      }
+
+      .db-card {
+        padding: var(--spacing-16);
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-cards);
+        background: var(--color-canvas-white);
+      }
+
+      .db-card h3 {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-8);
+        font-size: var(--text-body);
+      }
+
+      .db-card h3 span {
+        color: var(--color-electric-blue);
+        font-family: var(--font-geist-mono);
+        font-size: var(--text-caption);
+        font-weight: 400;
+      }
+
+      .db-card ul {
+        display: grid;
+        gap: var(--spacing-8);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .db-card li {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--spacing-8);
+        padding-bottom: var(--spacing-8);
+        border-bottom: 1px solid var(--color-ash);
+        color: var(--color-steel);
+        font-size: var(--text-caption);
+      }
+
+      .db-card li:last-child {
+        padding-bottom: 0;
+        border: 0;
+      }
+
+      .db-card li code {
+        color: var(--color-charcoal);
+        text-align: right;
+      }
+
+      .transaction {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: var(--color-electric-blue);
+        text-align: center;
+      }
+
+      .transaction strong {
+        font-family: var(--font-geist-mono);
+        font-size: var(--text-caption);
+      }
+
+      .transaction span {
+        margin-top: 4px;
+        color: var(--color-fog);
+        font-size: 10px;
+      }
+
+      .checks {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--spacing-8);
+        margin-top: var(--spacing-16);
+      }
+
+      .check {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--spacing-8);
+        padding: var(--spacing-12);
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-buttons);
+        color: var(--color-steel);
+        font-size: var(--text-caption);
+      }
+
+      .check b {
+        flex: 0 0 auto;
+        color: var(--color-vivid-green);
+        font-family: var(--font-geist-mono);
+      }
+
+      .math-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(260px, 0.8fr);
+        gap: var(--spacing-16);
+      }
+
+      .math-card {
+        padding: var(--spacing-20);
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-cards);
+      }
+
+      .budget-bar {
+        display: flex;
+        overflow: hidden;
+        height: 42px;
+        margin: var(--spacing-20) 0 var(--spacing-12);
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-buttons);
+        background: var(--color-paper-mist);
+      }
+
+      .budget-work,
+      .budget-cleanup {
+        display: grid;
+        place-items: center;
+        font-size: var(--text-caption);
+        font-weight: 600;
+      }
+
+      .budget-work {
+        width: 86.67%;
+        border-right: 1px solid var(--color-ash);
+        background: var(--color-soft-blue);
+        color: var(--color-deep-sapphire);
+      }
+
+      .budget-cleanup {
+        width: 13.33%;
+        background: var(--color-paper-mist);
+        color: var(--color-steel);
+        writing-mode: vertical-rl;
+      }
+
+      .scale {
+        display: flex;
+        justify-content: space-between;
+        color: var(--color-fog);
+        font-family: var(--font-geist-mono);
+        font-size: var(--text-caption);
+      }
+
+      .renewal-ruler {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 0;
+        margin-top: var(--spacing-24);
+      }
+
+      .renewal-ruler span {
+        position: relative;
+        padding-top: 17px;
+        border-top: 1px solid var(--color-smoke);
+        color: var(--color-fog);
+        font-family: var(--font-geist-mono);
+        font-size: 10px;
+        text-align: center;
+      }
+
+      .renewal-ruler span::before {
+        position: absolute;
+        top: -4px;
+        left: calc(50% - 3px);
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--color-electric-blue);
+        content: "";
+      }
+
+      .renewal-ruler span:first-child::before,
+      .renewal-ruler span:last-child::before {
+        background: var(--color-steel);
+      }
+
+      .budget-note {
+        margin: var(--spacing-16) 0 0;
+        color: var(--color-steel);
+        font-size: var(--text-body);
+      }
+
+      .budget-side {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: var(--spacing-20);
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-cards);
+        background: var(--color-paper-mist);
+      }
+
+      .budget-side .big-number {
+        margin-bottom: var(--spacing-8);
+        color: var(--color-electric-blue);
+        font-family: var(--font-geist-mono);
+        font-size: 30px;
+        letter-spacing: -0.05em;
+      }
+
+      .budget-side p {
+        margin: 0;
+        color: var(--color-steel);
+        font-size: var(--text-body);
+      }
+
+      .outcomes {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: var(--text-body);
+      }
+
+      .outcomes th,
+      .outcomes td {
+        padding: var(--spacing-12);
+        border-bottom: 1px solid var(--color-ash);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      .outcomes th {
+        color: var(--color-fog);
+        font-size: var(--text-caption);
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .outcomes td:first-child {
+        color: var(--color-charcoal);
+        font-weight: 600;
+      }
+
+      .outcomes td:not(:first-child) {
+        color: var(--color-steel);
+      }
+
+      .file-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--spacing-8);
+      }
+
+      .file-row {
+        display: grid;
+        grid-template-columns: minmax(170px, 0.8fr) 1fr;
+        gap: var(--spacing-12);
+        padding: var(--spacing-12);
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-buttons);
+      }
+
+      .file-row code {
+        align-self: start;
+        color: var(--color-electric-blue);
+      }
+
+      .file-row span {
+        color: var(--color-steel);
+        font-size: var(--text-caption);
+      }
+
+      .risk-box {
+        display: grid;
+        grid-template-columns: 40px 1fr;
+        gap: var(--spacing-16);
+        margin-top: var(--spacing-16);
+        padding: var(--spacing-20);
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-cards);
+        background: var(--color-soft-amber);
+      }
+
+      .risk-icon {
+        display: grid;
+        width: 36px;
+        height: 36px;
+        place-items: center;
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-buttons);
+        color: var(--color-tangerine);
+        font-family: var(--font-geist-mono);
+      }
+
+      .risk-box h3 {
+        margin-bottom: var(--spacing-4);
+      }
+
+      .risk-box p {
+        margin: 0;
+        color: var(--color-steel);
+        font-size: var(--text-body);
+      }
+
+      .test-strip {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: var(--spacing-16);
+        margin-top: var(--spacing-16);
+        padding: var(--spacing-16);
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-cards);
+      }
+
+      .test-strip p {
+        margin: 0;
+        color: var(--color-steel);
+        font-size: var(--text-body);
+      }
+
+      .test-count {
+        color: var(--color-vivid-green);
+        font-family: var(--font-geist-mono);
+        font-size: var(--text-heading-sm);
+        font-weight: 500;
+        white-space: nowrap;
+      }
+
+      details {
+        border: 1px solid var(--color-ash);
+        border-radius: var(--radius-cards);
+        background: var(--color-canvas-white);
+      }
+
+      details + details {
+        margin-top: var(--spacing-8);
+      }
+
+      summary {
+        padding: var(--spacing-16);
+        cursor: pointer;
+        font-size: var(--text-body);
+        font-weight: 600;
+      }
+
+      details[open] summary {
+        border-bottom: 1px solid var(--color-ash);
+      }
+
+      .details-body {
+        padding: var(--spacing-16);
+        color: var(--color-steel);
+        font-size: var(--text-body);
+      }
+
+      .details-body p:last-child,
+      .details-body ul:last-child {
+        margin-bottom: 0;
+      }
+
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--spacing-16);
+        padding: var(--spacing-24) 0 var(--spacing-40);
+        border-top: 1px solid var(--color-ash);
+        color: var(--color-fog);
+        font-size: var(--text-caption);
+      }
+
+      .footer a {
+        white-space: nowrap;
+      }
+
+      @media (max-width: 850px) {
+        .topbar {
+          padding: 0 var(--spacing-16);
+        }
+
+        .hero {
+          grid-template-columns: 1fr;
+          gap: var(--spacing-32);
+          padding-top: var(--spacing-48);
+        }
+
+        .hero-visual {
+          max-width: 620px;
+        }
+
+        .section-heading {
+          grid-template-columns: 1fr;
+          gap: var(--spacing-8);
+        }
+
+        .branch-grid,
+        .checks {
+          grid-template-columns: 1fr;
+        }
+
+        .math-layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 620px) {
+        main {
+          width: min(calc(100% - 32px), var(--page-max-width));
+        }
+
+        .topbar {
+          min-height: 54px;
+        }
+
+        .topnav {
+          display: none;
+        }
+
+        .hero {
+          padding: var(--spacing-40) 0 var(--spacing-32);
+        }
+
+        h1 {
+          font-size: 38px;
+        }
+
+        h2 {
+          font-size: var(--text-heading);
+        }
+
+        .section {
+          padding: var(--spacing-40) 0;
+        }
+
+        .plain-language,
+        .before-after,
+        .file-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .term-card {
+          min-height: unset;
+        }
+
+        .db-visual {
+          grid-template-columns: 1fr;
+        }
+
+        .transaction {
+          padding: var(--spacing-8) 0;
+        }
+
+        .transaction span {
+          max-width: 180px;
+        }
+
+        .file-row {
+          grid-template-columns: 1fr;
+          gap: var(--spacing-8);
+        }
+
+        .test-strip {
+          grid-template-columns: 1fr;
+        }
+
+        .footer {
+          flex-direction: column;
+        }
+      }
+
+      @media print {
+        .topbar {
+          position: static;
+        }
+
+        .topnav,
+        .issue-link {
+          display: none;
+        }
+
+        .hero,
+        .section {
+          break-inside: avoid;
+        }
+
+        details:not([open]) > :not(summary) {
+          display: block;
+        }
+
+        a {
+          color: var(--color-charcoal);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="PRO-50 report home">
+        <span class="brand-mark">P</span>
+        <span>PRO-50 · Run safety</span>
+      </a>
+      <nav class="topnav" aria-label="Report sections">
+        <a href="#problem">Why</a>
+        <a href="#flow">How it works</a>
+        <a href="#fencing">Fencing</a>
+        <a href="#budget">Time budget</a>
+        <a href="#changes">Changes</a>
+      </nav>
+      <a
+        class="issue-link"
+        href="https://github.com/smlc/api-agent-inspector/pull/40"
+        target="_blank"
+        rel="noreferrer"
+        >View PR #40 ↗</a
+      >
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">A visual guide to the PRO-50 change</p>
+          <h1 id="page-title">
+            Keep the run. <span>Keep its owner.</span>
+          </h1>
+          <p class="hero-copy">
+            Agents can take minutes to work. A one-time lease cannot. PRO-50
+            keeps a running attempt's ownership alive, then handles timeout or
+            interruption without letting an old worker overwrite newer work.
+          </p>
+          <div class="hero-callout">
+            <span class="hero-icon" aria-hidden="true">i</span>
+            <div>
+              <strong>In one sentence</strong>
+              <p>
+                Renew the lease while the attempt is alive; if ownership is
+                lost, stop and clean up; only persist an outcome if the same
+                fenced attempt still owns the run.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <svg viewBox="0 0 520 320" role="img" aria-labelledby="hero-svg-title hero-svg-desc">
+            <title id="hero-svg-title">Run ownership stays fresh while work runs</title>
+            <desc id="hero-svg-desc">
+              A claimed attempt renews its lease at regular intervals while
+              provisioning, running an agent, and grading. On timeout it cleans
+              up, then persists a result only if fencing still permits it.
+            </desc>
+            <defs>
+              <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                <path d="M0 0L8 4L0 8" fill="none" stroke="var(--color-electric-blue)" stroke-width="1.5" />
+              </marker>
+              <marker id="arrow-gray" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                <path d="M0 0L8 4L0 8" fill="none" stroke="var(--color-fog)" stroke-width="1.5" />
+              </marker>
+            </defs>
+            <rect x="20" y="18" width="480" height="284" rx="12" fill="var(--color-canvas-white)" stroke="var(--color-ash)" />
+            <text x="44" y="52" fill="var(--color-fog)" font-family="Inter, sans-serif" font-size="11" font-weight="600" letter-spacing="1.4">ONE FENCED ATTEMPT</text>
+            <text x="44" y="78" fill="var(--color-charcoal)" font-family="Inter, sans-serif" font-size="16" font-weight="600">The lease is the worker's temporary ownership</text>
+            <line x1="58" y1="137" x2="460" y2="137" stroke="var(--color-smoke)" stroke-width="2" />
+            <line x1="58" y1="137" x2="436" y2="137" stroke="var(--color-electric-blue)" stroke-width="2" marker-end="url(#arrow-blue)" />
+            <circle cx="66" cy="137" r="7" fill="var(--color-canvas-white)" stroke="var(--color-electric-blue)" stroke-width="2" />
+            <circle cx="161" cy="137" r="6" fill="var(--color-electric-blue)" />
+            <circle cx="256" cy="137" r="6" fill="var(--color-electric-blue)" />
+            <circle cx="351" cy="137" r="6" fill="var(--color-electric-blue)" />
+            <circle cx="440" cy="137" r="7" fill="var(--color-canvas-white)" stroke="var(--color-charcoal)" stroke-width="2" />
+            <text x="47" y="165" fill="var(--color-steel)" font-family="Geist Mono, monospace" font-size="10">claim</text>
+            <text x="135" y="165" fill="var(--color-electric-blue)" font-family="Geist Mono, monospace" font-size="10">+40s</text>
+            <text x="229" y="165" fill="var(--color-electric-blue)" font-family="Geist Mono, monospace" font-size="10">+80s</text>
+            <text x="325" y="165" fill="var(--color-electric-blue)" font-family="Geist Mono, monospace" font-size="10">+120s</text>
+            <text x="416" y="165" fill="var(--color-steel)" font-family="Geist Mono, monospace" font-size="10">result</text>
+            <rect x="88" y="193" width="100" height="52" rx="8" fill="var(--color-canvas-white)" stroke="var(--color-ash)" />
+            <text x="138" y="215" fill="var(--color-charcoal)" font-family="Inter, sans-serif" font-size="11" font-weight="600" text-anchor="middle">Provision</text>
+            <text x="138" y="232" fill="var(--color-fog)" font-family="Inter, sans-serif" font-size="10" text-anchor="middle">sandbox + inputs</text>
+            <rect x="210" y="193" width="100" height="52" rx="8" fill="var(--color-canvas-white)" stroke="var(--color-electric-blue)" />
+            <text x="260" y="215" fill="var(--color-charcoal)" font-family="Inter, sans-serif" font-size="11" font-weight="600" text-anchor="middle">Run agent</text>
+            <text x="260" y="232" fill="var(--color-fog)" font-family="Inter, sans-serif" font-size="10" text-anchor="middle">work may take minutes</text>
+            <rect x="332" y="193" width="100" height="52" rx="8" fill="var(--color-canvas-white)" stroke="var(--color-ash)" />
+            <text x="382" y="215" fill="var(--color-charcoal)" font-family="Inter, sans-serif" font-size="11" font-weight="600" text-anchor="middle">Grade</text>
+            <text x="382" y="232" fill="var(--color-fog)" font-family="Inter, sans-serif" font-size="10" text-anchor="middle">check observable result</text>
+            <path d="M138 183V176H382V183" fill="none" stroke="var(--color-electric-blue)" stroke-width="1.5" />
+            <text x="260" y="271" fill="var(--color-electric-blue)" font-family="Inter, sans-serif" font-size="11" font-weight="600" text-anchor="middle">lease renewals continue through provisioning, agent, and grading</text>
+          </svg>
+          <p class="diagram-caption">120-second lease · renewal every 40 seconds · same fencing token</p>
+        </div>
+      </section>
+
+      <section class="section" id="problem">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">01 · The problem</p>
+            <h2>Why renew a lease?</h2>
+          </div>
+          <p class="section-intro">
+            The database needs a way to tell whether a worker is still making
+            progress or has disappeared. A lease is a time-limited claim on a
+            run—not a permanent lock.
+          </p>
+        </div>
+
+        <div class="plain-language" aria-label="Key terms in plain language">
+          <article class="term-card">
+            <span class="term">Lease</span>
+            <p>
+              “I am working on this run until this time.” If the worker stops
+              renewing and time runs out, recovery may take over.
+            </p>
+          </article>
+          <article class="term-card">
+            <span class="term">Attempt</span>
+            <p>
+              One try at executing a run. A retry creates a newer attempt; it
+              must not be overwritten by a late result from an older try.
+            </p>
+          </article>
+          <article class="term-card">
+            <span class="term">Fencing token</span>
+            <p>
+              A monotonically increasing ownership number. The database accepts
+              writes only from the current token, rejecting stale workers.
+            </p>
+          </article>
+        </div>
+
+        <div class="before-after section-gap">
+          <article class="scenario">
+            <div class="scenario-head">
+              <h3>Before: lease expires during real work</h3>
+              <span class="badge badge-risk">Risk</span>
+            </div>
+            <div class="scenario-body">
+              <ol class="timeline">
+                <li>
+                  <time>t = 0</time><span class="dot dot-blue"></span>
+                  <span><strong>Worker A claims</strong> attempt 1. Lease lasts 120 seconds.</span>
+                </li>
+                <li>
+                  <time>t &lt; 2m</time><span class="dot"></span>
+                  <span>Agent is still working. <strong>No renewal exists</strong> in the old flow.</span>
+                </li>
+                <li>
+                  <time>t = 2m</time><span class="dot dot-orange"></span>
+                  <span>Lease expires. Recovery can conclude the worker is gone.</span>
+                </li>
+                <li>
+                  <time>next</time><span class="dot dot-orange"></span>
+                  <span>Recovery may reclaim/retry; <strong>Worker B gets a newer fence</strong>.</span>
+                </li>
+                <li>
+                  <time>later</time><span class="dot"></span>
+                  <span>Worker A wakes up. Its writes are rejected, but duplicate work may have happened.</span>
+                </li>
+              </ol>
+              <p class="scenario-note">
+                Fencing already protects stored state. Renewal avoids falsely
+                treating a healthy long-running attempt as abandoned.
+              </p>
+            </div>
+          </article>
+
+          <article class="scenario">
+            <div class="scenario-head">
+              <h3>After: active ownership stays fresh</h3>
+              <span class="badge badge-safe">Protected</span>
+            </div>
+            <div class="scenario-body">
+              <ol class="timeline">
+                <li>
+                  <time>t = 0</time><span class="dot dot-blue"></span>
+                  <span>Worker A claims attempt 1 with fencing token <strong>f</strong>.</span>
+                </li>
+                <li>
+                  <time>every 40s</time><span class="dot dot-blue"></span>
+                  <span>It asks Postgres to extend the lease, proving it still owns the run.</span>
+                </li>
+                <li>
+                  <time>while active</time><span class="dot dot-blue"></span>
+                  <span>Renewal runs through provisioning, agent execution, and grading.</span>
+                </li>
+                <li>
+                  <time>terminal</time><span class="dot"></span>
+                  <span>Renewal stops. Cleanup runs. The result is written with the same fence.</span>
+                </li>
+                <li>
+                  <time>lost lease</time><span class="dot dot-orange"></span>
+                  <span>Stop this attempt, clean up, and <strong>do not write a stale result</strong>.</span>
+                </li>
+              </ol>
+              <p class="scenario-note">
+                A successful heartbeat never changes the result. It only moves
+                the current lease expiry forward.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="flow">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">02 · The runtime flow</p>
+            <h2>What happens during one attempt?</h2>
+          </div>
+          <p class="section-intro">
+            Think of the heartbeat as a second process racing alongside the
+            actual work. It is active only while the attempt is active and is
+            cancelled when that work finishes.
+          </p>
+        </div>
+
+        <div class="flow-wrap" role="group" aria-label="Run orchestration sequence; scroll horizontally on narrow screens">
+          <div class="flow">
+            <div class="flow-step">
+              <span class="step-no">01 · claim</span>
+              <strong>Load persisted run</strong>
+              <small>Tenant + run + attempt + fence</small>
+            </div>
+            <div class="flow-step">
+              <span class="step-no">02 · validate</span>
+              <strong>Resolve execution spec</strong>
+              <small>Reject timeout above budget</small>
+            </div>
+            <div class="flow-step">
+              <span class="step-no">03 · provision</span>
+              <strong>Create environment</strong>
+              <small>Materialize task + credentials</small>
+            </div>
+            <div class="flow-step is-accent">
+              <span class="step-no">04 · work</span>
+              <strong>Run agent and grader</strong>
+              <small>Lease heartbeat runs in parallel</small>
+            </div>
+            <div class="flow-step">
+              <span class="step-no">05 · stop</span>
+              <strong>Success / error / timeout</strong>
+              <small>Or external interruption</small>
+            </div>
+            <div class="flow-step">
+              <span class="step-no">06 · cleanup</span>
+              <strong>Release resources</strong>
+              <small>Destroy sandbox, revoke creds</small>
+            </div>
+            <div class="flow-step">
+              <span class="step-no">07 · persist</span>
+              <strong>Complete with fence</strong>
+              <small>Reject if ownership is stale</small>
+            </div>
+          </div>
+          <div class="heartbeat"><span class="pulse" aria-hidden="true"></span>Heartbeat loop: renew every 40 seconds while provisioning, agent, and grading are active; stop before cleanup</div>
+        </div>
+
+        <div class="branch-grid">
+          <article class="branch">
+            <span class="branch-label">PATH A · FINISHES NORMALLY</span>
+            <p><strong>Run attempt → stop renewal → cleanup → persist grader result.</strong> The result can be completed or failed, depending on the grader.</p>
+          </article>
+          <article class="branch">
+            <span class="branch-label">PATH B · TIMEOUT / INTERRUPT</span>
+            <p><strong>Stop active attempt → cleanup → persist timed_out or cancelled.</strong> Persistence remains fenced; interruption is currently an internal Effect interruption, not a user-facing cancel endpoint.</p>
+          </article>
+          <article class="branch">
+            <span class="branch-label">PATH C · LEASE LOST</span>
+            <p><strong>Stop work → cleanup → persist nothing.</strong> The newer owner is authoritative; the old attempt must not write a terminal result.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="fencing">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">03 · The safety check</p>
+            <h2>How does Postgres know it is still you?</h2>
+          </div>
+          <p class="section-intro">
+            The renewal is not “update this run's expiry.” It is “update it only
+            if every part of my claim is still current, and the existing lease
+            has not already expired.”
+          </p>
+        </div>
+
+        <div class="db-visual" aria-label="Fenced lease renewal transaction">
+          <article class="db-card">
+            <h3><span>01</span> Confirm the current claim</h3>
+            <ul>
+              <li><span>Tenant</span><code>tenant_id</code></li>
+              <li><span>Run identity</span><code>run id + public id</code></li>
+              <li><span>Evaluation parent</span><code>evaluation id + tenant</code></li>
+              <li><span>Run fence</span><code>fencing_token = f</code></li>
+              <li><span>Attempt</span><code>attempt id + number</code></li>
+              <li><span>Attempt fence/state</span><code>f + claimed</code></li>
+              <li><span>Lease</span><code>lease_expires_at &gt; now()</code></li>
+            </ul>
+          </article>
+          <div class="transaction" aria-label="Single Postgres transaction">
+            <strong>ONE TX</strong>
+            <span>FOR UPDATE<br />run + attempt</span>
+            <span aria-hidden="true">↓</span>
+          </div>
+          <article class="db-card">
+            <h3><span>02</span> Extend the live lease</h3>
+            <ul>
+              <li><span>New expiry</span><code>clock_timestamp() + 120s</code></li>
+              <li><span>Allowed run phases</span><code>active only</code></li>
+              <li><span>Allowed attempt state</span><code>claimed only</code></li>
+              <li><span>Rows matched</span><code>exactly one</code></li>
+              <li><span>Mismatch / expired</span><code>return false</code></li>
+              <li><span>Result / history writes</span><code>none</code></li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="checks" aria-label="Fencing outcomes">
+          <div class="check"><b>✓</b><span>Same tenant, attempt, and token; lease still live → renewal accepted.</span></div>
+          <div class="check"><b>×</b><span>Lease expired, attempt recovered, or token changed → renewal rejected.</span></div>
+          <div class="check"><b>×</b><span>Attempt already terminal → cannot renew or overwrite its outcome.</span></div>
+        </div>
+
+        <div class="fence-visual" aria-label="Old worker blocked by a newer fencing token">
+          <div class="fence-worker">
+            <strong>Worker A · old owner</strong>
+            <span>token f · stale</span>
+          </div>
+          <div class="fence-barrier" aria-hidden="true">⊣</div>
+          <div class="fence-worker">
+            <strong>Database accepts</strong>
+            <span>only current token f+1</span>
+          </div>
+          <p class="fence-label">Fencing is the final guardrail: even if an old process wakes up, its stale token cannot mutate the new owner's run.</p>
+        </div>
+      </section>
+
+      <section class="section" id="budget">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">04 · Time limits</p>
+            <h2>Why cap a run at 13 minutes?</h2>
+          </div>
+          <p class="section-intro">
+            A Cloudflare Queue consumer invocation has a 15-minute limit. This
+            change reserves time for cleanup instead of letting configured work
+            consume the entire invocation window.
+          </p>
+        </div>
+
+        <div class="math-layout">
+          <article class="math-card">
+            <h3>One Queue message, one bounded attempt</h3>
+            <div class="budget-bar" role="img" aria-label="15-minute Queue invocation: 13 minutes maximum attempt runtime plus 2 minutes reserved for teardown">
+              <div class="budget-work">13 min · max attempt</div>
+              <div class="budget-cleanup">2 min teardown</div>
+            </div>
+            <div class="scale"><span>0</span><span>5m</span><span>10m</span><span>15m</span></div>
+            <p class="budget-note">
+              If <code>execution.timeoutMs</code> exceeds the attempt budget, the
+              worker fails closed before provisioning with
+              <code>specification_timeout_exceeds_attempt_budget</code>. It
+              does not silently shorten the requested timeout.
+            </p>
+            <div class="renewal-ruler" aria-label="120-second lease renewed every 40 seconds">
+              <span>claim<br />0s</span><span>renew<br />40s</span><span>renew<br />80s</span><span>expiry<br />120s</span><span>renew<br />160s</span><span>renew<br />200s</span><span>...</span>
+            </div>
+            <p class="diagram-caption">Each accepted renewal moves expiry 120 seconds ahead from the database clock.</p>
+          </article>
+          <aside class="budget-side">
+            <span class="big-number">max_batch_size = 1</span>
+            <p>
+              Queue consumers can receive a batch. A batch of sequential
+              13-minute attempts could overrun the invocation limit, so the
+              Evaluation Worker config processes one message per batch.
+            </p>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section" id="outcomes">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">05 · Outcome map</p>
+            <h2>How each ending is recorded</h2>
+          </div>
+          <p class="section-intro">
+            The result and evaluation status still go through the existing
+            fenced repository operation. PRO-50 adds when and how execution
+            ends; it does not bypass PRO-49 persistence rules.
+          </p>
+        </div>
+
+        <div style="overflow-x: auto">
+          <table class="outcomes">
+            <thead>
+              <tr><th>What happened</th><th>Worker behavior</th><th>Persisted outcome</th><th>Stale writer?</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Agent + grader finish</td><td>Stop renewal; cleanup; fenced completion</td><td><code>completed</code> or <code>failed</code></td><td>Rejected if fence/lease no longer current</td></tr>
+              <tr><td>Configured timeout elapses</td><td>Interrupt attempt; cleanup; fenced completion</td><td><code>timed_out</code> · <code>attempt_timed_out</code></td><td>Rejected if ownership expired</td></tr>
+              <tr><td>Attempt fiber interrupted</td><td>Cleanup finalizers run; then fenced completion</td><td><code>cancelled</code> · <code>attempt_cancelled</code></td><td>Rejected if ownership expired</td></tr>
+              <tr><td>Lease renewal returns false</td><td>Race ends; cleanup; no result write</td><td>No terminal write from old owner</td><td>Old worker is stopped from writing</td></tr>
+              <tr><td>Renewal call throws</td><td>Warn and retry; lease expiry remains the hard stop</td><td>No immediate outcome change</td><td>Eventually fenced when lease is gone</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <aside class="risk-box">
+          <span class="risk-icon" aria-hidden="true">!</span>
+          <div>
+            <h3>Important nuance: cleanup is not a longer lease</h3>
+            <p>
+              Renewal races with the active attempt and stops when that attempt
+              ends. The result is persisted after scope cleanup, and persistence
+              still requires a live lease. If cleanup takes longer than the
+              remaining lease time, the fenced completion can be rejected; the
+              worker must not force-write around that safety check. Recovery is
+              the fallback. The 2-minute Queue teardown reserve is a budget,
+              not a lease extension guarantee.
+            </p>
+          </div>
+        </aside>
+      </section>
+
+      <section class="section" id="changes">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">06 · What changed</p>
+            <h2>Where the behavior lives</h2>
+          </div>
+          <p class="section-intro">
+            The change is deliberately split: orchestration decides when to
+            renew, the repository enforces ownership in Postgres, and tests
+            exercise both the rules and real database behavior.
+          </p>
+        </div>
+
+        <div class="file-grid">
+          <div class="file-row"><code>run/repository.ts</code><span>Adds the <code>renewLease</code> persistence contract.</span></div>
+          <div class="file-row"><code>adapters/neon/postgres_evaluation_run_repository.ts</code><span>Atomically validates and renews the active lease under row locks.</span></div>
+          <div class="file-row"><code>run/lease_renewal.ts</code><span>Runs the periodic renewal loop; losing ownership ends the race.</span></div>
+          <div class="file-row"><code>run/execution_budget.ts</code><span>Defines 120s lease, 40s cadence, 15m queue cap, and 13m attempt cap.</span></div>
+          <div class="file-row"><code>run/orchestrator.ts</code><span>Races heartbeat with the scoped attempt; maps timeout/interruption; preserves cleanup.</span></div>
+          <div class="file-row"><code>testing/in_memory_evaluation_run_repository.ts</code><span>Lets orchestration tests control whether renewal succeeds.</span></div>
+          <div class="file-row"><code>*.test.ts + *.integration.test.ts</code><span>Cover renewal, stale claims, expiry, timeout, cancellation, and cleanup.</span></div>
+          <div class="file-row"><code>apps/worker/wrangler.jsonc</code><span>Sets Evaluation Worker queue <code>max_batch_size: 1</code>.</span></div>
+        </div>
+
+        <div class="test-strip">
+          <p>
+            Verification: root lint and typecheck passed. Worker tests ran with
+            the dedicated Postgres test database, including transaction-level
+            renewal integration cases.
+          </p>
+          <div class="test-count">119 / 119</div>
+        </div>
+      </section>
+
+      <section class="section" id="limits">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">07 · Honest boundaries</p>
+            <h2>What this does not do yet</h2>
+          </div>
+          <p class="section-intro">
+            PRO-50 improves run ownership and terminal handling. It does not
+            build a user-facing cancellation system or make every external
+            process instantly interruptible.
+          </p>
+        </div>
+
+        <details>
+          <summary>There is no user-facing cancel endpoint</summary>
+          <div class="details-body">
+            <p>
+              “Cancelled” currently means the Effect attempt fiber is
+              interrupted by its runtime. No control-plane API or dashboard
+              button asks the worker to cancel a run yet.
+            </p>
+          </div>
+        </details>
+        <details>
+          <summary>Commands have no explicit abort signal</summary>
+          <div class="details-body">
+            <p>
+              The execution port does not accept an AbortSignal. Cleanup
+              destroys the sandbox, which is the current way to stop its
+              command environment; it is not a cooperative command cancellation
+              protocol.
+            </p>
+          </div>
+        </details>
+        <details>
+          <summary>The configured timeout covers the entire attempt</summary>
+          <div class="details-body">
+            <p>
+              Provisioning, repository materialization, agent execution, and
+              grading all consume <code>execution.timeoutMs</code>. Slow setup
+              reduces the time left for the agent. A separate agent-only budget
+              would be a follow-up design change.
+            </p>
+          </div>
+        </details>
+        <details>
+          <summary>The Queue config is committed, but deploy is separate</summary>
+          <div class="details-body">
+            <p>
+              <code>max_batch_size: 1</code> applies once the Evaluation Worker
+              is deployed with this configuration. Creating this PR does not
+              change the running production worker by itself.
+            </p>
+          </div>
+        </details>
+      </section>
+
+      <footer class="footer">
+        <span>PRO-50 · Renew execution leases and handle timeout/cancellation</span>
+        <span>Implementation: <code>4dcf317</code> · PR <a href="https://github.com/smlc/api-agent-inspector/pull/40">#40</a></span>
+      </footer>
+    </main>
+  </body>
+</html>
