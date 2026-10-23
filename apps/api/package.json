@@ -5,7 +5,7 @@
   "type": "module",
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24.22.1"
   },
   "scripts": {
     "start": "node bin/server.js",
@@ -48,7 +48,7 @@
     "@japa/browser-client": "^2.3.0",
     "@japa/plugin-adonisjs": "^5.2.0",
     "@japa/runner": "^5.4.0",
-    "@poppinss/ts-exec": "^1.5.0",
+    "@poppinss/ts-exec": "^1.5.1",
     "@types/luxon": "^3.7.6",
     "@types/node": "~26.6.5",
     "@types/react": "^19.2.18",

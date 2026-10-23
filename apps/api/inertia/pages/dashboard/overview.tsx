@@ -45,27 +45,60 @@ interface Issue {
   action: string
 }
 
-const kpis: Kpi[] = [
-  {
-    label: 'Agent readiness',
-    value: '78/100',
-    sub: 'Good — most agent tasks pass',
-    trend: { direction: 'up', text: '+6 vs last period' },
-  },
-  {
-    label: 'Evaluations',
-    value: '23',
-    sub: '4 APIs included in scoring',
-    trend: { direction: 'up', text: '+4 vs last period' },
-    badge: { variant: 'running', text: '1 running now' },
-  },
-  {
-    label: 'APIs monitored',
-    value: '4',
-    sub: '3 with recent evaluation data',
-    badge: { variant: 'warning', text: '1 stale · 32d since last eval' },
-  },
-]
+interface EvaluationSummary {
+  total: number
+  apiCount: number
+  currentPeriod: number
+  previousPeriod: number
+  active: number
+}
+
+interface ApiCoverage {
+  total: number
+  recent: number
+  stale: number
+  oldestStaleDays: number | null
+}
+
+function buildKpis(summary: EvaluationSummary, apis: ApiCoverage): Kpi[] {
+  const delta = summary.currentPeriod - summary.previousPeriod
+  return [
+    {
+      label: 'Agent readiness',
+      value: '78/100',
+      sub: 'Good — most agent tasks pass',
+      trend: { direction: 'up', text: '+6 vs last period' },
+    },
+    {
+      label: 'Evaluations',
+      value: String(summary.total),
+      sub: `${summary.apiCount} ${summary.apiCount === 1 ? 'API' : 'APIs'} included in scoring`,
+      trend:
+        delta === 0
+          ? undefined
+          : {
+              direction: delta > 0 ? 'up' : 'down',
+              text: `${delta > 0 ? '+' : ''}${delta} vs last period`,
+            },
+      badge:
+        summary.active > 0
+          ? { variant: 'running', text: `${summary.active} in progress` }
+          : undefined,
+    },
+    {
+      label: 'APIs monitored',
+      value: String(apis.total),
+      sub: `${apis.recent} with recent evaluation data`,
+      badge:
+        apis.stale > 0
+          ? {
+              variant: 'warning',
+              text: `${apis.stale} stale · ${apis.oldestStaleDays}d since last eval`,
+            }
+          : undefined,
+    },
+  ]
+}
 
 const readinessTrend = [
   64, 65, 63, 66, 68, 67, 70, 69, 71, 73, 72, 70, 74, 76, 75, 77, 76, 74, 73, 75, 76, 78, 77, 79,
@@ -411,10 +444,17 @@ function FirstEvaluation({ api }: { api: ApiSummary }) {
 
 type OverviewProps = Record<string, JSONDataTypes> & {
   api: { name: string; docsUrl: string } | null
+  apiSummary: ApiCoverage
+  evaluationSummary: EvaluationSummary
   recentEvaluations: EvaluationRow[]
 }
 
-export default function Overview({ api, recentEvaluations }: OverviewProps) {
+export default function Overview({
+  api,
+  apiSummary,
+  evaluationSummary,
+  recentEvaluations,
+}: OverviewProps) {
   const [createOpen, setCreateOpen] = useState(false)
   const hasEvaluations = recentEvaluations.length > 0
 
@@ -422,7 +462,11 @@ export default function Overview({ api, recentEvaluations }: OverviewProps) {
     <>
       {api ? (
         hasEvaluations ? (
-          <OverviewContent evaluations={recentEvaluations} />
+          <OverviewContent
+            evaluations={recentEvaluations}
+            apiSummary={apiSummary}
+            evaluationSummary={evaluationSummary}
+          />
         ) : (
           <FirstEvaluation api={api} />
         )
@@ -511,7 +555,15 @@ function CreateApiModal({ open, onClose }: { open: boolean; onClose: () => void 
   )
 }
 
-function OverviewContent({ evaluations }: { evaluations: EvaluationRow[] }) {
+function OverviewContent({
+  evaluations,
+  apiSummary,
+  evaluationSummary,
+}: {
+  evaluations: EvaluationRow[]
+  apiSummary: ApiCoverage
+  evaluationSummary: EvaluationSummary
+}) {
   return (
     <div className="page-sections">
       <div className="page-header">
@@ -538,7 +590,7 @@ function OverviewContent({ evaluations }: { evaluations: EvaluationRow[] }) {
       </div>
 
       <div className="kpi-grid">
-        {kpis.map((kpi) => (
+        {buildKpis(evaluationSummary, apiSummary).map((kpi) => (
           <a
             key={kpi.label}
             href="#"

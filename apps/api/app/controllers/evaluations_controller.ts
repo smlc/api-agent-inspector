@@ -1,10 +1,13 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import logger from '@adonisjs/core/services/logger'
+import { DateTime } from 'luxon'
 import Api from '#models/api'
 import { errors as vineErrors } from '@vinejs/vine'
 import type { CreateEvaluationRequest } from '@api-agent-inspector/shared'
 import { createEvaluationValidator } from '#validators/evaluation'
 import EvaluationResponseService from '#services/evaluation_response_service'
+import ApiSummaryService from '#services/api_summary_service'
+import EvaluationSummaryService from '#services/evaluation_summary_service'
 import ListRecentEvaluationsService from '#services/list_recent_evaluations_service'
 import SubmitEvaluationService from '#services/submit_evaluation_service'
 
@@ -29,10 +32,17 @@ export default class EvaluationsController {
   }
 
   async overview({ inertia }: HttpContext) {
-    const { api, recentEvaluations } = await new ListRecentEvaluationsService().handle()
+    const now = DateTime.now()
+    const [{ api, recentEvaluations }, evaluationSummary, apiSummary] = await Promise.all([
+      new ListRecentEvaluationsService().handle(),
+      new EvaluationSummaryService().handle(now),
+      new ApiSummaryService().handle(now),
+    ])
 
     return inertia.render('dashboard/overview', {
       api,
+      apiSummary,
+      evaluationSummary,
       recentEvaluations,
     })
   }

@@ -9,7 +9,7 @@ The full overview when evaluations exist: KPI cards, a 30-day readiness trend ch
 
 ## Sub-features
 
-- `kpi-cards` Three headline KPI cards.
+- `kpi-cards` Three headline KPI cards. Evaluations and APIs monitored are real persisted counts; agent readiness is static mock data.
 - `readiness-chart` 30-day readiness trend rendered as an inline SVG.
 - `monitored-apis` Monitored APIs table (static mock data).
 - `issues-to-fix` Issues list (static mock data).
@@ -35,7 +35,7 @@ Preconditions:
 ## Gotchas
 
 - Requires at least one evaluation; otherwise the overview shows the get-started or first-evaluation state.
-- The KPI cards, monitored-APIs table and issues list are static mock data — do not assert them against database values.
-- Only the recent-evaluations table reflects real persisted data.
+- The agent readiness KPI, readiness chart, monitored-APIs table and issues list are static mock data — do not assert them against database values.
+- The Evaluations and APIs monitored KPIs (value, sub-text, trend, badge) and the recent-evaluations table reflect real tenant-scoped data.
 - The chart is an inline SVG exposed as an img with an accessible name; assert it by role/name, not by pixels.
 

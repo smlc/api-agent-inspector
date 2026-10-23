@@ -17,6 +17,8 @@ export default class extends BaseSchema {
       table.timestamp('updated_at').nullable()
 
       table.index('tenant_id')
+      table.index(['tenant_id', 'api_id'])
+      table.index(['tenant_id', 'created_at'])
     })
   }
 
