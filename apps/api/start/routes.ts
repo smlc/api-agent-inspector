@@ -42,6 +42,10 @@ router
       .as('dashboard.evaluations.new')
 
     router.get('dashboard/overview', [controllers.Evaluations, 'overview']).as('dashboard.overview')
+
+    router
+      .get('dashboard/evaluations', [controllers.Evaluations, 'index'])
+      .as('dashboard.evaluations.index')
   })
   .use(middleware.auth())
   .use(middleware.tenant())

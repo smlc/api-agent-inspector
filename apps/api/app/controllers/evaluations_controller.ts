@@ -8,6 +8,7 @@ import { createEvaluationValidator } from '#validators/evaluation'
 import EvaluationResponseService from '#services/evaluation_response_service'
 import ApiSummaryService from '#services/api_summary_service'
 import EvaluationSummaryService from '#services/evaluation_summary_service'
+import ListEvaluationsService from '#services/list_evaluations_service'
 import ListRecentEvaluationsService from '#services/list_recent_evaluations_service'
 import SubmitEvaluationService from '#services/submit_evaluation_service'
 
@@ -29,6 +30,12 @@ export default class EvaluationsController {
       api: { id: api.publicId, name: api.name, docsUrl: api.docsUrl },
       csrfToken: request.csrfToken,
     })
+  }
+
+  async index({ inertia }: HttpContext) {
+    const { apis, evaluations } = await new ListEvaluationsService().handle()
+
+    return inertia.render('dashboard/evaluations/index', { apis, evaluations })
   }
 
   async overview({ inertia }: HttpContext) {

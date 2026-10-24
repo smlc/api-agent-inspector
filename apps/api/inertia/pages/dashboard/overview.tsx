@@ -1,9 +1,15 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Form, Link } from '@adonisjs/inertia/react'
-import { usePage } from '@inertiajs/react'
+import { router, usePage } from '@inertiajs/react'
 import { type Data } from '@generated/data'
 import type { JSONDataTypes } from '@adonisjs/core/types/transformers'
 import { Icon } from '~/layouts/dashboard'
+import { urlFor } from '~/client'
+
+function evaluationHref(evaluation: EvaluationRow) {
+  const base = urlFor('dashboard.evaluations.index')
+  return evaluation.apiId ? `${base}#api=${evaluation.apiId}` : base
+}
 
 type Trend = 'up' | 'down'
 
@@ -28,6 +34,7 @@ interface ApiRow {
 
 interface EvaluationRow extends Record<string, JSONDataTypes> {
   id: string
+  apiId: string | null
   api: string
   status: 'Queued' | 'Provisioning' | 'Running' | 'Grading' | 'Completed' | 'Failed' | 'Cancelled'
   score: number | null
@@ -750,9 +757,18 @@ function OverviewContent({
           </thead>
           <tbody>
             {evaluations.map((evaluation) => (
-              <tr key={evaluation.id} className="table-row--link">
+              <tr
+                key={evaluation.id}
+                className="table-row--link"
+                onClick={(event) => {
+                  if ((event.target as HTMLElement).closest('a')) return
+                  router.visit(evaluationHref(evaluation))
+                }}
+              >
                 <td>
-                  <span className="table-num">{evaluation.id}</span>
+                  <Link href={evaluationHref(evaluation)} className="table-num">
+                    {evaluation.id}
+                  </Link>
                 </td>
                 <td className="table-muted">{evaluation.api}</td>
                 <td>

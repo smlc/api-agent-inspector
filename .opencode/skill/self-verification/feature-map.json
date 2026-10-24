@@ -106,6 +106,17 @@
       "intent": "Create an evaluation from the setup form. Flashes `success` = 'Evaluation queued' and redirects to /dashboard/overview."
     },
     {
+      "id": "dashboard.evaluations.index",
+      "methods": [
+        "GET"
+      ],
+      "path": "/dashboard/evaluations",
+      "page": "apps/api/inertia/pages/dashboard/evaluations/index.tsx",
+      "layout": "dashboard",
+      "auth": true,
+      "intent": "Evaluations list and API map: API filter (hash state), status tabs, evaluation table with run strip. Polls while runs are active."
+    },
+    {
       "id": "dashboard.evaluations.new",
       "methods": ["GET"],
       "path": "/dashboard/evaluations/new",
@@ -1135,6 +1146,108 @@
       "elements": [],
       "shortcuts": [],
       "flows": []
+    },
+    {
+      "id": "evaluations.index",
+      "name": "Evaluations — list and API map",
+      "route": "dashboard.evaluations.index",
+      "intent": "Browse evaluations across APIs with a single-select API filter, an API tile or flow map, status tabs, and a table.",
+      "description": "Evaluations screen: header with New evaluation, summary line, API filter dropdown, a map canvas (API tiles when the filter is All, a flow map for one API), status tabs, and the evaluations table with a run strip.",
+      "userPov": [
+        "Open the Evaluations page from /dashboard/evaluations.",
+        "Click an API tile, or open the API filter and pick an API, to see its flow map.",
+        "Use the status tabs to narrow the table.",
+        "Click a recent evaluation on the overview to land here filtered to that evaluation's API."
+      ],
+      "subFeatures": [
+        {
+          "id": "api-filter",
+          "description": "Single-select API dropdown with a search box and counts. Selection is stored in the URL hash (api, tab, open)."
+        },
+        {
+          "id": "map",
+          "description": "API tiles for All; a flow map for one API with evaluation nodes and, for the newest completed evaluation, one agent card per agent."
+        },
+        {
+          "id": "status-tabs",
+          "description": "All / Running / Completed / Failed. Counts follow the API filter."
+        },
+        {
+          "id": "evaluations-table",
+          "description": "One row per evaluation: time and public ID, API, status, score, run strip, and start time."
+        }
+      ],
+      "gotchas": [
+        "Score is not stored yet; every score renders as a dash.",
+        "Only the newest completed evaluation per API is expanded into agent cards on the map.",
+        "The list is capped at 50 evaluations and has no pagination.",
+        "Run strip colours come from the latest attempt result: a graded partial is amber, a graded fail or timeout is red; queued and running runs show hollow or blue dots until results exist.",
+        "The page polls with an Inertia partial reload every 5 seconds while any evaluation is active.",
+        "The sidebar Evaluations link points at this page; the URL hash carries the API filter."
+      ],
+      "preconditions": [
+        "authenticated",
+        "tenant has >= 1 API"
+      ],
+      "entry": {
+        "description": "Evaluations page with at least one evaluation.",
+        "selector": ".page-sections"
+      },
+      "elements": [
+        {
+          "id": "filter-button",
+          "selector": ".evals-filter-button",
+          "marker": "evals-filter-button",
+          "source": "apps/api/inertia/pages/dashboard/evaluations/index.tsx:186",
+          "stable": false,
+          "description": "API filter button."
+        },
+        {
+          "id": "tabs",
+          "selector": ".evals-tabs",
+          "marker": "className=\"evals-tabs\"",
+          "source": "apps/api/inertia/pages/dashboard/evaluations/index.tsx:510",
+          "stable": false,
+          "description": "Status tab row."
+        },
+        {
+          "id": "table",
+          "selector": "table.table",
+          "marker": "<table className=\"table\">",
+          "source": "apps/api/inertia/pages/dashboard/evaluations/index.tsx:527",
+          "stable": true,
+          "description": "Evaluations table."
+        }
+      ],
+      "shortcuts": [],
+      "flows": [
+        {
+          "id": "render",
+          "name": "Render the evaluations list",
+          "mutating": false,
+          "steps": [
+            {
+              "do": "goto",
+              "path": "/dashboard/evaluations"
+            },
+            {
+              "do": "assertVisible",
+              "target": "@table"
+            },
+            {
+              "do": "assertText",
+              "text": "Evaluations"
+            },
+            {
+              "do": "screenshot",
+              "name": "evaluations-index"
+            },
+            {
+              "do": "expectNoConsoleErrors"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

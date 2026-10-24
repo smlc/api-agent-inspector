@@ -191,10 +191,15 @@ export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
   )
 }
 
-const navItems: { label: string; icon: IconName; count?: number }[] = [
-  { label: 'Overview', icon: 'overview' },
+const navItems: {
+  label: string
+  icon: IconName
+  count?: number
+  route?: 'dashboard.overview' | 'dashboard.evaluations.index'
+}[] = [
+  { label: 'Overview', icon: 'overview', route: 'dashboard.overview' },
   { label: 'APIs', icon: 'apis', count: 4 },
-  { label: 'Evaluations', icon: 'evaluations', count: 2 },
+  { label: 'Evaluations', icon: 'evaluations', count: 2, route: 'dashboard.evaluations.index' },
   { label: 'Tasks', icon: 'tasks' },
   { label: 'Agents', icon: 'agents' },
   { label: 'Settings', icon: 'settings' },
@@ -250,20 +255,37 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <span className="sidebar-section-label">Workspace</span>
 
         <nav className="sidebar-nav">
-          {navItems.map((item) => (
-            <a
-              key={item.label}
-              href="#"
-              className={`sidebar-nav-item${item.label === active ? ' sidebar-nav-item--active' : ''}`}
-              onClick={(event) => event.preventDefault()}
-            >
-              <span className="sidebar-nav-icon">
-                <Icon name={item.icon} />
-              </span>
-              {item.label}
-              {item.count && <span className="sidebar-nav-count">{item.count}</span>}
-            </a>
-          ))}
+          {navItems.map((item) => {
+            const className = `sidebar-nav-item${item.label === active ? ' sidebar-nav-item--active' : ''}`
+            const content = (
+              <>
+                <span className="sidebar-nav-icon">
+                  <Icon name={item.icon} />
+                </span>
+                {item.label}
+                {item.count && <span className="sidebar-nav-count">{item.count}</span>}
+              </>
+            )
+
+            if (item.route) {
+              return (
+                <Link key={item.label} route={item.route} className={className}>
+                  {content}
+                </Link>
+              )
+            }
+
+            return (
+              <a
+                key={item.label}
+                href="#"
+                className={className}
+                onClick={(event) => event.preventDefault()}
+              >
+                {content}
+              </a>
+            )
+          })}
         </nav>
 
         <div className="sidebar-footer">

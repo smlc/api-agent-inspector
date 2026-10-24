@@ -58,6 +58,7 @@ export default class ListRecentEvaluationsService {
 
       return {
         id: evaluation.publicId,
+        apiId: apiForEvaluation?.publicId ?? null,
         api: apiForEvaluation?.name ?? 'Unknown API',
         status: evaluationStatusLabels[evaluation.status as EvaluationStatus],
         score: null,
