@@ -43,6 +43,8 @@ curl -sS -X POST http://localhost:8788/run
 
 The response is a JSON report: `phases` (`provisioning` → `running` → `grading`), `outcome`, `graderStatus`, and grader `evidence` whose `observed.stdout` contains the materialized `TASK.md` text plus the harness output; `cleanupFailures` must be empty. First run builds the container image with Docker and can take a few minutes; later runs are fast. If Wrangler cannot find Docker on macOS, apply the `WRANGLER_DOCKER_BIN` note above. The dev worker is a separate, local-only entrypoint (`wrangler.hello-world.jsonc`, `src/dev/`) so the deployed Evaluation Worker stays queue-only.
 
+- **Host allowlisting is not stable locally.** With a non-empty `allowedHosts`, the real container path intermittently hangs in the `running` phase under `wrangler dev --local` (observed roughly 2/3 to 4/6 attempts completing; the same code passes consistently with an empty allowlist). The hello-world fixture therefore keeps `allowedHosts` empty so the smoke test stays deterministic, and allowlisted egress is verified against a deployed worker. The enforcement wiring itself is unit-tested in `evaluation_sandbox_durable_object.test.ts` and `sandbox_egress_gateway.test.ts`.
+
 ### Dispatch flow local dev
 
 - Keep `EVALUATION_RUNS_QUEUE` in `apps/dispatch-worker/wrangler.jsonc` bound to the existing `api-inspector-evaluations` Cloudflare Queue.

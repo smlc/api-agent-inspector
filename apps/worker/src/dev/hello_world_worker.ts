@@ -1,8 +1,9 @@
 import { EvaluationSandboxDurableObject } from "../adapters/cloudflare/evaluation_sandbox_durable_object.js";
+import { SandboxEgressGateway } from "../adapters/cloudflare/sandbox_egress_gateway.js";
 import type { CloudflareHelloWorldSandboxEnvironment } from "./hello_world_sandbox_run.js";
 import { runHelloWorldSandbox } from "./hello_world_sandbox_run.js";
 
-export { EvaluationSandboxDurableObject };
+export { EvaluationSandboxDurableObject, SandboxEgressGateway };
 
 const usage =
   "POST /run boots a real Cloudflare Sandbox and runs the hello-world evaluation.\n";

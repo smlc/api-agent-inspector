@@ -7,7 +7,12 @@ import type {
   EnvironmentHandle,
   EnvironmentManifest,
   ExecutionEnvironment,
+  SandboxInstanceType,
   SecureCredentialInjector,
+} from "@api-agent-inspector/execution";
+import {
+  SandboxResourceLimitsError,
+  resolveSandboxInstanceType,
 } from "@api-agent-inspector/execution";
 import type { Grader, GraderResult } from "@api-agent-inspector/graders";
 import {
@@ -139,6 +144,17 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
     );
   }
 
+  const resourceResolution = resolveExecutionResourceLimits(
+    target.execution.resourceLimits,
+  );
+  if (resourceResolution.kind === "rejected") {
+    return yield* persistAttempt(
+      deps,
+      claim,
+      failureResult("configuration", resourceResolution.reason),
+    );
+  }
+
   yield* Effect.tryPromise({
     try: () => deps.repository.transitionRunPhase(claim, "provisioning"),
     catch: (cause) => new EvaluationRunOrchestrationError({ cause }),
@@ -153,6 +169,7 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
         deps,
         claim,
         { target, taskDefinition, manifest },
+        resourceResolution.instance,
         harness,
         grader,
         cleanupFailures,
@@ -263,6 +280,7 @@ const runAttempt = Effect.fnUntraced(function* (
     EvaluationExecutionSpecification,
     "target" | "taskDefinition" | "manifest"
   >,
+  instance: SandboxInstanceType,
   harness: AgentHarness,
   grader: Grader,
   cleanupFailures: string[],
@@ -282,6 +300,8 @@ const runAttempt = Effect.fnUntraced(function* (
         runId: persistedRun.runId,
         attempt: claim.message.attempt,
         allowInternet: target.execution.networkPolicy.allowInternet,
+        allowedHosts: target.execution.networkPolicy.allowedHosts,
+        instance,
       }),
     ),
     (environment) =>
@@ -448,6 +468,26 @@ const release = (
       }),
     ),
   );
+
+type ResolvedExecutionResources =
+  | { kind: "resolved"; instance: SandboxInstanceType }
+  | { kind: "rejected"; reason: string };
+
+function resolveExecutionResourceLimits(
+  limits: EvaluationTargetConfiguration["execution"]["resourceLimits"],
+): ResolvedExecutionResources {
+  try {
+    return { kind: "resolved", instance: resolveSandboxInstanceType(limits) };
+  } catch (cause) {
+    if (cause instanceof SandboxResourceLimitsError) {
+      return {
+        kind: "rejected",
+        reason: "specification_resource_limits_unsupported",
+      };
+    }
+    throw cause;
+  }
+}
 
 function findRunCredentialProvisioning(
   snapshot: EvaluationConfigurationSnapshot,

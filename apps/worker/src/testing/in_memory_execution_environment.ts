@@ -5,6 +5,7 @@ import type {
   ExecOptions,
   ExecResult,
   ExecutionEnvironment,
+  SandboxInstanceType,
   SecureCredentialInjector,
 } from "@api-agent-inspector/execution";
 import type { CredentialInjectionTarget } from "@api-agent-inspector/shared";
@@ -42,6 +43,8 @@ export class InMemoryExecutionEnvironment
   readonly reads: string[] = [];
   destroyed = false;
   allowInternet: boolean | undefined;
+  allowedHosts: string[] | undefined;
+  instance: SandboxInstanceType | undefined;
   artifacts: Artifact[] = [];
   collectError: Error | undefined;
   failWrite = false;
@@ -57,6 +60,8 @@ export class InMemoryExecutionEnvironment
 
   async create(input: CreateEnvironmentInput): Promise<EnvironmentHandle> {
     this.allowInternet = input.allowInternet;
+    this.allowedHosts = input.allowedHosts;
+    this.instance = input.instance;
     return { id: "in-memory-environment" };
   }
 

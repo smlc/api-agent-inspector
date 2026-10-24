@@ -182,6 +182,28 @@ fail-closed comparison — the installed runtime against the persisted run manif
 `execution.runtime` pin — is performed by run orchestration (PRO-42) through
 `sandboxRuntimeMatchesPin` before a run starts.
 
+### Sandbox resource limits and egress enforcement
+
+`execution.resourceLimits` and `execution.networkPolicy` are enforced when the
+Container starts, not merely recorded:
+
+- **Instance size.** Resource limits map to the smallest Cloudflare Container
+  instance that meets the requested vCPU, memory, and disk, floored at
+  `standard-1` (the workspace image is larger than a `lite` disk). Limits above
+  `standard-4` fail the attempt as a `configuration` failure
+  (`specification_resource_limits_unsupported`) before provisioning. The pure
+  mapping lives in `packages/execution` (`resolveSandboxInstanceType`).
+- **Internet.** `networkPolicy.allowInternet` maps to `container.start({ enableInternet })`.
+- **Host allowlist.** A non-empty `allowedHosts` is enforced deny-by-default by
+  registering `container.interceptOutboundHttps(host, SandboxEgressGateway)` for
+  each host before the container starts; with `enableInternet: false` only those
+  hosts are reachable, and the `SandboxEgressGateway` Worker entrypoint re-checks
+  the destination hostname before proxying. Allowed hosts must be bare hostnames
+  (no scheme, path, or wildcard). The runtime CA at
+  `/etc/cloudflare/certs/cloudflare-containers-ca.crt` is installed into the
+  system trust store so `curl`/Go trust intercepted TLS, and the image sets
+  `NODE_EXTRA_CA_CERTS` to the system bundle so Node-based agents do too.
+
 ## Two-environment model
 
 Each evaluation logically has:

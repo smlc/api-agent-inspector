@@ -1,8 +1,10 @@
+import { SANDBOX_CONTAINER_INSTANCE } from "@api-agent-inspector/execution";
 import type {
   Artifact,
   CreateEnvironmentInput,
   ExecOptions,
   ExecResult,
+  SandboxInstanceType,
 } from "@api-agent-inspector/execution";
 import type { CredentialInjectionTarget } from "@api-agent-inspector/shared";
 import { Files } from "@cloudflare/sandbox";
@@ -12,11 +14,15 @@ import type { CloudflareEvaluationWorkerEnvironment } from "./cloudflare_environ
 const WORKSPACE = "/workspace";
 const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
 const ENVIRONMENT_SECRET_KEY_PREFIX = "injected-environment-secret:";
+const STARTUP_POLICY_KEY = "sandbox-startup-policy";
+const EGRESS_CA_PATH = "/etc/cloudflare/certs/cloudflare-containers-ca.crt";
+const EGRESS_CA_TRUST_TIMEOUT_SECONDS = 120;
 
-// The sandbox image is ~3 GB, larger than the `lite` default (2 GB disk), so the
-// container fails to start unless a larger instance is requested. `standard-1` is
-// the smallest runtime-selectable instance whose disk holds the image.
-export const SANDBOX_CONTAINER_INSTANCE = "standard-1";
+interface SandboxStartupPolicy {
+  allowInternet: boolean;
+  allowedHosts: string[];
+  instance: SandboxInstanceType;
+}
 
 const normalizeWorkspacePath = (path: string, allowRoot = false): string => {
   if (path.length === 0 || path.includes("\0")) {
@@ -49,6 +55,7 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
   private readonly container: Container;
   private readonly files: Files;
   private startPromise: Promise<void> | null = null;
+  private policy: SandboxStartupPolicy | null = null;
 
   constructor(
     ctx: DurableObjectState,
@@ -68,8 +75,12 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
   }
 
   async create(input: CreateEnvironmentInput): Promise<void> {
-    await this.ensureRunning(input.allowInternet ?? false);
+    const policy = this.startupPolicyFor(input);
+    this.policy = policy;
+    await this.ctx.storage.put(STARTUP_POLICY_KEY, policy);
+    await this.ensureRunning(policy);
     await this.files.mkdir(WORKSPACE, { recursive: true });
+    await this.trustEgressCertificate(policy);
   }
 
   async writeFile(path: string, content: string | Uint8Array): Promise<void> {
@@ -138,6 +149,8 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
     await Promise.all(
       [...stored.keys()].map((key) => this.ctx.storage.delete(key)),
     );
+    await this.ctx.storage.delete(STARTUP_POLICY_KEY);
+    this.policy = null;
     if (this.container.running) {
       await this.container.destroy();
     }
@@ -192,6 +205,30 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
     }
   }
 
+  private startupPolicyFor(
+    input: CreateEnvironmentInput,
+  ): SandboxStartupPolicy {
+    return {
+      allowInternet: input.allowInternet ?? false,
+      allowedHosts: [...new Set(input.allowedHosts ?? [])],
+      instance: input.instance ?? SANDBOX_CONTAINER_INSTANCE,
+    };
+  }
+
+  private async startupPolicy(): Promise<SandboxStartupPolicy> {
+    if (this.policy !== null) {
+      return this.policy;
+    }
+    const stored =
+      await this.ctx.storage.get<SandboxStartupPolicy>(STARTUP_POLICY_KEY);
+    this.policy = stored ?? {
+      allowInternet: false,
+      allowedHosts: [],
+      instance: SANDBOX_CONTAINER_INSTANCE,
+    };
+    return this.policy;
+  }
+
   private async environmentSecrets(): Promise<Record<string, string>> {
     const stored = await this.ctx.storage.list<string>({
       prefix: ENVIRONMENT_SECRET_KEY_PREFIX,
@@ -204,25 +241,53 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
     );
   }
 
-  private async ensureRunning(allowInternet = false): Promise<void> {
+  private async trustEgressCertificate(
+    policy: SandboxStartupPolicy,
+  ): Promise<void> {
+    if (policy.allowedHosts.length === 0) {
+      return;
+    }
+
+    const process = await this.container.exec([
+      "sh",
+      "-c",
+      `timeout ${EGRESS_CA_TRUST_TIMEOUT_SECONDS} sh -c "cp ${EGRESS_CA_PATH} /usr/local/share/ca-certificates/cloudflare-containers-ca.crt && update-ca-certificates"`,
+    ]);
+    const output = await process.output();
+    if (output.exitCode !== 0) {
+      throw new Error("Failed to trust the sandbox egress CA certificate");
+    }
+  }
+
+  private async ensureRunning(policy?: SandboxStartupPolicy): Promise<void> {
     if (this.container.running) {
       await this.container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
       return;
     }
 
+    const effective = policy ?? (await this.startupPolicy());
     if (this.startPromise === null) {
-      this.startPromise = this.startContainer(allowInternet).finally(() => {
+      this.startPromise = this.startContainer(effective).finally(() => {
         this.startPromise = null;
       });
     }
     await this.startPromise;
   }
 
-  private async startContainer(allowInternet: boolean): Promise<void> {
+  private async startContainer(policy: SandboxStartupPolicy): Promise<void> {
+    if (policy.allowedHosts.length > 0) {
+      const gateway = this.ctx.exports.SandboxEgressGateway({
+        props: { allowedHosts: policy.allowedHosts },
+      });
+      for (const host of policy.allowedHosts) {
+        await this.container.interceptOutboundHttps(host, gateway);
+      }
+    }
+
     this.container.start({
       image: this.container.images.workspace,
-      instance: SANDBOX_CONTAINER_INSTANCE,
-      enableInternet: allowInternet,
+      instance: policy.instance,
+      enableInternet: policy.allowInternet,
     });
     await this.container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
   }

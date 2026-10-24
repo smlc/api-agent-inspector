@@ -7,6 +7,7 @@ import type {
   EvaluationAgentId,
   EvaluationTargetConfiguration,
 } from "@api-agent-inspector/shared";
+import type { SandboxInstanceType } from "./sandbox_resources.js";
 
 export interface EnvironmentHandle {
   id: string;
@@ -331,6 +332,8 @@ export interface CreateEnvironmentInput {
   runId: string;
   attempt: number;
   allowInternet?: boolean;
+  allowedHosts?: string[];
+  instance?: SandboxInstanceType;
 }
 
 export interface ExecOptions {
@@ -389,3 +392,15 @@ export type {
   SandboxImageBuildVars,
   SandboxImagePins,
 } from "./sandbox_image_pins.js";
+export {
+  SANDBOX_CONTAINER_INSTANCE,
+  SANDBOX_INSTANCE_CAPACITIES,
+  SANDBOX_INSTANCE_TYPES,
+  SandboxResourceLimitsError,
+  resolveSandboxInstanceType,
+} from "./sandbox_resources.js";
+export type {
+  SandboxInstanceCapacity,
+  SandboxInstanceType,
+  SandboxResourceRequest,
+} from "./sandbox_resources.js";
