@@ -267,17 +267,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </>
             )
 
-            if (item.route === 'dashboard.overview') {
+            if (item.route) {
               return (
-                <Link key={item.label} route="dashboard.overview" className={className}>
-                  {content}
-                </Link>
-              )
-            }
-
-            if (item.route === 'dashboard.evaluations.index') {
-              return (
-                <Link key={item.label} route="dashboard.evaluations.index" className={className}>
+                <Link key={item.label} route={item.route} className={className}>
                   {content}
                 </Link>
               )

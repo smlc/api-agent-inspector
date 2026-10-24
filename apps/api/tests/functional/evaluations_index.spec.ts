@@ -7,15 +7,23 @@ import Api from '#models/api'
 import Evaluation from '#models/evaluation'
 import EvaluationRun from '#models/evaluation_run'
 import CreateEvaluationService from '#services/create_evaluation_service'
+import type { EvaluationListRow } from '#services/list_evaluations_service'
 import { createTenantWithUser } from '#tests/helpers/tenancy'
 import { validSharedPins } from '#tests/helpers/evaluation_payload'
+
+type EvaluationsPage = {
+  props: {
+    apis: { id: string; name: string }[]
+    evaluations: EvaluationListRow[]
+  }
+}
 
 function pagePayload(html: string) {
   const match = html.match(/<script[^>]*data-page="app"[^>]*>([\s\S]*?)<\/script>/)
   if (!match) {
     throw new Error('Inertia page payload not found in response')
   }
-  return JSON.parse(match[1]) as Record<string, any>
+  return JSON.parse(match[1]) as EvaluationsPage
 }
 
 function input(
@@ -55,7 +63,7 @@ test.group('Evaluations index', (group) => {
     assert.equal(row.statusLabel, 'Queued')
     assert.equal(row.tab, 'running')
     assert.isNull(row.score)
-    assert.deepEqual(row.runs, ['q'])
+    assert.deepEqual(row.runs, ['queued'])
     assert.isNull(row.agents)
     assert.match(row.apiId, /^api_/)
     assert.deepEqual(page.props.apis, [{ id: row.apiId, name: 'Acme Payments' }])
@@ -63,46 +71,58 @@ test.group('Evaluations index', (group) => {
     assert.notProperty(row, 'tenantId')
   })
 
-  test('maps graded attempt results into the run strip', async ({ client, assert }) => {
+  test('maps graded attempt results into the run strip and agent detail', async ({
+    client,
+    assert,
+  }) => {
     const { user, tenant, run } = await createTenantWithUser()
 
     await run(async () => {
       const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
       const { evaluation } = await new CreateEvaluationService().handle(
-        input(api.publicId, { agentIds: ['codex', 'claude-code'] }),
+        input(api.publicId, { agentIds: ['codex', 'claude-code'], areaIds: ['core', 'sdk'] }),
         user.id
       )
       const runs = await EvaluationRun.query().where('evaluationId', evaluation.id)
-      const passing = runs.find((item) => item.agentId === 'codex')!
-      const failing = runs.find((item) => item.agentId === 'claude-code')!
       const format = Evaluation.query().client!.dialect.dateTimeFormat
       const now = DateTime.now().toFormat(format)
 
-      const attempt = async (runId: number, attemptNumber: number, result: object) => {
+      const recordAttempt = async (
+        runId: number,
+        outcome: string,
+        result: Record<string, unknown>
+      ) => {
         await db.table('evaluation_run_attempts').insert({
           evaluation_run_id: runId,
-          attempt: attemptNumber,
-          status: 'completed',
+          attempt: 1,
+          status: outcome,
           tenant_id: tenant.id,
           created_at: now,
         })
         const [{ id }] = await db
           .from('evaluation_run_attempts')
           .where('evaluation_run_id', runId)
-          .where('attempt', attemptNumber)
+          .where('attempt', 1)
           .select('id')
         await db.table('evaluation_run_results').insert({
           evaluation_run_attempt_id: id,
-          outcome: 'completed',
-          result: JSON.stringify(result),
+          outcome,
+          result: JSON.stringify({ outcome, ...result }),
           evidence_references: '[]',
           tenant_id: tenant.id,
           created_at: now,
         })
       }
 
-      await attempt(passing.id, 1, { outcome: 'completed', graderStatus: 'pass' })
-      await attempt(failing.id, 1, { outcome: 'completed', graderStatus: 'fail' })
+      const runFor = (agentId: string, taskKey: string) =>
+        runs.find((item) => item.agentId === agentId && item.taskKey.startsWith(taskKey))!
+
+      await recordAttempt(runFor('codex', 'core').id, 'completed', { graderStatus: 'pass' })
+      await recordAttempt(runFor('codex', 'sdk').id, 'failed', { graderStatus: 'partial' })
+      await recordAttempt(runFor('claude-code', 'core').id, 'failed', { graderStatus: 'fail' })
+      await recordAttempt(runFor('claude-code', 'sdk').id, 'timed_out', {
+        reason: 'agent exceeded timeout',
+      })
       await db.from('evaluations').where('id', evaluation.id).update({ status: 'completed' })
     })
 
@@ -110,16 +130,22 @@ test.group('Evaluations index', (group) => {
 
     response.assertStatus(200)
     const [row] = pagePayload(response.text()).props.evaluations
-    assert.sameMembers(row.runs, ['p', 'f'])
+    assert.sameMembers(row.runs, ['passed', 'partial', 'failed', 'failed'])
     assert.equal(row.tab, 'completed')
-    assert.lengthOf(row.agents, 2)
-    assert.deepEqual(
-      row.agents.map((agent: { name: string }) => agent.name),
-      ['Codex', 'Claude Code']
-    )
-    assert.deepEqual(row.agents[0].tasks, [{ label: 'Core', outcome: 'p' }])
-    assert.equal(row.agents[0].passed, 1)
-    assert.equal(row.agents[1].passed, 0)
+    assert.lengthOf(row.agents!, 2)
+
+    const codex = row.agents!.find((agent) => agent.name === 'Codex')!
+    const claude = row.agents!.find((agent) => agent.name === 'Claude Code')!
+    assert.deepEqual(codex.tasks, [
+      { label: 'Core', outcome: 'passed' },
+      { label: 'SDK', outcome: 'partial' },
+    ])
+    assert.equal(codex.passed, 1)
+    assert.deepEqual(claude.tasks, [
+      { label: 'Core', outcome: 'failed' },
+      { label: 'SDK', outcome: 'failed' },
+    ])
+    assert.equal(claude.passed, 0)
   })
 
   test('scopes the list to the current tenant', async ({ client, assert }) => {
@@ -141,7 +167,7 @@ test.group('Evaluations index', (group) => {
     const page = pagePayload(response.text())
     assert.lengthOf(page.props.evaluations, 1)
     assert.deepEqual(
-      page.props.apis.map((api: { name: string }) => api.name),
+      page.props.apis.map((api) => api.name),
       ['Acme Payments']
     )
   })

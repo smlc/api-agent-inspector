@@ -4,7 +4,7 @@ import { router } from '@inertiajs/react'
 import type { JSONDataTypes } from '@adonisjs/core/types/transformers'
 import { Icon } from '~/layouts/dashboard'
 
-type RunOutcome = 'p' | 'f' | 'pa' | 'r' | 'q' | 'nr'
+type RunOutcome = 'passed' | 'failed' | 'partial' | 'running' | 'queued' | 'not_run'
 type EvaluationStatus = 'queued' | 'running' | 'completed' | 'failed' | 'timed_out' | 'cancelled'
 type EvaluationTab = 'running' | 'completed' | 'failed' | 'cancelled'
 type Tab = 'all' | EvaluationTab
@@ -63,12 +63,12 @@ const legend: { status: EvaluationStatus; label: string }[] = [
 ]
 
 const runLabels: Record<RunOutcome, string> = {
-  p: 'Passed',
-  f: 'Failed',
-  pa: 'Partial',
-  r: 'Running',
-  q: 'Queued',
-  nr: 'Not run',
+  passed: 'Passed',
+  failed: 'Failed',
+  partial: 'Partial',
+  running: 'Running',
+  queued: 'Queued',
+  not_run: 'Not run',
 }
 
 const pollIntervalMs = 5000

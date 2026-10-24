@@ -8,7 +8,7 @@ import { TenantContext } from '#services/tenant_context'
 
 export const evaluationListLimit = 50
 
-export type RunOutcome = 'p' | 'f' | 'pa' | 'r' | 'q' | 'nr'
+export type RunOutcome = 'passed' | 'failed' | 'partial' | 'running' | 'queued' | 'not_run'
 export type EvaluationDisplayStatus =
   'queued' | 'running' | 'completed' | 'failed' | 'timed_out' | 'cancelled'
 export type EvaluationTab = 'running' | 'completed' | 'failed' | 'cancelled'
@@ -90,19 +90,16 @@ function runOutcome(run: EvaluationRun, attempt: LatestAttempt | undefined): Run
   const result = attempt?.outcome ? parseResult(attempt.result) : null
 
   if (result) {
-    if (result.outcome === 'completed') {
-      if (result.graderStatus === 'pass') return 'p'
-      if (result.graderStatus === 'partial') return 'pa'
-      if (result.graderStatus === 'fail') return 'f'
-      return 'nr'
-    }
-    if (result.outcome === 'failed' || result.outcome === 'timed_out') return 'f'
-    return 'nr'
+    if (result.graderStatus === 'pass') return 'passed'
+    if (result.graderStatus === 'partial') return 'partial'
+    if (result.graderStatus === 'fail') return 'failed'
+    if (result.outcome === 'failed' || result.outcome === 'timed_out') return 'failed'
+    return 'not_run'
   }
 
-  if (run.status === 'queued' || run.status === 'claimed') return 'q'
-  if (['provisioning', 'running', 'grading'].includes(run.status)) return 'r'
-  return 'nr'
+  if (run.status === 'queued' || run.status === 'claimed') return 'queued'
+  if (['provisioning', 'running', 'grading'].includes(run.status)) return 'running'
+  return 'not_run'
 }
 
 function startedLabel(createdAt: DateTime, now: DateTime) {
@@ -168,7 +165,7 @@ export default class ListEvaluationsService {
         statusLabel: display.label,
         tab: display.tab,
         score: null,
-        runs: evaluationRuns.map((run) => outcomes.get(run.id) ?? 'nr'),
+        runs: evaluationRuns.map((run) => outcomes.get(run.id) ?? 'not_run'),
         when: evaluation.createdAt.toFormat('MMM d, HH:mm'),
         started: startedLabel(evaluation.createdAt, now),
         agents: expandedEvaluationIds.has(evaluation.id)
@@ -195,13 +192,13 @@ export default class ListEvaluationsService {
       const sorted = [...agentRuns].sort((a, b) => a.taskKey.localeCompare(b.taskKey))
       const tasks = sorted.map((run) => ({
         label: areaLabels[run.taskKey.split('.')[0]] ?? run.taskKey,
-        outcome: outcomes.get(run.id) ?? 'nr',
+        outcome: outcomes.get(run.id) ?? 'not_run',
       }))
 
       return {
         id: agentId,
         name: agentNames[agentId] ?? agentId,
-        passed: tasks.filter((task) => task.outcome === 'p').length,
+        passed: tasks.filter((task) => task.outcome === 'passed').length,
         total: tasks.length,
         tasks,
       }
@@ -214,10 +211,10 @@ export default class ListEvaluationsService {
 
     const rows = await db
       .from('evaluation_run_attempts as attempts')
-      .leftJoin(
-        'evaluation_run_results as results',
-        'results.evaluation_run_attempt_id',
-        'attempts.id'
+      .leftJoin('evaluation_run_results as results', (join) =>
+        join
+          .on('results.evaluation_run_attempt_id', '=', 'attempts.id')
+          .andOnVal('results.tenant_id', '=', tenantId)
       )
       .whereIn('attempts.evaluation_run_id', runIds)
       .where('attempts.tenant_id', tenantId)

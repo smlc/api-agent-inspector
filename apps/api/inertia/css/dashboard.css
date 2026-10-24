@@ -2160,7 +2160,7 @@ button.overlay:hover {
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-8);
-  padding: 6px var(--spacing-12);
+  padding: var(--spacing-8) var(--spacing-12);
   border: 1px solid var(--color-ash);
   border-radius: var(--radius-buttons);
   background: var(--surface-canvas);
@@ -2294,7 +2294,7 @@ button.overlay:hover {
 .evals-legend-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--spacing-8);
 }
 
 .evals-canvas {
@@ -2340,8 +2340,8 @@ button.overlay:hover {
 
 .evals-canvas-note--floating {
   position: absolute;
-  left: 24px;
-  bottom: 16px;
+  left: var(--spacing-24);
+  bottom: var(--spacing-16);
 }
 
 .evals-node {
@@ -2357,7 +2357,7 @@ button.overlay:hover {
 .evals-node--api {
   width: 200px;
   height: 100px;
-  padding: 14px;
+  padding: var(--spacing-12);
 }
 
 .evals-node--tile {
@@ -2366,7 +2366,7 @@ button.overlay:hover {
   justify-content: space-between;
   width: 340px;
   height: 110px;
-  padding: 16px;
+  padding: var(--spacing-16);
   text-align: left;
   cursor: pointer;
 }
@@ -2386,7 +2386,7 @@ button.overlay:hover {
   justify-content: space-between;
   width: 220px;
   height: 56px;
-  padding: 10px 14px;
+  padding: var(--spacing-8) var(--spacing-12);
 }
 
 .evals-node--selected {
@@ -2396,7 +2396,7 @@ button.overlay:hover {
 .evals-node--agent {
   width: 340px;
   height: 104px;
-  padding: 12px 14px;
+  padding: var(--spacing-12) var(--spacing-16);
 }
 
 .evals-node-name {
@@ -2417,8 +2417,8 @@ button.overlay:hover {
 
 .evals-node-score {
   position: absolute;
-  top: 12px;
-  right: 14px;
+  top: var(--spacing-12);
+  right: var(--spacing-12);
   font-size: var(--text-subheading);
   line-height: var(--leading-subheading);
   font-weight: var(--font-weight-semibold);
@@ -2428,8 +2428,8 @@ button.overlay:hover {
 
 .evals-node-foot {
   position: absolute;
-  left: 16px;
-  bottom: 14px;
+  left: var(--spacing-16);
+  bottom: var(--spacing-12);
   font-size: var(--text-caption);
   line-height: var(--leading-caption);
   color: var(--color-steel);
@@ -2484,7 +2484,7 @@ button.overlay:hover {
 .evals-agent-chips {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
-  gap: 6px;
+  gap: var(--spacing-8);
   margin-top: var(--spacing-12);
 }
 
@@ -2492,7 +2492,7 @@ button.overlay:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--spacing-8);
   font-size: var(--text-caption);
   line-height: var(--leading-caption);
   color: var(--color-steel);
@@ -2520,6 +2520,10 @@ button.overlay:hover {
   box-shadow: inset 0 0 0 1px var(--color-silver);
 }
 
+.evals-dot--cancelled {
+  background: var(--color-silver);
+}
+
 .evals-dot--failed {
   background: var(--color-signal-red);
 }
@@ -2531,7 +2535,7 @@ button.overlay:hover {
 .evals-strip {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--spacing-4);
 }
 
 .evals-run {
@@ -2542,28 +2546,28 @@ button.overlay:hover {
   background: var(--color-silver);
 }
 
-.evals-run--p {
+.evals-run--passed {
   background: var(--color-vivid-green);
 }
 
-.evals-run--f {
+.evals-run--failed {
   background: var(--color-signal-red);
 }
 
-.evals-run--pa {
+.evals-run--partial {
   background: var(--color-tangerine);
 }
 
-.evals-run--r {
+.evals-run--running {
   background: var(--color-electric-blue);
 }
 
-.evals-run--q {
+.evals-run--queued {
   background: var(--surface-canvas);
   box-shadow: inset 0 0 0 1px var(--color-silver);
 }
 
-.evals-run--nr {
+.evals-run--not_run {
   background: var(--surface-canvas);
   box-shadow: inset 0 0 0 1px var(--color-ash);
 }
@@ -2571,11 +2575,11 @@ button.overlay:hover {
 .evals-status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--spacing-8);
 }
 
 .evals-eval-id {
-  margin-top: 2px;
+  margin-top: var(--spacing-4);
   font-family: var(--font-geist-mono);
   font-size: var(--text-caption);
   line-height: var(--leading-caption);

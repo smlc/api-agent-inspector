@@ -16,19 +16,11 @@
       "storageState": "apps/api/tmp/self-verify/auth.state.json",
       "signupFlow": "auth.signup.signup",
       "loginFlow": "auth.login.login",
-      "credentialsEnv": [
-        "SELF_VERIFY_EMAIL",
-        "SELF_VERIFY_PASSWORD"
-      ]
+      "credentialsEnv": ["SELF_VERIFY_EMAIL", "SELF_VERIFY_PASSWORD"]
     }
   },
   "selectorPolicy": {
-    "order": [
-      "role+accessible name",
-      "id",
-      "aria-label",
-      "semantic CSS class"
-    ],
+    "order": ["role+accessible name", "id", "aria-label", "semantic CSS class"],
     "note": "Prefer role/name or id. A `stable: false` element has no id/role/aria hook and would need a data-testid if it becomes a critical assertion target. Add data-testid only when no stable selector exists, then re-run the UI validation loop."
   },
   "sources": {
@@ -41,9 +33,7 @@
   "routes": [
     {
       "id": "home",
-      "methods": [
-        "GET"
-      ],
+      "methods": ["GET"],
       "path": "/",
       "page": "apps/api/inertia/pages/home.tsx",
       "layout": "default",
@@ -52,9 +42,7 @@
     },
     {
       "id": "dashboard.redirect",
-      "methods": [
-        "GET"
-      ],
+      "methods": ["GET"],
       "path": "/dashboard",
       "page": null,
       "layout": null,
@@ -63,10 +51,7 @@
     },
     {
       "id": "signup",
-      "methods": [
-        "GET",
-        "POST"
-      ],
+      "methods": ["GET", "POST"],
       "path": "/signup",
       "page": "apps/api/inertia/pages/auth/signup.tsx",
       "layout": "default",
@@ -76,10 +61,7 @@
     },
     {
       "id": "login",
-      "methods": [
-        "GET",
-        "POST"
-      ],
+      "methods": ["GET", "POST"],
       "path": "/login",
       "page": "apps/api/inertia/pages/auth/login.tsx",
       "layout": "default",
@@ -89,9 +71,7 @@
     },
     {
       "id": "logout",
-      "methods": [
-        "POST"
-      ],
+      "methods": ["POST"],
       "path": "/logout",
       "page": null,
       "layout": null,
@@ -100,9 +80,7 @@
     },
     {
       "id": "dashboard.overview",
-      "methods": [
-        "GET"
-      ],
+      "methods": ["GET"],
       "path": "/dashboard/overview",
       "page": "apps/api/inertia/pages/dashboard/overview.tsx",
       "layout": "dashboard",
@@ -111,9 +89,7 @@
     },
     {
       "id": "dashboard.apis.store",
-      "methods": [
-        "POST"
-      ],
+      "methods": ["POST"],
       "path": "/dashboard/apis",
       "page": null,
       "layout": null,
@@ -122,9 +98,7 @@
     },
     {
       "id": "dashboard.evaluations.store",
-      "methods": [
-        "POST"
-      ],
+      "methods": ["POST"],
       "path": "/dashboard/evaluations",
       "page": null,
       "layout": null,
@@ -140,13 +114,11 @@
       "page": "apps/api/inertia/pages/dashboard/evaluations/index.tsx",
       "layout": "dashboard",
       "auth": true,
-      "intent": "Evaluations list and API map: API filter (hash state), status tabs, evaluation table with run strips. Polls while runs are active."
+      "intent": "Evaluations list and API map: API filter (hash state), status tabs, evaluation table with run strip. Polls while runs are active."
     },
     {
       "id": "dashboard.evaluations.new",
-      "methods": [
-        "GET"
-      ],
+      "methods": ["GET"],
       "path": "/dashboard/evaluations/new",
       "page": "apps/api/inertia/pages/dashboard/evaluations/new.tsx",
       "layout": "dashboard",
@@ -155,9 +127,7 @@
     },
     {
       "id": "api.v1.evaluations.store",
-      "methods": [
-        "POST"
-      ],
+      "methods": ["POST"],
       "path": "/api/v1/evaluations",
       "page": null,
       "layout": null,
@@ -178,26 +148,11 @@
         "Choose New evaluation in the sidebar CTA to reach the evaluation setup form."
       ],
       "subFeatures": [
-        {
-          "id": "shell-nav",
-          "description": "Sidebar navigation links and counts (currently inert)."
-        },
-        {
-          "id": "mobile-drawer",
-          "description": "Hamburger opens the sidebar over an overlay; the overlay dismisses it."
-        },
-        {
-          "id": "new-evaluation-cta",
-          "description": "Sidebar CTA linking to the evaluation setup page."
-        },
-        {
-          "id": "topbar-search",
-          "description": "Topbar search input, present but not wired to behavior."
-        },
-        {
-          "id": "topbar-notifications",
-          "description": "Notification bell, present but not wired to behavior."
-        }
+        { "id": "shell-nav", "description": "Sidebar navigation links and counts (currently inert)." },
+        { "id": "mobile-drawer", "description": "Hamburger opens the sidebar over an overlay; the overlay dismisses it." },
+        { "id": "new-evaluation-cta", "description": "Sidebar CTA linking to the evaluation setup page." },
+        { "id": "topbar-search", "description": "Topbar search input, present but not wired to behavior." },
+        { "id": "topbar-notifications", "description": "Notification bell, present but not wired to behavior." }
       ],
       "gotchas": [
         "Nav items are inert anchors (href=\"#\", preventDefault); clicking them does not navigate, so never assert a route change from a nav item.",
@@ -206,9 +161,7 @@
         "The mobile overlay covers the sidebar's center; click the overlay at a corner position, never its center.",
         "Do not drive the shell through port 3333 (the user's reserved server); it can be a stale build."
       ],
-      "preconditions": [
-        "authenticated"
-      ],
+      "preconditions": ["authenticated"],
       "entry": {
         "description": "Any dashboard route renders the dashboard layout.",
         "selector": ".app-shell"
@@ -289,47 +242,19 @@
           "name": "Open the mobile sidebar and dismiss it",
           "mutating": false,
           "steps": [
-            {
-              "do": "goto",
-              "path": "/dashboard/overview"
-            },
-            {
-              "do": "setViewport",
-              "width": 480,
-              "height": 900
-            },
-            {
-              "do": "assertVisible",
-              "target": "@nav-open"
-            },
-            {
-              "do": "click",
-              "target": "@nav-open"
-            },
-            {
-              "do": "assertVisible",
-              "target": "@sidebar",
-              "state": "open"
-            },
-            {
-              "do": "screenshot",
-              "name": "mobile-nav-open"
-            },
+            { "do": "goto", "path": "/dashboard/overview" },
+            { "do": "setViewport", "width": 480, "height": 900 },
+            { "do": "assertVisible", "target": "@nav-open" },
+            { "do": "click", "target": "@nav-open" },
+            { "do": "assertVisible", "target": "@sidebar", "state": "open" },
+            { "do": "screenshot", "name": "mobile-nav-open" },
             {
               "do": "click",
               "target": "@nav-close",
-              "position": {
-                "x": 460,
-                "y": 450
-              }
+              "position": { "x": 460, "y": 450 }
             },
-            {
-              "do": "assertHidden",
-              "target": "@nav-close"
-            },
-            {
-              "do": "expectNoConsoleErrors"
-            }
+            { "do": "assertHidden", "target": "@nav-close" },
+            { "do": "expectNoConsoleErrors" }
           ]
         }
       ]
@@ -345,18 +270,9 @@
         "Fill Organization name, Full name (optional), Email, Password and Confirm password, then choose Sign up."
       ],
       "subFeatures": [
-        {
-          "id": "signup-open",
-          "description": "The guest-only /signup form."
-        },
-        {
-          "id": "signup-submit",
-          "description": "Creates a tenant + user and starts a session."
-        },
-        {
-          "id": "signup-validate",
-          "description": "Server-side validation errors render beneath each field."
-        }
+        { "id": "signup-open", "description": "The guest-only /signup form." },
+        { "id": "signup-submit", "description": "Creates a tenant + user and starts a session." },
+        { "id": "signup-validate", "description": "Server-side validation errors render beneath each field." }
       ],
       "gotchas": [
         "Signup creates a real tenant + user in the dev database; every run needs a unique email or it fails on the uniqueness rule (the flow uses the {{unique}} token).",
@@ -365,9 +281,7 @@
         "POST redirects to / (home), not the dashboard — assert the home landing ('It works'), not /dashboard/overview.",
         "This flow saves the Playwright storage state for other authenticated flows; re-run it to get a fresh tenant when a flow's data preconditions no longer hold."
       ],
-      "preconditions": [
-        "unauthenticated"
-      ],
+      "preconditions": ["unauthenticated"],
       "entry": {
         "description": "Visit /signup while logged out.",
         "selector": ".form-container"
@@ -442,14 +356,8 @@
           "name": "Create a fresh tenant and user, then land on the dashboard",
           "mutating": true,
           "steps": [
-            {
-              "do": "goto",
-              "path": "/signup"
-            },
-            {
-              "do": "assertVisible",
-              "target": "@heading"
-            },
+            { "do": "goto", "path": "/signup" },
+            { "do": "assertVisible", "target": "@heading" },
             {
               "do": "fill",
               "target": "@org",
@@ -465,31 +373,16 @@
               "target": "@email",
               "value": "self-verify+{{unique}}@example.com"
             },
-            {
-              "do": "fill",
-              "target": "@password",
-              "value": "verify-pass-123"
-            },
+            { "do": "fill", "target": "@password", "value": "verify-pass-123" },
             {
               "do": "fill",
               "target": "@password-confirmation",
               "value": "verify-pass-123"
             },
-            {
-              "do": "click",
-              "target": "@submit"
-            },
-            {
-              "do": "assertText",
-              "text": "It works"
-            },
-            {
-              "do": "screenshot",
-              "name": "after-signup"
-            },
-            {
-              "do": "expectNoConsoleErrors"
-            }
+            { "do": "click", "target": "@submit" },
+            { "do": "assertText", "text": "It works" },
+            { "do": "screenshot", "name": "after-signup" },
+            { "do": "expectNoConsoleErrors" }
           ]
         }
       ]
@@ -505,14 +398,8 @@
         "Enter Email and Password, then choose Login."
       ],
       "subFeatures": [
-        {
-          "id": "login-open",
-          "description": "The guest-only /login form."
-        },
-        {
-          "id": "login-submit",
-          "description": "Authenticates existing credentials and starts a session."
-        }
+        { "id": "login-open", "description": "The guest-only /login form." },
+        { "id": "login-submit", "description": "Authenticates existing credentials and starts a session." }
       ],
       "gotchas": [
         "Requires SELF_VERIFY_EMAIL / SELF_VERIFY_PASSWORD; `verify.mjs auth --login` fails fast when they are unset.",
@@ -520,10 +407,7 @@
         "Wrong credentials re-render the form with an error; there is no distinct error route.",
         "Prefer `verify.mjs auth` (signup) for a disposable session; `--login` is for a known account only."
       ],
-      "preconditions": [
-        "unauthenticated",
-        "existing user credentials"
-      ],
+      "preconditions": ["unauthenticated", "existing user credentials"],
       "entry": {
         "description": "Visit /login while logged out.",
         "selector": ".form-container"
@@ -565,10 +449,7 @@
           "mutating": false,
           "requiresCredentials": true,
           "steps": [
-            {
-              "do": "goto",
-              "path": "/login"
-            },
+            { "do": "goto", "path": "/login" },
             {
               "do": "fill",
               "target": "@email",
@@ -579,17 +460,9 @@
               "target": "@password",
               "value": "{{env:SELF_VERIFY_PASSWORD}}"
             },
-            {
-              "do": "click",
-              "target": "@submit"
-            },
-            {
-              "do": "assertUrl",
-              "path": "/"
-            },
-            {
-              "do": "expectNoConsoleErrors"
-            }
+            { "do": "click", "target": "@submit" },
+            { "do": "assertUrl", "path": "/" },
+            { "do": "expectNoConsoleErrors" }
           ]
         }
       ]
@@ -606,18 +479,9 @@
         "Fill Name and Documentation URL and choose Continue to create the API."
       ],
       "subFeatures": [
-        {
-          "id": "get-started-render",
-          "description": "The three-step explainer with the active first step."
-        },
-        {
-          "id": "create-api-modal",
-          "description": "Opens and closes via the CTA, X, Cancel, overlay click, or Escape."
-        },
-        {
-          "id": "create-api-submit",
-          "description": "Persists an API and returns to the overview with the apiCreated flash."
-        }
+        { "id": "get-started-render", "description": "The three-step explainer with the active first step." },
+        { "id": "create-api-modal", "description": "Opens and closes via the CTA, X, Cancel, overlay click, or Escape." },
+        { "id": "create-api-submit", "description": "Persists an API and returns to the overview with the apiCreated flash." }
       ],
       "gotchas": [
         "Renders only when the tenant has 0 APIs; with an API present the overview shows the first-evaluation or full-dashboard state instead.",
@@ -625,10 +489,7 @@
         "create-api is mutating and needs a fresh tenant with 0 APIs; re-run `verify.mjs auth` if it reports a precondition mismatch.",
         "On success the page does not navigate; it flashes apiCreated and re-renders — assert the flash via `flash.apiCreated` (top-level, not under props), not the URL alone."
       ],
-      "preconditions": [
-        "authenticated",
-        "tenant has 0 APIs"
-      ],
+      "preconditions": ["authenticated", "tenant has 0 APIs"],
       "entry": {
         "description": "Dashboard overview with no API rows.",
         "selector": ".get-started"
@@ -741,9 +602,7 @@
       ],
       "shortcuts": [
         {
-          "keys": [
-            "Escape"
-          ],
+          "keys": ["Escape"],
           "when": "Create API modal is open",
           "effect": "Closes the dialog",
           "source": "apps/api/inertia/pages/dashboard/overview.tsx:440"
@@ -755,37 +614,14 @@
           "name": "Open the Create API modal and close it with Escape",
           "mutating": false,
           "steps": [
-            {
-              "do": "goto",
-              "path": "/dashboard/overview"
-            },
-            {
-              "do": "assertVisible",
-              "target": "@root"
-            },
-            {
-              "do": "click",
-              "target": "@add-first-api"
-            },
-            {
-              "do": "assertVisible",
-              "target": "@modal"
-            },
-            {
-              "do": "screenshot",
-              "name": "create-api-modal-open"
-            },
-            {
-              "do": "press",
-              "keys": "Escape"
-            },
-            {
-              "do": "assertHidden",
-              "target": "@modal"
-            },
-            {
-              "do": "expectNoConsoleErrors"
-            }
+            { "do": "goto", "path": "/dashboard/overview" },
+            { "do": "assertVisible", "target": "@root" },
+            { "do": "click", "target": "@add-first-api" },
+            { "do": "assertVisible", "target": "@modal" },
+            { "do": "screenshot", "name": "create-api-modal-open" },
+            { "do": "press", "keys": "Escape" },
+            { "do": "assertHidden", "target": "@modal" },
+            { "do": "expectNoConsoleErrors" }
           ]
         },
         {
@@ -793,33 +629,16 @@
           "name": "Open the Create API modal and close it by clicking the overlay",
           "mutating": false,
           "steps": [
-            {
-              "do": "goto",
-              "path": "/dashboard/overview"
-            },
-            {
-              "do": "click",
-              "target": "@add-first-api"
-            },
-            {
-              "do": "assertVisible",
-              "target": "@modal"
-            },
+            { "do": "goto", "path": "/dashboard/overview" },
+            { "do": "click", "target": "@add-first-api" },
+            { "do": "assertVisible", "target": "@modal" },
             {
               "do": "click",
               "target": "@modal-overlay",
-              "position": {
-                "x": 12,
-                "y": 12
-              }
+              "position": { "x": 12, "y": 12 }
             },
-            {
-              "do": "assertHidden",
-              "target": "@modal"
-            },
-            {
-              "do": "expectNoConsoleErrors"
-            }
+            { "do": "assertHidden", "target": "@modal" },
+            { "do": "expectNoConsoleErrors" }
           ]
         },
         {
@@ -827,14 +646,8 @@
           "name": "Create an API through the modal",
           "mutating": true,
           "steps": [
-            {
-              "do": "goto",
-              "path": "/dashboard/overview"
-            },
-            {
-              "do": "click",
-              "target": "@add-first-api"
-            },
+            { "do": "goto", "path": "/dashboard/overview" },
+            { "do": "click", "target": "@add-first-api" },
             {
               "do": "fill",
               "target": "@modal-name",
@@ -845,29 +658,12 @@
               "target": "@modal-docs-url",
               "value": "https://docs.self-verify.example.com"
             },
-            {
-              "do": "click",
-              "target": "@modal-submit"
-            },
-            {
-              "do": "assertUrl",
-              "path": "/dashboard/overview"
-            },
-            {
-              "do": "assertText",
-              "text": "API created successfully"
-            },
-            {
-              "do": "expectInertia",
-              "path": "flash.apiCreated"
-            },
-            {
-              "do": "screenshot",
-              "name": "api-created"
-            },
-            {
-              "do": "expectNoConsoleErrors"
-            }
+            { "do": "click", "target": "@modal-submit" },
+            { "do": "assertUrl", "path": "/dashboard/overview" },
+            { "do": "assertText", "text": "API created successfully" },
+            { "do": "expectInertia", "path": "flash.apiCreated" },
+            { "do": "screenshot", "name": "api-created" },
+            { "do": "expectNoConsoleErrors" }
           ]
         }
       ]
@@ -883,18 +679,9 @@
         "Choose Run first evaluation to open the evaluation setup form."
       ],
       "subFeatures": [
-        {
-          "id": "first-eval-banner",
-          "description": "Flash-driven 'API created successfully' banner, dismissible."
-        },
-        {
-          "id": "api-card",
-          "description": "Connected API name and docs URL with a Connected badge."
-        },
-        {
-          "id": "run-first-cta",
-          "description": "Links to the evaluation setup form."
-        }
+        { "id": "first-eval-banner", "description": "Flash-driven 'API created successfully' banner, dismissible." },
+        { "id": "api-card", "description": "Connected API name and docs URL with a Connected badge." },
+        { "id": "run-first-cta", "description": "Links to the evaluation setup form." }
       ],
       "gotchas": [
         "Renders only with >= 1 API and 0 evaluations; create an API (not an evaluation) first.",
@@ -956,25 +743,11 @@
           "name": "Render the first-evaluation state",
           "mutating": false,
           "steps": [
-            {
-              "do": "goto",
-              "path": "/dashboard/overview"
-            },
-            {
-              "do": "assertVisible",
-              "target": "@api-card"
-            },
-            {
-              "do": "assertVisible",
-              "target": "@run-first"
-            },
-            {
-              "do": "screenshot",
-              "name": "first-evaluation"
-            },
-            {
-              "do": "expectNoConsoleErrors"
-            }
+            { "do": "goto", "path": "/dashboard/overview" },
+            { "do": "assertVisible", "target": "@api-card" },
+            { "do": "assertVisible", "target": "@run-first" },
+            { "do": "screenshot", "name": "first-evaluation" },
+            { "do": "expectNoConsoleErrors" }
           ]
         }
       ]
@@ -989,26 +762,11 @@
         "Open /dashboard/overview with a tenant that has at least one evaluation."
       ],
       "subFeatures": [
-        {
-          "id": "kpi-cards",
-          "description": "Three headline KPI cards. Evaluations and APIs monitored are real persisted counts; agent readiness is static mock data."
-        },
-        {
-          "id": "readiness-chart",
-          "description": "30-day readiness trend rendered as an inline SVG."
-        },
-        {
-          "id": "monitored-apis",
-          "description": "Monitored APIs table (static mock data)."
-        },
-        {
-          "id": "issues-to-fix",
-          "description": "Issues list (static mock data)."
-        },
-        {
-          "id": "recent-evaluations",
-          "description": "Recent evaluations table (real persisted data)."
-        }
+        { "id": "kpi-cards", "description": "Three headline KPI cards. Evaluations and APIs monitored are real persisted counts; agent readiness is static mock data." },
+        { "id": "readiness-chart", "description": "30-day readiness trend rendered as an inline SVG." },
+        { "id": "monitored-apis", "description": "Monitored APIs table (static mock data)." },
+        { "id": "issues-to-fix", "description": "Issues list (static mock data)." },
+        { "id": "recent-evaluations", "description": "Recent evaluations table (real persisted data)." }
       ],
       "gotchas": [
         "Requires at least one evaluation; otherwise the overview shows the get-started or first-evaluation state.",
@@ -1016,10 +774,7 @@
         "The Evaluations and APIs monitored KPIs (value, sub-text, trend, badge) and the recent-evaluations table reflect real tenant-scoped data.",
         "The chart is an inline SVG exposed as an img with an accessible name; assert it by role/name, not by pixels."
       ],
-      "preconditions": [
-        "authenticated",
-        "tenant has >= 1 evaluation"
-      ],
+      "preconditions": ["authenticated", "tenant has >= 1 evaluation"],
       "entry": {
         "description": "Dashboard overview with at least one evaluation.",
         "selector": ".page-sections"
@@ -1075,25 +830,11 @@
           "name": "Render the full dashboard",
           "mutating": false,
           "steps": [
-            {
-              "do": "goto",
-              "path": "/dashboard/overview"
-            },
-            {
-              "do": "assertVisible",
-              "target": "@chart"
-            },
-            {
-              "do": "assertText",
-              "text": "Recent evaluations"
-            },
-            {
-              "do": "screenshot",
-              "name": "dashboard-overview"
-            },
-            {
-              "do": "expectNoConsoleErrors"
-            }
+            { "do": "goto", "path": "/dashboard/overview" },
+            { "do": "assertVisible", "target": "@chart" },
+            { "do": "assertText", "text": "Recent evaluations" },
+            { "do": "screenshot", "name": "dashboard-overview" },
+            { "do": "expectNoConsoleErrors" }
           ]
         }
       ]
@@ -1109,34 +850,13 @@
         "Toggle agents and test areas, fill the configuration fields, add a scenario, then choose Start evaluation."
       ],
       "subFeatures": [
-        {
-          "id": "agent-selection",
-          "description": "Toggle Codex, Claude Code, and OpenCode."
-        },
-        {
-          "id": "area-selection",
-          "description": "Toggle Core API integration, SDK usage, Error handling, and Webhooks."
-        },
-        {
-          "id": "webhook-config",
-          "description": "Required block that appears only while Webhooks is selected."
-        },
-        {
-          "id": "pinning-config",
-          "description": "API version, SDK name/version, auth method, and sandbox URL."
-        },
-        {
-          "id": "scenario",
-          "description": "Free-text scenario, max 2000 characters."
-        },
-        {
-          "id": "live-summary",
-          "description": "Right-hand summary reflecting the current selections."
-        },
-        {
-          "id": "start-evaluation",
-          "description": "Submits the form and queues the evaluation."
-        }
+        { "id": "agent-selection", "description": "Toggle Codex, Claude Code, and OpenCode." },
+        { "id": "area-selection", "description": "Toggle Core API integration, SDK usage, Error handling, and Webhooks." },
+        { "id": "webhook-config", "description": "Required block that appears only while Webhooks is selected." },
+        { "id": "pinning-config", "description": "API version, SDK name/version, auth method, and sandbox URL." },
+        { "id": "scenario", "description": "Free-text scenario, max 2000 characters." },
+        { "id": "live-summary", "description": "Right-hand summary reflecting the current selections." },
+        { "id": "start-evaluation", "description": "Submits the form and queues the evaluation." }
       ],
       "gotchas": [
         "Redirects to /dashboard/overview when the tenant has no API; create an API first.",
@@ -1146,10 +866,7 @@
         "The scenario field has no label; address it by its `#eval-scenario` id.",
         "The start flow asserts only the committed queued state (4 runs plus 4 `evaluation.run.queued` outbox rows). The runs then execute in a real Cloudflare Sandbox (Docker required) and settle to a terminal outcome in the worker, which is verified separately against `evaluation_run_results`."
       ],
-      "preconditions": [
-        "authenticated",
-        "tenant has >= 1 API"
-      ],
+      "preconditions": ["authenticated", "tenant has >= 1 API"],
       "entry": {
         "description": "Visit /dashboard/evaluations/new.",
         "selector": ".eval-page"
@@ -1341,54 +1058,22 @@
           "name": "Toggle webhooks and verify the configuration + summary update",
           "mutating": false,
           "steps": [
-            {
-              "do": "goto",
-              "path": "/dashboard/evaluations/new"
-            },
-            {
-              "do": "assertVisible",
-              "target": "@page"
-            },
-            {
-              "do": "assertVisible",
-              "target": "@webhook-toggle"
-            },
-            {
-              "do": "click",
-              "target": "@area-webhooks"
-            },
-            {
-              "do": "assertHidden",
-              "target": "@webhook-toggle"
-            },
-            {
-              "do": "click",
-              "target": "@area-webhooks"
-            },
-            {
-              "do": "assertVisible",
-              "target": "@webhook-toggle"
-            },
-            {
-              "do": "click",
-              "target": "@agent-claude"
-            },
+            { "do": "goto", "path": "/dashboard/evaluations/new" },
+            { "do": "assertVisible", "target": "@page" },
+            { "do": "assertVisible", "target": "@webhook-toggle" },
+            { "do": "click", "target": "@area-webhooks" },
+            { "do": "assertHidden", "target": "@webhook-toggle" },
+            { "do": "click", "target": "@area-webhooks" },
+            { "do": "assertVisible", "target": "@webhook-toggle" },
+            { "do": "click", "target": "@agent-claude" },
             {
               "do": "fill",
               "target": "@scenario",
               "value": "Build a CLI that creates a payment and checks status."
             },
-            {
-              "do": "assertText",
-              "text": "Custom scenario provided"
-            },
-            {
-              "do": "screenshot",
-              "name": "evaluation-setup"
-            },
-            {
-              "do": "expectNoConsoleErrors"
-            }
+            { "do": "assertText", "text": "Custom scenario provided" },
+            { "do": "screenshot", "name": "evaluation-setup" },
+            { "do": "expectNoConsoleErrors" }
           ]
         },
         {
@@ -1400,67 +1085,35 @@
             "requires an authentication-recording session"
           ],
           "steps": [
-            {
-              "do": "goto",
-              "path": "/dashboard/evaluations/new"
-            },
-            {
-              "do": "assertVisible",
-              "target": "@start"
-            },
+            { "do": "goto", "path": "/dashboard/evaluations/new" },
+            { "do": "assertVisible", "target": "@start" },
             {
               "do": "fill",
               "target": "@scenario",
               "value": "Self verify: create a payment and check its status."
             },
-            {
-              "do": "click",
-              "target": "@start"
-            },
-            {
-              "do": "assertUrl",
-              "path": "/dashboard/overview"
-            },
-            {
-              "do": "expectInertia",
-              "path": "flash.success"
-            },
-            {
-              "do": "wait",
-              "ms": 4000
-            },
+            { "do": "click", "target": "@start" },
+            { "do": "assertUrl", "path": "/dashboard/overview" },
+            { "do": "expectInertia", "path": "flash.success" },
+            { "do": "wait", "ms": 4000 },
             {
               "do": "expectDb",
               "query": "SELECT count(*)::int AS runs FROM evaluation_runs WHERE evaluation_id = (SELECT id FROM evaluations ORDER BY id DESC LIMIT 1)",
-              "row": {
-                "runs": 4
-              }
+              "row": { "runs": 4 }
             },
             {
               "do": "expectDb",
               "query": "SELECT run_count FROM evaluations ORDER BY id DESC LIMIT 1",
-              "row": {
-                "run_count": 4
-              }
+              "row": { "run_count": 4 }
             },
             {
               "do": "expectDb",
               "query": "SELECT o.attempt FROM evaluation_outbox o WHERE o.run_id IN (SELECT id FROM evaluation_runs WHERE evaluation_id = (SELECT id FROM evaluations ORDER BY id DESC LIMIT 1)) AND o.event_type = 'evaluation.run.queued'",
               "column": "attempt",
-              "values": [
-                1,
-                1,
-                1,
-                1
-              ]
+              "values": [1, 1, 1, 1]
             },
-            {
-              "do": "screenshot",
-              "name": "evaluation-queued"
-            },
-            {
-              "do": "expectNoConsoleErrors"
-            }
+            { "do": "screenshot", "name": "evaluation-queued" },
+            { "do": "expectNoConsoleErrors" }
           ]
         }
       ]
@@ -1475,32 +1128,17 @@
         "Send an authenticated HTTP POST to /api/v1/evaluations with the session cookie (there is no UI surface)."
       ],
       "subFeatures": [
-        {
-          "id": "create-202",
-          "description": "A valid payload returns 202 with the evaluation and runs after dispatch acceptance."
-        },
-        {
-          "id": "create-422",
-          "description": "Validation failures return 422 with field errors."
-        },
-        {
-          "id": "create-502",
-          "description": "An unreachable Dispatch Worker returns 502."
-        },
-        {
-          "id": "create-401",
-          "description": "Unauthenticated requests are rejected."
-        }
+        { "id": "create-202", "description": "A valid payload returns 202 with the evaluation and runs after dispatch acceptance." },
+        { "id": "create-422", "description": "Validation failures return 422 with field errors." },
+        { "id": "create-502", "description": "An unreachable Dispatch Worker returns 502." },
+        { "id": "create-401", "description": "Unauthenticated requests are rejected." }
       ],
       "gotchas": [
         "Session-authenticated (cookie + CSRF), not an API-key surface; there is no UI entry point.",
         "This feature has no UI flow in the map — verify it with curl + the session cookie, or a Japa functional test, plus a read of the created rows.",
         "Response status depends on the Dispatch Worker: 202 when it accepts, 502 when unreachable."
       ],
-      "preconditions": [
-        "authenticated",
-        "tenant has >= 1 API"
-      ],
+      "preconditions": ["authenticated", "tenant has >= 1 API"],
       "entry": {
         "description": "HTTP POST, not a UI surface.",
         "selector": null
@@ -1518,7 +1156,8 @@
       "userPov": [
         "Open the Evaluations page from /dashboard/evaluations.",
         "Click an API tile, or open the API filter and pick an API, to see its flow map.",
-        "Use the status tabs to narrow the table."
+        "Use the status tabs to narrow the table.",
+        "Click a recent evaluation on the overview to land here filtered to that evaluation's API."
       ],
       "subFeatures": [
         {
@@ -1542,9 +1181,9 @@
         "Score is not stored yet; every score renders as a dash.",
         "Only the newest completed evaluation per API is expanded into agent cards on the map.",
         "The list is capped at 50 evaluations and has no pagination.",
-        "Run strip colours come from the graded attempt result; queued and running runs show hollow or blue dots until results exist.",
+        "Run strip colours come from the latest attempt result: a graded partial is amber, a graded fail or timeout is red; queued and running runs show hollow or blue dots until results exist.",
         "The page polls with an Inertia partial reload every 5 seconds while any evaluation is active.",
-        "The Evaluations entry in the sidebar is still a placeholder link (href=#); reach the page by URL."
+        "The sidebar Evaluations link points at this page; the URL hash carries the API filter."
       ],
       "preconditions": [
         "authenticated",

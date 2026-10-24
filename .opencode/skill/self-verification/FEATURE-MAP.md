@@ -16,7 +16,7 @@ Canonical map: `feature-map.json` · routes: 11 · features: 9
 | `dashboard.overview` | GET | `/dashboard/overview` | `apps/api/inertia/pages/dashboard/overview.tsx` | yes | Primary dashboard. Renders one of three states: Get started (no API), First evaluation (API, no evaluations), or the full overview (evaluations exist). |
 | `dashboard.apis.store` | POST | `/dashboard/apis` | — | yes | Create an API for the current tenant. Flashes `apiCreated` and redirects to /dashboard/overview. |
 | `dashboard.evaluations.store` | POST | `/dashboard/evaluations` | — | yes | Create an evaluation from the setup form. Flashes `success` = 'Evaluation queued' and redirects to /dashboard/overview. |
-| `dashboard.evaluations.index` | GET | `/dashboard/evaluations` | `apps/api/inertia/pages/dashboard/evaluations/index.tsx` | yes | Evaluations list and API map: API filter (hash state), status tabs, evaluation table with run strips. Polls while runs are active. |
+| `dashboard.evaluations.index` | GET | `/dashboard/evaluations` | `apps/api/inertia/pages/dashboard/evaluations/index.tsx` | yes | Evaluations list and API map: API filter (hash state), status tabs, evaluation table with run strip. Polls while runs are active. |
 | `dashboard.evaluations.new` | GET | `/dashboard/evaluations/new` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx` | yes | Evaluation setup form: choose agents, test areas, configuration, and scenario. Redirects to overview if the tenant has no API. |
 | `api.v1.evaluations.store` | POST | `/api/v1/evaluations` | — | yes | Programmatic evaluation creation for the current tenant. Returns 202 after the Dispatch Worker accepts the dispatch, with serialized evaluation + runs; 422 with field errors; 502 when the Dispatch Worker is unreachable. |
 

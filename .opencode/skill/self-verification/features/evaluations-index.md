@@ -19,6 +19,7 @@ Evaluations screen: header with New evaluation, summary line, API filter dropdow
 - Open the Evaluations page from /dashboard/evaluations.
 - Click an API tile, or open the API filter and pick an API, to see its flow map.
 - Use the status tabs to narrow the table.
+- Click a recent evaluation on the overview to land here filtered to that evaluation's API.
 
 ## Driving it with self-verification
 
@@ -38,7 +39,7 @@ Preconditions:
 - Score is not stored yet; every score renders as a dash.
 - Only the newest completed evaluation per API is expanded into agent cards on the map.
 - The list is capped at 50 evaluations and has no pagination.
-- Run strip colours come from the graded attempt result; queued and running runs show hollow or blue dots until results exist.
+- Run strip colours come from the latest attempt result: a graded partial is amber, a graded fail or timeout is red; queued and running runs show hollow or blue dots until results exist.
 - The page polls with an Inertia partial reload every 5 seconds while any evaluation is active.
-- The Evaluations entry in the sidebar is still a placeholder link (href=#); reach the page by URL.
+- The sidebar Evaluations link points at this page; the URL hash carries the API filter.
 
