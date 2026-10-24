@@ -212,8 +212,9 @@ Canonical map: `feature-map.json` · routes: 11 · features: 9
   1. `goto` path=/dashboard/overview
   2. `assertVisible` target=@chart
   3. `assertText` text="Recent evaluations"
-  4. `screenshot` 
-  5. `expectNoConsoleErrors` 
+  4. `expectDb` 
+  5. `screenshot` 
+  6. `expectNoConsoleErrors` 
 
 ### Evaluation setup form (`evaluations.new`)
 

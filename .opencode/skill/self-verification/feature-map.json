@@ -3,6 +3,7 @@
   "app": {
     "name": "API Agent Inspector",
     "devCommand": "pnpm --filter api dev:portless",
+    "plainDevCommand": "pnpm --filter api dev",
     "baseUrl": {
       "env": "SELF_VERIFY_BASE_URL",
       "default": "https://api.localhost:1355",
@@ -833,6 +834,12 @@
             { "do": "goto", "path": "/dashboard/overview" },
             { "do": "assertVisible", "target": "@chart" },
             { "do": "assertText", "text": "Recent evaluations" },
+            {
+              "do": "expectDb",
+              "query": "SELECT count(*)::int AS total FROM evaluations WHERE tenant_id = (SELECT tenant_id FROM evaluations WHERE public_id = '{{inertia:props.recentEvaluations.0.id}}')",
+              "column": "total",
+              "inertia": "props.evaluationSummary.total"
+            },
             { "do": "screenshot", "name": "dashboard-overview" },
             { "do": "expectNoConsoleErrors" }
           ]

@@ -103,7 +103,20 @@ export function resolveBaseUrl(map, flags = {}) {
   if (flags['base-url']) return flags['base-url'].replace(/\/$/, '')
   const envName = map.app.baseUrl.env
   if (process.env[envName]) return process.env[envName].replace(/\/$/, '')
+  const pinned = readPinnedBaseUrl(map, flags)
+  if (pinned) return pinned
   return map.app.baseUrl.default.replace(/\/$/, '')
+}
+
+export function baseUrlPath(map, flags = {}) {
+  return join(evidenceDir(map, flags), 'base-url')
+}
+
+export function readPinnedBaseUrl(map, flags = {}) {
+  const path = baseUrlPath(map, flags)
+  if (!existsSync(path)) return null
+  const value = readFileSync(path, 'utf8').trim()
+  return value ? value.replace(/\/$/, '') : null
 }
 
 export function evidenceDir(map, flags = {}) {
@@ -134,6 +147,13 @@ export function substituteTokens(value, ctx = {}) {
       const name = key.slice(4)
       const found = process.env[name]
       return found === undefined ? '' : found
+    }
+    if (key.startsWith('inertia:')) {
+      const path = key.slice('inertia:'.length).trim()
+      const value = path
+        .split('.')
+        .reduce((acc, part) => (acc == null ? acc : acc[part]), ctx.inertia)
+      return value === undefined || value === null ? '' : String(value)
     }
     return match
   })

@@ -136,23 +136,9 @@ Depth follows risk: graders and worker retry/idempotency/lease logic get the dee
 
 Lint and typecheck prove the code compiles. They do not show that a flow runs. Ship evidence instead.
 
-**UI work ends on a screenshot loop.**
-
-1. Start the server without touching the user's port: `pnpm --filter api dev:portless` yields a worktree-prefixed `https://api.localhost:1355/...`. Run `portless list` for the active URL; in worktrees the branch is prepended (e.g. `fix-ui.api.localhost`). Through the proxy, the Vite HMR websocket console error is expected and ignorable — HMR does not route through it.
-2. `node node_modules/.pnpm/playwright@1.63.0/node_modules/screenshot.mjs <url> /tmp/ui-check` writes `<prefix>-viewport.png` and `<prefix>-full.png` and prints browser console/page errors (a favicon 404 is known and ignorable; any other unexplained error is a failure). The script launches the system Chrome at `/Applications/Google Chrome.app` and lives in `apps/api/tmp/`, which is gitignored.
-3. Read the screenshots and inspect layout, spacing, alignment, font loading, badge/status colors, and token compliance (tokens only, hairline borders, no heavy shadows, correct radii). Fix and re-shoot until it is right.
-4. Flash messages and authenticated state are verified through the page's real JSON payload, not the pixels: page data is in `<script data-page="app" type="application/json">` (the attribute is the mount id, not the JSON), `flash` is top-level (`flash.*`, not `props.flash.*`), the dev asset version is always `1`, and a `session.flash()` key other than `success`/`error` reaches the client only once exposed in `InertiaMiddleware.flash()`.
-5. `apps/api/inertia/css/app.css` carries global element selectors (`button`, `header`, `main`, `input`) that leak into any new screen. Prefer `div` wrappers with classes or class-scoped overrides, and confirm by screenshot that nothing leaked.
-
-Port 3333 belongs to the user's `pnpm dev`. Bind elsewhere, and confirm with the user before killing whatever holds it.
-
-**Flow and backend work ends on the self-verification bundle.** Load the `self-verification` skill (`.opencode/skill/self-verification/SKILL.md`).
-
-- Start with `node .opencode/skill/self-verification/scripts/verify.mjs doctor` — one read-only check that the app is reachable, Playwright loads, the DB is up, the saved session is valid, and the map is in sync.
-- `verify.mjs feature <id> [--flow <flowId>]` drives a flow and writes an evidence bundle to `apps/api/tmp/self-verify/<run>/` (gitignored). Mutating flows need `--allow-mutating`. Attach the bundle to the Linear issue as the verification record.
-- `verify.mjs app start`/`app stop` manage a detached dev server (reading `app.devCommand`); `app stop` reaps the process tree, so prefer it over killing by process name. `auth` refreshes the Playwright storage state that tenant-data flows depend on.
-- `feature-map.json` is the canonical site map — routes, features, entry points, gotchas, selectors, shortcuts, runnable flows. After changing routes or UI, run `feature-map.mjs check` for drift, then `sync`/`render`; `render` also writes the generated `features/*.md` recipe pages. `FEATURE-MAP.md` and `features/*.md` are generated output, never hand-edited.
-- Database evidence rides with the UI assertion. `verify.mjs db "SELECT ..."` runs read-only SQL (`--json`, `--file`; `--allow-write` only to fabricate branch state), and the `expectDb` step verb asserts query results inside a flow, so one flow can prove the UI action _and_ the persisted rows — `evaluations.new.start` asserts the run/attempt/result rows after submitting the form. Cast `bigint` columns (`fencing_token::int`) before comparing numbers; `pg` returns them as strings.
+- **UI work ends on a screenshot loop.** Load the `design-system` skill and follow its "Verifying UI" section — server start off port 3333, the `screenshot.mjs` loop, and the token/leak checks.
+- **Flow and backend work ends on the self-verification bundle.** Load the `self-verification` skill (`.opencode/skill/self-verification/SKILL.md`); it owns the `verify.mjs` workflow (`doctor` → `feature` flows → evidence bundle), DB read-back with `expectDb`, and the generated `feature-map.json` site map. Attach the bundle to the Linear issue.
+- Port 3333 belongs to the user's `pnpm dev`. Bind elsewhere (e.g. `verify.mjs app start --port 3334`), and confirm with the user before killing whatever holds it.
 
 ## Architecture
 
@@ -179,11 +165,11 @@ Cloudflare Sandbox + R2 = Isolated execution + artifacts
 
 ### Contract ownership
 
-- `apps/worker/src/run/repository.ts` owns the persistence port; its PostgreSQL/Hyperdrive implementation belongs under `apps/worker/src/adapters/neon/`. The run-execution module lives under `apps/worker/src/run/`, where `index.ts` is its interface.
-- Cloudflare binding types and composition, the Sandbox Durable Object, and R2 adapters live under `apps/worker/src/adapters/cloudflare/`.
-- `ExecutionEnvironment` belongs in `packages/execution`, `AgentHarness` in `packages/agents` (which depends on execution), `Grader`/`GraderResult` in `packages/graders`.
-- Shared persisted configuration and artifact references belong in `packages/shared`. An artifact reference carries a `storage` implementation identifier (such as `r2`) so consumers can tell the backing store apart, plus a generic `key`, content type, and size; provider-specific addressing and storage operations stay inside the adapter.
-- Domain packages do not expose Cloudflare types.
+- `packages/execution` owns `ExecutionEnvironment`; `packages/agents` owns `AgentHarness` (and depends on execution); `packages/graders` owns `Grader`/`GraderResult`; `packages/shared` owns persisted configuration and artifact references.
+- The worker owns the persistence port and the run-execution module; its Neon/Hyperdrive and Cloudflare (bindings, Sandbox Durable Object, R2) implementations are adapters, never imported by the orchestration core.
+- Domain packages never expose Cloudflare types. An artifact reference carries a `storage` implementation identifier (such as `r2`) plus a generic `key`, content type, and size; provider-specific addressing and storage operations stay inside the adapter.
+
+Exact file paths drift on reorg — the technical design's "Worker contract ownership and bindings" section and `graphify-out/` carry the current map; confirm a path in the tree before trusting it.
 
 ## Evaluation principles
 

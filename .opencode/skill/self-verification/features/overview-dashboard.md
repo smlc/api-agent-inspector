@@ -29,7 +29,7 @@ Preconditions:
 
 - **Render the full dashboard.** `overview.dashboard.render` (read-only).
   - Run `node .opencode/skill/self-verification/scripts/verify.mjs feature overview.dashboard --flow render`.
-  - Steps: 1. `goto /dashboard/overview` · 2. `assertVisible @chart` · 3. `assertText "Recent evaluations"` · 4. `screenshot` · 5. `expectNoConsoleErrors`.
+  - Steps: 1. `goto /dashboard/overview` · 2. `assertVisible @chart` · 3. `assertText "Recent evaluations"` · 4. `expectDb sql` · 5. `screenshot` · 6. `expectNoConsoleErrors`.
   - Passes when the flow reports PASS; evidence lands in `apps/api/tmp/self-verify/<timestamp>-overview.dashboard.render/`.
 
 ## Gotchas
