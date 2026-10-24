@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { spawn, spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import http from 'node:http'
 import https from 'node:https'
 import {
+  baseUrlPath,
   evidenceDir,
   expandPath,
   isIgnorableConsoleError,
@@ -15,6 +16,7 @@ import {
   parseArgs,
   paint,
   repoRoot,
+  readPinnedBaseUrl,
   resolveBaseUrl,
   resolveStorageState,
   SKILL_DIR,
@@ -158,7 +160,11 @@ function normalizeCell(value) {
   if (value === null || value === undefined) return null
   if (value instanceof Date) return value.toISOString()
   if (typeof value === 'object') return JSON.stringify(value)
-  return typeof value === 'number' ? value : String(value)
+  if (typeof value === 'number') return value
+  const text = String(value)
+  // Postgres returns bigint/numeric as strings; compare numerically so a flow's
+  // `::int` cast is optional and the same assertion holds on SQLite.
+  return text.trim() !== '' && !Number.isNaN(Number(text)) ? Number(text) : text
 }
 
 function rowMatches(expected, row) {
@@ -423,7 +429,12 @@ async function runFlow({
         break
       }
       case 'expectDb': {
-        const sql = substituteTokens(step.query ?? step.sql, tokenContext)
+        const rawQuery = step.query ?? step.sql
+        const needsInertia =
+          step.inertia !== undefined ||
+          (typeof rawQuery === 'string' && rawQuery.includes('{{inertia:'))
+        const payload = needsInertia ? await readInertia(page, inertiaResponses) : null
+        const sql = substituteTokens(rawQuery, { ...tokenContext, inertia: payload })
         if (!sql) throw new Error('expectDb requires a "query" field')
         const result = await queryDatabase(sql, flags)
         record.db = {
@@ -438,6 +449,7 @@ async function runFlow({
           step.anyRow ? `anyRow=${JSON.stringify(step.anyRow)}` : null,
           step.column ? `column=${step.column}` : null,
           step.values ? `values=${JSON.stringify(step.values)}` : null,
+          step.inertia !== undefined ? `inertia=${step.inertia}` : null,
         ]
           .filter(Boolean)
           .join(' ')
@@ -474,6 +486,20 @@ async function runFlow({
           } else if (!result.rows.some((row) => row[step.column] !== null && row[step.column] !== undefined)) {
             throw new Error(`Column ${step.column} is NULL in every row`)
           }
+        }
+        if (step.inertia !== undefined) {
+          if (!result.rows.length) {
+            throw new Error(`Query returned no rows; cannot compare to inertia ${step.inertia}`)
+          }
+          const column = step.column ?? Object.keys(result.rows[0])[0]
+          const observed = normalizeCell(result.rows[0][column])
+          const expected = normalizeCell(getPath(payload, step.inertia))
+          if (observed !== expected) {
+            throw new Error(
+              `DB ${column} = ${JSON.stringify(result.rows[0][column])}, but inertia ${step.inertia} = ${JSON.stringify(getPath(payload, step.inertia))}`,
+            )
+          }
+          record.observed = `${column}=${JSON.stringify(result.rows[0][column])} == ${step.inertia}`
         }
         break
       }
@@ -705,7 +731,9 @@ async function commandDoctor(map, flags) {
     ? '--base-url'
     : process.env[envName]
       ? `$${envName}`
-      : 'feature-map default'
+      : readPinnedBaseUrl(map, flags)
+        ? 'pinned by `app start --port`'
+        : 'feature-map default'
 
   log.title('Doctor')
   log.info(`  base URL: ${baseUrl} (${baseUrlSource})`)
@@ -733,6 +761,7 @@ async function commandDoctor(map, flags) {
     log.fail(`app unreachable — ${error.message}`)
     log.warn(`  start it with: ${map.app.devCommand}`)
     log.warn(`  ${map.app.portlessHint}`)
+    log.warn('  if the portless URL is not serving, run: verify.mjs app start --port 3334')
     hardFail = true
   }
 
@@ -834,24 +863,40 @@ async function commandApp(map, positionals, flags) {
   const pidFile = join(dir, 'app.pid')
 
   if (sub === 'start') {
-    const command = flags.command ?? map.app.devCommand
+    const portFlag = flags.port
+    const port = portFlag === undefined || portFlag === true ? null : Number(portFlag)
+    if (portFlag !== undefined && (!Number.isInteger(port) || port < 1 || port > 65535)) {
+      log.fail('--port must be an integer between 1 and 65535')
+      process.exitCode = 1
+      return
+    }
+    const command = flags.command ?? (port ? map.app.plainDevCommand : map.app.devCommand)
     mkdirSync(dir, { recursive: true })
     const out = flags.quiet ? 'ignore' : openSync(logFile, 'a')
     const child = spawn('sh', ['-c', command], {
       cwd: repoRoot(),
       detached: true,
+      env: port
+        ? { ...process.env, PORT: String(port), HOST: '127.0.0.1', APP_URL: `http://127.0.0.1:${port}` }
+        : process.env,
       stdio: ['ignore', out, out],
     })
     if (out !== 'ignore') closeSync(out)
     writeFileSync(pidFile, String(child.pid))
+    if (port) writeFileSync(baseUrlPath(map, flags), `http://127.0.0.1:${port}\n`)
+    else rmSync(baseUrlPath(map, flags), { force: true })
     child.unref()
     log.ok(`Started: ${command} (pid ${child.pid})`)
+    if (port) {
+      log.info(`base URL pinned to http://127.0.0.1:${port} — later verify.mjs commands pick it up automatically`)
+    }
     log.info(`logs: ${logFile}`)
     log.info(`wait for it, then: node .opencode/skill/self-verification/scripts/verify.mjs doctor`)
     return
   }
 
   if (sub === 'stop') {
+    rmSync(baseUrlPath(map, flags), { force: true })
     if (!existsSync(pidFile)) {
       log.warn('No app.pid found; nothing to stop')
       return
@@ -1128,11 +1173,11 @@ function printHelp() {
 Usage:
   verify.mjs health [path] [--base-url <url>]
   verify.mjs doctor [--base-url <url>]
-  verify.mjs app <start|stop|status|logs> [--command <cmd>] [--tail <n>] [--grep <text>]
+  verify.mjs app <start|stop|status|logs> [--command <cmd>] [--port <n>] [--tail <n>] [--grep <text>]
   verify.mjs auth [--login]
   verify.mjs shot [path] [--name <n>]
-  verify.mjs db "SELECT ..." [--json]        Run a read-only query against the local database
-  verify.mjs db --file <path.sql> [--json]  Run a read-only query from a file
+  verify.mjs db "SELECT ..." [--json]        Run a read-only query against the app's database
+  verify.mjs db --file <path.sql> [--json]  Run a read-only query from a file (DB_CONNECTION: sqlite or pg)
   verify.mjs flows
   verify.mjs feature <featureId> [--flow <flowId>] [--allow-mutating] [--dry-run]
 
@@ -1145,7 +1190,7 @@ Global flags:
   --slowmo <ms>           Slow down actions
   --strict-tls            Enforce TLS verification (default: ignore)
   --json                  Print check output as JSON (feature-map.mjs)
-  --database-url <url>    Override the Postgres connection string for db/expectDb
+  --database-url <url>    Query Postgres instead of the app's configured connection (db/expectDb)
   --allow-write           Permit non-SELECT statements for db/expectDb (default: read-only)
 `)
 }

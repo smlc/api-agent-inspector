@@ -48,3 +48,14 @@ The product is a dashboard app (sidebar + top bar + content). Screen structure, 
 2. Check `docs/api-agent-readiness-ui-spec.md` for the screen being built.
 3. Style exclusively with tokens from `apps/api/inertia/css/app.css`. The repo currently uses plain CSS — Tailwind is not installed, so don't assume Tailwind utilities are available unless they've been added.
 4. Before finishing, self-check against the "Don't" list in `DESIGN.md`: no heavy shadows, no pure-black body text, no blue large fills, no mixed accents on one component, no off-vocabulary radii, no Satoshi below 36px, no decorative gradients on UI.
+
+## Verifying UI
+
+A screen is not done until it is seen: lint and typecheck do not show that a screen renders. Prove authenticated state and flash with the `self-verification` skill's `doctor` and flow `expectInertia` steps, not with pixels.
+
+1. Start the server without touching the user's port: `pnpm --filter api dev:portless` yields a worktree-prefixed `https://api.localhost:1355/...`. Run `portless list` for the active URL; in worktrees the branch is prepended (e.g. `fix-ui.api.localhost`). Through the proxy the Vite HMR websocket console error is expected and ignorable — HMR does not route through it.
+2. `node node_modules/.pnpm/playwright@1.63.0/node_modules/screenshot.mjs <url> /tmp/ui-check` writes `<prefix>-viewport.png` and `<prefix>-full.png` and prints browser console/page errors (a favicon 404 is known and ignorable; any other unexplained error is a failure). It launches the system Chrome at `/Applications/Google Chrome.app`.
+3. Read the screenshots and check layout, spacing, alignment, font loading, badge/status colors, and token compliance (tokens only, hairline borders, no heavy shadows, correct radii). Fix and re-shoot until it is right.
+4. `apps/api/inertia/css/app.css` carries global element selectors (`button`, `header`, `main`, `input`) that leak into any new screen. Prefer `div` wrappers with classes or class-scoped overrides, and confirm by screenshot that nothing leaked.
+
+Port 3333 belongs to the user's `pnpm dev`. Bind elsewhere (e.g. `verify.mjs app start --port 3334`), and confirm with the user before killing whatever holds it.

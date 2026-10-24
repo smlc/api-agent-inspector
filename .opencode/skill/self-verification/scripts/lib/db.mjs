@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { join } from 'node:path'
+import { isAbsolute, join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { fromRoot, log, repoRoot } from './shared.mjs'
 
@@ -21,18 +21,40 @@ function parseEnvFile(path) {
   return values
 }
 
+function appConnection(env) {
+  return (process.env.DB_CONNECTION ?? env.DB_CONNECTION ?? '').toLowerCase()
+}
+
 export function databaseSettings(flags = {}) {
   const explicit = flags['database-url'] ?? process.env.SELF_VERIFY_DATABASE_URL
-  if (explicit) return { connectionString: explicit, source: '--database-url' }
-
-  if (process.env.DATABASE_URL) {
-    return { connectionString: process.env.DATABASE_URL, source: 'DATABASE_URL' }
+  if (explicit) {
+    if (appConnection(parseEnvFile(fromRoot('apps', 'api', '.env'))) === 'sqlite') {
+      log.warn(
+        '--database-url overrides the app connection: apps/api/.env runs DB_CONNECTION=sqlite, so this queries a different database than the app wrote to',
+      )
+    }
+    return { kind: 'pg', connectionString: explicit, source: '--database-url' }
   }
 
   const fileEnv = {
     ...parseEnvFile(fromRoot('apps', 'api', '.env')),
     ...parseEnvFile(fromRoot('.env')),
     ...parseEnvFile(fromRoot('.env.local')),
+  }
+
+  if (appConnection(fileEnv) === 'sqlite') {
+    const appRoot = fromRoot('apps', 'api')
+    const raw = process.env.DB_FILE ?? fileEnv.DB_FILE ?? join('tmp', 'db.sqlite3')
+    const filename = isAbsolute(raw) ? raw : join(appRoot, raw)
+    return {
+      kind: 'sqlite',
+      filename,
+      source: `apps/api/.env DB_CONNECTION=sqlite → ${relative(repoRoot(), filename)}`,
+    }
+  }
+
+  if (process.env.DATABASE_URL) {
+    return { kind: 'pg', connectionString: process.env.DATABASE_URL, source: 'DATABASE_URL' }
   }
 
   const host = process.env.DB_HOST ?? fileEnv.DB_HOST
@@ -45,6 +67,7 @@ export function databaseSettings(flags = {}) {
       ? `${encodeURIComponent(user)}:${encodeURIComponent(password ?? '')}@`
       : ''
     return {
+      kind: 'pg',
       connectionString: `postgresql://${auth}${host}:${port ?? 5432}/${database ?? ''}`,
       source: 'apps/api/.env DB_*',
     }
@@ -56,6 +79,7 @@ export function databaseSettings(flags = {}) {
   const pgPort = process.env.LOCAL_PG_PORT ?? '5432'
   const pgDatabase = process.env.LOCAL_PG_DATABASE ?? 'api_agent_inspector'
   return {
+    kind: 'pg',
     connectionString: `postgresql://${encodeURIComponent(pgUser)}:${encodeURIComponent(pgPassword)}@${pgHost}:${pgPort}/${pgDatabase}`,
     source: 'LOCAL_PG_* (compose.yaml)',
   }
@@ -106,13 +130,64 @@ async function loadPgModule() {
 export async function queryDatabase(sql, flags = {}) {
   if (!sql || !String(sql).trim()) throw new Error('Empty SQL statement')
   const text = String(sql).trim().replace(/;+\s*$/, '')
-  if (!flags['allow-write'] && !READ_ONLY_HEAD.test(text)) {
+  const readOnly = READ_ONLY_HEAD.test(text)
+  if (!flags['allow-write'] && !readOnly) {
     throw new Error(
       `Refusing to run a non-read-only statement. Start it with SELECT/WITH/EXPLAIN/SHOW, or pass --allow-write.`,
     )
   }
 
   const settings = databaseSettings(flags)
+  if (settings.kind === 'sqlite') return querySqlite(text, settings, readOnly)
+  return queryPostgres(text, settings)
+}
+
+// Flow SQL is written for Postgres (e.g. `count(*)::int`). SQLite has no `::`
+// operator, so drop the cast suffix; SQLite is dynamically typed, so the value
+// is unchanged. Keeps one flow's assertions valid on both connections.
+function stripPostgresCasts(sql) {
+  return sql.replace(/::\s*[A-Za-z_][A-Za-z0-9_]*(?:\s*\([^)]*\))?/g, '')
+}
+
+async function querySqlite(text, settings, readOnly) {
+  if (!existsSync(settings.filename)) {
+    throw new Error(
+      `SQLite database not found at ${settings.filename}. apps/api/.env runs DB_CONNECTION=sqlite, so the app writes there — start the app (or run migrations) first, or pass --database-url to query another database.`,
+    )
+  }
+
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = openSqlite(DatabaseSync, settings.filename, readOnly)
+  try {
+    const statement = db.prepare(stripPostgresCasts(text))
+    if (!readOnly) {
+      const info = statement.run()
+      return { source: settings.source, rowCount: Number(info.changes ?? 0), rows: [], fields: [] }
+    }
+    const rows = statement.all()
+    const fields = rows.length
+      ? Object.keys(rows[0])
+      : typeof statement.columns === 'function'
+        ? statement.columns().map((column) => column.name)
+        : []
+    return { source: settings.source, rowCount: rows.length, rows, fields }
+  } finally {
+    db.close()
+  }
+}
+
+function openSqlite(DatabaseSync, filename, readOnly) {
+  try {
+    return new DatabaseSync(filename, { readOnly })
+  } catch (error) {
+    // A WAL-mode database can refuse a read-only handle; fall back to a read-write
+    // handle, which still only runs statements queryDatabase already vetted.
+    if (readOnly) return new DatabaseSync(filename, { readOnly: false })
+    throw error
+  }
+}
+
+async function queryPostgres(text, settings) {
   const pg = await loadPgModule()
   const client = new pg.Client({
     connectionString: settings.connectionString,

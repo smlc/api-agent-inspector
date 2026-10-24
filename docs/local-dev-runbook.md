@@ -145,3 +145,43 @@ npx wrangler tail api-agent-inspector-evaluation-worker                   # stre
 - `deployments status` should show the new version at 100%. The current production versions are the 2026-10-14 uploads (Evaluation `8c7acdc5-…`, Dispatch `9abba6c2-…`) and predate the PRO-56 catalog.
 - The `DISPATCH_SERVICE_TOKEN` secret is set on both Workers. Rotating it means updating both sides in the same change.
 - `wrangler tail` streams logs from the deployed Worker only, so run it during the evaluation flow, not after it.
+
+### Cloudflare account inspection with `pnpm cf-api`
+
+The `wrangler` CLI does not surface every read (cron schedules, queue consumers, per-version config). `scripts/cf-api.mjs` wraps the Cloudflare REST API and reuses the token Wrangler already holds, so you stop re-deriving it:
+
+```sh
+pnpm cf-api whoami                                                    # account id + token source
+pnpm cf-api GET workers/scripts/api-agent-inspector-evaluation-worker/schedules
+pnpm cf-api GET /accounts/{account}/queues/api-inspector-evaluations
+pnpm cf-api PUT /accounts/{account}/workers/scripts/<worker>/schedules --data '[{"cron":"0 0 * * *"}]'
+```
+
+`{account}` and relative paths resolve to `/accounts/<id>/…`; `--data` takes JSON for POST/PUT/PATCH. The token comes from `wrangler auth token` (which refreshes an expired OAuth token) or `CLOUDFLARE_API_TOKEN`, and is never printed. A `PUT` here mutates production — treat it like a deploy and get approval first.
+
+### Triaging a production evaluation run (read-only)
+
+The **written result is the first place to look**, not a live tail — Neon is the system of record and the worker persists the failure `reason` (since PRO‑57 it carries the underlying cause, e.g. `execution_failed: <detail>`). Query production Neon with the run/attempt/result chain:
+
+```sql
+SELECT e.public_id,
+       r.task_key,
+       r.status        AS run_status,
+       a.attempt,
+       a.status        AS attempt_status,
+       a.failure_category,
+       res.outcome,
+       res.result->>'reason'            AS reason,
+       res.result->>'graderExplanation' AS grader_explanation
+FROM evaluations e
+JOIN evaluation_runs r ON r.evaluation_id = e.id
+LEFT JOIN evaluation_run_attempts a ON a.evaluation_run_id = r.id
+LEFT JOIN evaluation_run_results res ON res.evaluation_run_attempt_id = a.id
+WHERE e.public_id = 'eval_…'
+ORDER BY r.id, a.attempt;
+```
+
+Run it against production with the Neon MCP `run_sql` tool, `psql "$PROD_DATABASE_URL"`, or `verify.mjs db --database-url "$PROD_DATABASE_URL" "<sql>"`.
+
+- To **create** a production evaluation (which produces the `eval_…` id) you need the production control plane UI — there is no scripted trigger, so this is a user action. Once you have the id, the query above answers "what happened" without waiting on logs.
+- If you still need live logs, `npx wrangler tail --format json api-agent-inspector-evaluation-worker > /tmp/tail.log` (run it **during** the flow, then stop it) captures structured events that the written result may not include.

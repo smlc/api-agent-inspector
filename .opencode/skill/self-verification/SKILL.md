@@ -44,9 +44,9 @@ portless list                                        # active URL (branch-prefix
 - There is **no seed data**. `verify.mjs auth` creates a throwaway tenant/user through the real signup flow.
 - **Readiness is not "the process answers".** A database can accept connections while still running its init scripts, and portless can proxy a 404 when no app is behind it. Prove readiness with `doctor` (below); an HTTP 2xx from `/` alone is not enough.
 - Teardown: if you started the app with `verify.mjs app start`, stop it with `verify.mjs app stop` (see [Cleanup](#cleanup)). Leave the user's own server and any Compose container you did not start running.
-- Base URL resolution order: `--base-url` → `$SELF_VERIFY_BASE_URL` → `feature-map.json` `app.baseUrl.default`.
+- Base URL resolution order: `--base-url` → `$SELF_VERIFY_BASE_URL` → the URL pinned by `app start --port` → `feature-map.json` `app.baseUrl.default`.
 - **Port 3333 is reserved** for the user's permanently running dev server. Never bind to it and never kill processes listening on it. Reading state from it is fine (`--base-url http://localhost:3333`).
-- On a machine where the user's server already owns 3333, run a second instance for verification: set `PORT`/`APP_URL` (e.g. `3334`) and pass `--base-url http://localhost:3334`.
+- On a machine where the user's server already owns 3333, start the verification instance directly on a free port: `verify.mjs app start --port 3334`. That runs the plain dev command (`app.plainDevCommand`) with `PORT`/`APP_URL` set and pins the base URL, so later `doctor`/`feature`/`db` calls pick it up without repeating `--base-url`. Use this instead of hand-starting `node ace serve` — the portless URL (`app.devCommand`) can be unreachable or hold a stale registration.
 
 ## Doctor
 
@@ -132,21 +132,22 @@ All helpers are plain Node ESM with no dependencies; run them from the repo root
 
 ## Querying the database
 
-Backend work is not proven by UI assertions alone. `verify.mjs db` runs read-only SQL against the local Postgres, and `expectDb` asserts inside a flow:
+Backend work is not proven by UI assertions alone. `verify.mjs db` runs read-only SQL against **the database the app is configured to write to**, and `expectDb` asserts inside a flow:
 
 ```sh
 node .../verify.mjs db "select id, status, fencing_token from evaluation_runs order by id desc limit 5"
-node .../verify.mjs db --json "select count(*)::int as n from evaluation_run_attempts"
+node .../verify.mjs db --json "select count(*) as n from evaluation_run_attempts"
 node .../verify.mjs db --file path/to/query.sql
 ```
 
-- Connection resolution: `--database-url` → `$SELF_VERIFY_DATABASE_URL` → `$DATABASE_URL` → `DB_*` from `apps/api/.env` → `LOCAL_PG_*` from `compose.yaml`. The resolved source is printed.
+- Connection resolution: `--database-url` → the app's `DB_CONNECTION` (`apps/api/.env`): `sqlite` reads `DB_FILE` (default `apps/api/tmp/db.sqlite3`) via `node:sqlite`; `pg` builds a Postgres URL from `$DATABASE_URL` → `DB_*` (`apps/api/.env`) → `LOCAL_PG_*` (`compose.yaml`). The resolved source and file path are printed — check it matches where the app writes.
+- The default dev app runs **SQLite** (`apps/api/.env` sets `DB_CONNECTION=sqlite`), so no Compose Postgres is needed to read back app state. Bring up Postgres only when `DB_CONNECTION=pg`: `docker compose up -d --wait postgres`, then `pnpm --filter api exec node ace migration:run --connection=pg`.
+- Passing `--database-url` while `apps/api/.env` runs SQLite queries a **different** database than the app wrote to; the tool warns when you do.
 - **Read-only by default.** Statements that do not start with `SELECT`/`WITH`/`EXPLAIN`/`SHOW`/`TABLE`/`VALUES` are refused unless you pass `--allow-write`. Use it when fabricating state to exercise a branch (e.g. expiring a lease), and restore it afterwards.
-- Cast in SQL when comparing numbers: `bigint` comes back as a string, so use `fencing_token::int`.
-- Bring the database up first: `docker compose up -d --wait postgres`, then `pnpm --filter api exec node ace migration:run` with the same `DB_*` variables the dev stack uses.
+- Flow SQL may use Postgres casts (`count(*)::int`); they are stripped on SQLite, so one flow assertion holds on both connections. Numeric results compare numerically, so a `bigint` string from Postgres still matches a number.
 - `verify.mjs app` can manage a server you start yourself:
   ```sh
-  node .../verify.mjs app start            # detached; logs -> apps/api/tmp/self-verify/app.log
+  node .../verify.mjs app start --port 3334   # detached on a free port; pins the base URL
   node .../verify.mjs app logs --grep error --tail 100
   node .../verify.mjs app status
   node .../verify.mjs app stop
@@ -193,10 +194,10 @@ Prefer, in order: **role + accessible name → id → aria-label → semantic cl
 | `expectInertia`         | `path`, `equals?`        | Dot-path into the Inertia payload. **Flash is top-level**: `flash.success`, not `props.flash.success`.                                         |
 | `expectResponse`        | `urlIncludes`, `status?` | A recorded network response matches.                                                                                                           |
 | `expectNoConsoleErrors` | —                        | No non-ignorable console/page errors.                                                                                                          |
-| `expectDb`              | `query`, `rowCount?`, `minRows?`, `row?`, `anyRow?`, `column?`, `values?` | Run a read-only SQL query and assert on its rows. `row` matches columns of the first row; `column` + `values` compares one column across all rows in order. |
+| `expectDb`              | `query`, `rowCount?`, `minRows?`, `row?`, `anyRow?`, `column?`, `values?`, `inertia?` | Run a read-only SQL query and assert on its rows. `row` matches columns of the first row; `column` + `values` compares one column across all rows in order. `inertia` compares the first row's `column` (default: first column) to an Inertia dot-path — the UI↔DB cross-check. |
 | `screenshot`            | `name`, `full?`          | Full-page screenshot into the bundle.                                                                                                          |
 
-`target` is `@elementId` (resolved from the feature's `elements`), a CSS string, or `{ "role": "...", "name": "..." }`. Values support tokens: `{{unique}}`, `{{timestamp}}`, `{{runId}}`, `{{baseUrl}}`, `{{env:NAME}}`.
+`target` is `@elementId` (resolved from the feature's `elements`), a CSS string, or `{ "role": "...", "name": "..." }`. Values and `expectDb.query` support tokens: `{{unique}}`, `{{timestamp}}`, `{{runId}}`, `{{baseUrl}}`, `{{env:NAME}}`, and `{{inertia:props.path}}` (a value from the current page payload, e.g. `{{inertia:props.recentEvaluations.0.id}}` — use it to scope SQL to the signed-in tenant without a hardcoded id).
 
 ## Maintaining the map
 
@@ -255,8 +256,10 @@ The controller/service boundary in `apps/api` is lint-enforced — evidence, not
 ## Gotchas (learned the hard way)
 
 - Adonis Inertia puts **`flash` at the top level** of the page payload, not under `props`.
+- A `session.flash()` key other than `success`/`error` reaches the client only once exposed in `InertiaMiddleware.flash()`.
+- The dev asset `version` in the payload is always `1`; do not assert on it.
 - `script[data-page="app"]` is **not updated** after client-side Inertia navigation. `expectInertia` therefore reads the `X-Inertia` XHR response body; do not parse the DOM tag for post-navigation flash.
 - Vite HMR websocket errors (`WebSocket ... failed`, `WebSocket closed without opened`) and favicon 404s are expected through portless and are filtered. Do not treat them as failures.
 - A centered modal covers the middle of a full-screen overlay; click the overlay at a corner `position`.
 - The overview page has three states (get-started / first-evaluation / full dashboard); which elements exist depends on tenant data. Per-feature traps are in each `features/<feature>.md` **Gotchas** section.
-- UI changes still require the `design-system` skill and the AGENTS.md screenshot loop. This skill gives evidence; it does not replace design review.
+- UI changes still require the `design-system` skill (its "Verifying UI" section). This skill gives evidence; it does not replace design review.
