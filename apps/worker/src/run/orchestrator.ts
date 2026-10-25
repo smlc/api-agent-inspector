@@ -7,6 +7,7 @@ import type {
   EnvironmentHandle,
   EnvironmentManifest,
   ExecutionEnvironment,
+  OutboundCredentialTarget,
   SandboxInstanceType,
   SecureCredentialInjector,
 } from "@api-agent-inspector/execution";
@@ -292,6 +293,10 @@ const runAttempt = Effect.fnUntraced(function* (
     evaluationId: persistedRun.evaluationId,
     runId: persistedRun.runId,
   };
+  const credentialProvisioning = findRunCredentialProvisioning(
+    persistedRun.configurationSnapshot,
+    persistedRun.runId,
+  );
 
   const environment = yield* Effect.acquireRelease(
     stage(() =>
@@ -302,6 +307,7 @@ const runAttempt = Effect.fnUntraced(function* (
         allowInternet: target.execution.networkPolicy.allowInternet,
         allowedHosts: target.execution.networkPolicy.allowedHosts,
         instance,
+        outboundCredentials: outboundCredentialTargets(credentialProvisioning),
       }),
     ),
     (environment) =>
@@ -325,10 +331,7 @@ const runAttempt = Effect.fnUntraced(function* (
       manifest,
       environment,
       execution: deps.execution,
-      credentialProvisioning: findRunCredentialProvisioning(
-        persistedRun.configurationSnapshot,
-        persistedRun.runId,
-      ),
+      credentialProvisioning,
       credentialScope: scope,
     }),
   );
@@ -472,6 +475,19 @@ const release = (
 type ResolvedExecutionResources =
   | { kind: "resolved"; instance: SandboxInstanceType }
   | { kind: "rejected"; reason: string };
+
+function outboundCredentialTargets(
+  provisioning: EvaluationCredentialProvisioning | undefined,
+): OutboundCredentialTarget[] {
+  if (
+    provisioning === undefined ||
+    provisioning.injection.kind !== "outbound_header"
+  ) {
+    return [];
+  }
+  const { host, header, prefix } = provisioning.injection;
+  return [{ host, header, ...(prefix === undefined ? {} : { prefix }) }];
+}
 
 function resolveExecutionResourceLimits(
   limits: EvaluationTargetConfiguration["execution"]["resourceLimits"],

@@ -5,6 +5,7 @@ import type {
   ExecOptions,
   ExecResult,
   ExecutionEnvironment,
+  OutboundCredentialTarget,
   SandboxInstanceType,
   SecureCredentialInjector,
 } from "@api-agent-inspector/execution";
@@ -28,9 +29,14 @@ const defaultExecResult: ExecResult = {
 };
 
 function targetKey(target: CredentialInjectionTarget): string {
-  return target.kind === "environment"
-    ? `environment:${target.name}`
-    : `file:${target.path}`;
+  switch (target.kind) {
+    case "environment":
+      return `environment:${target.name}`;
+    case "file":
+      return `file:${target.path}`;
+    case "outbound_header":
+      return `outbound_header:${target.host}`;
+  }
 }
 
 export class InMemoryExecutionEnvironment
@@ -38,6 +44,13 @@ export class InMemoryExecutionEnvironment
 {
   readonly files = new Map<string, string>();
   readonly secrets = new Map<string, string>();
+  readonly outboundCredentials = new Map<
+    string,
+    { host: string; header: string; prefix?: string; value: string }
+  >();
+  readonly injectedOutboundCredentials: Array<{ host: string; value: string }> =
+    [];
+  outboundCredentialTargets: OutboundCredentialTarget[] = [];
   readonly writes: WriteRecording[] = [];
   readonly execs: ExecRecording[] = [];
   readonly reads: string[] = [];
@@ -62,6 +75,7 @@ export class InMemoryExecutionEnvironment
     this.allowInternet = input.allowInternet;
     this.allowedHosts = input.allowedHosts;
     this.instance = input.instance;
+    this.outboundCredentialTargets = input.outboundCredentials ?? [];
     return { id: "in-memory-environment" };
   }
 
@@ -113,6 +127,7 @@ export class InMemoryExecutionEnvironment
     }
     this.destroyed = true;
     this.secrets.clear();
+    this.outboundCredentials.clear();
   }
 
   async injectSecret(
@@ -120,6 +135,19 @@ export class InMemoryExecutionEnvironment
     target: CredentialInjectionTarget,
     secretValue: string,
   ): Promise<void> {
+    if (target.kind === "outbound_header") {
+      this.outboundCredentials.set(target.host, {
+        host: target.host,
+        header: target.header,
+        ...(target.prefix === undefined ? {} : { prefix: target.prefix }),
+        value: secretValue,
+      });
+      this.injectedOutboundCredentials.push({
+        host: target.host,
+        value: secretValue,
+      });
+      return;
+    }
     this.secrets.set(targetKey(target), secretValue);
   }
 
@@ -127,6 +155,10 @@ export class InMemoryExecutionEnvironment
     _environment: EnvironmentHandle,
     target: CredentialInjectionTarget,
   ): Promise<void> {
+    if (target.kind === "outbound_header") {
+      this.outboundCredentials.delete(target.host);
+      return;
+    }
     this.secrets.delete(targetKey(target));
   }
 }

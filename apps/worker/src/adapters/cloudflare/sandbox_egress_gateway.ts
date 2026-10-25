@@ -1,22 +1,48 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { CloudflareEvaluationWorkerEnvironment } from "./cloudflare_environment.js";
 
+export interface SandboxEgressCredential {
+  host: string;
+  header: string;
+  prefix?: string;
+  value: string;
+}
+
 export interface SandboxEgressGatewayProps {
+  allowInternet: boolean;
   allowedHosts: readonly string[];
+  credentials: readonly SandboxEgressCredential[];
 }
 
 /**
- * Deny-by-default egress proxy for intercepting sandbox hosts. The Durable
- * Object registers one interception per allowed host, so the container can only
- * reach those hosts; this entrypoint re-checks the destination before proxying.
+ * Deny-by-default egress proxy for intercepted sandbox hosts. It attaches
+ * per-run credentials to outbound requests so the secret never enters the
+ * sandbox, then applies the run's egress policy to hosts without a credential.
  */
 export class SandboxEgressGateway extends WorkerEntrypoint<
   CloudflareEvaluationWorkerEnvironment,
   SandboxEgressGatewayProps
 > {
   async fetch(request: Request): Promise<Response> {
-    const hostname = new URL(request.url).hostname;
-    if (!this.ctx.props.allowedHosts.includes(hostname)) {
+    const url = new URL(request.url);
+    const hostnames = new Set([url.hostname, url.host]);
+    const credential = this.ctx.props.credentials.find((entry) =>
+      hostnames.has(entry.host),
+    );
+
+    if (credential !== undefined) {
+      const headers = new Headers(request.headers);
+      headers.set(
+        credential.header,
+        `${credential.prefix ?? ""}${credential.value}`,
+      );
+      return fetch(request, { headers });
+    }
+
+    const allowed =
+      this.ctx.props.allowInternet ||
+      this.ctx.props.allowedHosts.some((host) => hostnames.has(host));
+    if (!allowed) {
       return new Response("Blocked by the sandbox egress policy", {
         status: 403,
       });

@@ -154,7 +154,7 @@ Treat the sandbox as ephemeral execution state. Neon PostgreSQL is the source of
 
 ## Sandbox image and per-run input parameterization
 
-Sandboxes have no run-time egress, so every input is classified into one of three tiers.
+Sandboxes are pinned rather than fetched at run time, so every input is classified into one of three tiers. Runs may reach the network by default, but anything an agent fetches live is outside the pin and weakens reproducibility.
 
 1. **Baked into the image at deploy time.** `wrangler.jsonc` named images use
    `build_vars` to fill Dockerfile `ARG` placeholders: the base runtime
@@ -185,7 +185,12 @@ fail-closed comparison — the installed runtime against the persisted run manif
 ### Sandbox resource limits and egress enforcement
 
 `execution.resourceLimits` and `execution.networkPolicy` are enforced when the
-Container starts, not merely recorded:
+Container starts, not merely recorded. The **default policy allows all egress**:
+the control plane creates evaluations with `allowInternet: true` and an empty
+allowlist, so an agent can reach any host it needs (model gateway, documentation,
+package registries). Restricting egress is an explicit opt-in: setting
+`allowInternet: false` with a non-empty `allowedHosts` switches the sandbox to a
+deny-by-default allowlist.
 
 - **Instance size.** Resource limits map to the smallest Cloudflare Container
   instance that meets the requested vCPU, memory, and disk, floored at
@@ -194,15 +199,32 @@ Container starts, not merely recorded:
   (`specification_resource_limits_unsupported`) before provisioning. The pure
   mapping lives in `packages/execution` (`resolveSandboxInstanceType`).
 - **Internet.** `networkPolicy.allowInternet` maps to `container.start({ enableInternet })`.
-- **Host allowlist.** A non-empty `allowedHosts` is enforced deny-by-default by
+  `true` gives the container full egress and skips interception; `false` starts it
+  without internet, so only intercepted hosts are reachable.
+- **Host allowlist (opt-in restriction).** When `allowInternet` is `false` and
+  `allowedHosts` is non-empty, the policy is enforced deny-by-default by
   registering `container.interceptOutboundHttps(host, SandboxEgressGateway)` for
-  each host before the container starts; with `enableInternet: false` only those
-  hosts are reachable, and the `SandboxEgressGateway` Worker entrypoint re-checks
-  the destination hostname before proxying. Allowed hosts must be bare hostnames
-  (no scheme, path, or wildcard). The runtime CA at
+  each host before the container starts. The `SandboxEgressGateway` Worker
+  entrypoint re-checks the destination hostname before proxying, and allowed hosts
+  must be bare hostnames (no scheme, path, or wildcard). The runtime CA at
   `/etc/cloudflare/certs/cloudflare-containers-ca.crt` is installed into the
   system trust store so `curl`/Go trust intercepted TLS, and the image sets
   `NODE_EXTRA_CA_CERTS` to the system bundle so Node-based agents do too.
+- **Credential injection.** Evaluation credentials are attached by the egress
+  gateway, not written into the sandbox. The run snapshot records a secret-free
+  `outbound_header` target (`host`, `header`, optional `prefix`); the orchestrator
+  resolves those targets before the container starts so the DO can intercept the
+  host and trust the runtime CA, and the credential provider later supplies only
+  the value. The value lives in Durable Object storage and in the gateway's
+  loopback props, never in the container. The control plane maps the declared auth
+  method to a header (`bearer_token` → `Authorization: Bearer`, `api_key` →
+  `X-API-Key`, `basic_auth` → `Authorization: Basic`). Revocation deletes the
+  stored value and re-registers the intercept without it. Environment/file
+  injection remains available as an escape hatch for tools that must read a local
+  token.
+- **Missing policy.** The orchestrator always passes an explicit policy; at the
+  adapter boundary an omitted `allowInternet` is treated as restricted, so a
+  caller that forgets the field cannot silently open egress.
 
 ## Two-environment model
 
@@ -217,7 +239,7 @@ Coding-agent sandbox ───────► Customer API sandbox
        └── code, tests, logs          └── API state, webhooks, fixtures
 ```
 
-Credentials must be evaluation-scoped, injected securely, redacted from logs, and restricted by network policy. Prefer short-lived credentials or a credential proxy where practical.
+Credentials must be evaluation-scoped, injected securely, redacted from logs, and restricted by network policy. Prefer short-lived credentials or a credential proxy where practical. Where the credential is only needed for outbound API calls, the egress gateway attaches it outside the sandbox (see "Credential injection" below), so the workload never holds the secret.
 
 ## Agent harness abstraction
 

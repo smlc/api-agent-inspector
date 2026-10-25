@@ -1,7 +1,9 @@
 import { nanoid } from 'nanoid'
 import type {
   CreateEvaluationRequest,
+  CredentialInjectionTarget,
   EvaluationAreaId,
+  EvaluationAuthMethod,
   EvaluationConfigurationSnapshot,
   EvaluationCredentialProvisioning,
   EvaluationTaskSnapshot,
@@ -26,6 +28,28 @@ const taskKeysByArea: Record<EvaluationAreaId, string[]> = {
 
 const defaultGraderId = 'builtin.api-readiness'
 const credentialLifetimeMs = 15 * 60 * 1000
+
+const outboundHeaderByAuthMethod: Record<
+  EvaluationAuthMethod,
+  { header: string; prefix?: string }
+> = {
+  bearer_token: { header: 'authorization', prefix: 'Bearer ' },
+  api_key: { header: 'x-api-key' },
+  basic_auth: { header: 'authorization', prefix: 'Basic ' },
+}
+
+function outboundHeaderInjection(
+  authMethod: EvaluationAuthMethod,
+  sandboxUrl: string
+): CredentialInjectionTarget {
+  const { header, prefix } = outboundHeaderByAuthMethod[authMethod]
+  return {
+    kind: 'outbound_header',
+    host: new URL(sandboxUrl).host.toLowerCase(),
+    header,
+    ...(prefix === undefined ? {} : { prefix }),
+  }
+}
 
 function pin(displayValue: string): ImmutableVersionPin {
   return {
@@ -67,7 +91,7 @@ export default class CreateEvaluationService {
       lifetime: { issuedAt: issuedAt.toISOString(), expiresAt: expiresAt.toISOString() },
       revocation: { revocable: true, revocationRef: `revoke_${run.publicId}` },
       audit: { auditId: `audit_${run.publicId}` },
-      injection: { kind: 'environment', name: 'API_CREDENTIAL' },
+      injection: outboundHeaderInjection(payload.authentication.method, payload.sandbox.url),
     }))
 
     const configurationSnapshot: EvaluationConfigurationSnapshot =

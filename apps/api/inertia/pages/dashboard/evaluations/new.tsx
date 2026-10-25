@@ -80,19 +80,7 @@ function pin(displayValue: string) {
   }
 }
 
-function buildSharedPins(
-  apiVersion: string,
-  sdkName: string,
-  sdkVersion: string,
-  sandboxUrl: string
-) {
-  let host = 'sandbox.acme.com'
-  try {
-    host = new URL(sandboxUrl).host
-  } catch {
-    host = 'sandbox.acme.com'
-  }
-
+function buildSharedPins(apiVersion: string, sdkName: string, sdkVersion: string) {
   return {
     api: pin(apiVersion),
     documentation: pin(`${apiVersion}-docs`),
@@ -101,7 +89,7 @@ function buildSharedPins(
       runtime: pin('go1.24'),
       timeoutMs: 300000,
       resourceLimits: { cpuCores: 2, memoryMb: 1024, diskMb: 2048 },
-      networkPolicy: { allowInternet: false, allowedHosts: [host] },
+      networkPolicy: { allowInternet: true, allowedHosts: [] },
     },
   }
 }
@@ -151,7 +139,7 @@ export default function EvaluationNew({ api, csrfToken }: { api: ApiSummary; csr
         apiId: api.id,
         agentIds: selectedAgents,
         areaIds: selectedAreas,
-        shared: buildSharedPins(apiVersion, sdkName, sdkVersion, sandboxUrl),
+        shared: buildSharedPins(apiVersion, sdkName, sdkVersion),
         authentication: {
           method: authMethodValues[authMethod as keyof typeof authMethodValues],
         },

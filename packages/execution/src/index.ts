@@ -327,6 +327,12 @@ export function serializeEnvironmentManifest(
   return JSON.stringify(normalizeEnvironmentManifest(value));
 }
 
+export interface OutboundCredentialTarget {
+  host: string;
+  header: string;
+  prefix?: string;
+}
+
 export interface CreateEnvironmentInput {
   evaluationId: string;
   runId: string;
@@ -334,6 +340,7 @@ export interface CreateEnvironmentInput {
   allowInternet?: boolean;
   allowedHosts?: string[];
   instance?: SandboxInstanceType;
+  outboundCredentials?: OutboundCredentialTarget[];
 }
 
 export interface ExecOptions {

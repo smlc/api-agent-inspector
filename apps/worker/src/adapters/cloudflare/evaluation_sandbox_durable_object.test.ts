@@ -167,7 +167,11 @@ describe("EvaluationSandboxDurableObject", () => {
     } as never);
 
     expect(ctx.exports.SandboxEgressGateway).toHaveBeenCalledWith({
-      props: { allowedHosts: ["api.example.test", "docs.example.test"] },
+      props: {
+        allowInternet: false,
+        allowedHosts: ["api.example.test", "docs.example.test"],
+        credentials: [],
+      },
     });
     expect(container.interceptOutboundHttps.mock.calls).toEqual([
       ["api.example.test", gateway],
@@ -238,6 +242,93 @@ describe("EvaluationSandboxDurableObject", () => {
       image: "workspace-image",
       instance: "standard-3",
       enableInternet: false,
+    });
+  });
+
+  it("declares credential hosts at create so the CA exists before the agent runs", async () => {
+    const { object, container, ctx, gateway } = createObject(false);
+
+    await object.create({
+      allowInternet: true,
+      allowedHosts: [],
+      instance: "standard-1",
+      outboundCredentials: [
+        {
+          host: "api.example.test",
+          header: "authorization",
+          prefix: "Bearer ",
+        },
+      ],
+    } as never);
+
+    expect(container.interceptOutboundHttps.mock.calls).toEqual([
+      ["api.example.test", gateway],
+    ]);
+    expect(ctx.exports.SandboxEgressGateway).toHaveBeenCalledWith({
+      props: { allowInternet: true, allowedHosts: [], credentials: [] },
+    });
+    expect(execCalls.at(-1)?.command.join(" ")).toContain(
+      "update-ca-certificates",
+    );
+  });
+
+  it("injects outbound credentials without writing the secret into the sandbox", async () => {
+    const { object, storage, container, ctx, gateway } = createObject(false);
+    await object.create({ allowInternet: true, allowedHosts: [] } as never);
+    execCalls.length = 0;
+
+    await object.injectSecret(
+      {
+        kind: "outbound_header",
+        host: "api.example.test",
+        header: "authorization",
+        prefix: "Bearer ",
+      },
+      "synthetic-secret",
+    );
+
+    expect(storage.entries.has("outbound-credential:api.example.test")).toBe(
+      true,
+    );
+    expect(container.interceptOutboundHttps).toHaveBeenCalledWith(
+      "api.example.test",
+      gateway,
+    );
+    expect(ctx.exports.SandboxEgressGateway).toHaveBeenLastCalledWith({
+      props: {
+        allowInternet: true,
+        allowedHosts: [],
+        credentials: [
+          {
+            host: "api.example.test",
+            header: "authorization",
+            prefix: "Bearer ",
+            value: "synthetic-secret",
+          },
+        ],
+      },
+    });
+    expect(
+      execCalls.some((call) =>
+        call.command.join(" ").includes("synthetic-secret"),
+      ),
+    ).toBe(false);
+  });
+
+  it("revokes an outbound credential by re-registering the handler without it", async () => {
+    const { object, ctx } = createObject(false);
+    await object.create({ allowInternet: true, allowedHosts: [] } as never);
+    const target = {
+      kind: "outbound_header" as const,
+      host: "api.example.test",
+      header: "authorization",
+    };
+    await object.injectSecret(target, "synthetic-secret");
+
+    await object.clearSecret(target);
+
+    expect(ctx.exports.SandboxEgressGateway).toHaveBeenLastCalledWith({
+      props: { allowInternet: true, allowedHosts: [], credentials: [] },
     });
   });
 

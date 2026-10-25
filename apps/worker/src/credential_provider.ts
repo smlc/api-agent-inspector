@@ -61,9 +61,14 @@ function sameScope(
 }
 
 function targetKey(target: CredentialInjectionTarget): string {
-  return target.kind === "environment"
-    ? `environment:${target.name}`
-    : `file:${target.path}`;
+  switch (target.kind) {
+    case "environment":
+      return `environment:${target.name}`;
+    case "file":
+      return `file:${target.path}`;
+    case "outbound_header":
+      return `outbound_header:${target.host}`;
+  }
 }
 
 export async function provisionAgentRunCredentials(

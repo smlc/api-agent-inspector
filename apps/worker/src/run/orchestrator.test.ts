@@ -694,4 +694,38 @@ describe("EvaluationRunOrchestrator", () => {
     expect(repository.phases).toEqual([]);
     expect(execution.instance).toBeUndefined();
   });
+
+  it("routes credentials through the outbound handler when the snapshot asks for it", async () => {
+    const { execution, credentials, orchestrator } = build();
+    const claim = claimFor();
+    claim.persistedRun.configurationSnapshot = {
+      ...snapshot,
+      credentialProvisioning: snapshot.credentialProvisioning.map((entry) => ({
+        ...entry,
+        injection: {
+          kind: "outbound_header" as const,
+          host: "api.example.test",
+          header: "authorization",
+          prefix: "Bearer ",
+        },
+      })),
+    };
+
+    const executionOutcome = await execute(orchestrator, claim);
+
+    expect(executionOutcome.result).toMatchObject({ outcome: "completed" });
+    expect(execution.outboundCredentialTargets).toEqual([
+      {
+        host: "api.example.test",
+        header: "authorization",
+        prefix: "Bearer ",
+      },
+    ]);
+    expect(execution.injectedOutboundCredentials).toEqual([
+      { host: "api.example.test", value: "synthetic-secret" },
+    ]);
+    expect(execution.secrets.size).toBe(0);
+    expect(execution.outboundCredentials.size).toBe(0);
+    expect(credentials.provisionedCredentialRefs).toEqual([credentialRef]);
+  });
 });

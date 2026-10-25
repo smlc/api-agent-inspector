@@ -4,6 +4,7 @@ import type {
   CreateEnvironmentInput,
   ExecOptions,
   ExecResult,
+  OutboundCredentialTarget,
   SandboxInstanceType,
 } from "@api-agent-inspector/execution";
 import type { CredentialInjectionTarget } from "@api-agent-inspector/shared";
@@ -14,14 +15,22 @@ import type { CloudflareEvaluationWorkerEnvironment } from "./cloudflare_environ
 const WORKSPACE = "/workspace";
 const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
 const ENVIRONMENT_SECRET_KEY_PREFIX = "injected-environment-secret:";
+const OUTBOUND_CREDENTIAL_KEY_PREFIX = "outbound-credential:";
 const STARTUP_POLICY_KEY = "sandbox-startup-policy";
 const EGRESS_CA_PATH = "/etc/cloudflare/certs/cloudflare-containers-ca.crt";
 const EGRESS_CA_TRUST_TIMEOUT_SECONDS = 120;
+const EGRESS_CA_WAIT_ATTEMPTS = 20;
+const EGRESS_CA_WAIT_INTERVAL_SECONDS = 0.5;
 
 interface SandboxStartupPolicy {
   allowInternet: boolean;
   allowedHosts: string[];
   instance: SandboxInstanceType;
+  outboundCredentials: OutboundCredentialTarget[];
+}
+
+interface OutboundCredentialRule extends OutboundCredentialTarget {
+  value: string;
 }
 
 const normalizeWorkspacePath = (path: string, allowRoot = false): string => {
@@ -51,11 +60,15 @@ const normalizeWorkspacePath = (path: string, allowRoot = false): string => {
   return `/${segments.join("/")}`;
 };
 
+const blocksEgress = (policy: SandboxStartupPolicy): boolean =>
+  policy.allowedHosts.length > 0 || policy.outboundCredentials.length > 0;
+
 export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEvaluationWorkerEnvironment> {
   private readonly container: Container;
   private readonly files: Files;
   private startPromise: Promise<void> | null = null;
   private policy: SandboxStartupPolicy | null = null;
+  private trustedEgressCertificate = false;
 
   constructor(
     ctx: DurableObjectState,
@@ -80,7 +93,6 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
     await this.ctx.storage.put(STARTUP_POLICY_KEY, policy);
     await this.ensureRunning(policy);
     await this.files.mkdir(WORKSPACE, { recursive: true });
-    await this.trustEgressCertificate(policy);
   }
 
   async writeFile(path: string, content: string | Uint8Array): Promise<void> {
@@ -143,14 +155,18 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
   }
 
   async destroy(): Promise<void> {
-    const stored = await this.ctx.storage.list({
-      prefix: ENVIRONMENT_SECRET_KEY_PREFIX,
-    });
+    const stored = await Promise.all([
+      this.ctx.storage.list({ prefix: ENVIRONMENT_SECRET_KEY_PREFIX }),
+      this.ctx.storage.list({ prefix: OUTBOUND_CREDENTIAL_KEY_PREFIX }),
+    ]);
     await Promise.all(
-      [...stored.keys()].map((key) => this.ctx.storage.delete(key)),
+      stored.flatMap((entries) =>
+        [...entries.keys()].map((key) => this.ctx.storage.delete(key)),
+      ),
     );
     await this.ctx.storage.delete(STARTUP_POLICY_KEY);
     this.policy = null;
+    this.trustedEgressCertificate = false;
     if (this.container.running) {
       await this.container.destroy();
     }
@@ -161,6 +177,25 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
     secretValue: string,
   ): Promise<void> {
     await this.ensureRunning();
+
+    if (target.kind === "outbound_header") {
+      if (secretValue.length === 0) {
+        throw new Error("Cannot inject an empty outbound credential");
+      }
+      await this.ctx.storage.put(
+        `${OUTBOUND_CREDENTIAL_KEY_PREFIX}${target.host}`,
+        {
+          host: target.host,
+          header: target.header,
+          ...(target.prefix === undefined ? {} : { prefix: target.prefix }),
+          value: secretValue,
+        } satisfies OutboundCredentialRule,
+      );
+      const policy = await this.trackOutboundCredential(target);
+      await this.registerEgressIntercepts(policy);
+      await this.ensureEgressCertificate(policy);
+      return;
+    }
 
     if (target.kind === "environment") {
       if (!/^[A-Z][A-Z0-9_]*$/.test(target.name)) {
@@ -189,6 +224,14 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
   }
 
   async clearSecret(target: CredentialInjectionTarget): Promise<void> {
+    if (target.kind === "outbound_header") {
+      await this.ctx.storage.delete(
+        `${OUTBOUND_CREDENTIAL_KEY_PREFIX}${target.host}`,
+      );
+      await this.registerEgressIntercepts(await this.startupPolicy());
+      return;
+    }
+
     if (target.kind === "environment") {
       await this.ctx.storage.delete(
         `${ENVIRONMENT_SECRET_KEY_PREFIX}${target.name}`,
@@ -212,6 +255,7 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
       allowInternet: input.allowInternet ?? false,
       allowedHosts: [...new Set(input.allowedHosts ?? [])],
       instance: input.instance ?? SANDBOX_CONTAINER_INSTANCE,
+      outboundCredentials: [...(input.outboundCredentials ?? [])],
     };
   }
 
@@ -219,14 +263,28 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
     if (this.policy !== null) {
       return this.policy;
     }
-    const stored =
-      await this.ctx.storage.get<SandboxStartupPolicy>(STARTUP_POLICY_KEY);
-    this.policy = stored ?? {
-      allowInternet: false,
-      allowedHosts: [],
-      instance: SANDBOX_CONTAINER_INSTANCE,
+    const stored = await this.ctx.storage.get<Partial<SandboxStartupPolicy>>(
+      STARTUP_POLICY_KEY,
+    );
+    this.policy = {
+      allowInternet: stored?.allowInternet ?? false,
+      allowedHosts: stored?.allowedHosts ?? [],
+      instance: stored?.instance ?? SANDBOX_CONTAINER_INSTANCE,
+      outboundCredentials: stored?.outboundCredentials ?? [],
     };
     return this.policy;
+  }
+
+  private async trackOutboundCredential(
+    target: OutboundCredentialTarget,
+  ): Promise<SandboxStartupPolicy> {
+    const policy = await this.startupPolicy();
+    if (policy.outboundCredentials.some((entry) => entry.host === target.host)) {
+      return policy;
+    }
+    policy.outboundCredentials.push(target);
+    await this.ctx.storage.put(STARTUP_POLICY_KEY, policy);
+    return policy;
   }
 
   private async environmentSecrets(): Promise<Record<string, string>> {
@@ -241,22 +299,57 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
     );
   }
 
-  private async trustEgressCertificate(
+  private async outboundCredentialRules(): Promise<OutboundCredentialRule[]> {
+    const stored = await this.ctx.storage.list<OutboundCredentialRule>({
+      prefix: OUTBOUND_CREDENTIAL_KEY_PREFIX,
+    });
+    return [...stored.values()];
+  }
+
+  private async registerEgressIntercepts(
     policy: SandboxStartupPolicy,
   ): Promise<void> {
-    if (policy.allowedHosts.length === 0) {
+    const credentials = await this.outboundCredentialRules();
+    const hosts = new Set<string>([
+      ...policy.allowedHosts,
+      ...policy.outboundCredentials.map((target) => target.host),
+      ...credentials.map((credential) => credential.host),
+    ]);
+    if (hosts.size === 0) {
       return;
     }
 
+    const gateway = this.ctx.exports.SandboxEgressGateway({
+      props: {
+        allowInternet: policy.allowInternet,
+        allowedHosts: policy.allowedHosts,
+        credentials,
+      },
+    });
+    for (const host of hosts) {
+      await this.container.interceptOutboundHttps(host, gateway);
+    }
+  }
+
+  private async ensureEgressCertificate(
+    policy: SandboxStartupPolicy,
+  ): Promise<void> {
+    if (!blocksEgress(policy) || this.trustedEgressCertificate) {
+      return;
+    }
+
+    // The runtime CA appears once an HTTPS intercept is registered; wait for it
+    // instead of racing the sidecar.
     const process = await this.container.exec([
       "sh",
       "-c",
-      `timeout ${EGRESS_CA_TRUST_TIMEOUT_SECONDS} sh -c "cp ${EGRESS_CA_PATH} /usr/local/share/ca-certificates/cloudflare-containers-ca.crt && update-ca-certificates"`,
+      `for i in $(seq 1 ${EGRESS_CA_WAIT_ATTEMPTS}); do [ -f ${EGRESS_CA_PATH} ] && break; sleep ${EGRESS_CA_WAIT_INTERVAL_SECONDS}; done; timeout ${EGRESS_CA_TRUST_TIMEOUT_SECONDS} sh -c "cp ${EGRESS_CA_PATH} /usr/local/share/ca-certificates/cloudflare-containers-ca.crt && update-ca-certificates"`,
     ]);
     const output = await process.output();
     if (output.exitCode !== 0) {
       throw new Error("Failed to trust the sandbox egress CA certificate");
     }
+    this.trustedEgressCertificate = true;
   }
 
   private async ensureRunning(policy?: SandboxStartupPolicy): Promise<void> {
@@ -275,14 +368,8 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
   }
 
   private async startContainer(policy: SandboxStartupPolicy): Promise<void> {
-    if (policy.allowedHosts.length > 0) {
-      const gateway = this.ctx.exports.SandboxEgressGateway({
-        props: { allowedHosts: policy.allowedHosts },
-      });
-      for (const host of policy.allowedHosts) {
-        await this.container.interceptOutboundHttps(host, gateway);
-      }
-    }
+    this.trustedEgressCertificate = false;
+    await this.registerEgressIntercepts(policy);
 
     this.container.start({
       image: this.container.images.workspace,
@@ -290,5 +377,6 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
       enableInternet: policy.allowInternet,
     });
     await this.container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
+    await this.ensureEgressCertificate(policy);
   }
 }

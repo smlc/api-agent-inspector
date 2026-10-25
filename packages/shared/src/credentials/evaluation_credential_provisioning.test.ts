@@ -62,4 +62,51 @@ describe("evaluation credential provisioning", () => {
     );
   });
 
+  it("accepts outbound header injection and keeps the secret out of metadata", () => {
+    const provisioning = {
+      ...validCredentialProvisioning,
+      injection: {
+        kind: "outbound_header" as const,
+        host: " API.Example.com ",
+        header: "Authorization",
+        prefix: "Bearer ",
+      },
+    };
+
+    expect(validateEvaluationCredentialProvisioning(provisioning)).toEqual([]);
+    expect(
+      normalizeEvaluationCredentialProvisioning(provisioning).injection,
+    ).toEqual({
+      kind: "outbound_header",
+      host: "api.example.com",
+      header: "authorization",
+      prefix: "Bearer ",
+    });
+  });
+
+  it("rejects outbound header targets that cannot be enforced", () => {
+    const issues = validateEvaluationCredentialProvisioning({
+      ...validCredentialProvisioning,
+      injection: {
+        kind: "outbound_header",
+        host: "https://api.example.com/v1",
+        header: "not a header",
+        prefix: 42,
+      },
+    });
+
+    expect(issues).toEqual(
+      expect.arrayContaining([
+        {
+          field: "injection.host",
+          message: "must be a hostname without a scheme, path, or wildcard",
+        },
+        {
+          field: "injection.header",
+          message: "must be a valid HTTP header name",
+        },
+        { field: "injection.prefix", message: "must be a string" },
+      ]),
+    );
+  });
 });
