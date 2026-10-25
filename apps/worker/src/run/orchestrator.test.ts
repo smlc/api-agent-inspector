@@ -305,7 +305,11 @@ describe("EvaluationRunOrchestrator", () => {
     expect(execution.secrets.size).toBe(0);
     expect(execution.allowInternet).toBe(false);
     expect(execution.allowedHosts).toEqual(["api.example.test"]);
-    expect(execution.instance).toBe("standard-2");
+    expect(execution.resourceLimits).toEqual({
+      cpuCores: 1,
+      memoryMb: 512,
+      diskMb: 1024,
+    });
     expect(execution.files.get("/workspace/TASK.md")).toBe(
       "Implement create a resource",
     );
@@ -692,7 +696,7 @@ describe("EvaluationRunOrchestrator", () => {
     });
     expect(harness.started).toBe(0);
     expect(repository.phases).toEqual([]);
-    expect(execution.instance).toBeUndefined();
+    expect(execution.resourceLimits).toBeUndefined();
   });
 
   it("routes credentials through the outbound handler when the snapshot asks for it", async () => {

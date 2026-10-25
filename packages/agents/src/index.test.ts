@@ -59,6 +59,7 @@ function manifest(agentId: "codex" | "claude-code"): EnvironmentManifest {
 }
 
 const execution = {
+  assertResourceLimitsSupported: () => {},
   create: async () => ({ id: "environment-1" }),
   writeFile: async () => {},
   readFile: async () => new Uint8Array(),

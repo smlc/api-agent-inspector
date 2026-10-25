@@ -1,3 +1,4 @@
+import { SandboxResourceLimitsError } from "@api-agent-inspector/execution";
 import type {
   Artifact,
   CreateEnvironmentInput,
@@ -6,10 +7,13 @@ import type {
   ExecResult,
   ExecutionEnvironment,
   OutboundCredentialTarget,
-  SandboxInstanceType,
+  SandboxResourceRequest,
   SecureCredentialInjector,
 } from "@api-agent-inspector/execution";
-import type { CredentialInjectionTarget } from "@api-agent-inspector/shared";
+import {
+  credentialInjectionTargetKey,
+  type CredentialInjectionTarget,
+} from "@api-agent-inspector/shared";
 
 export interface WriteRecording {
   path: string;
@@ -27,17 +31,6 @@ const defaultExecResult: ExecResult = {
   stderr: "",
   durationMs: 0,
 };
-
-function targetKey(target: CredentialInjectionTarget): string {
-  switch (target.kind) {
-    case "environment":
-      return `environment:${target.name}`;
-    case "file":
-      return `file:${target.path}`;
-    case "outbound_header":
-      return `outbound_header:${target.host}`;
-  }
-}
 
 export class InMemoryExecutionEnvironment
   implements ExecutionEnvironment, SecureCredentialInjector
@@ -57,7 +50,12 @@ export class InMemoryExecutionEnvironment
   destroyed = false;
   allowInternet: boolean | undefined;
   allowedHosts: string[] | undefined;
-  instance: SandboxInstanceType | undefined;
+  resourceLimits: SandboxResourceRequest | undefined;
+  resourceCeiling: SandboxResourceRequest = {
+    cpuCores: 4,
+    memoryMb: 12288,
+    diskMb: 20480,
+  };
   artifacts: Artifact[] = [];
   collectError: Error | undefined;
   failWrite = false;
@@ -71,10 +69,24 @@ export class InMemoryExecutionEnvironment
     return this.execs.map((exec) => exec.command);
   }
 
+  assertResourceLimitsSupported(limits: SandboxResourceRequest): void {
+    const ceiling = this.resourceCeiling;
+    if (
+      limits.cpuCores > ceiling.cpuCores ||
+      limits.memoryMb > ceiling.memoryMb ||
+      limits.diskMb > ceiling.diskMb
+    ) {
+      throw new SandboxResourceLimitsError(
+        "execution.resourceLimits",
+        "exceeds_supported_capacity",
+      );
+    }
+  }
+
   async create(input: CreateEnvironmentInput): Promise<EnvironmentHandle> {
     this.allowInternet = input.allowInternet;
     this.allowedHosts = input.allowedHosts;
-    this.instance = input.instance;
+    this.resourceLimits = input.resourceLimits;
     this.outboundCredentialTargets = input.outboundCredentials ?? [];
     return { id: "in-memory-environment" };
   }
@@ -148,7 +160,7 @@ export class InMemoryExecutionEnvironment
       });
       return;
     }
-    this.secrets.set(targetKey(target), secretValue);
+    this.secrets.set(credentialInjectionTargetKey(target), secretValue);
   }
 
   async clearSecret(
@@ -159,6 +171,6 @@ export class InMemoryExecutionEnvironment
       this.outboundCredentials.delete(target.host);
       return;
     }
-    this.secrets.delete(targetKey(target));
+    this.secrets.delete(credentialInjectionTargetKey(target));
   }
 }

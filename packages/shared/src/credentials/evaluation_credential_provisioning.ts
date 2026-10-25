@@ -20,6 +20,19 @@ export type CredentialInjectionTarget =
       prefix?: string;
     };
 
+export function credentialInjectionTargetKey(
+  target: CredentialInjectionTarget,
+): string {
+  switch (target.kind) {
+    case "environment":
+      return `environment:${target.name}`;
+    case "file":
+      return `file:${target.path}`;
+    case "outbound_header":
+      return `outbound_header:${target.host}`;
+  }
+}
+
 export interface EvaluationCredentialProvisioning {
   authMethod: EvaluationAuthMethod;
   source: CredentialProvisioningSource;

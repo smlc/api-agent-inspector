@@ -1,4 +1,4 @@
-import { SANDBOX_CONTAINER_INSTANCE } from "@api-agent-inspector/execution";
+import { SandboxResourceLimitsError } from "@api-agent-inspector/execution";
 import { EvaluationSandboxDurableObject } from "./evaluation_sandbox_durable_object.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -133,7 +133,7 @@ describe("EvaluationSandboxDurableObject", () => {
     });
   });
 
-  it("starts the sandbox with the requested instance type", async () => {
+  it("starts the sandbox with the instance resolved from resource limits", async () => {
     const container = createContainer(false);
     const object = new EvaluationSandboxDurableObject(
       createContext(container).ctx as never,
@@ -142,14 +142,30 @@ describe("EvaluationSandboxDurableObject", () => {
 
     await object.create({
       allowInternet: false,
-      instance: SANDBOX_CONTAINER_INSTANCE,
+      resourceLimits: { cpuCores: 0.5, memoryMb: 4096, diskMb: 8192 },
     } as never);
 
     expect(container.start).toHaveBeenCalledWith({
       image: "workspace-image",
-      instance: SANDBOX_CONTAINER_INSTANCE,
+      instance: "standard-1",
       enableInternet: false,
     });
+  });
+
+  it("refuses resource limits above the largest instance before starting", async () => {
+    const container = createContainer(false);
+    const object = new EvaluationSandboxDurableObject(
+      createContext(container).ctx as never,
+      {} as never,
+    );
+
+    await expect(
+      object.create({
+        allowInternet: false,
+        resourceLimits: { cpuCores: 8, memoryMb: 1024, diskMb: 1024 },
+      } as never),
+    ).rejects.toThrow(SandboxResourceLimitsError);
+    expect(container.start).not.toHaveBeenCalled();
   });
 
   it("registers an interception for every allowed host and keeps internet disabled", async () => {
@@ -163,7 +179,7 @@ describe("EvaluationSandboxDurableObject", () => {
     await object.create({
       allowInternet: false,
       allowedHosts: ["api.example.test", "docs.example.test"],
-      instance: "standard-2",
+      resourceLimits: { cpuCores: 1, memoryMb: 6144, diskMb: 12288 },
     } as never);
 
     expect(ctx.exports.SandboxEgressGateway).toHaveBeenCalledWith({
@@ -192,7 +208,7 @@ describe("EvaluationSandboxDurableObject", () => {
     expect(container.interceptOutboundHttps).not.toHaveBeenCalled();
     expect(container.start).toHaveBeenCalledWith({
       image: "workspace-image",
-      instance: SANDBOX_CONTAINER_INSTANCE,
+      instance: "standard-1",
       enableInternet: true,
     });
   });
@@ -220,7 +236,7 @@ describe("EvaluationSandboxDurableObject", () => {
     await first.object.create({
       allowInternet: false,
       allowedHosts: ["api.example.test"],
-      instance: "standard-3",
+      resourceLimits: { cpuCores: 2, memoryMb: 8192, diskMb: 16384 },
     } as never);
 
     // Simulate eviction: a new instance with the same storage and a stopped
@@ -251,7 +267,7 @@ describe("EvaluationSandboxDurableObject", () => {
     await object.create({
       allowInternet: true,
       allowedHosts: [],
-      instance: "standard-1",
+      resourceLimits: { cpuCores: 0.5, memoryMb: 4096, diskMb: 8192 },
       outboundCredentials: [
         {
           host: "api.example.test",

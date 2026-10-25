@@ -1,4 +1,5 @@
 import {
+  credentialInjectionTargetKey,
   isEvaluationCredentialProvisioning,
   normalizeEvaluationCredentialProvisioning,
   serializeEvaluationCredentialProvisioning,
@@ -10,6 +11,26 @@ import {
 import { describe, expect, it } from "vitest";
 
 describe("evaluation credential provisioning", () => {
+  it("keys each injection target by its kind and identifier", () => {
+    expect(
+      credentialInjectionTargetKey({ kind: "environment", name: "API_TOKEN" }),
+    ).toBe("environment:API_TOKEN");
+    expect(
+      credentialInjectionTargetKey({
+        kind: "file",
+        path: "/workspace/.token",
+        mode: "0600",
+      }),
+    ).toBe("file:/workspace/.token");
+    expect(
+      credentialInjectionTargetKey({
+        kind: "outbound_header",
+        host: "api.example.test",
+        header: "authorization",
+      }),
+    ).toBe("outbound_header:api.example.test");
+  });
+
   it("validates secret-free credential provisioning metadata", () => {
     expect(validateEvaluationCredentialProvisioning(validCredentialProvisioning)).toEqual([]);
     expect(isEvaluationCredentialProvisioning(validCredentialProvisioning)).toBe(true);

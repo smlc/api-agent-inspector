@@ -1038,9 +1038,10 @@
             <tr>
               <td><code>packages/execution/src/sandbox_resources.ts</code></td>
               <td>
-                Instance ladder, floor, and the pure
-                <code>resolveSandboxInstanceType</code> mapping with a typed
-                <code>SandboxResourceLimitsError</code>.
+                Provider-neutral request validation (<code>assertSandboxResourceRequest</code>)
+                and a typed <code>SandboxResourceLimitsError</code>. The Cloudflare instance
+                ladder moved to <code>apps/worker/src/adapters/cloudflare/sandbox_instance.ts</code>
+                in the follow-up review.
               </td>
               <td>New exports; no runtime dependency on Cloudflare.</td>
             </tr>
@@ -1209,9 +1210,9 @@
             </tr>
             <tr>
               <td><a href="#d13">13</a></td>
-              <td>Default policy is allow-all egress</td>
-              <td>Default deny-by-default</td>
-              <td>Secrets can reach any host; runs less reproducible</td>
+              <td>Default policy is allow-all egress (product decision)</td>
+              <td>Default deny-by-default, rejected: every provider must enumerate hosts</td>
+              <td>Credentials stay outside the sandbox via gateway injection (D14); runs less reproducible (R6)</td>
             </tr>
             <tr>
               <td><a href="#d14">14</a></td>

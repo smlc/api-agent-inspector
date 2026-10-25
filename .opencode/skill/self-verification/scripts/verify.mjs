@@ -35,6 +35,7 @@ const BOOLEAN_FLAGS = [
   'insecure',
   'json',
   'no-storage-state',
+  'prod',
   'quiet',
   'strict-tls',
 ]
@@ -1191,7 +1192,8 @@ Global flags:
   --strict-tls            Enforce TLS verification (default: ignore)
   --json                  Print check output as JSON (feature-map.mjs)
   --database-url <url>    Query Postgres instead of the app's configured connection (db/expectDb)
-  --allow-write           Permit non-SELECT statements for db/expectDb (default: read-only)
+  --allow-write           Permit non-SELECT statements for db/expectDb (default: read-only; refused with --prod)
+  --prod                  Query PROD_DATABASE_URL, always read-only at the connection (db/expectDb)
 `)
 }
 

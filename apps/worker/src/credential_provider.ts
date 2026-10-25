@@ -7,7 +7,7 @@ import type {
   EnvironmentHandle,
   SecureCredentialInjector,
 } from "@api-agent-inspector/execution";
-import type { CredentialInjectionTarget } from "@api-agent-inspector/shared";
+import { credentialInjectionTargetKey } from "@api-agent-inspector/shared";
 
 export interface CredentialSecretDestination {
   injectSecret(secretValue: string): Promise<void>;
@@ -60,17 +60,6 @@ function sameScope(
   );
 }
 
-function targetKey(target: CredentialInjectionTarget): string {
-  switch (target.kind) {
-    case "environment":
-      return `environment:${target.name}`;
-    case "file":
-      return `file:${target.path}`;
-    case "outbound_header":
-      return `outbound_header:${target.host}`;
-  }
-}
-
 export async function provisionAgentRunCredentials(
   input: ProvisionAgentRunCredentialInput,
 ): Promise<ProvisionedCredentialSession> {
@@ -94,7 +83,7 @@ export async function provisionAgentRunCredentials(
     if (Date.parse(plan.expiresAt) <= now.getTime()) {
       throw new CredentialProvisioningError("credential_expired");
     }
-    const key = targetKey(plan.injection);
+    const key = credentialInjectionTargetKey(plan.injection);
     if (seenTargets.has(key)) {
       throw new CredentialProvisioningError("invalid_credential_plan");
     }

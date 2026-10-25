@@ -8,12 +8,12 @@ import type {
   EnvironmentManifest,
   ExecutionEnvironment,
   OutboundCredentialTarget,
-  SandboxInstanceType,
+  SandboxResourceRequest,
   SecureCredentialInjector,
 } from "@api-agent-inspector/execution";
 import {
   SandboxResourceLimitsError,
-  resolveSandboxInstanceType,
+  assertSandboxResourceRequest,
 } from "@api-agent-inspector/execution";
 import type { Grader, GraderResult } from "@api-agent-inspector/graders";
 import {
@@ -145,14 +145,16 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
     );
   }
 
-  const resourceResolution = resolveExecutionResourceLimits(
-    target.execution.resourceLimits,
-  );
-  if (resourceResolution.kind === "rejected") {
+  if (
+    !resourceLimitsSupported(deps.execution, target.execution.resourceLimits)
+  ) {
     return yield* persistAttempt(
       deps,
       claim,
-      failureResult("configuration", resourceResolution.reason),
+      failureResult(
+        "configuration",
+        "specification_resource_limits_unsupported",
+      ),
     );
   }
 
@@ -170,7 +172,6 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
         deps,
         claim,
         { target, taskDefinition, manifest },
-        resourceResolution.instance,
         harness,
         grader,
         cleanupFailures,
@@ -281,7 +282,6 @@ const runAttempt = Effect.fnUntraced(function* (
     EvaluationExecutionSpecification,
     "target" | "taskDefinition" | "manifest"
   >,
-  instance: SandboxInstanceType,
   harness: AgentHarness,
   grader: Grader,
   cleanupFailures: string[],
@@ -306,7 +306,7 @@ const runAttempt = Effect.fnUntraced(function* (
         attempt: claim.message.attempt,
         allowInternet: target.execution.networkPolicy.allowInternet,
         allowedHosts: target.execution.networkPolicy.allowedHosts,
-        instance,
+        resourceLimits: target.execution.resourceLimits,
         outboundCredentials: outboundCredentialTargets(credentialProvisioning),
       }),
     ),
@@ -472,10 +472,6 @@ const release = (
     ),
   );
 
-type ResolvedExecutionResources =
-  | { kind: "resolved"; instance: SandboxInstanceType }
-  | { kind: "rejected"; reason: string };
-
 function outboundCredentialTargets(
   provisioning: EvaluationCredentialProvisioning | undefined,
 ): OutboundCredentialTarget[] {
@@ -489,17 +485,17 @@ function outboundCredentialTargets(
   return [{ host, header, ...(prefix === undefined ? {} : { prefix }) }];
 }
 
-function resolveExecutionResourceLimits(
-  limits: EvaluationTargetConfiguration["execution"]["resourceLimits"],
-): ResolvedExecutionResources {
+function resourceLimitsSupported(
+  execution: ExecutionEnvironment,
+  limits: SandboxResourceRequest,
+): boolean {
   try {
-    return { kind: "resolved", instance: resolveSandboxInstanceType(limits) };
+    assertSandboxResourceRequest(limits);
+    execution.assertResourceLimitsSupported(limits);
+    return true;
   } catch (cause) {
     if (cause instanceof SandboxResourceLimitsError) {
-      return {
-        kind: "rejected",
-        reason: "specification_resource_limits_unsupported",
-      };
+      return false;
     }
     throw cause;
   }

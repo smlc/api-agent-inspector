@@ -167,7 +167,7 @@ Cloudflare Sandbox + R2 = Isolated execution + artifacts
 
 - `packages/execution` owns `ExecutionEnvironment`; `packages/agents` owns `AgentHarness` (and depends on execution); `packages/graders` owns `Grader`/`GraderResult`; `packages/shared` owns persisted configuration and artifact references.
 - The worker owns the persistence port and the run-execution module; its Neon/Hyperdrive and Cloudflare (bindings, Sandbox Durable Object, R2) implementations are adapters, never imported by the orchestration core.
-- Domain packages never expose Cloudflare types. An artifact reference carries a `storage` implementation identifier (such as `r2`) plus a generic `key`, content type, and size; provider-specific addressing and storage operations stay inside the adapter.
+- Domain packages never expose Cloudflare types; `eslint.domain-rules.mjs` (shared by every `packages/*` lint config) blocks `@cloudflare/*`/`cloudflare:*` imports and Cloudflare runtime type names in `src/`. Provider limits such as instance sizes are mapped inside the adapter, and the port exposes a capability check (`assertResourceLimitsSupported`). An artifact reference carries a `storage` implementation identifier (such as `r2`) plus a generic `key`, content type, and size; provider-specific addressing and storage operations stay inside the adapter.
 
 Exact file paths drift on reorg — the technical design's "Worker contract ownership and bindings" section and `graphify-out/` carry the current map; confirm a path in the tree before trusting it.
 
@@ -187,7 +187,7 @@ Non-negotiable design constraints from the product brief:
 - Customer secrets stay away from the frontend, task instructions, and repositories.
 - Credentials are evaluation-scoped; prefer short-lived credentials or a credential proxy.
 - Logs and artifacts are redacted.
-- Outbound network access and command execution are restricted; file paths are validated.
+- Command execution is restricted and file paths are validated. Outbound network access is unrestricted by default for evaluation sandboxes (product decision: agents reproduce a real developer's network conditions); a target may opt into a host allowlist through `networkPolicy`.
 - Internal execution routes (`/internal/...`) use service-to-service auth, plus request IDs, audit logs, rate limits, and command timeouts.
 - Evidence and artifacts have retention policies.
 

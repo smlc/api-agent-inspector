@@ -188,16 +188,21 @@ fail-closed comparison — the installed runtime against the persisted run manif
 Container starts, not merely recorded. The **default policy allows all egress**:
 the control plane creates evaluations with `allowInternet: true` and an empty
 allowlist, so an agent can reach any host it needs (model gateway, documentation,
-package registries). Restricting egress is an explicit opt-in: setting
+package registries). This is a product decision: an evaluation should reproduce the
+network conditions a real developer works under, so restriction is never the
+default. Restricting egress is an explicit opt-in: setting
 `allowInternet: false` with a non-empty `allowedHosts` switches the sandbox to a
 deny-by-default allowlist.
 
-- **Instance size.** Resource limits map to the smallest Cloudflare Container
-  instance that meets the requested vCPU, memory, and disk, floored at
-  `standard-1` (the workspace image is larger than a `lite` disk). Limits above
-  `standard-4` fail the attempt as a `configuration` failure
-  (`specification_resource_limits_unsupported`) before provisioning. The pure
-  mapping lives in `packages/execution` (`resolveSandboxInstanceType`).
+- **Instance size.** `packages/execution` stays provider-neutral: it validates the
+  requested vCPU, memory, and disk (`assertSandboxResourceRequest`) and asks the
+  port whether they fit (`ExecutionEnvironment.assertResourceLimitsSupported`).
+  The Cloudflare adapter owns the instance ladder and maps limits to the smallest
+  Container instance that fits, floored at `standard-1` (the workspace image is
+  larger than a `lite` disk) in `apps/worker/src/adapters/cloudflare/sandbox_instance.ts`.
+  Invalid values and limits above `standard-4` fail the attempt as a
+  `configuration` failure (`specification_resource_limits_unsupported`) before
+  provisioning.
 - **Internet.** `networkPolicy.allowInternet` maps to `container.start({ enableInternet })`.
   `true` gives the container full egress and skips interception; `false` starts it
   without internet, so only intercepted hosts are reachable.
@@ -468,7 +473,7 @@ The persisted `EvaluationConfigurationSnapshot` stores the frozen run input: ide
 
 Persistence, canonical record resolution, evidence collection, and credential provisioning are implemented by their respective downstream tasks.
 
-Cloudflare-specific bindings are composed in worker adapters: `HYPERDRIVE` for PostgreSQL, `RUN_SANDBOXES` for the Sandbox Durable Object/container, and `EVIDENCE_BUCKET` for R2. The Sandbox Durable Object starts a container from the worker Dockerfile with internet access disabled by default; the R2 adapter stores artifacts under tenant/evaluation/run/attempt-scoped keys. `apps/worker/wrangler.jsonc` declares the Hyperdrive config ID and R2 bucket name for the current Cloudflare account; update both values when targeting another account.
+Cloudflare-specific bindings are composed in worker adapters: `HYPERDRIVE` for PostgreSQL, `RUN_SANDBOXES` for the Sandbox Durable Object/container, and `EVIDENCE_BUCKET` for R2. The Sandbox Durable Object starts a container from the worker Dockerfile with the run's network policy (unrestricted internet by default, per the product decision in "Sandbox resource limits and egress enforcement"; an omitted policy at the adapter boundary stays restricted); the R2 adapter stores artifacts under tenant/evaluation/run/attempt-scoped keys. `apps/worker/wrangler.jsonc` declares the Hyperdrive config ID and R2 bucket name for the current Cloudflare account; update both values when targeting another account.
 
 ## Internal execution API
 
@@ -711,7 +716,7 @@ Security:
 - Never put secrets in task instructions or repositories
 - Use evaluation-scoped credentials
 - Redact secrets from logs and artifacts
-- Restrict outbound network access
+- Outbound network access is unrestricted by default (product decision: agents reproduce real developer conditions); a target may opt into a host allowlist
 - Validate file paths
 - Restrict command execution
 - Authenticate internal APIs

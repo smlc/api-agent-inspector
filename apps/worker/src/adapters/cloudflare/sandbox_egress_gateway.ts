@@ -15,9 +15,10 @@ export interface SandboxEgressGatewayProps {
 }
 
 /**
- * Deny-by-default egress proxy for intercepted sandbox hosts. It attaches
- * per-run credentials to outbound requests so the secret never enters the
- * sandbox, then applies the run's egress policy to hosts without a credential.
+ * Egress proxy for intercepted sandbox hosts. It attaches per-run credentials to
+ * outbound requests so the secret never enters the sandbox, then applies the
+ * run's network policy to hosts without a credential. Internet access is
+ * unrestricted by default; an allowlist applies only when internet is disabled.
  */
 export class SandboxEgressGateway extends WorkerEntrypoint<
   CloudflareEvaluationWorkerEnvironment,

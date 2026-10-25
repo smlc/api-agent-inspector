@@ -1336,7 +1336,7 @@ These are deliberately left open for product/technical design work.
 - Containers?
 - MicroVMs?
 - Browser isolation?
-- Network policy?
+- Network policy? Decided: unrestricted by default so agents reproduce a real developer's network conditions; a target may opt into a host allowlist (see the technical design, "Sandbox resource limits and egress enforcement").
 - Credential management?
 
 ### Grading
