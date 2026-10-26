@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { EvaluationRunQueueMessage } from "@api-agent-inspector/shared";
 import worker from "../src/index.js";
 import type { Env } from "../src/index.js";
@@ -307,4 +307,94 @@ describe("dispatch worker", () => {
       error: "failed to publish dispatch request",
     });
   });
+
+  it("logs the dispatch steps under the evaluation id", async () => {
+    const logs = captureLogs();
+
+    try {
+      const response = await worker.fetch(
+        dispatchRequest(validPayload, {
+          authorization: "Bearer test-dispatch-token",
+        }),
+        makeEnv(),
+      );
+
+      expect(response.status).toBe(202);
+    } finally {
+      logs.restore();
+    }
+
+    expect(logs.steps()).toEqual([
+      {
+        message: "dispatch.received",
+        evaluationId: "ev_ZsIylPM6qgM",
+        runCount: 1,
+      },
+      {
+        message: "dispatch.published",
+        evaluationId: "ev_ZsIylPM6qgM",
+        runCount: 1,
+      },
+    ]);
+  });
+
+  it("logs a failed publish under the evaluation id", async () => {
+    const logs = captureLogs();
+
+    try {
+      const response = await worker.fetch(
+        dispatchRequest(validPayload, {
+          authorization: "Bearer test-dispatch-token",
+        }),
+        makeEnv(async () => {
+          throw new Error("queue unavailable");
+        }),
+      );
+
+      expect(response.status).toBe(500);
+    } finally {
+      logs.restore();
+    }
+
+    expect(logs.steps()).toEqual([
+      {
+        message: "dispatch.received",
+        evaluationId: "ev_ZsIylPM6qgM",
+        runCount: 1,
+      },
+      {
+        message: "dispatch.publish_failed",
+        evaluationId: "ev_ZsIylPM6qgM",
+        runCount: 1,
+      },
+    ]);
+  });
 });
+
+function captureLogs() {
+  const lines: unknown[][] = [];
+  const spies = [
+    vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => {
+      lines.push(args);
+    }),
+    vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+      lines.push(args);
+    }),
+  ];
+
+  return {
+    restore: () => spies.forEach((spy) => spy.mockRestore()),
+    steps: () =>
+      lines
+        .map((args) => args.slice(1))
+        .filter(
+          (message) =>
+            typeof message[0] === "string" &&
+            message[0].startsWith("dispatch."),
+        )
+        .map(([message, fields]) => ({
+          message,
+          ...(fields as Record<string, unknown>),
+        })),
+  };
+}

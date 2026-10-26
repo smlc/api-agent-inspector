@@ -1,6 +1,7 @@
 import type { EvaluationRunAttemptResult } from "@api-agent-inspector/shared";
 import { Effect } from "effect";
 import { describe, expect, it, vi } from "vitest";
+import { captureRunSteps } from "../testing/effect_log_capture.js";
 import { InMemoryEvaluationRunRepository } from "../testing/in_memory_evaluation_run_repository.js";
 import { validConfigurationSnapshot } from "../testing/valid_configuration_snapshot.js";
 import type { RunOrchestrator } from "./index.js";
@@ -86,9 +87,9 @@ describe("EvaluationRunExecutor", () => {
       cleanupFailures: [],
     });
 
-    await expect(executorFor(repository, orchestrator).consume([message])).resolves.toEqual([
-      { message, outcome: "completed" },
-    ]);
+    await expect(
+      executorFor(repository, orchestrator).consume([message]),
+    ).resolves.toEqual([{ message, outcome: "completed" }]);
     expect(repository.claimCalls).toEqual([
       { message, leaseDurationSeconds: 120 },
     ]);
@@ -126,15 +127,90 @@ describe("EvaluationRunExecutor", () => {
     },
   );
 
+  it("logs the run trail under the evaluation id", async () => {
+    const logs = captureRunSteps();
+
+    try {
+      await executorFor(
+        claimedRepository(),
+        orchestratorReturning({
+          persisted: true,
+          result: completedResult,
+          cleanupFailures: [],
+        }),
+      ).consume([message]);
+    } finally {
+      logs.restore();
+    }
+
+    expect(logs.steps()).toEqual([
+      {
+        message: "run.received",
+        evaluationId: message.evaluationId,
+        runId: message.runId,
+        attempt: 1,
+      },
+      {
+        message: "run.claimed",
+        evaluationId: message.evaluationId,
+        runId: message.runId,
+        attempt: 1,
+      },
+      expect.objectContaining({
+        message: "run.finished",
+        evaluationId: message.evaluationId,
+        runId: message.runId,
+        attempt: 1,
+        outcome: "completed",
+        persisted: true,
+      }),
+    ]);
+  });
+
+  it("logs a skipped delivery with its reason", async () => {
+    const logs = captureRunSteps();
+
+    try {
+      await executorFor(
+        new InMemoryEvaluationRunRepository({
+          claimOutcome: { kind: "already_active" },
+        }),
+        orchestratorReturning({
+          persisted: true,
+          result: completedResult,
+          cleanupFailures: [],
+        }),
+      ).consume([message]);
+    } finally {
+      logs.restore();
+    }
+
+    expect(logs.steps()).toEqual([
+      expect.objectContaining({
+        message: "run.received",
+        evaluationId: message.evaluationId,
+      }),
+      expect.objectContaining({
+        message: "run.skipped",
+        evaluationId: message.evaluationId,
+        runId: message.runId,
+        reason: "already_active",
+      }),
+    ]);
+  });
+
   it("rejects malformed messages before claiming", async () => {
     const repository = claimedRepository();
 
     await expect(
-      executorFor(repository, orchestratorReturning({
-        persisted: true,
-        result: completedResult,
-        cleanupFailures: [],
-      })).consume([{ ...message, attempt: 0 }]),
+      executorFor(
+        repository,
+        orchestratorReturning({
+          persisted: true,
+          result: completedResult,
+          cleanupFailures: [],
+        }),
+      ).consume([{ ...message, attempt: 0 }]),
     ).rejects.toThrow("Invalid evaluation run queue message");
     expect(repository.claimCalls).toEqual([]);
   });

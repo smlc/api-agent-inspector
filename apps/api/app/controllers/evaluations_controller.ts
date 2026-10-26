@@ -1,5 +1,4 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import logger from '@adonisjs/core/services/logger'
 import { DateTime } from 'luxon'
 import Api from '#models/api'
 import { errors as vineErrors } from '@vinejs/vine'
@@ -61,16 +60,9 @@ export default class EvaluationsController {
       agentIds: asArray(data.agentIds),
       areaIds: asArray(data.areaIds),
     })
-    const { evaluation, dispatchError } = await new SubmitEvaluationService().handle(
-      payload,
-      auth.user!.id
-    )
+    const { dispatchError } = await new SubmitEvaluationService().handle(payload, auth.user!.id)
 
     if (dispatchError) {
-      logger.error(
-        { error: dispatchError },
-        `failed to dispatch evaluation ${evaluation.publicId} to the dispatch worker`
-      )
       session.flash(
         'error',
         'Evaluation queued, but the dispatch worker could not be reached. It can be redispatched later.'
@@ -100,11 +92,6 @@ export default class EvaluationsController {
     )
 
     if (dispatchError) {
-      logger.error(
-        { error: dispatchError },
-        `failed to dispatch evaluation ${evaluation.publicId} to the dispatch worker`
-      )
-
       return response.status(502).json({
         errors: [
           {

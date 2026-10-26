@@ -15,6 +15,7 @@ import TransitionEvaluationStatusService from '#services/transition_evaluation_s
 import { createTenantWithUser } from '#tests/helpers/tenancy'
 import { validSharedPins } from '#tests/helpers/evaluation_payload'
 import { fakeDispatchWorker } from '#tests/helpers/fake_dispatch_worker'
+import { captureLogEntries } from '#tests/helpers/log_capture'
 
 const tokens = new Tokens()
 
@@ -473,6 +474,93 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
     response.assertFlashMessage('success', 'Evaluation queued')
     assert.equal(fakeDispatchWorker.requests.length, 1)
     assert.equal(fakeDispatchWorker.requests[0].url, '/internal/dispatch')
+  })
+
+  test('logs the dispatch steps under the evaluation public id', async ({ client, assert }) => {
+    const { user, run } = await createTenantWithUser()
+    const api = await createApi(run)
+    const csrfSecret = tokens.secretSync()
+    const logs = captureLogEntries()
+
+    try {
+      const response = await client
+        .post('/api/v1/evaluations')
+        .redirects(0)
+        .withSession({ 'csrf-secret': csrfSecret })
+        .header('x-csrf-token', tokens.create(csrfSecret))
+        .json({
+          apiId: api.publicId,
+          agentIds: ['codex', 'claude-code'],
+          areaIds: ['core'],
+          shared: validSharedPins,
+          authentication: { method: 'bearer_token' },
+          sandbox: { url: 'https://sandbox.acme.com' },
+        })
+        .loginAs(user)
+
+      response.assertStatus(202)
+    } finally {
+      logs.restore()
+    }
+
+    await run(async () => {
+      const evaluation = await Evaluation.query().firstOrFail()
+      const steps = logs.entries.filter(
+        (entry) => entry.fields.evaluationId === evaluation.publicId
+      )
+
+      assert.deepEqual(
+        steps.map((entry) => entry.msg),
+        ['evaluation.created', 'evaluation.dispatch.requested', 'evaluation.dispatch.accepted']
+      )
+      assert.deepEqual(
+        steps.map((entry) => entry.fields.runCount),
+        [2, 2, 2]
+      )
+    })
+  })
+
+  test('logs a rejected dispatch under the evaluation public id', async ({ client, assert }) => {
+    fakeDispatchWorker.statusCode = 503
+    const { user, run } = await createTenantWithUser()
+    const api = await createApi(run)
+    const csrfSecret = tokens.secretSync()
+    const logs = captureLogEntries()
+
+    try {
+      const response = await client
+        .post('/api/v1/evaluations')
+        .redirects(0)
+        .withSession({ 'csrf-secret': csrfSecret })
+        .header('x-csrf-token', tokens.create(csrfSecret))
+        .json({
+          apiId: api.publicId,
+          agentIds: ['codex'],
+          areaIds: ['core'],
+          shared: validSharedPins,
+          authentication: { method: 'bearer_token' },
+          sandbox: { url: 'https://sandbox.acme.com' },
+        })
+        .loginAs(user)
+
+      response.assertStatus(502)
+    } finally {
+      logs.restore()
+    }
+
+    await run(async () => {
+      const evaluation = await Evaluation.query().firstOrFail()
+      const steps = logs.entries.filter(
+        (entry) => entry.fields.evaluationId === evaluation.publicId
+      )
+
+      assert.deepEqual(
+        steps.map((entry) => entry.msg),
+        ['evaluation.created', 'evaluation.dispatch.requested', 'evaluation.dispatch.failed']
+      )
+      assert.equal(steps[2].level, 'error')
+      assert.equal(steps[2].fields.status, 503)
+    })
   })
 
   test('returns 502 when the dispatch worker rejects the request', async ({

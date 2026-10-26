@@ -22,6 +22,7 @@ import {
 import type { ClaimedEvaluationRun } from "./repository.js";
 import { FakeCredentialProvider } from "../testing/fake_credential_provider.js";
 import { InMemoryEvaluationRunRepository } from "../testing/in_memory_evaluation_run_repository.js";
+import { captureRunSteps } from "../testing/effect_log_capture.js";
 import { InMemoryExecutionEnvironment } from "../testing/in_memory_execution_environment.js";
 import { RecordingArtifactStore } from "../testing/recording_artifact_store.js";
 
@@ -313,6 +314,51 @@ describe("EvaluationRunOrchestrator", () => {
     expect(execution.files.get("/workspace/TASK.md")).toBe(
       "Implement create a resource",
     );
+  });
+
+  it("logs each run step under the evaluation id", async () => {
+    const { orchestrator } = build();
+    const logs = captureRunSteps();
+
+    try {
+      await execute(orchestrator, claimFor());
+    } finally {
+      logs.restore();
+    }
+
+    expect(logs.steps()).toEqual([
+      expect.objectContaining({
+        message: "run.sandbox.created",
+        evaluationId,
+        runId,
+        attempt: 1,
+      }),
+      expect.objectContaining({
+        message: "run.harness.started",
+        evaluationId,
+        runId,
+        attempt: 1,
+      }),
+      expect.objectContaining({
+        message: "run.harness.finished",
+        evaluationId,
+        runId,
+        attempt: 1,
+      }),
+      expect.objectContaining({
+        message: "run.grading.finished",
+        evaluationId,
+        runId,
+        attempt: 1,
+        status: "pass",
+      }),
+      expect.objectContaining({
+        message: "run.cleanup.finished",
+        evaluationId,
+        runId,
+        attempt: 1,
+      }),
+    ]);
   });
 
   it("stores collected artifacts and records them on the observed evidence", async () => {

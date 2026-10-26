@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { asSafeError, getSafeErrorCode } from "../safe_error.js";
+import { runLogFields } from "./log_fields.js";
 import type {
   EvaluationRunRepository,
   PendingRetryDispatch,
@@ -26,23 +27,24 @@ const dispatchRetry = (
     },
     catch: (cause) => asSafeError("Failed to publish retry dispatch", cause),
   }).pipe(
-    Effect.catch((error) =>
-      Effect.logError("Retry dispatch publication failed", {
+    Effect.andThen(
+      Effect.logInfo("run.retry_dispatched", {
+        ...runLogFields(pending.message),
         outboxId: pending.outboxId,
-        evaluationId: pending.message.evaluationId,
-        runId: pending.message.runId,
-        attempt: pending.message.attempt,
+      }),
+    ),
+    Effect.catch((error) =>
+      Effect.logError("run.retry_dispatch.failed", {
+        ...runLogFields(pending.message),
+        outboxId: pending.outboxId,
         errorCode: getSafeErrorCode(error),
       }),
     ),
   );
 
 export const recoverExpiredRuns = Effect.fn("EvaluationRunExecutor.recover")(
-  function* (
-    repository: EvaluationRunRepository,
-    dispatcher: RetryDispatcher,
-  ) {
-    yield* Effect.tryPromise({
+  function* (repository: EvaluationRunRepository, dispatcher: RetryDispatcher) {
+    const expiredAttempts = yield* Effect.tryPromise({
       try: () =>
         repository.recoverExpiredAttempts(recoveryBatchSize, maximumAttempts),
       catch: (cause) =>
@@ -59,11 +61,14 @@ export const recoverExpiredRuns = Effect.fn("EvaluationRunExecutor.recover")(
         asSafeError("Failed to claim pending retry dispatches", cause),
     });
 
+    yield* Effect.logInfo("run.recovery.finished", {
+      expiredAttempts,
+      retryDispatches: claimed.pending.length,
+      quarantinedRetryDispatches: claimed.quarantinedOutboxIds.length,
+    });
+
     for (const outboxId of claimed.quarantinedOutboxIds) {
-      yield* Effect.logError(
-        "Skipped retry dispatch with unparseable payload",
-        { outboxId },
-      );
+      yield* Effect.logError("run.retry_dispatch.quarantined", { outboxId });
     }
 
     for (const pending of claimed.pending) {

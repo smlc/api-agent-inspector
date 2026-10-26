@@ -139,6 +139,7 @@ Lint and typecheck prove the code compiles. They do not show that a flow runs. S
 - **UI work ends on a screenshot loop.** Load the `design-system` skill and follow its "Verifying UI" section — server start off port 3333, the `screenshot.mjs` loop, and the token/leak checks.
 - **Flow and backend work ends on the self-verification bundle.** Load the `self-verification` skill (`.opencode/skill/self-verification/SKILL.md`); it owns the `verify.mjs` workflow (`doctor` → `feature` flows → evidence bundle), DB read-back with `expectDb`, and the generated `feature-map.json` site map. Attach the bundle to the Linear issue.
 - Port 3333 belongs to the user's `pnpm dev`. Bind elsewhere (e.g. `verify.mjs app start --port 3334`), and confirm with the user before killing whatever holds it.
+- Changes to log lines are verified with the capture helpers in `docs/logging.md` (tests first), and a flow that emits them is checked with an `evaluationId` grep across the logs.
 
 ## Architecture
 
@@ -202,6 +203,7 @@ Design decisions still open are listed in the technical design ("Open technical 
 - **Product and architecture:** `docs/api-agent-readiness-product-brief.md` — why the product exists, primitives, MVP scope. `docs/api-agent-readiness-technical-design-updated.md` — stack, architecture, abstractions, lifecycle. `README.md` — monorepo layout and commands.
 - **UI:** `docs/api-agent-readiness-ui-spec.md` (screen specs), `.opencode/skill/design-system/` (`DESIGN.md`, `tokens.json`, and the CSS variables in `apps/api/inertia/css/app.css`).
 - **Local development:** `docs/local-dev-runbook.md` — Workers, queue dispatch, recovery cron, Local Explorer SQL, Railway deploys.
+- **Logging:** `docs/logging.md` — event naming, the `evaluationId` trail, per-runtime log calls, and how to verify log output. Read it before adding or changing a log line.
 - **Linear:** <https://linear.app/projectsmarlon/project/api-agent-inspector-bb83aa354eb0>. Existing issues are the task history; query them when you have a question about previous work or decisions, not to hunt for a match.
 
 ### graphify

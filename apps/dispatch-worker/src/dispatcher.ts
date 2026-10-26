@@ -42,9 +42,10 @@ export class Dispatcher extends Context.Service<
           );
         }
 
-        yield* Effect.logInfo(
-          `published ${messages.length} run messages for evaluation ${request.evaluationId}`,
-        );
+        yield* Effect.logInfo("dispatch.published", {
+          evaluationId: request.evaluationId,
+          runCount: messages.length,
+        });
       });
 
       return Dispatcher.of({ dispatch });

@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
+import { captureRunSteps } from "../testing/effect_log_capture.js";
 import { InMemoryEvaluationRunRepository } from "../testing/in_memory_evaluation_run_repository.js";
 import { recoverExpiredRuns } from "./recovery.js";
 import type { PendingRetryDispatch } from "./repository.js";
@@ -48,6 +49,57 @@ describe("recoverExpiredRuns", () => {
     expect(dispatched).toHaveLength(1);
     expect(repository.publishedRetryDispatches).toEqual([
       { outboxId: 9, claimToken: "claim-token" },
+    ]);
+  });
+
+  it("logs each recovery step under the evaluation id", async () => {
+    const repository = repositoryWithPending([pendingDispatch()]);
+    const logs = captureRunSteps();
+
+    try {
+      await runRecovery(repository, async () => {});
+    } finally {
+      logs.restore();
+    }
+
+    expect(logs.steps()).toEqual([
+      {
+        message: "run.recovery.finished",
+        expiredAttempts: 1,
+        retryDispatches: 1,
+        quarantinedRetryDispatches: 0,
+      },
+      {
+        message: "run.retry_dispatched",
+        evaluationId: retryMessage.evaluationId,
+        runId: retryMessage.runId,
+        attempt: 2,
+        outboxId: 9,
+      },
+    ]);
+  });
+
+  it("logs a failed retry dispatch under the evaluation id", async () => {
+    const repository = repositoryWithPending([pendingDispatch()]);
+    const logs = captureRunSteps();
+
+    try {
+      await runRecovery(repository, async () => {
+        throw new Error("dispatch unavailable");
+      });
+    } finally {
+      logs.restore();
+    }
+
+    expect(logs.steps()).toEqual([
+      expect.objectContaining({ message: "run.recovery.finished" }),
+      expect.objectContaining({
+        message: "run.retry_dispatch.failed",
+        evaluationId: retryMessage.evaluationId,
+        runId: retryMessage.runId,
+        attempt: 2,
+        outboxId: 9,
+      }),
     ]);
   });
 

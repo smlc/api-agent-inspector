@@ -1,4 +1,5 @@
 import { nanoid } from 'nanoid'
+import logger from '@adonisjs/core/services/logger'
 import type {
   CreateEvaluationRequest,
   CredentialInjectionTarget,
@@ -178,6 +179,11 @@ export default class CreateEvaluationService {
       }
 
       await trx.commit()
+
+      logger.info(
+        { evaluationId: evaluation.publicId, runCount: runs.length },
+        'evaluation.created'
+      )
 
       return { evaluation, runs }
     } catch (error) {
