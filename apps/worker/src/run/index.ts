@@ -7,6 +7,7 @@ import { asSafeError } from "../safe_error.js";
 import { runLeaseDurationSeconds } from "./execution_budget.js";
 import { parseEvaluationRunQueueMessage } from "./message_parser.js";
 import type { EvaluationRunOrchestrator } from "./orchestrator.js";
+import { runLogFields } from "./log_fields.js";
 import { recoverExpiredRuns } from "./recovery.js";
 import type {
   EvaluationRunClaimOutcome,
@@ -57,6 +58,8 @@ const consume = Effect.fn("EvaluationRunExecutor.consume")(function* (
 
   const outcomes: EvaluationRunConsumptionResult[] = [];
   for (const message of validatedMessages) {
+    yield* Effect.logInfo("run.received", runLogFields(message));
+
     const claimOutcome = yield* Effect.tryPromise({
       try: () => deps.repository.claim(message, runLeaseDurationSeconds),
       catch: (cause) =>
@@ -64,15 +67,15 @@ const consume = Effect.fn("EvaluationRunExecutor.consume")(function* (
     });
 
     if (claimOutcome.kind !== "claimed") {
-      yield* Effect.logInfo("Ignored evaluation run queue message", {
-        evaluationId: message.evaluationId,
-        runId: message.runId,
-        attempt: message.attempt,
+      yield* Effect.logInfo("run.skipped", {
+        ...runLogFields(message),
         reason: claimOutcome.kind,
       });
       outcomes.push({ message, outcome: claimOutcome.kind });
       continue;
     }
+
+    yield* Effect.logInfo("run.claimed", runLogFields(message));
 
     const execution = yield* deps.orchestrator
       .execute(claimOutcome.claim)
@@ -82,21 +85,13 @@ const consume = Effect.fn("EvaluationRunExecutor.consume")(function* (
         ),
       );
 
-    if (execution.cleanupFailures.length > 0) {
-      yield* Effect.logError("Evaluation run cleanup failed", {
-        evaluationId: message.evaluationId,
-        runId: message.runId,
-        attempt: message.attempt,
-        resources: execution.cleanupFailures,
-      });
-    }
-
     const outcome = execution.persisted ? execution.result.outcome : "fenced";
-    yield* Effect.logInfo("Executed evaluation run queue message", {
-      evaluationId: message.evaluationId,
-      runId: message.runId,
-      attempt: message.attempt,
+    yield* Effect.logInfo("run.finished", {
+      ...runLogFields(message),
       outcome,
+      persisted: execution.persisted,
+      failureCategory: execution.result.failureCategory,
+      reason: execution.result.reason,
     });
     outcomes.push({ message, outcome });
   }

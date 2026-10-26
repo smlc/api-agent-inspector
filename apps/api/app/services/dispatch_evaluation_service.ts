@@ -7,7 +7,7 @@ import { DateTime } from 'luxon'
 import type Evaluation from '#models/evaluation'
 import EvaluationOutbox from '#models/evaluation_outbox'
 import type EvaluationRun from '#models/evaluation_run'
-import { OutboundHttpClient } from '#clients/outbound_http_client'
+import { OutboundHttpClient, type OutboundHttpResponse } from '#clients/outbound_http_client'
 
 export default class DispatchEvaluationService {
   constructor(private httpClient?: OutboundHttpClient) {}
@@ -26,18 +26,28 @@ export default class DispatchEvaluationService {
 
     const workerUrl = (config.get('dispatch.workerUrl') as string).replace(/\/$/, '')
     const serviceToken = config.get('dispatch.serviceToken') as string
+    const evaluationId = evaluation.publicId
 
-    const response = await httpClient.request({
-      url: `${workerUrl}${dispatchRequestPath}`,
-      method: 'post',
-      headers: {
-        'content-type': 'application/json',
-        'authorization': `Bearer ${serviceToken}`,
-      },
-      json: payload,
-    })
+    logger.info({ evaluationId, runCount: payload.runs.length }, 'evaluation.dispatch.requested')
+
+    let response: OutboundHttpResponse
+    try {
+      response = await httpClient.request({
+        url: `${workerUrl}${dispatchRequestPath}`,
+        method: 'post',
+        headers: {
+          'content-type': 'application/json',
+          'authorization': `Bearer ${serviceToken}`,
+        },
+        json: payload,
+      })
+    } catch (error) {
+      logger.error({ evaluationId, error }, 'evaluation.dispatch.failed')
+      throw error
+    }
 
     if (!response.ok) {
+      logger.error({ evaluationId, status: response.status }, 'evaluation.dispatch.failed')
       throw new Error(
         `dispatch worker rejected evaluation ${evaluation.publicId} with status ${response.status}`
       )
@@ -53,8 +63,6 @@ export default class DispatchEvaluationService {
       await row.save()
     }
 
-    logger.info(
-      `dispatched evaluation ${evaluation.publicId} with ${payload.runs.length} runs to the dispatch worker`
-    )
+    logger.info({ evaluationId, runCount: payload.runs.length }, 'evaluation.dispatch.accepted')
   }
 }

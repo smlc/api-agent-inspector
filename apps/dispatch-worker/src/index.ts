@@ -101,7 +101,6 @@ const handleRequest = Effect.fn("handleRequest")(function* (
   request: Request,
   env: Env,
 ) {
-  yield* Effect.logInfo(`handling ${request.method} ${request.url}`);
   const url = new URL(request.url);
 
   if (url.pathname === "/" && request.method === "GET") {
@@ -146,13 +145,19 @@ const handleRequest = Effect.fn("handleRequest")(function* (
     );
   }
 
+  const { evaluationId } = dispatchRequest;
+  const runCount = dispatchRequest.runs.length;
+
+  yield* Effect.logInfo("dispatch.received", { evaluationId, runCount });
+
   const dispatcher = yield* Dispatcher;
   const dispatchExit = yield* Effect.exit(dispatcher.dispatch(dispatchRequest));
 
   if (Exit.isFailure(dispatchExit)) {
-    yield* Effect.logError(
-      `failed to publish dispatch request for evaluation ${dispatchRequest.evaluationId}`,
-    );
+    yield* Effect.logError("dispatch.publish_failed", {
+      evaluationId,
+      runCount,
+    });
     return json({ error: "failed to publish dispatch request" }, 500);
   }
 

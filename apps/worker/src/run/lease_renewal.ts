@@ -7,13 +7,14 @@ export class EvaluationRunLeaseLost extends Data.TaggedError(
 export const renewLeaseUntilLost = (
   renew: () => Promise<boolean>,
   intervalMs: number,
+  logFields: Record<string, unknown> = {},
 ): Effect.Effect<never, EvaluationRunLeaseLost> =>
   Effect.forever(
     Effect.sleep(intervalMs).pipe(
       Effect.andThen(
         Effect.tryPromise({ try: renew, catch: (cause) => cause }).pipe(
           Effect.catch(() =>
-            Effect.logWarning("Evaluation run lease renewal failed").pipe(
+            Effect.logWarning("run.lease.renewal_failed", logFields).pipe(
               Effect.map(() => true),
             ),
           ),

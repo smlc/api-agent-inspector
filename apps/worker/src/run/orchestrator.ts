@@ -47,6 +47,7 @@ import {
   runLeaseDurationSeconds,
 } from "./execution_budget.js";
 import { renewLeaseUntilLost } from "./lease_renewal.js";
+import { runLogFields } from "./log_fields.js";
 import {
   EvaluationSpecificationError,
   type EvaluationExecutionSpecification,
@@ -193,15 +194,12 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
           renewLeaseUntilLost(
             () => deps.repository.renewLease(claim, leaseDurationSeconds),
             leaseRenewalIntervalMs(leaseDurationSeconds),
+            runLogFields(claim.message),
           ),
         ),
         Effect.map((result) => ({ leaseHeld: true, result })),
         Effect.catchTag("EvaluationRunLeaseLost", () =>
-          Effect.logWarning("Evaluation run lease lost", {
-            evaluationId: persistedRun.evaluationId,
-            runId: persistedRun.runId,
-            attempt: claim.message.attempt,
-          }).pipe(
+          Effect.logWarning("run.lease.lost", runLogFields(claim.message)).pipe(
             Effect.map(() => ({
               leaseHeld: false,
               result: failureResult("infrastructure", "lease_lost"),
@@ -209,10 +207,8 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
           ),
         ),
         Effect.catch((failure) =>
-          Effect.logWarning("Evaluation run attempt failed", {
-            evaluationId: persistedRun.evaluationId,
-            runId: persistedRun.runId,
-            attempt: claim.message.attempt,
+          Effect.logWarning("run.attempt.failed", {
+            ...runLogFields(claim.message),
             failureCategory: failure.failureCategory,
             reason: failure.reason,
             detail: failure.detail,
@@ -227,6 +223,15 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
     ),
     () => persistCancelledAttempt(deps, claim),
   );
+
+  if (cleanupFailures.length > 0) {
+    yield* Effect.logError("run.cleanup.failed", {
+      ...runLogFields(claim.message),
+      resources: cleanupFailures,
+    });
+  } else {
+    yield* Effect.logInfo("run.cleanup.finished", runLogFields(claim.message));
+  }
 
   if (!attempt.leaseHeld) {
     return {
@@ -318,6 +323,8 @@ const runAttempt = Effect.fnUntraced(function* (
       ),
   );
 
+  yield* Effect.logInfo("run.sandbox.created", runLogFields(claim.message));
+
   yield* stage(() =>
     materializeEnvironment({
       execution: deps.execution,
@@ -351,7 +358,13 @@ const runAttempt = Effect.fnUntraced(function* (
   );
 
   yield* stage(() => deps.repository.transitionRunPhase(claim, "running"));
+  yield* Effect.logInfo("run.harness.started", runLogFields(claim.message));
   const agentResult = yield* stage(() => harness.run(preparedRun.input));
+  yield* Effect.logInfo("run.harness.finished", {
+    ...runLogFields(claim.message),
+    exitCode: agentResult.exitCode,
+    durationMs: agentResult.durationMs,
+  });
 
   yield* stage(() => deps.repository.transitionRunPhase(claim, "grading"));
   const observedEvidence = yield* collectObservedEvidence(
@@ -379,6 +392,12 @@ const runAttempt = Effect.fnUntraced(function* (
       ),
     observedEvidence,
   );
+  yield* Effect.logInfo("run.grading.finished", {
+    ...runLogFields(claim.message),
+    status: graderResult.status,
+    failureCategory: graderResult.failureCategory,
+    durationMs: graderResult.durationMs,
+  });
 
   return buildGradedResult(graderResult, observedEvidence);
 });
