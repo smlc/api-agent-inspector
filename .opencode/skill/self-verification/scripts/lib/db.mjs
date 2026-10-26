@@ -25,7 +25,7 @@ function appConnection(env) {
   return (process.env.DB_CONNECTION ?? env.DB_CONNECTION ?? '').toLowerCase()
 }
 
-export function databaseSettings(flags = {}) {
+function resolveConnection(flags = {}) {
   const explicit = flags['database-url'] ?? process.env.SELF_VERIFY_DATABASE_URL
   if (explicit) {
     if (appConnection(parseEnvFile(fromRoot('apps', 'api', '.env'))) === 'sqlite') {
@@ -85,6 +85,19 @@ export function databaseSettings(flags = {}) {
   }
 }
 
+export function databaseSettings(flags = {}) {
+  if (flags.prod) {
+    const url = process.env.PROD_DATABASE_URL
+    if (!url) throw new Error('--prod needs PROD_DATABASE_URL set in the environment.')
+    return { kind: 'pg', connectionString: url, source: 'PROD_DATABASE_URL (production, read-only)', production: true }
+  }
+
+  const settings = resolveConnection(flags)
+  const prodUrl = process.env.PROD_DATABASE_URL
+  const production = settings.kind === 'pg' && Boolean(prodUrl) && settings.connectionString === prodUrl
+  return { ...settings, production }
+}
+
 let cachedPg = null
 
 async function loadPgModule() {
@@ -127,19 +140,30 @@ async function loadPgModule() {
   )
 }
 
+// Read-only is enforced by the database connection, not by inspecting the SQL:
+// a leading-keyword check is bypassed by `WITH x AS (...) DELETE ...`.
 export async function queryDatabase(sql, flags = {}) {
   if (!sql || !String(sql).trim()) throw new Error('Empty SQL statement')
   const text = String(sql).trim().replace(/;+\s*$/, '')
-  const readOnly = READ_ONLY_HEAD.test(text)
-  if (!flags['allow-write'] && !readOnly) {
+  const settings = databaseSettings(flags)
+  if (settings.production && flags['allow-write']) {
+    throw new Error('--allow-write is refused on production: the production connection is read-only.')
+  }
+
+  const returnsRows = READ_ONLY_HEAD.test(text)
+  if (!flags['allow-write'] && !returnsRows) {
     throw new Error(
       `Refusing to run a non-read-only statement. Start it with SELECT/WITH/EXPLAIN/SHOW, or pass --allow-write.`,
     )
   }
 
-  const settings = databaseSettings(flags)
-  if (settings.kind === 'sqlite') return querySqlite(text, settings, readOnly)
-  return queryPostgres(text, settings)
+  const readOnly = settings.production || !flags['allow-write']
+  if (readOnly && text.includes(';')) {
+    throw new Error('Read-only queries must be a single statement; remove the ";" inside the query.')
+  }
+
+  if (settings.kind === 'sqlite') return querySqlite(text, settings, { readOnly, returnsRows })
+  return queryPostgres(text, settings, { readOnly })
 }
 
 // Flow SQL is written for Postgres (e.g. `count(*)::int`). SQLite has no `::`
@@ -149,7 +173,7 @@ function stripPostgresCasts(sql) {
   return sql.replace(/::\s*[A-Za-z_][A-Za-z0-9_]*(?:\s*\([^)]*\))?/g, '')
 }
 
-async function querySqlite(text, settings, readOnly) {
+async function querySqlite(text, settings, { readOnly, returnsRows }) {
   if (!existsSync(settings.filename)) {
     throw new Error(
       `SQLite database not found at ${settings.filename}. apps/api/.env runs DB_CONNECTION=sqlite, so the app writes there — start the app (or run migrations) first, or pass --database-url to query another database.`,
@@ -157,10 +181,10 @@ async function querySqlite(text, settings, readOnly) {
   }
 
   const { DatabaseSync } = await import('node:sqlite')
-  const db = openSqlite(DatabaseSync, settings.filename, readOnly)
+  const db = new DatabaseSync(settings.filename, { readOnly })
   try {
     const statement = db.prepare(stripPostgresCasts(text))
-    if (!readOnly) {
+    if (!returnsRows) {
       const info = statement.run()
       return { source: settings.source, rowCount: Number(info.changes ?? 0), rows: [], fields: [] }
     }
@@ -176,18 +200,7 @@ async function querySqlite(text, settings, readOnly) {
   }
 }
 
-function openSqlite(DatabaseSync, filename, readOnly) {
-  try {
-    return new DatabaseSync(filename, { readOnly })
-  } catch (error) {
-    // A WAL-mode database can refuse a read-only handle; fall back to a read-write
-    // handle, which still only runs statements queryDatabase already vetted.
-    if (readOnly) return new DatabaseSync(filename, { readOnly: false })
-    throw error
-  }
-}
-
-async function queryPostgres(text, settings) {
+async function queryPostgres(text, settings, { readOnly }) {
   const pg = await loadPgModule()
   const client = new pg.Client({
     connectionString: settings.connectionString,
@@ -195,7 +208,17 @@ async function queryPostgres(text, settings) {
   })
   await client.connect()
   try {
-    const result = await client.query(text)
+    let result
+    if (readOnly) {
+      await client.query('BEGIN READ ONLY')
+      try {
+        result = await client.query(text)
+      } finally {
+        await client.query('ROLLBACK')
+      }
+    } else {
+      result = await client.query(text)
+    }
     return {
       source: settings.source,
       rowCount: result.rowCount ?? result.rows.length,

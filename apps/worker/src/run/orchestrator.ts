@@ -7,7 +7,13 @@ import type {
   EnvironmentHandle,
   EnvironmentManifest,
   ExecutionEnvironment,
+  OutboundCredentialTarget,
+  SandboxResourceRequest,
   SecureCredentialInjector,
+} from "@api-agent-inspector/execution";
+import {
+  SandboxResourceLimitsError,
+  assertSandboxResourceRequest,
 } from "@api-agent-inspector/execution";
 import type { Grader, GraderResult } from "@api-agent-inspector/graders";
 import {
@@ -135,6 +141,19 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
       failureResult(
         "configuration",
         "specification_timeout_exceeds_attempt_budget",
+      ),
+    );
+  }
+
+  if (
+    !resourceLimitsSupported(deps.execution, target.execution.resourceLimits)
+  ) {
+    return yield* persistAttempt(
+      deps,
+      claim,
+      failureResult(
+        "configuration",
+        "specification_resource_limits_unsupported",
       ),
     );
   }
@@ -274,6 +293,10 @@ const runAttempt = Effect.fnUntraced(function* (
     evaluationId: persistedRun.evaluationId,
     runId: persistedRun.runId,
   };
+  const credentialProvisioning = findRunCredentialProvisioning(
+    persistedRun.configurationSnapshot,
+    persistedRun.runId,
+  );
 
   const environment = yield* Effect.acquireRelease(
     stage(() =>
@@ -282,6 +305,9 @@ const runAttempt = Effect.fnUntraced(function* (
         runId: persistedRun.runId,
         attempt: claim.message.attempt,
         allowInternet: target.execution.networkPolicy.allowInternet,
+        allowedHosts: target.execution.networkPolicy.allowedHosts,
+        resourceLimits: target.execution.resourceLimits,
+        outboundCredentials: outboundCredentialTargets(credentialProvisioning),
       }),
     ),
     (environment) =>
@@ -305,10 +331,7 @@ const runAttempt = Effect.fnUntraced(function* (
       manifest,
       environment,
       execution: deps.execution,
-      credentialProvisioning: findRunCredentialProvisioning(
-        persistedRun.configurationSnapshot,
-        persistedRun.runId,
-      ),
+      credentialProvisioning,
       credentialScope: scope,
     }),
   );
@@ -448,6 +471,35 @@ const release = (
       }),
     ),
   );
+
+function outboundCredentialTargets(
+  provisioning: EvaluationCredentialProvisioning | undefined,
+): OutboundCredentialTarget[] {
+  if (
+    provisioning === undefined ||
+    provisioning.injection.kind !== "outbound_header"
+  ) {
+    return [];
+  }
+  const { host, header, prefix } = provisioning.injection;
+  return [{ host, header, ...(prefix === undefined ? {} : { prefix }) }];
+}
+
+function resourceLimitsSupported(
+  execution: ExecutionEnvironment,
+  limits: SandboxResourceRequest,
+): boolean {
+  try {
+    assertSandboxResourceRequest(limits);
+    execution.assertResourceLimitsSupported(limits);
+    return true;
+  } catch (cause) {
+    if (cause instanceof SandboxResourceLimitsError) {
+      return false;
+    }
+    throw cause;
+  }
+}
 
 function findRunCredentialProvisioning(
   snapshot: EvaluationConfigurationSnapshot,

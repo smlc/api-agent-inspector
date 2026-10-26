@@ -5,10 +5,12 @@ import type {
   ExecOptions,
   ExecResult,
   ExecutionEnvironment,
+  SandboxResourceRequest,
   SecureCredentialInjector,
 } from "@api-agent-inspector/execution";
 import type { CredentialInjectionTarget } from "@api-agent-inspector/shared";
 import type { EvaluationSandboxDurableObject } from "./evaluation_sandbox_durable_object.js";
+import { resolveSandboxInstanceType } from "./sandbox_instance.js";
 
 export class CloudflareExecutionEnvironment
   implements ExecutionEnvironment, SecureCredentialInjector
@@ -16,6 +18,10 @@ export class CloudflareExecutionEnvironment
   constructor(
     private readonly namespace: DurableObjectNamespace<EvaluationSandboxDurableObject>,
   ) {}
+
+  assertResourceLimitsSupported(limits: SandboxResourceRequest): void {
+    resolveSandboxInstanceType(limits);
+  }
 
   async create(input: CreateEnvironmentInput): Promise<EnvironmentHandle> {
     const id = this.namespace.newUniqueId();

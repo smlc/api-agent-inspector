@@ -33,6 +33,7 @@ const preparedRun: PreparedAgentRun = {
     instructions: "Create a resource",
     environment,
     execution: {
+      assertResourceLimitsSupported: () => {},
       create: async () => environment,
       writeFile: async () => {},
       readFile: async () => new Uint8Array(),

@@ -323,6 +323,12 @@ test.group('Create evaluation', (group) => {
     assert.equal(snapshot.tasks[0].definition.displayValue, 'core.create-resource-v1')
     assert.lengthOf(snapshot.credentialProvisioning, 1)
     assert.equal(snapshot.credentialProvisioning[0].scope.evaluationId, evaluation.publicId)
+    assert.deepEqual(snapshot.credentialProvisioning[0].injection, {
+      kind: 'outbound_header',
+      host: 'sandbox.acme.com',
+      header: 'authorization',
+      prefix: 'Bearer ',
+    })
 
     const runRecord = await run(() => EvaluationRun.query().firstOrFail())
     assert.equal(snapshot.credentialProvisioning[0].scope.runId, runRecord.publicId)

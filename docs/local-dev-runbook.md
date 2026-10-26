@@ -43,6 +43,9 @@ curl -sS -X POST http://localhost:8788/run
 
 The response is a JSON report: `phases` (`provisioning` → `running` → `grading`), `outcome`, `graderStatus`, and grader `evidence` whose `observed.stdout` contains the materialized `TASK.md` text plus the harness output; `cleanupFailures` must be empty. First run builds the container image with Docker and can take a few minutes; later runs are fast. If Wrangler cannot find Docker on macOS, apply the `WRANGLER_DOCKER_BIN` note above. The dev worker is a separate, local-only entrypoint (`wrangler.hello-world.jsonc`, `src/dev/`) so the deployed Evaluation Worker stays queue-only.
 
+- **Egress is unrestricted by default (product decision).** Evaluations created from the dashboard use `allowInternet: true` with an empty allowlist, so the agent can reach any host, as a developer would, and no interception runs. Restriction is opt-in: setting `allowInternet: false` with a non-empty `allowedHosts` switches on the deny-by-default allowlist. That restricted path is **not stable locally**: the real container intermittently hangs in the `running` phase under `wrangler dev --local` (observed roughly 2/3 to 4/6 attempts completing; the same code is consistent with an empty allowlist). The hello-world fixture uses allow-all so the smoke test stays deterministic, and restricted egress must be verified against a deployed worker. The enforcement wiring itself is unit-tested in `evaluation_sandbox_durable_object.test.ts` and `sandbox_egress_gateway.test.ts`.
+- **Credentials are attached outside the sandbox.** A snapshot that declares an `outbound_header` injection intercepts the API host before the container starts, and `SandboxEgressGateway` sets the header on the way out. The secret lives in Durable Object storage and the gateway props and is never written into the container; revocation deletes it and re-registers the handler without it. `environment`/`file` injection remains available for tools that must read a local token.
+
 ### Dispatch flow local dev
 
 - Keep `EVALUATION_RUNS_QUEUE` in `apps/dispatch-worker/wrangler.jsonc` bound to the existing `api-inspector-evaluations` Cloudflare Queue.
@@ -181,7 +184,7 @@ WHERE e.public_id = 'eval_…'
 ORDER BY r.id, a.attempt;
 ```
 
-Run it against production with the Neon MCP `run_sql` tool, `psql "$PROD_DATABASE_URL"`, or `verify.mjs db --database-url "$PROD_DATABASE_URL" "<sql>"`.
+Run it against production with `node .opencode/skill/self-verification/scripts/verify.mjs db --prod "<sql>"`. `--prod` reads `PROD_DATABASE_URL` and always runs read-only at the connection: `--allow-write` is refused, multi-statement SQL is refused, and a `WITH … DELETE` fails inside a `READ ONLY` transaction. Point `PROD_DATABASE_URL` at a read-only role or a Neon read replica so the guarantee also holds outside the tool. The Neon MCP `run_sql` tool is write-mode on this project; do not use it for production reads.
 
 - To **create** a production evaluation (which produces the `eval_…` id) you need the production control plane UI — there is no scripted trigger, so this is a user action. Once you have the id, the query above answers "what happened" without waiting on logs.
 - If you still need live logs, `npx wrangler tail --format json api-agent-inspector-evaluation-worker > /tmp/tail.log` (run it **during** the flow, then stop it) captures structured events that the written result may not include.

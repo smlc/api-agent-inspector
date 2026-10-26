@@ -78,6 +78,13 @@ function validatePositiveNumber(
   }
 }
 
+const allowedHostnamePattern =
+  /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*(:[0-9]{1,5})?$/i;
+
+function isAllowedHostname(value: string): boolean {
+  return allowedHostnamePattern.test(value);
+}
+
 export function validateSdkTargetPin(
   value: unknown,
 ): TargetConfigurationValidationIssue[] {
@@ -178,10 +185,16 @@ export function validateExecutionPolicyTarget(
       });
     } else {
       value.networkPolicy.allowedHosts.forEach((host, index) => {
+        const field = `execution.networkPolicy.allowedHosts[${index}]`;
         if (typeof host !== "string" || host.trim() === "") {
+          issues.push({ field, message: "must be a non-empty string" });
+          return;
+        }
+        if (!isAllowedHostname(host.trim())) {
           issues.push({
-            field: `execution.networkPolicy.allowedHosts[${index}]`,
-            message: "must be a non-empty string",
+            field,
+            message:
+              "must be a hostname without a scheme, path, or wildcard pattern",
           });
         }
       });
@@ -230,7 +243,9 @@ export function normalizeTaskTargetPin(value: TaskTargetPin): TaskTargetPin {
   };
 }
 
-export function normalizeGraderTargetPin(value: GraderTargetPin): GraderTargetPin {
+export function normalizeGraderTargetPin(
+  value: GraderTargetPin,
+): GraderTargetPin {
   return {
     id: value.id.trim(),
     version: normalizeImmutableVersionPin(value.version),

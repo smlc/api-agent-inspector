@@ -77,6 +77,13 @@ describe("sandbox workspace image", () => {
     }
   });
 
+  it("trusts the system CA bundle for Node so intercepted HTTPS works", () => {
+    expect(dockerfile).toContain(
+      "ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt",
+    );
+    expect(dockerfile).toContain("ca-certificates");
+  });
+
   it("bakes no credentials into build args, env, or the image", () => {
     for (const [name, value] of Object.entries(
       workspaceImage?.build_vars ?? {},

@@ -1,8 +1,30 @@
+import { SandboxResourceLimitsError } from "@api-agent-inspector/execution";
 import { describe, expect, it, vi } from "vitest";
 import { CloudflareExecutionEnvironment } from "./cloudflare_execution_environment.js";
 import type { EvaluationSandboxDurableObject } from "./evaluation_sandbox_durable_object.js";
 
 describe("CloudflareExecutionEnvironment", () => {
+  it("accepts resource limits within the largest Container instance and rejects the rest", () => {
+    const execution = new CloudflareExecutionEnvironment(
+      {} as DurableObjectNamespace<EvaluationSandboxDurableObject>,
+    );
+
+    expect(() =>
+      execution.assertResourceLimitsSupported({
+        cpuCores: 4,
+        memoryMb: 12288,
+        diskMb: 20480,
+      }),
+    ).not.toThrow();
+    expect(() =>
+      execution.assertResourceLimitsSupported({
+        cpuCores: 8,
+        memoryMb: 1024,
+        diskMb: 1024,
+      }),
+    ).toThrow(SandboxResourceLimitsError);
+  });
+
   it("maps the execution contract to a uniquely named Durable Object", async () => {
     const stub = {
       create: vi.fn(async () => undefined),

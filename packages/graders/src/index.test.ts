@@ -85,6 +85,7 @@ const agentResult = {
 };
 
 const execution = {
+  assertResourceLimitsSupported: () => {},
   create: async () => ({ id: "environment-1" }),
   writeFile: async () => {},
   readFile: async () => new Uint8Array(),

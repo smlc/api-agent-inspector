@@ -4,9 +4,7 @@ import {
   serializeEvaluationTargetConfiguration,
   validateEvaluationTargetConfiguration,
 } from "./evaluation_target_configuration.js";
-import {
-  validTargetConfiguration,
-} from "../fixtures/valid_contracts.js";
+import { validTargetConfiguration } from "../fixtures/valid_contracts.js";
 import {
   completeTargetConfiguration,
   invalidTargetFixtures,
@@ -15,8 +13,12 @@ import { describe, expect, it } from "vitest";
 
 describe("evaluation target configuration", () => {
   it("validates a complete evaluation target configuration", () => {
-    expect(validateEvaluationTargetConfiguration(validTargetConfiguration)).toEqual([]);
-    expect(isEvaluationTargetConfiguration(validTargetConfiguration)).toBe(true);
+    expect(
+      validateEvaluationTargetConfiguration(validTargetConfiguration),
+    ).toEqual([]);
+    expect(isEvaluationTargetConfiguration(validTargetConfiguration)).toBe(
+      true,
+    );
   });
 
   it("reports invalid domain-specific target fields", () => {
@@ -61,6 +63,31 @@ describe("evaluation target configuration", () => {
     ]);
   });
 
+  it("rejects allowed hosts that are not bare hostnames", () => {
+    const message =
+      "must be a hostname without a scheme, path, or wildcard pattern";
+    const issues = validateEvaluationTargetConfiguration({
+      ...validTargetConfiguration,
+      execution: {
+        ...validTargetConfiguration.execution,
+        networkPolicy: {
+          ...validTargetConfiguration.execution.networkPolicy,
+          allowedHosts: [
+            "*.example.com",
+            "https://api.example.com",
+            "api.example.com/path",
+          ],
+        },
+      },
+    });
+
+    expect(issues).toEqual([
+      { field: "execution.networkPolicy.allowedHosts[0]", message },
+      { field: "execution.networkPolicy.allowedHosts[1]", message },
+      { field: "execution.networkPolicy.allowedHosts[2]", message },
+    ]);
+  });
+
   it("normalizes and serializes the complete target configuration", () => {
     const configuration = {
       ...validTargetConfiguration,
@@ -84,7 +111,9 @@ describe("evaluation target configuration", () => {
   });
 
   it("accepts the complete target fixture", () => {
-    const serialized = serializeEvaluationTargetConfiguration(completeTargetConfiguration);
+    const serialized = serializeEvaluationTargetConfiguration(
+      completeTargetConfiguration,
+    );
     const decoded: unknown = JSON.parse(serialized);
 
     expect(validateEvaluationTargetConfiguration(decoded)).toEqual([]);
@@ -93,10 +122,14 @@ describe("evaluation target configuration", () => {
     );
   });
 
-  it.each(invalidTargetFixtures)("rejects $name", ({ value, expectedField }) => {
-    expect(validateEvaluationTargetConfiguration(value).map((issue) => issue.field)).toContain(
-      expectedField,
-    );
-  });
-
+  it.each(invalidTargetFixtures)(
+    "rejects $name",
+    ({ value, expectedField }) => {
+      expect(
+        validateEvaluationTargetConfiguration(value).map(
+          (issue) => issue.field,
+        ),
+      ).toContain(expectedField);
+    },
+  );
 });

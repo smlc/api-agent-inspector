@@ -11,6 +11,7 @@ ARG CLAUDE_CODE_VERSION
 ARG CODEX_VERSION
 
 ENV GOTOOLCHAIN=local
+ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends bash ca-certificates git jq python3 ripgrep \

@@ -1,7 +1,5 @@
-import {
-  EvaluationSandboxDurableObject,
-  SANDBOX_CONTAINER_INSTANCE,
-} from "./evaluation_sandbox_durable_object.js";
+import { SandboxResourceLimitsError } from "@api-agent-inspector/execution";
+import { EvaluationSandboxDurableObject } from "./evaluation_sandbox_durable_object.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("cloudflare:workers", () => ({
@@ -31,6 +29,9 @@ function createStorage() {
   const entries = new Map<string, unknown>();
   return {
     entries,
+    async get<T>(key: string): Promise<T | undefined> {
+      return entries.get(key) as T | undefined;
+    },
     async put(key: string, value: unknown) {
       entries.set(key, value);
     },
@@ -46,27 +47,51 @@ function createStorage() {
   };
 }
 
-function createObject() {
-  const storage = createStorage();
-  const container = {
-    running: true,
+function createContainer(running = true) {
+  return {
+    running,
     images: { workspace: "workspace-image" },
     start: vi.fn(),
     exec: vi.fn(async (command: Array<string>, options?: unknown) => {
       execCalls.push({ command, options });
       return {
-        output: async () => ({ exitCode: 0, stdout: new Uint8Array(), stderr: new Uint8Array() }),
+        output: async () => ({
+          exitCode: 0,
+          stdout: new Uint8Array(),
+          stderr: new Uint8Array(),
+        }),
       };
     }),
+    interceptOutboundHttps: vi.fn(async () => undefined),
     setInactivityTimeout: vi.fn(async () => undefined),
     destroy: vi.fn(async () => undefined),
   };
-  const ctx = { container, storage, blockConcurrencyWhile: vi.fn() };
-  const object = new EvaluationSandboxDurableObject(
-    ctx as never,
-    {} as never,
-  );
-  return { object, storage, container };
+}
+
+function createContext(
+  container: ReturnType<typeof createContainer>,
+  storage = createStorage(),
+) {
+  const gateway = { fetch: vi.fn(async () => new Response(null)) };
+  return {
+    ctx: {
+      container,
+      storage,
+      blockConcurrencyWhile: vi.fn(),
+      exports: {
+        SandboxEgressGateway: vi.fn(() => gateway),
+      },
+    },
+    storage,
+    gateway,
+  };
+}
+
+function createObject(running = true) {
+  const container = createContainer(running);
+  const { ctx, storage, gateway } = createContext(container);
+  const object = new EvaluationSandboxDurableObject(ctx as never, {} as never);
+  return { object, storage, container, ctx, gateway };
 }
 
 describe("EvaluationSandboxDurableObject", () => {
@@ -95,8 +120,9 @@ describe("EvaluationSandboxDurableObject", () => {
     );
 
     // Simulate Durable Object eviction: instance state is gone, storage is not.
+    const container = createContainer();
     const revived = new EvaluationSandboxDurableObject(
-      { container: createObject().container, storage, blockConcurrencyWhile: vi.fn() } as never,
+      createContext(container, storage).ctx as never,
       {} as never,
     );
 
@@ -107,37 +133,222 @@ describe("EvaluationSandboxDurableObject", () => {
     });
   });
 
-  it("starts the sandbox with an instance large enough for the image", async () => {
-    const storage = createStorage();
-    const container = {
-      running: false,
-      images: { workspace: "workspace-image" },
-      start: vi.fn(),
-      exec: vi.fn(async () => ({
-        output: async () => ({
-          exitCode: 0,
-          stdout: new Uint8Array(),
-          stderr: new Uint8Array(),
-        }),
-      })),
-      setInactivityTimeout: vi.fn(async () => undefined),
-      destroy: vi.fn(async () => undefined),
-    };
+  it("starts the sandbox with the instance resolved from resource limits", async () => {
+    const container = createContainer(false);
     const object = new EvaluationSandboxDurableObject(
-      { container, storage, blockConcurrencyWhile: vi.fn() } as never,
+      createContext(container).ctx as never,
       {} as never,
     );
 
-    await object.create({ allowInternet: false } as never);
+    await object.create({
+      allowInternet: false,
+      resourceLimits: { cpuCores: 0.5, memoryMb: 4096, diskMb: 8192 },
+    } as never);
 
     expect(container.start).toHaveBeenCalledWith({
       image: "workspace-image",
-      instance: SANDBOX_CONTAINER_INSTANCE,
+      instance: "standard-1",
       enableInternet: false,
     });
   });
 
-  it("removes credentials from storage on clear and destroy", async () => {
+  it("refuses resource limits above the largest instance before starting", async () => {
+    const container = createContainer(false);
+    const object = new EvaluationSandboxDurableObject(
+      createContext(container).ctx as never,
+      {} as never,
+    );
+
+    await expect(
+      object.create({
+        allowInternet: false,
+        resourceLimits: { cpuCores: 8, memoryMb: 1024, diskMb: 1024 },
+      } as never),
+    ).rejects.toThrow(SandboxResourceLimitsError);
+    expect(container.start).not.toHaveBeenCalled();
+  });
+
+  it("registers an interception for every allowed host and keeps internet disabled", async () => {
+    const container = createContainer(false);
+    const { ctx, gateway } = createContext(container);
+    const object = new EvaluationSandboxDurableObject(
+      ctx as never,
+      {} as never,
+    );
+
+    await object.create({
+      allowInternet: false,
+      allowedHosts: ["api.example.test", "docs.example.test"],
+      resourceLimits: { cpuCores: 1, memoryMb: 6144, diskMb: 12288 },
+    } as never);
+
+    expect(ctx.exports.SandboxEgressGateway).toHaveBeenCalledWith({
+      props: {
+        allowInternet: false,
+        allowedHosts: ["api.example.test", "docs.example.test"],
+        credentials: [],
+      },
+    });
+    expect(container.interceptOutboundHttps.mock.calls).toEqual([
+      ["api.example.test", gateway],
+      ["docs.example.test", gateway],
+    ]);
+    expect(container.start).toHaveBeenCalledWith({
+      image: "workspace-image",
+      instance: "standard-2",
+      enableInternet: false,
+    });
+  });
+
+  it("does not intercept outbound traffic when no hosts are allowed", async () => {
+    const { object, container } = createObject(false);
+
+    await object.create({ allowInternet: true, allowedHosts: [] } as never);
+
+    expect(container.interceptOutboundHttps).not.toHaveBeenCalled();
+    expect(container.start).toHaveBeenCalledWith({
+      image: "workspace-image",
+      instance: "standard-1",
+      enableInternet: true,
+    });
+  });
+
+  it("trusts the egress CA certificate only when intercepting HTTPS", async () => {
+    const { object: plain } = createObject(false);
+    await plain.create({ allowInternet: false, allowedHosts: [] } as never);
+    expect(execCalls).toHaveLength(0);
+
+    const { object: intercepting } = createObject(false);
+    await intercepting.create({
+      allowInternet: false,
+      allowedHosts: ["api.example.test"],
+    } as never);
+
+    const trustCommand = execCalls.at(-1);
+    expect(trustCommand?.command.join(" ")).toContain("update-ca-certificates");
+    expect(trustCommand?.command.join(" ")).toContain(
+      "/etc/cloudflare/certs/cloudflare-containers-ca.crt",
+    );
+  });
+
+  it("re-applies the persisted startup policy when the container restarts", async () => {
+    const first = createObject(false);
+    await first.object.create({
+      allowInternet: false,
+      allowedHosts: ["api.example.test"],
+      resourceLimits: { cpuCores: 2, memoryMb: 8192, diskMb: 16384 },
+    } as never);
+
+    // Simulate eviction: a new instance with the same storage and a stopped
+    // container must reload the policy before starting again.
+    const restartContainer = createContainer(false);
+    const revivedCtx = createContext(restartContainer, first.storage);
+    const revived = new EvaluationSandboxDurableObject(
+      revivedCtx.ctx as never,
+      {} as never,
+    );
+
+    await revived.exec("npm test");
+
+    expect(restartContainer.interceptOutboundHttps).toHaveBeenCalledWith(
+      "api.example.test",
+      revivedCtx.gateway,
+    );
+    expect(restartContainer.start).toHaveBeenCalledWith({
+      image: "workspace-image",
+      instance: "standard-3",
+      enableInternet: false,
+    });
+  });
+
+  it("declares credential hosts at create so the CA exists before the agent runs", async () => {
+    const { object, container, ctx, gateway } = createObject(false);
+
+    await object.create({
+      allowInternet: true,
+      allowedHosts: [],
+      resourceLimits: { cpuCores: 0.5, memoryMb: 4096, diskMb: 8192 },
+      outboundCredentials: [
+        {
+          host: "api.example.test",
+          header: "authorization",
+          prefix: "Bearer ",
+        },
+      ],
+    } as never);
+
+    expect(container.interceptOutboundHttps.mock.calls).toEqual([
+      ["api.example.test", gateway],
+    ]);
+    expect(ctx.exports.SandboxEgressGateway).toHaveBeenCalledWith({
+      props: { allowInternet: true, allowedHosts: [], credentials: [] },
+    });
+    expect(execCalls.at(-1)?.command.join(" ")).toContain(
+      "update-ca-certificates",
+    );
+  });
+
+  it("injects outbound credentials without writing the secret into the sandbox", async () => {
+    const { object, storage, container, ctx, gateway } = createObject(false);
+    await object.create({ allowInternet: true, allowedHosts: [] } as never);
+    execCalls.length = 0;
+
+    await object.injectSecret(
+      {
+        kind: "outbound_header",
+        host: "api.example.test",
+        header: "authorization",
+        prefix: "Bearer ",
+      },
+      "synthetic-secret",
+    );
+
+    expect(storage.entries.has("outbound-credential:api.example.test")).toBe(
+      true,
+    );
+    expect(container.interceptOutboundHttps).toHaveBeenCalledWith(
+      "api.example.test",
+      gateway,
+    );
+    expect(ctx.exports.SandboxEgressGateway).toHaveBeenLastCalledWith({
+      props: {
+        allowInternet: true,
+        allowedHosts: [],
+        credentials: [
+          {
+            host: "api.example.test",
+            header: "authorization",
+            prefix: "Bearer ",
+            value: "synthetic-secret",
+          },
+        ],
+      },
+    });
+    expect(
+      execCalls.some((call) =>
+        call.command.join(" ").includes("synthetic-secret"),
+      ),
+    ).toBe(false);
+  });
+
+  it("revokes an outbound credential by re-registering the handler without it", async () => {
+    const { object, ctx } = createObject(false);
+    await object.create({ allowInternet: true, allowedHosts: [] } as never);
+    const target = {
+      kind: "outbound_header" as const,
+      host: "api.example.test",
+      header: "authorization",
+    };
+    await object.injectSecret(target, "synthetic-secret");
+
+    await object.clearSecret(target);
+
+    expect(ctx.exports.SandboxEgressGateway).toHaveBeenLastCalledWith({
+      props: { allowInternet: true, allowedHosts: [], credentials: [] },
+    });
+  });
+
+  it("removes credentials and startup policy from storage on clear and destroy", async () => {
     const { object, storage } = createObject();
     await object.injectSecret(
       { kind: "environment", name: "API_TOKEN" },
@@ -151,6 +362,7 @@ describe("EvaluationSandboxDurableObject", () => {
       { kind: "environment", name: "OTHER_TOKEN" },
       "other-secret",
     );
+    await object.create({ allowInternet: false } as never);
     await object.destroy();
     expect(storage.entries.size).toBe(0);
   });

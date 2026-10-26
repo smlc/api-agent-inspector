@@ -69,8 +69,8 @@ export const helloWorldConfigurationSnapshot: EvaluationConfigurationSnapshot =
         timeoutMs: 300000,
         resourceLimits: { cpuCores: 1, memoryMb: 512, diskMb: 1024 },
         networkPolicy: {
-          allowInternet: false,
-          allowedHosts: ["hello.example.test"],
+          allowInternet: true,
+          allowedHosts: [],
         },
       },
     },

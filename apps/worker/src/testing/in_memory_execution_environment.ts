@@ -1,3 +1,4 @@
+import { SandboxResourceLimitsError } from "@api-agent-inspector/execution";
 import type {
   Artifact,
   CreateEnvironmentInput,
@@ -5,9 +6,14 @@ import type {
   ExecOptions,
   ExecResult,
   ExecutionEnvironment,
+  OutboundCredentialTarget,
+  SandboxResourceRequest,
   SecureCredentialInjector,
 } from "@api-agent-inspector/execution";
-import type { CredentialInjectionTarget } from "@api-agent-inspector/shared";
+import {
+  credentialInjectionTargetKey,
+  type CredentialInjectionTarget,
+} from "@api-agent-inspector/shared";
 
 export interface WriteRecording {
   path: string;
@@ -26,22 +32,30 @@ const defaultExecResult: ExecResult = {
   durationMs: 0,
 };
 
-function targetKey(target: CredentialInjectionTarget): string {
-  return target.kind === "environment"
-    ? `environment:${target.name}`
-    : `file:${target.path}`;
-}
-
 export class InMemoryExecutionEnvironment
   implements ExecutionEnvironment, SecureCredentialInjector
 {
   readonly files = new Map<string, string>();
   readonly secrets = new Map<string, string>();
+  readonly outboundCredentials = new Map<
+    string,
+    { host: string; header: string; prefix?: string; value: string }
+  >();
+  readonly injectedOutboundCredentials: Array<{ host: string; value: string }> =
+    [];
+  outboundCredentialTargets: OutboundCredentialTarget[] = [];
   readonly writes: WriteRecording[] = [];
   readonly execs: ExecRecording[] = [];
   readonly reads: string[] = [];
   destroyed = false;
   allowInternet: boolean | undefined;
+  allowedHosts: string[] | undefined;
+  resourceLimits: SandboxResourceRequest | undefined;
+  resourceCeiling: SandboxResourceRequest = {
+    cpuCores: 4,
+    memoryMb: 12288,
+    diskMb: 20480,
+  };
   artifacts: Artifact[] = [];
   collectError: Error | undefined;
   failWrite = false;
@@ -55,8 +69,25 @@ export class InMemoryExecutionEnvironment
     return this.execs.map((exec) => exec.command);
   }
 
+  assertResourceLimitsSupported(limits: SandboxResourceRequest): void {
+    const ceiling = this.resourceCeiling;
+    if (
+      limits.cpuCores > ceiling.cpuCores ||
+      limits.memoryMb > ceiling.memoryMb ||
+      limits.diskMb > ceiling.diskMb
+    ) {
+      throw new SandboxResourceLimitsError(
+        "execution.resourceLimits",
+        "exceeds_supported_capacity",
+      );
+    }
+  }
+
   async create(input: CreateEnvironmentInput): Promise<EnvironmentHandle> {
     this.allowInternet = input.allowInternet;
+    this.allowedHosts = input.allowedHosts;
+    this.resourceLimits = input.resourceLimits;
+    this.outboundCredentialTargets = input.outboundCredentials ?? [];
     return { id: "in-memory-environment" };
   }
 
@@ -108,6 +139,7 @@ export class InMemoryExecutionEnvironment
     }
     this.destroyed = true;
     this.secrets.clear();
+    this.outboundCredentials.clear();
   }
 
   async injectSecret(
@@ -115,13 +147,30 @@ export class InMemoryExecutionEnvironment
     target: CredentialInjectionTarget,
     secretValue: string,
   ): Promise<void> {
-    this.secrets.set(targetKey(target), secretValue);
+    if (target.kind === "outbound_header") {
+      this.outboundCredentials.set(target.host, {
+        host: target.host,
+        header: target.header,
+        ...(target.prefix === undefined ? {} : { prefix: target.prefix }),
+        value: secretValue,
+      });
+      this.injectedOutboundCredentials.push({
+        host: target.host,
+        value: secretValue,
+      });
+      return;
+    }
+    this.secrets.set(credentialInjectionTargetKey(target), secretValue);
   }
 
   async clearSecret(
     _environment: EnvironmentHandle,
     target: CredentialInjectionTarget,
   ): Promise<void> {
-    this.secrets.delete(targetKey(target));
+    if (target.kind === "outbound_header") {
+      this.outboundCredentials.delete(target.host);
+      return;
+    }
+    this.secrets.delete(credentialInjectionTargetKey(target));
   }
 }

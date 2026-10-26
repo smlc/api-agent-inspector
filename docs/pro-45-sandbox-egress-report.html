@@ -1,0 +1,2245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PRO-45 — Sandbox resource limits &amp; egress policy</title>
+    <style>
+      :root {
+        --canvas: #ffffff;
+        --paper: #f5f5f5;
+        --ash: #e5e5e5;
+        --smoke: #d4d4d4;
+        --pebble: #c8c8c8;
+        --ink: #0a0a0a;
+        --charcoal: #171717;
+        --graphite: #262626;
+        --slate: #404040;
+        --steel: #525252;
+        --fog: #737373;
+        --silver: #a3a3a3;
+        --blue: #2563eb;
+        --sapphire: #1e40af;
+        --mint: #dcfce7;
+        --green: #16a34a;
+        --red: #dc2626;
+        --orange: #ea580c;
+        --violet: #7c3aed;
+        --radius: 12px;
+        --mono: ui-monospace, "SFMono-Regular", "Geist Mono", "JetBrains Mono",
+          Menlo, monospace;
+        --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--charcoal);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      .page {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 48px 28px 96px;
+      }
+      header.masthead {
+        background: var(--canvas);
+        border: 1px solid var(--ash);
+        border-radius: var(--radius);
+        padding: 36px 36px 30px;
+        margin-bottom: 28px;
+      }
+      .eyebrow {
+        font-family: var(--mono);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--blue);
+        margin: 0 0 14px;
+      }
+      h1 {
+        font-size: 38px;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+        font-weight: 500;
+        margin: 0 0 14px;
+        color: var(--ink);
+      }
+      .lede {
+        font-size: 17px;
+        color: var(--steel);
+        max-width: 78ch;
+        margin: 0;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 22px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid var(--ash);
+        background: var(--paper);
+        border-radius: 9999px;
+        padding: 4px 11px;
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--slate);
+        white-space: nowrap;
+      }
+      .pill .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--silver);
+      }
+      .pill.ok .dot {
+        background: var(--green);
+      }
+      .pill.warn .dot {
+        background: var(--orange);
+      }
+      .pill.info .dot {
+        background: var(--blue);
+      }
+      nav.toc {
+        background: var(--canvas);
+        border: 1px solid var(--ash);
+        border-radius: var(--radius);
+        padding: 18px 22px;
+        margin-bottom: 28px;
+      }
+      nav.toc h2 {
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--fog);
+        margin: 0 0 10px;
+        font-family: var(--mono);
+        font-weight: 500;
+      }
+      nav.toc ol {
+        margin: 0;
+        padding-left: 18px;
+        columns: 2;
+        column-gap: 32px;
+        font-size: 14px;
+      }
+      nav.toc li {
+        margin: 3px 0;
+        break-inside: avoid;
+      }
+      nav.toc a {
+        color: var(--slate);
+        text-decoration: none;
+      }
+      nav.toc a:hover {
+        color: var(--blue);
+      }
+      section {
+        background: var(--canvas);
+        border: 1px solid var(--ash);
+        border-radius: var(--radius);
+        padding: 30px 34px;
+        margin-bottom: 24px;
+      }
+      section > h2 {
+        font-size: 25px;
+        line-height: 1.2;
+        letter-spacing: -0.015em;
+        font-weight: 500;
+        margin: 0 0 6px;
+        color: var(--ink);
+      }
+      .section-kicker {
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--fog);
+        margin: 0 0 8px;
+      }
+      section h3 {
+        font-size: 17px;
+        font-weight: 600;
+        margin: 28px 0 8px;
+        color: var(--charcoal);
+      }
+      section h3:first-of-type {
+        margin-top: 18px;
+      }
+      p {
+        margin: 10px 0;
+      }
+      ul,
+      ol {
+        margin: 10px 0;
+        padding-left: 22px;
+      }
+      li {
+        margin: 5px 0;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+        background: var(--paper);
+        border: 1px solid var(--ash);
+        border-radius: 5px;
+        padding: 1px 5px;
+        color: var(--graphite);
+      }
+      pre {
+        font-family: var(--mono);
+        font-size: 12.5px;
+        line-height: 1.6;
+        background: #fbfbfb;
+        border: 1px solid var(--ash);
+        border-radius: 10px;
+        padding: 16px 18px;
+        overflow-x: auto;
+        margin: 14px 0;
+        color: var(--graphite);
+      }
+      pre code {
+        background: none;
+        border: 0;
+        padding: 0;
+        font-size: inherit;
+      }
+      .grid {
+        display: grid;
+        gap: 14px;
+      }
+      .grid.two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .grid.three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .grid.four {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      @media (max-width: 820px) {
+        .grid.two,
+        .grid.three,
+        .grid.four {
+          grid-template-columns: 1fr;
+        }
+        nav.toc ol {
+          columns: 1;
+        }
+        h1 {
+          font-size: 30px;
+        }
+        section {
+          padding: 24px 20px;
+        }
+      }
+      .metric {
+        border: 1px solid var(--ash);
+        border-radius: 10px;
+        padding: 16px 18px;
+        background: var(--paper);
+      }
+      .metric .value {
+        font-size: 28px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        line-height: 1.1;
+      }
+      .metric .label {
+        font-family: var(--mono);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--fog);
+        margin-top: 6px;
+      }
+      .metric .note {
+        font-size: 13px;
+        color: var(--steel);
+        margin-top: 6px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 14px 0;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--ash);
+        vertical-align: top;
+      }
+      th {
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--fog);
+        font-weight: 500;
+        border-bottom: 1px solid var(--smoke);
+      }
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      td code {
+        white-space: nowrap;
+      }
+      .callout {
+        border: 1px solid var(--ash);
+        border-left: 3px solid var(--blue);
+        border-radius: 8px;
+        background: #f8fafc;
+        padding: 14px 18px;
+        margin: 18px 0;
+        font-size: 14.5px;
+        color: var(--slate);
+      }
+      .callout.warn {
+        border-left-color: var(--orange);
+        background: #fffaf5;
+      }
+      .callout.danger {
+        border-left-color: var(--red);
+        background: #fef7f7;
+      }
+      .callout.ok {
+        border-left-color: var(--green);
+        background: #f6fdf8;
+      }
+      .callout strong {
+        color: var(--charcoal);
+      }
+      .tag {
+        display: inline-block;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        padding: 2px 8px;
+        border-radius: 9999px;
+        border: 1px solid var(--ash);
+        background: var(--paper);
+        color: var(--steel);
+        white-space: nowrap;
+      }
+      .tag.blue {
+        color: var(--sapphire);
+        background: #eff4ff;
+        border-color: #dbe6ff;
+      }
+      .tag.green {
+        color: #15803d;
+        background: var(--mint);
+        border-color: #bbf7d0;
+      }
+      .tag.orange {
+        color: #b45309;
+        background: #fff7ed;
+        border-color: #fed7aa;
+      }
+      .tag.violet {
+        color: var(--violet);
+        background: #f5f0ff;
+        border-color: #e6dbff;
+      }
+      .decision {
+        border: 1px solid var(--ash);
+        border-radius: 12px;
+        padding: 20px 22px;
+        margin: 16px 0;
+        background: var(--canvas);
+      }
+      .decision > .dhead {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 4px;
+      }
+      .decision .dnum {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--blue);
+        letter-spacing: 0.06em;
+      }
+      .decision h4 {
+        font-size: 16.5px;
+        margin: 0;
+        font-weight: 600;
+        color: var(--charcoal);
+      }
+      .decision dl {
+        margin: 12px 0 0;
+        display: grid;
+        grid-template-columns: 118px minmax(0, 1fr);
+        gap: 7px 16px;
+        font-size: 14.5px;
+      }
+      .decision dt {
+        font-family: var(--mono);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--fog);
+        padding-top: 3px;
+      }
+      .decision dd {
+        margin: 0;
+        color: var(--slate);
+      }
+      @media (max-width: 700px) {
+        .decision dl {
+          grid-template-columns: 1fr;
+          gap: 2px;
+        }
+        .decision dt {
+          margin-top: 8px;
+        }
+      }
+      .beforeafter {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-top: 16px;
+      }
+      @media (max-width: 760px) {
+        .beforeafter {
+          grid-template-columns: 1fr;
+        }
+      }
+      .ba {
+        border: 1px solid var(--ash);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .ba .bahead {
+        font-family: var(--mono);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        padding: 9px 14px;
+        border-bottom: 1px solid var(--ash);
+        color: var(--fog);
+        background: var(--paper);
+      }
+      .ba .babody {
+        padding: 12px 16px 14px;
+        font-size: 14px;
+      }
+      .ba.before .babody {
+        color: var(--steel);
+      }
+      .ba.after {
+        border-color: #c7d7fe;
+      }
+      .ba.after .bahead {
+        color: var(--sapphire);
+        background: #eff4ff;
+        border-bottom-color: #dbe6ff;
+      }
+      .diagram {
+        margin: 18px 0 6px;
+        border: 1px solid var(--ash);
+        border-radius: 12px;
+        background: #fcfcfc;
+        padding: 10px;
+        overflow-x: auto;
+      }
+      .diagram svg {
+        display: block;
+        min-width: 840px;
+        width: 100%;
+        height: auto;
+      }
+      .svg-label {
+        font-family: var(--sans);
+        font-size: 12px;
+        fill: var(--slate);
+      }
+      .svg-strong {
+        font-family: var(--sans);
+        font-size: 13px;
+        font-weight: 600;
+        fill: var(--charcoal);
+      }
+      .svg-mono {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        fill: var(--fog);
+      }
+      .filemap td:first-child {
+        font-family: var(--mono);
+        font-size: 12.5px;
+        white-space: nowrap;
+        color: var(--sapphire);
+      }
+      footer {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 0 28px 40px;
+        color: var(--fog);
+        font-size: 13px;
+      }
+      details {
+        border: 1px solid var(--ash);
+        border-radius: 10px;
+        padding: 12px 16px;
+        margin: 12px 0;
+        background: var(--paper);
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--charcoal);
+      }
+      details > *:not(summary) {
+        margin-top: 10px;
+      }
+      .legend {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        font-size: 12.5px;
+        color: var(--fog);
+        margin-top: 10px;
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .swatch {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        display: inline-block;
+      }
+      .num-list {
+        counter-reset: step;
+        list-style: none;
+        padding-left: 0;
+      }
+      .num-list > li {
+        position: relative;
+        padding-left: 40px;
+        margin: 12px 0;
+      }
+      .num-list > li::before {
+        counter-increment: step;
+        content: counter(step);
+        position: absolute;
+        left: 0;
+        top: 1px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 1px solid var(--smoke);
+        background: var(--paper);
+        color: var(--slate);
+        font-family: var(--mono);
+        font-size: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .kv {
+        display: grid;
+        grid-template-columns: 190px minmax(0, 1fr);
+        gap: 6px 16px;
+        font-size: 14px;
+        margin: 12px 0;
+      }
+      .kv dt {
+        font-family: var(--mono);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--fog);
+        padding-top: 3px;
+      }
+      .kv dd {
+        margin: 0;
+        color: var(--slate);
+      }
+      @media print {
+        body {
+          background: #fff;
+        }
+        .page {
+          padding: 0;
+          max-width: none;
+        }
+        section,
+        header.masthead,
+        nav.toc {
+          border: 0;
+          padding: 0 0 18px;
+          margin-bottom: 18px;
+          break-inside: avoid;
+        }
+        nav.toc {
+          display: none;
+        }
+        pre,
+        .decision,
+        .diagram {
+          break-inside: avoid;
+        }
+        a {
+          color: inherit;
+          text-decoration: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="masthead">
+        <p class="eyebrow">PRO-45 · API Agent Inspector · engineering report</p>
+        <h1>Sandbox resource limits &amp; egress policy</h1>
+        <p class="lede">
+          What shipped: evaluations now pin a real Cloudflare Container instance,
+          can enforce a host allowlist in the sandbox instead of merely recording
+          it, and have their credentials attached by the egress gateway so the
+          agent never holds them. Egress defaults to <strong>allow-all</strong>;
+          the allowlist is an opt-in restriction. This report explains the feature,
+          the request path it touches, the evidence behind it, and — section 6 —
+          every place where a defensible alternative existed and why we chose the
+          one we did.
+        </p>
+        <div class="meta">
+          <span class="pill ok"><span class="dot"></span>implementation complete</span>
+          <span class="pill info"><span class="dot"></span>default: allow-all egress</span>
+          <span class="pill info"><span class="dot"></span>296 tests passing</span>
+          <span class="pill warn"><span class="dot"></span>production run pending</span>
+          <span class="pill"><span class="dot"></span>commit 6b940e5</span>
+          <span class="pill"><span class="dot"></span>PRO-45 · In Progress</span>
+        </div>
+      </header>
+
+      <nav class="toc" aria-label="Contents">
+        <h2>Contents</h2>
+        <ol>
+          <li><a href="#summary">Executive summary</a></li>
+          <li><a href="#problem">The problem</a></li>
+          <li><a href="#feature">What the feature does</a></li>
+          <li><a href="#flow">How a run flows now</a></li>
+          <li><a href="#components">Components &amp; contracts</a></li>
+          <li><a href="#decisions">Decisions and trade-offs</a></li>
+          <li><a href="#not-done">Deliberately out of scope</a></li>
+          <li><a href="#evidence">Verification &amp; evidence</a></li>
+          <li><a href="#risks">Open risks</a></li>
+          <li><a href="#appendix">Appendix</a></li>
+        </ol>
+      </nav>
+
+      <section id="summary">
+        <p class="section-kicker">01</p>
+        <h2>Executive summary</h2>
+        <p>
+          Before this change, an evaluation's execution policy was mostly
+          decorative. <code>networkPolicy.allowInternet</code> reached the
+          container, but <code>networkPolicy.allowedHosts</code> was validated,
+          persisted into the run snapshot, and then never read by anything — so a
+          host allowlist silently meant "no restriction" while looking like a
+          security control. <code>resourceLimits</code> fared no better: the
+          sandbox instance was a hardcoded <code>standard-1</code>, and values
+          above the platform maximum did not fail.
+        </p>
+        <p>
+          PRO-45 closes both gaps and makes them fail closed. Resource limits now
+          resolve to a real Container instance before provisioning; unsatisfiable
+          limits fail the attempt as a configuration error instead of starting a
+          run under a policy nobody honours. A non-empty allowlist now becomes a
+          deny-by-default egress control using Cloudflare's
+          <code>interceptOutboundHttps</code> plus a Worker entrypoint that
+          re-checks every destination.
+        </p>
+        <p>
+          The product default is <strong>allow-all egress</strong>: a new evaluation
+          starts with <code>allowInternet: true</code> and an empty allowlist, so an
+          agent can reach any host it needs. The allowlist machinery is the opt-in
+          restriction path, not the default.
+        </p>
+        <div class="grid four" style="margin-top: 22px">
+          <div class="metric">
+            <div class="value">2</div>
+            <div class="label">policy gaps closed</div>
+            <div class="note">egress allowlist + instance sizing</div>
+          </div>
+          <div class="metric">
+            <div class="value">4</div>
+            <div class="label">fail-closed paths</div>
+            <div class="note">invalid, unsupported, untrusted, restart-safe</div>
+          </div>
+          <div class="metric">
+            <div class="value">296</div>
+            <div class="label">tests passing</div>
+            <div class="note">across 7 workspaces</div>
+          </div>
+          <div class="metric">
+            <div class="value">1</div>
+            <div class="label">open verification gap</div>
+            <div class="note">deployed run not yet observed</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="problem">
+        <p class="section-kicker">02</p>
+        <h2>The problem</h2>
+        <p>
+          The product's fairness rule says the network policy and resource limits
+          must be identical across agents. That only holds if those values
+          actually reach the runtime. The pre-change state did not:
+        </p>
+        <div class="beforeafter">
+          <div class="ba before">
+            <div class="bahead">Before</div>
+            <div class="babody">
+              <ul style="margin: 0; padding-left: 18px">
+                <li>
+                  <code>allowedHosts</code> validated and stored in the run
+                  snapshot, then <strong>never enforced</strong>.
+                </li>
+                <li>
+                  <code>resourceLimits</code> ignored; instance fixed at
+                  <code>standard-1</code>.
+                </li>
+                <li>
+                  Out-of-range limits did not fail; the run proceeded under a
+                  policy nobody honoured.
+                </li>
+                <li>
+                  A container restart reverted to defaults, silently changing the
+                  policy mid-run.
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div class="ba after">
+            <div class="bahead">After</div>
+            <div class="babody">
+              <ul style="margin: 0; padding-left: 18px">
+                <li>
+                  <code>allowedHosts</code> enforced deny-by-default via
+                  per-host HTTPS interception and a validating gateway, when a
+                  policy opts into restriction.
+                </li>
+                <li>
+                  <code>resourceLimits</code> resolved to the smallest instance
+                  that meets them, floored for the image.
+                </li>
+                <li>
+                  Unsatisfiable or malformed policy fails the attempt as
+                  <code>configuration</code> before provisioning.
+                </li>
+                <li>
+                  Startup policy persisted in Durable Object storage and
+                  re-applied after a restart.
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="callout warn">
+          <strong>Why this mattered now:</strong> the next tasks (PRO-43/PRO-46,
+          real agent harnesses) make outbound model calls from inside the
+          sandbox. Shipping them before the egress policy is real would have baked
+          an honour-system network policy into the core product loop.
+        </div>
+      </section>
+
+      <section id="feature">
+        <p class="section-kicker">03</p>
+        <h2>What the feature does</h2>
+
+        <h3>3.1 Resource limits become an instance type</h3>
+        <p>
+          <code>execution.resourceLimits</code> (<code>cpuCores</code>,
+          <code>memoryMb</code>, <code>diskMb</code>) maps to the smallest
+          Cloudflare Container instance that satisfies every requested limit, and
+          never below <code>standard-1</code>.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Instance</th>
+              <th>vCPU</th>
+              <th>Memory</th>
+              <th>Disk</th>
+              <th>Role in the resolver</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>lite</code></td>
+              <td>1/16</td>
+              <td>256 MiB</td>
+              <td>2 GB</td>
+              <td>never selected (image floor)</td>
+            </tr>
+            <tr>
+              <td><code>basic</code></td>
+              <td>1/4</td>
+              <td>1 GiB</td>
+              <td>4 GB</td>
+              <td>never selected (image floor)</td>
+            </tr>
+            <tr>
+              <td><code>standard-1</code></td>
+              <td>1/2</td>
+              <td>4 GiB</td>
+              <td>8 GB</td>
+              <td>floor — smallest that holds the workspace image</td>
+            </tr>
+            <tr>
+              <td><code>standard-2</code></td>
+              <td>1</td>
+              <td>6 GiB</td>
+              <td>12 GB</td>
+              <td>first tier for <code>cpuCores ≥ 1</code></td>
+            </tr>
+            <tr>
+              <td><code>standard-3</code></td>
+              <td>2</td>
+              <td>8 GiB</td>
+              <td>16 GB</td>
+              <td>used by today's production config</td>
+            </tr>
+            <tr>
+              <td><code>standard-4</code></td>
+              <td>4</td>
+              <td>12 GiB</td>
+              <td>20 GB</td>
+              <td>maximum; anything above fails closed</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>Worked examples, taken from the tests and the live snapshot:</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Requested (cpu / mem / disk)</th>
+              <th>Resolved</th>
+              <th>Why</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>0.5 / 4096 / 8192</code></td>
+              <td><code>standard-1</code></td>
+              <td>exact fit</td>
+            </tr>
+            <tr>
+              <td><code>0.0625 / 128 / 512</code></td>
+              <td><code>standard-1</code></td>
+              <td>below the image floor; clamped up, never down</td>
+            </tr>
+            <tr>
+              <td><code>1 / 512 / 1024</code></td>
+              <td><code>standard-2</code></td>
+              <td>vCPU is the binding constraint (standard-1 is 0.5)</td>
+            </tr>
+            <tr>
+              <td><code>2 / 1024 / 2048</code></td>
+              <td><code>standard-3</code></td>
+              <td>today's control-plane payload</td>
+            </tr>
+            <tr>
+              <td><code>4 / 12288 / 20480</code></td>
+              <td><code>standard-4</code></td>
+              <td>platform ceiling</td>
+            </tr>
+            <tr>
+              <td><code>8 / 1024 / 1024</code></td>
+              <td><span class="tag orange">rejected</span></td>
+              <td>exceeds every supported instance</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>3.2 The allowlist becomes real egress control</h3>
+        <div class="callout ok">
+          <strong>Default: allow-all egress.</strong> New evaluations start with
+          <code>allowInternet: true</code> and an empty allowlist, so the agent can
+          query any host it needs. The controls below switch on only when a policy
+          opts into restriction (<code>allowInternet: false</code> plus a non-empty
+          allowlist).
+        </div>
+        <p>
+          A non-empty <code>allowedHosts</code> drives two cooperating controls:
+        </p>
+        <ol class="num-list">
+          <li>
+            <strong>Platform-level default deny.</strong> The container starts with
+            <code>enableInternet: false</code> unless the policy explicitly allows
+            the internet. For each allowed host, the Durable Object registers
+            <code>container.interceptOutboundHttps(host, gateway)</code> before the
+            container starts. With internet off, only intercepted hosts are
+            reachable at all.
+          </li>
+          <li>
+            <strong>Application-level re-check.</strong> Intercepted requests go to
+            the <code>SandboxEgressGateway</code> Worker entrypoint, which compares
+            the destination hostname against the run's allowlist before proxying
+            and otherwise returns <code>403 Blocked by the sandbox egress policy</code>.
+          </li>
+          <li>
+            <strong>TLS trust.</strong> Interception terminates TLS with an
+            ephemeral per-sandbox CA. The Durable Object installs that CA into the
+            system trust store for <code>curl</code>/Go, and the image points
+            <code>NODE_EXTRA_CA_CERTS</code> at the system bundle for Node agents.
+          </li>
+          <li>
+            <strong>Restart safety.</strong> Intercepts last only while the
+            container runs, so the full startup policy (internet flag, hosts,
+            instance) is persisted in Durable Object storage and re-applied if the
+            container restarts under an evicted Durable Object.
+          </li>
+          <li>
+            <strong>Credential injection.</strong> The run snapshot declares a
+            secret-free <code>outbound_header</code> target; the gateway attaches
+            <code>header = prefix + secret</code> for that host, and the value lives
+            only in Durable Object storage and the gateway props. Nothing is written
+            into the container, and revoking re-registers the handler without it.
+          </li>
+        </ol>
+        <div class="callout">
+          <strong>Deny-by-default is a property of the pair, not of one flag.</strong>
+          <code>allowInternet: false</code> removes the fallback path; the
+          intercepts define the only openings; the gateway validates each opening.
+          Dropping any one of the three weakens the policy.
+        </div>
+
+        <h3>3.3 Configuration validation now matches what can be enforced</h3>
+        <p>
+          <code>allowedHosts</code> entries must be bare hostnames. A scheme, a
+          path, or a wildcard would never match an intercept target, so the policy
+          would silently allow nothing while appearing configured. Validation now
+          rejects those shapes with
+          <code>must be a hostname without a scheme, path, or wildcard pattern</code>.
+        </p>
+      </section>
+
+      <section id="flow">
+        <p class="section-kicker">04</p>
+        <h2>How a run flows now</h2>
+        <p>
+          The change touches the run-execution core and the Cloudflare adapter,
+          but not the queue contract, the database schema, or the control plane.
+        </p>
+        <div class="diagram">
+          <svg viewBox="0 0 900 430" role="img" aria-label="Run execution flow with egress enforcement">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#a3a3a3" />
+              </marker>
+              <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#2563eb" />
+              </marker>
+            </defs>
+
+            <rect x="18" y="26" width="196" height="74" rx="10" fill="#ffffff" stroke="#e5e5e5" />
+            <text x="34" y="50" class="svg-strong">Orchestrator</text>
+            <text x="34" y="68" class="svg-mono">run/orchestrator.ts</text>
+            <text x="34" y="84" class="svg-label">resolve instance · fail closed</text>
+
+            <rect x="18" y="132" width="214" height="70" rx="10" fill="#f8fafc" stroke="#dbe6ff" />
+            <text x="34" y="155" class="svg-strong">Startup policy</text>
+            <text x="34" y="172" class="svg-mono">{ internet, hosts, instance }</text>
+            <text x="34" y="188" class="svg-label">persisted in DO storage</text>
+
+            <rect x="272" y="26" width="214" height="176" rx="10" fill="#ffffff" stroke="#e5e5e5" />
+            <text x="288" y="50" class="svg-strong">EvaluationSandboxDO</text>
+            <text x="288" y="67" class="svg-mono">evaluation_sandbox_</text>
+            <text x="288" y="81" class="svg-mono">durable_object.ts</text>
+            <text x="288" y="102" class="svg-label">1 · interceptOutboundHttps(host)</text>
+            <text x="288" y="120" class="svg-label">2 · container.start({ instance,</text>
+            <text x="302" y="136" class="svg-label">enableInternet })</text>
+            <text x="288" y="160" class="svg-label">3 · install runtime CA</text>
+            <text x="288" y="178" class="svg-label">4 · mkdir /workspace</text>
+
+            <rect x="548" y="26" width="150" height="74" rx="10" fill="#ffffff" stroke="#e5e5e5" />
+            <text x="564" y="50" class="svg-strong">Container</text>
+            <text x="564" y="68" class="svg-mono">workspace image</text>
+            <text x="564" y="84" class="svg-label">no internet by default</text>
+
+            <rect x="548" y="132" width="150" height="86" rx="10" fill="#f8fafc" stroke="#dbe6ff" />
+            <text x="564" y="155" class="svg-strong">Egress gateway</text>
+            <text x="564" y="172" class="svg-mono">WorkerEntrypoint</text>
+            <text x="564" y="189" class="svg-label">host ∈ allowlist?</text>
+            <text x="564" y="205" class="svg-label">else 403</text>
+
+            <rect x="744" y="26" width="138" height="74" rx="10" fill="#ffffff" stroke="#e5e5e5" />
+            <text x="760" y="50" class="svg-strong">Allowed host</text>
+            <text x="760" y="68" class="svg-mono">sandbox.acme.com</text>
+            <text x="760" y="84" class="svg-label">reachable</text>
+
+            <rect x="744" y="132" width="138" height="86" rx="10" fill="#fef7f7" stroke="#fecaca" />
+            <text x="760" y="155" class="svg-strong">Other hosts</text>
+            <text x="760" y="172" class="svg-mono">any destination</text>
+            <text x="760" y="189" class="svg-label">not intercepted →</text>
+            <text x="760" y="205" class="svg-label">unreachable / 403</text>
+
+            <rect x="18" y="270" width="864" height="120" rx="10" fill="#fbfbfb" stroke="#e5e5e5" />
+            <text x="34" y="294" class="svg-strong">Failure taxonomy added to the existing vocabulary</text>
+            <text x="34" y="316" class="svg-label">· malformed limits (0, negative, non-finite) → configuration / specification_resource_limits_unsupported</text>
+            <text x="34" y="336" class="svg-label">· limits above standard-4 → configuration / specification_resource_limits_unsupported</text>
+            <text x="34" y="356" class="svg-label">· allowlist entry that is not a bare hostname → rejected at configuration validation</text>
+            <text x="34" y="376" class="svg-label">· CA install fails or exceeds 120s → run fails closed (untrusted egress is useless)</text>
+
+            <line x1="214" y1="63" x2="272" y2="63" stroke="#a3a3a3" stroke-width="1.4" marker-end="url(#arrow)" />
+            <line x1="232" y1="167" x2="272" y2="167" stroke="#2563eb" stroke-width="1.4" marker-end="url(#arrowBlue)" />
+            <line x1="486" y1="63" x2="548" y2="63" stroke="#a3a3a3" stroke-width="1.4" marker-end="url(#arrow)" />
+            <line x1="486" y1="167" x2="548" y2="167" stroke="#a3a3a3" stroke-width="1.4" marker-end="url(#arrow)" />
+            <line x1="698" y1="63" x2="744" y2="63" stroke="#a3a3a3" stroke-width="1.4" marker-end="url(#arrow)" />
+            <line x1="698" y1="175" x2="744" y2="175" stroke="#dc2626" stroke-width="1.4" marker-end="url(#arrow)" stroke-dasharray="4 3" />
+            <line x1="77" y1="100" x2="77" y2="132" stroke="#2563eb" stroke-width="1.4" marker-end="url(#arrowBlue)" />
+          </svg>
+        </div>
+        <div class="legend">
+          <span><i class="swatch" style="background: #2563eb"></i> policy data</span>
+          <span><i class="swatch" style="background: #a3a3a3"></i> control flow</span>
+          <span><i class="swatch" style="background: #dc2626"></i> denied path</span>
+        </div>
+      </section>
+
+      <section id="components">
+        <p class="section-kicker">05</p>
+        <h2>Components &amp; contracts</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>Responsibility</th>
+              <th>Contract change</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>packages/execution/src/sandbox_resources.ts</code></td>
+              <td>
+                Provider-neutral request validation (<code>assertSandboxResourceRequest</code>)
+                and a typed <code>SandboxResourceLimitsError</code>. The Cloudflare instance
+                ladder moved to <code>apps/worker/src/adapters/cloudflare/sandbox_instance.ts</code>
+                in the follow-up review.
+              </td>
+              <td>New exports; no runtime dependency on Cloudflare.</td>
+            </tr>
+            <tr>
+              <td><code>packages/execution/src/index.ts</code></td>
+              <td>
+                Extends <code>CreateEnvironmentInput</code> with
+                <code>allowedHosts</code> and a resolved <code>instance</code>.
+              </td>
+              <td>Additive optional fields; existing adapters keep working.</td>
+            </tr>
+            <tr>
+              <td><code>apps/worker/src/run/orchestrator.ts</code></td>
+              <td>
+                Resolves the instance before provisioning; fails closed as
+                <code>configuration</code>; passes the policy into
+                <code>execution.create</code>.
+              </td>
+              <td>New failure reason in the existing taxonomy.</td>
+            </tr>
+            <tr>
+              <td><code>apps/worker/src/adapters/cloudflare/evaluation_sandbox_durable_object.ts</code></td>
+              <td>
+                Persists the startup policy, registers HTTPS intercepts, starts the
+                container with the resolved instance and internet flag, installs the
+                runtime CA, and re-applies everything after a restart.
+              </td>
+              <td>Storage key <code>sandbox-startup-policy</code>.</td>
+            </tr>
+            <tr>
+              <td><code>apps/worker/src/adapters/cloudflare/sandbox_egress_gateway.ts</code></td>
+              <td>
+                Deny-by-default Worker entrypoint that re-checks the destination
+                hostname and proxies allowed requests.
+              </td>
+              <td>New top-level export on the Worker entrypoint.</td>
+            </tr>
+            <tr>
+              <td><code>apps/worker/src/cloudflare_global_props.d.ts</code></td>
+              <td>
+                Types <code>ctx.exports</code> via
+                <code>Cloudflare.GlobalProps</code> so the loopback binding to the
+                gateway is checked at compile time.
+              </td>
+              <td>Global type declaration; must track the entrypoint's exports.</td>
+            </tr>
+            <tr>
+              <td><code>packages/shared/src/target/evaluation_target_configuration.ts</code></td>
+              <td>
+                Rejects allowlist entries that are not bare hostnames so an
+                unenforceable policy fails at configuration time.
+              </td>
+              <td>Stricter validation of an existing field.</td>
+            </tr>
+            <tr>
+              <td><code>apps/worker/Dockerfile</code></td>
+              <td>
+                Sets <code>NODE_EXTRA_CA_CERTS</code> to the system bundle so Node
+                agents trust intercepted TLS.
+              </td>
+              <td>Image environment; ships with the next worker deploy.</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="callout">
+          <strong>Boundary note.</strong> The resource resolver lives in
+          <code>packages/execution</code> rather than in the Cloudflare adapter.
+          That is deliberate: the orchestrator must reject an impossible policy
+          <em>before</em> provisioning, and the orchestrator is adapter-agnostic.
+          It is the one place where a platform-shaped detail (Cloudflare's instance
+          ladder) sits in a domain package, alongside the existing sandbox image
+          pins.
+        </div>
+      </section>
+
+      <section id="decisions">
+        <p class="section-kicker">06</p>
+        <h2>Decisions and trade-offs</h2>
+        <p>
+          Every item below had a defensible alternative. The entries record the
+          context, the options on the table, what we chose, and the cost we accepted
+          — so the next person can challenge the choice rather than reverse-engineer
+          it.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Decision</th>
+              <th>Chosen over</th>
+              <th>Main cost accepted</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a href="#d1">1</a></td>
+              <td>Interception + gateway for allowlists</td>
+              <td>Boolean-only / reject-config</td>
+              <td>Per-host intercept budget, local instability</td>
+            </tr>
+            <tr>
+              <td><a href="#d2">2</a></td>
+              <td>Per-host intercepts</td>
+              <td>Single <code>*</code> rule</td>
+              <td>No globs; more intercept entries</td>
+            </tr>
+            <tr>
+              <td><a href="#d3">3</a></td>
+              <td>Bare-hostname validation</td>
+              <td>Accept and ignore invalid shapes</td>
+              <td>No wildcard policies yet</td>
+            </tr>
+            <tr>
+              <td><a href="#d4">4</a></td>
+              <td>Resolve limits in the orchestrator</td>
+              <td>Resolve inside the adapter</td>
+              <td>Platform detail in a domain package</td>
+            </tr>
+            <tr>
+              <td><a href="#d5">5</a></td>
+              <td>Limits as a minimum guarantee</td>
+              <td>Limits as a ceiling</td>
+              <td>vCPU can jump a tier</td>
+            </tr>
+            <tr>
+              <td><a href="#d6">6</a></td>
+              <td>Named instance types</td>
+              <td>Custom vCPU/memory/disk</td>
+              <td>Coarse granularity</td>
+            </tr>
+            <tr>
+              <td><a href="#d7">7</a></td>
+              <td>Floor at <code>standard-1</code></td>
+              <td>Reject sub-floor policies</td>
+              <td>Silent upgrade for small asks</td>
+            </tr>
+            <tr>
+              <td><a href="#d8">8</a></td>
+              <td>Persist the startup policy</td>
+              <td>Rely on create-only configuration</td>
+              <td>One storage key to clear on destroy</td>
+            </tr>
+            <tr>
+              <td><a href="#d9">9</a></td>
+              <td>System-store CA + image env</td>
+              <td>Per-exec <code>NODE_EXTRA_CA_CERTS</code></td>
+              <td>Image change; extra setup exec</td>
+            </tr>
+            <tr>
+              <td><a href="#d10">10</a></td>
+              <td>Bound the CA install, fatal on failure</td>
+              <td>Unbounded / best-effort</td>
+              <td>Slow container fails the run</td>
+            </tr>
+            <tr>
+              <td><a href="#d11">11</a></td>
+              <td>Gateway re-checks the host</td>
+              <td>Trust the intercept registration</td>
+              <td>Duplicate policy in two places</td>
+            </tr>
+            <tr>
+              <td><a href="#d12">12</a></td>
+              <td>Hello-world fixture stays unrestricted</td>
+              <td>Keep it non-empty for coverage</td>
+              <td>Local smoke test loses egress coverage</td>
+            </tr>
+            <tr>
+              <td><a href="#d13">13</a></td>
+              <td>Default policy is allow-all egress (product decision)</td>
+              <td>Default deny-by-default, rejected: every provider must enumerate hosts</td>
+              <td>Credentials stay outside the sandbox via gateway injection (D14); runs less reproducible (R6)</td>
+            </tr>
+            <tr>
+              <td><a href="#d14">14</a></td>
+              <td>Credentials attached by the egress gateway</td>
+              <td>Inject env/file into the sandbox</td>
+              <td>Header-only auth; one intercept per credential host</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="decision" id="d1">
+          <div class="dhead">
+            <span class="dnum">D1</span>
+            <h4>Enforce allowlists with interception + a gateway, not the internet flag</h4>
+            <span class="tag blue">security</span>
+          </div>
+          <dl>
+            <dt>Context</dt>
+            <dd>
+              <code>allowInternet</code> is a single on/off switch. It cannot express
+              "this host and nothing else", which is what the policy and the issue
+              both ask for.
+            </dd>
+            <dt>Options</dt>
+            <dd>
+              (a) keep the boolean and reject any non-empty allowlist; (b) register
+              one HTTPS intercept per allowed host, routed through a validating
+              Worker entrypoint; (c) a single catch-all intercept with policy in the
+              gateway; (d) an external egress proxy.
+            </dd>
+            <dt>Chosen</dt>
+            <dd>(b), with (c) prototyped and measured as an alternative.</dd>
+            <dt>Why</dt>
+            <dd>
+              It is the platform-supported deny-by-default mechanism for the SDK line
+              we run (1.0.x), needs no new infrastructure, and keeps a second check in
+              trusted code. The 0.x <code>Sandbox.allowedHosts</code> API is not
+              available in 1.0.
+            </dd>
+            <dt>Cost</dt>
+            <dd>
+              Intercepts are per-container and consume the shared 128-entry budget;
+              they last only while the container runs, which forces the persistence
+              work (D8). Local reliability suffers (see §9).
+            </dd>
+          </dl>
+        </div>
+
+        <div class="decision" id="d2">
+          <div class="dhead">
+            <span class="dnum">D2</span>
+            <h4>Per-host intercepts rather than one <code>*</code> rule</h4>
+            <span class="tag blue">security</span>
+          </div>
+          <dl>
+            <dt>Context</dt>
+            <dd>
+              Cloudflare supports <code>interceptOutboundHttps("*")</code> plus a
+              gateway that filters by host. That is one intercept entry and handles a
+              changing host set gracefully.
+            </dd>
+            <dt>Options</dt>
+            <dd>
+              Per-host registration, or a catch-all that makes the gateway the only
+              boundary.
+            </dd>
+            <dt>Chosen</dt>
+            <dd>Per-host registration.</dd>
+            <dt>Why</dt>
+            <dd>
+              With per-host targets, a request to a non-allowed host is never
+              intercepted at all — the platform enforces the allowlist and the gateway
+              is defence in depth. A <code>*</code> rule makes the gateway the single
+              point of failure.
+            </dd>
+            <dt>Cost</dt>
+            <dd>
+              Two intercept entries per host (v4 + v6) against the 128 budget, and no
+              wildcard support in the config contract (D3).
+            </dd>
+          </dl>
+        </div>
+
+        <div class="decision" id="d3">
+          <div class="dhead">
+            <span class="dnum">D3</span>
+            <h4>Reject allowlist entries that are not bare hostnames</h4>
+            <span class="tag orange">validation</span>
+          </div>
+          <dl>
+            <dt>Context</dt>
+            <dd>
+              The previous validator accepted any non-empty string, including
+              <code>https://api.example.com</code> and <code>*.example.com</code>.
+              Neither matches an intercept target as written, so the policy would
+              silently permit nothing.
+            </dd>
+            <dt>Options</dt>
+            <dd>
+              Leave validation loose and translate at the adapter; reject at the
+              contract; or support globs explicitly.
+            </dd>
+            <dt>Chosen</dt>
+            <dd>Reject at the shared contract, with an explicit error message.</dd>
+            <dt>Why</dt>
+            <dd>
+              A policy that cannot be enforced should fail loudly at configuration
+              time, not become a no-op at runtime. This is the same fail-closed
+              principle applied to limits.
+            </dd>
+            <dt>Cost</dt>
+            <dd>
+              Providers cannot pin a wildcard today. When it is needed, it becomes a
+              deliberate contract change with a matching gateway check, not an
+              accidental pass-through.
+            </dd>
+          </dl>
+        </div>
+
+        <div class="decision" id="d4">
+          <div class="dhead">
+            <span class="dnum">D4</span>
+            <h4>Resolve resource limits in the orchestrator, before provisioning</h4>
+            <span class="tag violet">architecture</span>
+          </div>
+          <dl>
+            <dt>Context</dt>
+            <dd>
+              The mapping could live in the Cloudflare adapter (close to
+              <code>container.start</code>) or in the run-execution core.
+            </dd>
+            <dt>Options</dt>
+            <dd>
+              (a) resolve inside <code>ExecutionEnvironment.create</code> and throw
+              mid-provisioning; (b) resolve in the orchestrator and reject before the
+              provisioning transition.
+            </dd>
+            <dt>Chosen</dt>
+            <dd>(b), mirroring the existing timeout-budget guard.</dd>
+            <dt>Why</dt>
+            <dd>
+              An impossible policy is a configuration fault, not an infrastructure
+              failure. Rejecting before provisioning avoids a lease, a container, and
+              a misleading failure category, and keeps the check adapter-agnostic.
+            </dd>
+            <dt>Cost</dt>
+            <dd>
+              <code>packages/execution</code> now owns the Cloudflare instance ladder,
+              a platform-shaped detail, because the orchestrator depends on it and not
+              on the adapter.
+            </dd>
+          </dl>
+        </div>
+
+        <div class="decision" id="d5">
+          <div class="dhead">
+            <span class="dnum">D5</span>
+            <h4>Treat resource limits as a minimum guarantee, not a ceiling</h4>
+            <span class="tag orange">semantics</span>
+          </div>
+          <dl>
+            <dt>Context</dt>
+            <dd>
+              Existing snapshots ask for values no real instance matches, e.g.
+              <code>memoryMb: 512</code> and <code>diskMb: 1024</code>. Reading limits
+              as "use at most this" makes every such policy unsatisfiable.
+            </dd>
+            <dt>Options</dt>
+            <dd>
+              (a) ceiling: pick the largest instance at or under the limit, rejecting
+              when impossible; (b) guarantee: pick the smallest instance at or above
+              every limit; (c) reinterpret the numbers.
+            </dd>
+            <dt>Chosen</dt>
+            <dd>(b) — the run is guaranteed at least what it asked for.</dd>
+            <dt>Why</dt>
+            <dd>
+              It is the only reading that yields a deterministic, fair instance for
+              the configs the control plane actually produces, and it never
+              under-provisions a run.
+            </dd>
+            <dt>Cost</dt>
+            <dd>
+              <strong>The instance can be much larger than the numbers suggest.</strong>
+              CPU is the dominant axis: <code>cpuCores: 2</code> forces
+              <code>standard-3</code>. Concretely, today's production config moves
+              from the previously hardcoded <code>standard-1</code> to
+              <code>standard-3</code> — a real cost/behaviour change that deserves a
+              product decision if the numbers were meant as ceilings.
+            </dd>
+          </dl>
+        </div>
+
+        <div class="decision" id="d6">
+          <div class="dhead">
+            <span class="dnum">D6</span>
+            <h4>Named instance types instead of custom vCPU/memory/disk</h4>
+            <span class="tag violet">platform</span>
+          </div>
+          <dl>
+            <dt>Context</dt>
+            <dd>
+              <code>container.start()</code> also accepts a custom
+              <code>{ vcpu, memoryMib, diskMb }</code> instance.
+            </dd>
+            <dt>Options</dt>
+            <dd>Map the policy directly, or snap to the named ladder.</dd>
+            <dt>Chosen</dt>
+            <dd>Named ladder.</dd>
+            <dt>Why</dt>
+            <dd>
+              Custom instances require at least 1 vCPU and roughly 3 GiB of memory per
+              vCPU, so <code>cpuCores: 1, memoryMb: 512</code> is invalid before size
+              is even considered. The named types are stable, auditable, and map
+              cleanly onto the limits we validate.
+            </dd>
+            <dt>Cost</dt>
+            <dd>
+              Coarse granularity: you cannot ask for 1 vCPU and 4 GiB. Requests snap
+              to the next tier.
+            </dd>
+          </dl>
+        </div>
+
+        <div class="decision" id="d7">
+          <div class="dhead">
+            <span class="dnum">D7</span>
+            <h4>Floor the resolved instance at <code>standard-1</code></h4>
+            <span class="tag green">correctness</span>
+          </div>
+          <dl>
+            <dt>Context</dt>
+            <dd>
+              The workspace image (Go, Node, both agent CLIs, the sandbox shim) is
+              larger than a <code>lite</code> disk, so a container on
+              <code>lite</code>/<code>basic</code> cannot boot it.
+            </dd>
+            <dt>Options</dt>
+            <dd>
+              Reject any policy that would land below the floor, or clamp up to the
+              smallest bootable instance.
+            </dd>
+            <dt>Chosen</dt>
+            <dd>Clamp up, never down.</dd>
+            <dt>Why</dt>
+            <dd>
+              A run that boots with more than it asked for is strictly better than a
+              run that cannot start. Clamping is monotonic, so it cannot weaken a
+              policy.
+            </dd>
+            <dt>Cost</dt>
+            <dd>
+              A small ask is silently upgraded. The actual instance is what runs, and
+              it is identical for every agent in an evaluation, so fairness holds even
+              though the number is not literal.
+            </dd>
+          </dl>
+        </div>
+
+        <div class="decision" id="d8">
+          <div class="dhead">
+            <span class="dnum">D8</span>
+            <h4>Persist the startup policy in Durable Object storage</h4>
+            <span class="tag blue">reliability</span>
+          </div>
+          <dl>
+            <dt>Context</dt>
+            <dd>
+              <code>create()</code> runs once per environment, but a Durable Object
+              can be evicted and the container can restart. Intercepts last only while
+              the container runs.
+            </dd>
+            <dt>Options</dt>
+            <dd>
+              (a) keep the policy in instance fields only; (b) persist it next to the
+              injected secrets; (c) re-derive it from the original queue message.
+            </dd>
+            <dt>Chosen</dt>
+            <dd>(b), under <code>sandbox-startup-policy</code>.</dd>
+            <dt>Why</dt>
+            <dd>
+              On a cold start the runtime only has storage and the queue message. The
+              message does not carry the resolved policy, and re-deriving it would
+              duplicate the orchestrator's resolution logic. Storage is the one place
+              the DO can recover its own posture.
+            </dd>
+            <dt>Cost</dt>
+            <dd>
+              One more key to clear in <code>destroy()</code>; the cached field and the
+              stored copy must not drift.
+            </dd>
+          </dl>
+        </div>
+
+        <div class="decision" id="d9">
+          <div class="dhead">
+            <span class="dnum">D9</span>
+            <h4>Trust the CA via the system store plus an image-level <code>NODE_EXTRA_CA_CERTS</code></h4>
+            <span class="tag blue">correctness</span>
+          </div>
+          <dl>
+            <dt>Context</dt>
+            <dd>
+              HTTPS interception terminates TLS with an ephemeral CA at
+              <code>/etc/cloudflare/certs/cloudflare-containers-ca.crt</code>. Tools
+              that do not trust it fail every intercepted request.
+            </dd>
+            <dt>Options</dt>
+            <dd>
+              (a) inject <code>NODE_EXTRA_CA_CERTS</code> on every
+              <code>exec</code>; (b) run <code>update-ca-certificates</code> once per
+              container; (c) both, split by toolchain.
+            </dd>
+            <dt>Chosen</dt>
+            <dd>
+              (c): the system bundle for OpenSSL-based tools and Go, and a baked image
+              environment variable for Node.
+            </dd>
+            <dt>Why</dt>
+            <dd>
+              One install covers every tool that reads the system store, and the image
+              variable removes the need to touch every command's environment. It also
+              keeps the trust decision out of the request path.
+            </dd>
+            <dt>Cost</dt>
+            <dd>
+              An image change ships with the next deploy, and <code>create()</code>
+              performs one extra command. Node reads the bundle at startup, so a
+              long-running Node process started before the checkpoint would not pick it
+              up.
+            </dd>
+          </dl>
+        </div>
+
+        <div class="decision" id="d10">
+          <div class="dhead">
+            <span class="dnum">D10</span>
+            <h4>Bound the CA install and treat failure as fatal</h4>
+            <span class="tag orange">failure policy</span>
+          </div>
+          <dl>
+            <dt>Context</dt>
+            <dd>
+              The install is an <code>exec</code> inside a container that may be slow
+              or unhealthy. <code>exec</code> has no built-in timeout.
+            </dd>
+            <dt>Options</dt>
+            <dd>
+              Leave it unbounded; make it best-effort and log; or bound it and fail the
+              run.
+            </dd>
+            <dt>Chosen</dt>
+            <dd>
+              Bound at 120s with coreutils <code>timeout</code>, and throw on a
+              non-zero result.
+            </dd>
+            <dt>Why</dt>
+            <dd>
+              An unbounded exec can consume the whole attempt budget. Silently
+              continuing leaves an allowlist that is enforced but unusable, because
+              every intercepted request fails TLS — a failure that is harder to
+              diagnose than an explicit one.
+            </dd>
+            <dt>Cost</dt>
+            <dd>
+              A pathologically slow container fails the attempt instead of degrading.
+              That is the intended fail-closed behaviour, but it is a real
+              availability trade-off.
+            </dd>
+          </dl>
+        </div>
+
+        <div class="decision" id="d11">
+          <div class="dhead">
+            <span class="dnum">D11</span>
+            <h4>The gateway re-checks the hostname</h4>
+            <span class="tag blue">defence in depth</span>
+          </div>
+          <dl>
+            <dt>Context</dt>
+            <dd>
+              Interception is already per-host, so the gateway could simply proxy.
+            </dd>
+            <dt>Options</dt>
+            <dd>
+              (a) pass-through; (b) validate the destination against the run's
+              allowlist before proxying.
+            </dd>
+            <dt>Chosen</dt>
+            <dd>(b).</dd>
+            <dt>Why</dt>
+            <dd>
+              It keeps the run allowlist as the source of truth even if a future change
+              broadens interception (a <code>*</code> rule, a new port, a glob). The
+              check is cheap and lives in trusted code.
+            </dd>
+            <dt>Cost</dt>
+            <dd>
+              The policy is represented twice — in intercept registration and in the
+              gateway — so both must move together.
+            </dd>
+          </dl>
+        </div>
+
+        <div class="decision" id="d12">
+          <div class="dhead">
+            <span class="dnum">D12</span>
+            <h4>Keep the hello-world fixture on the unrestricted path</h4>
+            <span class="tag orange">test strategy</span>
+          </div>
+          <dl>
+            <dt>Context</dt>
+            <dd>
+              The fixture carried <code>allowedHosts: ["hello.example.test"]</code> as
+              inert data. Once enforcement landed, it began activating interception
+              and CA trust in the documented local smoke test.
+            </dd>
+            <dt>Options</dt>
+            <dd>
+              Keep a restrictive policy to exercise the path locally, or run the
+              fixture unrestricted so the smoke test stays deterministic.
+            </dd>
+            <dt>Chosen</dt>
+            <dd>
+              Empty allowlist, and — once the default changed — <code>allowInternet: true</code>.
+              The hello-world task makes no network calls, so restriction was never
+              meaningful there.
+            </dd>
+            <dt>Why</dt>
+            <dd>
+              The smoke test is a human-facing dev tool; making it flaky to gain
+              coverage is a bad trade. The enforcement wiring is covered by unit tests
+              at the adapter boundary.
+            </dd>
+            <dt>Cost</dt>
+            <dd>
+              The local smoke test no longer exercises interception end-to-end. That is
+              exactly the gap that the deployed verification (§8.4 and §9) is meant to
+              close.
+            </dd>
+          </dl>
+        </div>
+
+        <div class="decision" id="d13">
+          <div class="dhead">
+            <span class="dnum">D13</span>
+            <h4>Default policy is allow-all egress; restriction is opt-in</h4>
+            <span class="tag blue">product policy</span>
+          </div>
+          <dl>
+            <dt>Context</dt>
+            <dd>
+              Real agents need the model gateway, documentation, and package
+              registries. The original PRO-45 contract defaulted to deny-by-default
+              with a single allowlisted sandbox host, which required every provider to
+              enumerate hosts before an agent could work.
+            </dd>
+            <dt>Options</dt>
+            <dd>
+              (a) keep deny-by-default and curate host lists per provider; (b) default
+              to allow-all and keep the allowlist as an opt-in restriction; (c) remove
+              the allowlist code entirely.
+            </dd>
+            <dt>Chosen</dt>
+            <dd>
+              (b) — new evaluations ship with <code>allowInternet: true</code> and an
+              empty allowlist; a provider opts into restriction with
+              <code>allowInternet: false</code> plus hosts.
+            </dd>
+            <dt>Why</dt>
+            <dd>
+              It unblocks the real harnesses without a host-list workflow nobody has
+              built, keeps the enforcement code for providers that need it, and takes
+              interception out of the default path — which is also where the local
+              instability lived.
+            </dd>
+            <dt>Cost</dt>
+            <dd>
+              Evaluation-scoped credentials were injected into the sandbox when this
+              decision landed, so unrestricted egress meant an agent could send them to
+              any host; D14 moves the default to gateway-side injection. Anything the
+              agent fetches live is outside the pin, so two runs can see different docs
+              or package versions. Pinned inputs remain the reproducible path.
+            </dd>
+          </dl>
+        </div>
+
+        <div class="decision" id="d14">
+          <div class="dhead">
+            <span class="dnum">D14</span>
+            <h4>Attach credentials in the egress gateway, not inside the sandbox</h4>
+            <span class="tag blue">security</span>
+          </div>
+          <dl>
+            <dt>Context</dt>
+            <dd>
+              Credentials were written into the sandbox as an environment variable or
+              a file, so any code running there could read and exfiltrate them.
+              Cloudflare's outbound handlers run outside the sandbox and can attach a
+              secret to a request the workload never sees.
+            </dd>
+            <dt>Options</dt>
+            <dd>
+              (a) keep environment/file injection; (b) declare a secret-free
+              <code>outbound_header</code> target and let the gateway attach it; (c)
+              build a general-purpose credential broker with token exchange.
+            </dd>
+            <dt>Chosen</dt>
+            <dd>
+              (b) as the control-plane default, keeping (a) as an escape hatch. (c) is
+              out of scope until a provider needs OAuth or request signing.
+            </dd>
+            <dt>Why</dt>
+            <dd>
+              It is the documented zero-trust pattern: the handler holds the secret,
+              the workload sends a plain request, and the secret never enters the
+              container. It reuses the gateway already built for egress, and
+              revocation is just a re-registration without the value.
+            </dd>
+            <dt>Cost</dt>
+            <dd>
+              Header-only: OAuth exchange, signing, and multi-step auth still need
+              sandbox-side credentials. The value crosses the DO → gateway loopback,
+              so it lives in two Worker-side places. Each credential host costs an
+              intercept, and the auth method maps to an assumed header convention
+              (<code>Authorization: Bearer</code>, <code>X-API-Key</code>,
+              <code>Authorization: Basic</code>) that a provider cannot override yet.
+            </dd>
+          </dl>
+        </div>
+      </section>
+
+      <section id="not-done">
+        <p class="section-kicker">07</p>
+        <h2>Deliberately out of scope</h2>
+        <p>
+          These are not oversights; they are boundaries. Each one is a candidate
+          follow-up, and knowing which is which matters when judging the feature.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Not included</th>
+              <th>Consequence today</th>
+              <th>When it becomes necessary</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>HTTP (port 80) interception</td>
+              <td>
+                Only HTTPS is intercepted. With internet disabled, plain-HTTP
+                destinations remain unreachable even if allowlisted.
+              </td>
+              <td>A customer API served over plain HTTP.</td>
+            </tr>
+            <tr>
+              <td>Deny-lists</td>
+              <td>Policy is allow-only.</td>
+              <td>A provider needs "internet minus these hosts".</td>
+            </tr>
+            <tr>
+              <td>Credential proxy for non-header auth</td>
+              <td>
+                Only static header injection is supported; OAuth token exchange,
+                request signing, and multi-step auth still need credentials the
+                workload can read.
+              </td>
+              <td>A provider's API needs token exchange or signed requests.</td>
+            </tr>
+            <tr>
+              <td>Per-request audit logging of blocked hosts</td>
+              <td>Blocks are visible as failed requests, not as policy events.</td>
+              <td>Evidence needs to separate "agent weakness" from "policy block".</td>
+            </tr>
+            <tr>
+              <td>Custom instance types</td>
+              <td>Requests snap to the named ladder.</td>
+              <td>A workload needs a specific vCPU/memory ratio.</td>
+            </tr>
+            <tr>
+              <td>Wildcard allowlists</td>
+              <td>Rejected at validation.</td>
+              <td>A provider pins many subdomains of one API.</td>
+            </tr>
+            <tr>
+              <td>Rollout verification</td>
+              <td>Deployed but not yet observed on a real run.</td>
+              <td>Immediately — see §9.</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="callout warn">
+          <strong>The plain-HTTP gap deserves attention.</strong> If a customer API is
+          served over HTTP, an allowlisted host still cannot be reached. That is a
+          product-visible limitation of "allowed hosts" that the current config
+          contract does not distinguish. It should either be documented or closed with
+          <code>interceptOutboundHttp</code> before providers rely on the feature.
+        </div>
+      </section>
+
+      <section id="evidence">
+        <p class="section-kicker">08</p>
+        <h2>Verification &amp; evidence</h2>
+
+        <h3>8.1 Repository gates</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Command</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>pnpm lint</code></td>
+              <td><span class="tag green">pass</span> 7/7 workspaces</td>
+            </tr>
+            <tr>
+              <td><code>pnpm typecheck</code></td>
+              <td><span class="tag green">pass</span> 11/11 tasks</td>
+            </tr>
+            <tr>
+              <td><code>pnpm test</code></td>
+              <td><span class="tag green">296 passing</span> across 7 workspaces</td>
+            </tr>
+            <tr>
+              <td><code>npx wrangler deploy --dry-run</code></td>
+              <td>
+                <span class="tag green">pass</span> bundle, container image rebuild,
+                binding resolution
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p>Per-workspace test counts: worker 111 (+22 skipped), shared 53, execution 30, api 51, dispatch-worker 25, graders 14, agents 12.</p>
+
+        <h3>8.2 What the new tests pin down</h3>
+        <div class="grid two">
+          <div class="metric">
+            <div class="label">instance mapping</div>
+            <div class="note">
+              smallest-fit selection, the <code>standard-1</code> floor, rejection above
+              <code>standard-4</code>, and non-positive/non-finite inputs.
+            </div>
+          </div>
+          <div class="metric">
+            <div class="label">orchestrator fail-closed</div>
+            <div class="note">
+              unsatisfiable limits produce <code>configuration</code> /
+              <code>specification_resource_limits_unsupported</code>, with no phase
+              transition and no environment created.
+            </div>
+          </div>
+          <div class="metric">
+            <div class="label">startup options</div>
+            <div class="note">
+              the resolved instance and <code>enableInternet</code> reach
+              <code>container.start</code>; one intercept is registered per allowed host.
+            </div>
+          </div>
+          <div class="metric">
+            <div class="label">restart &amp; trust</div>
+            <div class="note">
+              the persisted policy is re-applied after eviction; the CA is trusted only
+              when interception is active.
+            </div>
+          </div>
+          <div class="metric">
+            <div class="label">gateway boundary</div>
+            <div class="note">
+              an allowed host is proxied; a host outside the allowlist gets 403 and never
+              reaches the network.
+            </div>
+          </div>
+          <div class="metric">
+            <div class="label">outbound credentials</div>
+            <div class="note">
+              the secret is stored in the DO, the gateway sets the header, no exec ever
+              carries it, and revocation re-registers without it.
+            </div>
+          </div>
+          <div class="metric">
+            <div class="label">config validation</div>
+            <div class="note">
+              schemes, paths, and wildcards are rejected with a precise field and message.
+            </div>
+          </div>
+        </div>
+
+        <h3>8.3 Real sandbox smoke test (local workerd + Docker)</h3>
+        <p>
+          The hello-world flow was driven through <code>POST /run</code> against a real
+          container. The baseline is deterministic; the allowlisted path exposed a local
+          instability that is recorded honestly rather than smoothed over.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Configuration</th>
+              <th>Runs</th>
+              <th>Completed</th>
+              <th>Observation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Empty allowlist (baseline)</td>
+              <td>4</td>
+              <td><strong>4</strong></td>
+              <td>deterministic; includes the full create → run → grade path</td>
+            </tr>
+            <tr>
+              <td>Per-host intercept, CA install skipped</td>
+              <td>6</td>
+              <td><strong>4</strong></td>
+              <td>failures hang in the <code>running</code> phase</td>
+            </tr>
+            <tr>
+              <td>Catch-all <code>*</code> intercept, CA skipped</td>
+              <td>6</td>
+              <td><strong>3</strong></td>
+              <td>same failure mode, so not a per-host artefact</td>
+            </tr>
+            <tr>
+              <td>CA install executed</td>
+              <td>—</td>
+              <td><span class="tag green">exit 0</span></td>
+              <td>
+                <code>update-ca-certificates</code> reports "1 added" in ~1.6s, so the CA
+                step is not the cause
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="callout">
+          <strong>What the passing allowlisted runs proved.</strong> Interception
+          registration succeeded, the gateway loopback binding
+          (<code>ctx.exports.SandboxEgressGateway</code>) resolved at runtime, and the
+          run reached grading with the policy active. That is the wiring evidence; the
+          flakiness is a separate, unresolved reliability question (§9).
+        </div>
+
+        <h3>8.4 Production deploy state</h3>
+        <dl class="kv">
+          <dt>Worker version</dt>
+          <dd><code>46099a48-1296-413a-8548-8e5d64b7185d</code> at 100%</dd>
+          <dt>Commit</dt>
+          <dd><code>6b940e5</code> — PRO-45: Enforce Sandbox resource limits and egress policy</dd>
+          <dt>Image</dt>
+          <dd>
+            <code>…workspace@sha256:72180b81…</code> pushed and reported ready
+          </dd>
+          <dt>Wrangler</dt>
+          <dd>
+            <span class="tag orange">warning</span> "could not finish applying its
+            Durable Object-managed Container application settings", persistent across
+            three retries (polls a version id that 404s)
+          </dd>
+          <dt>Container app</dt>
+          <dd>
+            <code>api-agent-inspector-evaluation-sandbox-v1</code> exists (created
+            2026-10-14); its metadata was not refreshed by this deploy
+          </dd>
+          <dt>Previous run</dt>
+          <dd>
+            instance <code>{vcpu: 0.5, memory: 4096, disk: 8000}</code> = the old
+            hardcoded <code>standard-1</code>
+          </dd>
+        </dl>
+        <div class="callout danger">
+          <strong>Not yet verified:</strong> a deployed evaluation that actually
+          exercises interception. Creating a production evaluation requires the
+          control-plane UI, so this is the one remaining action. Note the default
+          change: a new evaluation now uses allow-all egress, so it verifies the
+          deployed worker and image but <em>not</em> the restricted allowlist path.
+          Existing evaluations keep their persisted snapshot; exercising the
+          allowlist now requires an explicit restrictive policy.
+        </div>
+      </section>
+
+      <section id="risks">
+        <p class="section-kicker">09</p>
+        <h2>Open risks</h2>
+
+        <div class="callout danger">
+          <strong>R1 — Restricted egress is flaky locally.</strong> With a non-empty
+          allowlist, the real container path intermittently hangs in the
+          <code>running</code> phase under <code>wrangler dev --local</code>: roughly
+          4/6 with per-host intercepts and 3/6 with a catch-all. The same code passes
+          4/4 with an empty allowlist, and the CA install was excluded as a cause. It is
+          not deterministic, and it is not yet known whether it affects the deployed
+          runtime. This now sits on the opt-in restriction path only — the allow-all
+          default does not intercept — but restricted egress remains unproven until a
+          deployed run exercises it.
+        </div>
+
+        <div class="callout warn">
+          <strong>R2 — Instance sizing semantics change production cost.</strong> The
+          control plane asks for <code>{cpuCores: 2, memoryMb: 1024, diskMb: 2048}</code>,
+          which now resolves to <code>standard-3</code> instead of the old hardcoded
+          <code>standard-1</code>. If those numbers were intended as ceilings rather than
+          floors, the contract should say so before more providers adopt it.
+        </div>
+
+        <div class="callout warn">
+          <strong>R3 — One trust mechanism is deferred to startup.</strong> The image
+          variable makes Node read the system bundle when the process starts. A Node
+          process that begins before the CA checkpoint would not see the runtime CA.
+          Current harnesses start after materialization, so this is latent rather than
+          active.
+        </div>
+
+        <div class="callout warn">
+          <strong>R4 — Wrangler could not reconcile container application metadata.</strong>
+          The Worker version is live, but the container app's <code>updated_at</code>
+          still points at the previous deploy. This may be a Wrangler-side quirk, or it
+          may mean the application settings were not applied; the deployed run will
+          distinguish the two.
+        </div>
+
+        <div class="callout">
+          <strong>R5 — Policy is represented twice.</strong> Intercept registration and
+          the gateway check must stay in sync (D11). A future change to one without the
+          other narrows or widens egress silently. The tests cover the pair, not the
+          invariant.
+        </div>
+
+        <div class="callout danger">
+          <strong>R6 — Allow-all egress weakens reproducibility.</strong> Anything the
+          agent fetches live (docs, SDKs, packages) is outside the pin, so two runs of
+          the same evaluation can differ; treat pinned inputs as the reproducible path.
+          Credential exfiltration is no longer the main risk on the default path: the
+          egress gateway attaches credentials outside the sandbox, so the agent never
+          holds them. Environment/file injection remains an escape hatch and is the
+          weaker option.
+        </div>
+      </section>
+
+      <section id="appendix">
+        <p class="section-kicker">10</p>
+        <h2>Appendix</h2>
+
+        <h3>10.1 File map</h3>
+        <table class="filemap">
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>packages/execution/src/sandbox_resources.ts</td>
+              <td>new — instance ladder, resolver, typed error</td>
+            </tr>
+            <tr>
+              <td>packages/execution/src/sandbox_resources.test.ts</td>
+              <td>new — mapping and fail-closed coverage</td>
+            </tr>
+            <tr>
+              <td>packages/execution/src/index.ts</td>
+              <td>extended <code>CreateEnvironmentInput</code>, new exports</td>
+            </tr>
+            <tr>
+              <td>apps/worker/src/run/orchestrator.ts</td>
+              <td>pre-provisioning resolution, policy passed to create</td>
+            </tr>
+            <tr>
+              <td>apps/worker/src/run/orchestrator.test.ts</td>
+              <td>fail-closed test, policy assertions</td>
+            </tr>
+            <tr>
+              <td>apps/worker/src/adapters/cloudflare/evaluation_sandbox_durable_object.ts</td>
+              <td>policy persistence, intercepts, instance, CA install</td>
+            </tr>
+            <tr>
+              <td>apps/worker/src/adapters/cloudflare/sandbox_egress_gateway.ts</td>
+              <td>new — deny-by-default entrypoint</td>
+            </tr>
+            <tr>
+              <td>apps/worker/src/cloudflare_global_props.d.ts</td>
+              <td>new — types <code>ctx.exports</code></td>
+            </tr>
+            <tr>
+              <td>apps/worker/src/index.ts</td>
+              <td>exports the gateway</td>
+            </tr>
+            <tr>
+              <td>apps/worker/src/dev/hello_world_worker.ts</td>
+              <td>exports the gateway for the local dev worker</td>
+            </tr>
+            <tr>
+              <td>apps/worker/src/testing/hello_world_fixtures.ts</td>
+              <td>allowlist emptied for a deterministic smoke test</td>
+            </tr>
+            <tr>
+              <td>apps/worker/src/testing/in_memory_execution_environment.ts</td>
+              <td>records hosts and instance</td>
+            </tr>
+            <tr>
+              <td>apps/worker/Dockerfile</td>
+              <td><code>NODE_EXTRA_CA_CERTS</code> → system bundle</td>
+            </tr>
+            <tr>
+              <td>apps/api/inertia/pages/dashboard/evaluations/new.tsx</td>
+              <td>
+                default network policy → allow-all
+                (<code>allowInternet: true</code>)
+              </td>
+            </tr>
+            <tr>
+              <td>packages/shared/src/credentials/evaluation_credential_provisioning.ts</td>
+              <td>new <code>outbound_header</code> target + validation</td>
+            </tr>
+            <tr>
+              <td>apps/api/app/services/create_evaluation_service.ts</td>
+              <td>default credential target by auth method</td>
+            </tr>
+            <tr>
+              <td>apps/worker/src/credential_provider.ts</td>
+              <td>target key for outbound credentials</td>
+            </tr>
+            <tr>
+              <td>packages/shared/src/target/evaluation_target_configuration.ts</td>
+              <td>bare-hostname validation</td>
+            </tr>
+            <tr>
+              <td>docs/api-agent-readiness-technical-design-updated.md</td>
+              <td>enforcement design recorded</td>
+            </tr>
+            <tr>
+              <td>docs/local-dev-runbook.md</td>
+              <td>local egress instability recorded</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>10.2 Core snippets</h3>
+        <details open>
+          <summary>Instance resolution</summary>
+          <pre><code>const candidate = SANDBOX_INSTANCE_CAPACITIES.find(
+  (instance) =&gt;
+    instance.vcpu &gt;= request.cpuCores &amp;&amp;
+    instance.memoryMb &gt;= request.memoryMb &amp;&amp;
+    instance.diskMb &gt;= request.diskMb,
+);
+
+if (candidate === undefined) {
+  throw new SandboxResourceLimitsError(
+    "execution.resourceLimits",
+    "exceeds_supported_instance",
+  );
+}
+
+return instanceIndex(candidate.type) &lt;
+  instanceIndex(SANDBOX_CONTAINER_INSTANCE)
+  ? SANDBOX_CONTAINER_INSTANCE
+  : candidate.type;</code></pre>
+        </details>
+
+        <details open>
+          <summary>Egress enforcement at container start</summary>
+          <pre><code>if (policy.allowedHosts.length &gt; 0) {
+  const gateway = this.ctx.exports.SandboxEgressGateway({
+    props: { allowedHosts: policy.allowedHosts },
+  });
+  for (const host of policy.allowedHosts) {
+    await this.container.interceptOutboundHttps(host, gateway);
+  }
+}
+
+this.container.start({
+  image: this.container.images.workspace,
+  instance: policy.instance,
+  enableInternet: policy.allowInternet,
+});</code></pre>
+        </details>
+
+        <details open>
+          <summary>Gateway boundary and credential injection</summary>
+          <pre><code>async fetch(request: Request): Promise&lt;Response&gt; {
+  const url = new URL(request.url);
+  const credential = this.ctx.props.credentials.find(
+    (entry) =&gt; entry.host === url.hostname || entry.host === url.host,
+  );
+
+  if (credential !== undefined) {
+    const headers = new Headers(request.headers);
+    headers.set(credential.header, `${credential.prefix ?? ""}${credential.value}`);
+    return fetch(request, { headers });
+  }
+
+  const allowed =
+    this.ctx.props.allowInternet ||
+    this.ctx.props.allowedHosts.includes(url.hostname);
+  if (!allowed) {
+    return new Response("Blocked by the sandbox egress policy", { status: 403 });
+  }
+  return fetch(request);
+}</code></pre>
+        </details>
+
+        <h3>10.3 Commands used for evidence</h3>
+        <pre><code>pnpm lint
+pnpm typecheck
+pnpm test
+cd apps/worker &amp;&amp; npx wrangler deploy --dry-run
+
+# local real-container smoke test
+pnpm --filter @api-agent-inspector/worker dev:hello-world
+curl -s -X POST http://localhost:8788/run
+
+# production preflight + deploy
+git status --short
+npx wrangler whoami
+npx wrangler deploy
+npx wrangler deployments status --name api-agent-inspector-evaluation-worker</code></pre>
+      </section>
+
+      <footer>
+        <p>
+          PRO-45 · API Agent Inspector · generated 25 Oct 2026. Source of truth for
+          task state is the Linear issue; this report summarises commit
+          <code>6b940e5</code> and the deploy that followed it.
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>

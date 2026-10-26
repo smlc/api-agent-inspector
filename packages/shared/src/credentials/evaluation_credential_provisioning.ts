@@ -12,7 +12,26 @@ export type CredentialProvisioningSource =
 
 export type CredentialInjectionTarget =
   | { kind: "environment"; name: string }
-  | { kind: "file"; path: string; mode: "0600" };
+  | { kind: "file"; path: string; mode: "0600" }
+  | {
+      kind: "outbound_header";
+      host: string;
+      header: string;
+      prefix?: string;
+    };
+
+export function credentialInjectionTargetKey(
+  target: CredentialInjectionTarget,
+): string {
+  switch (target.kind) {
+    case "environment":
+      return `environment:${target.name}`;
+    case "file":
+      return `file:${target.path}`;
+    case "outbound_header":
+      return `outbound_header:${target.host}`;
+  }
+}
 
 export interface EvaluationCredentialProvisioning {
   authMethod: EvaluationAuthMethod;
@@ -43,6 +62,10 @@ export interface CredentialProvisioningValidationIssue {
 }
 
 const forbiddenCredentialKeys = /^(accessToken|apiKey|api_key|password|refreshToken|secret|token|value)$/i;
+
+const outboundHostPattern =
+  /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*(:[0-9]{1,5})?$/i;
+const httpHeaderNamePattern = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 
 function findForbiddenCredentialKeys(value: unknown, path = ""): string[] {
   if (Array.isArray(value)) {
@@ -181,10 +204,40 @@ export function validateEvaluationCredentialProvisioning(
     if (value.injection.mode !== "0600") {
       issues.push({ field: "injection.mode", message: "must be 0600" });
     }
+  } else if (value.injection.kind === "outbound_header") {
+    validateCredentialText(value.injection.host, "injection.host", issues);
+    if (
+      typeof value.injection.host === "string" &&
+      !outboundHostPattern.test(value.injection.host.trim())
+    ) {
+      issues.push({
+        field: "injection.host",
+        message: "must be a hostname without a scheme, path, or wildcard",
+      });
+    }
+    validateCredentialText(value.injection.header, "injection.header", issues);
+    if (
+      typeof value.injection.header === "string" &&
+      !httpHeaderNamePattern.test(value.injection.header.trim())
+    ) {
+      issues.push({
+        field: "injection.header",
+        message: "must be a valid HTTP header name",
+      });
+    }
+    if (
+      value.injection.prefix !== undefined &&
+      typeof value.injection.prefix !== "string"
+    ) {
+      issues.push({
+        field: "injection.prefix",
+        message: "must be a string",
+      });
+    }
   } else {
     issues.push({
       field: "injection.kind",
-      message: "must be environment or file",
+      message: "must be environment, file, or outbound_header",
     });
   }
 
@@ -230,11 +283,16 @@ export function normalizeEvaluationCredentialProvisioning(
     injection:
       value.injection.kind === "environment"
         ? { kind: "environment", name: value.injection.name.trim() }
-        : {
-            kind: "file",
-            path: value.injection.path.trim(),
-            mode: "0600",
-          },
+        : value.injection.kind === "file"
+          ? { kind: "file", path: value.injection.path.trim(), mode: "0600" }
+          : {
+              kind: "outbound_header",
+              host: value.injection.host.trim().toLowerCase(),
+              header: value.injection.header.trim().toLowerCase(),
+              ...(value.injection.prefix === undefined
+                ? {}
+                : { prefix: value.injection.prefix }),
+            },
   };
 }
 

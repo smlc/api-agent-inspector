@@ -7,6 +7,7 @@ import type {
   EvaluationAgentId,
   EvaluationTargetConfiguration,
 } from "@api-agent-inspector/shared";
+import type { SandboxResourceRequest } from "./sandbox_resources.js";
 
 export interface EnvironmentHandle {
   id: string;
@@ -326,11 +327,20 @@ export function serializeEnvironmentManifest(
   return JSON.stringify(normalizeEnvironmentManifest(value));
 }
 
+export interface OutboundCredentialTarget {
+  host: string;
+  header: string;
+  prefix?: string;
+}
+
 export interface CreateEnvironmentInput {
   evaluationId: string;
   runId: string;
   attempt: number;
   allowInternet?: boolean;
+  allowedHosts?: string[];
+  resourceLimits?: SandboxResourceRequest;
+  outboundCredentials?: OutboundCredentialTarget[];
 }
 
 export interface ExecOptions {
@@ -353,6 +363,7 @@ export interface Artifact {
 }
 
 export interface ExecutionEnvironment {
+  assertResourceLimitsSupported(limits: SandboxResourceRequest): void;
   create(input: CreateEnvironmentInput): Promise<EnvironmentHandle>;
   writeFile(
     environment: EnvironmentHandle,
@@ -389,3 +400,8 @@ export type {
   SandboxImageBuildVars,
   SandboxImagePins,
 } from "./sandbox_image_pins.js";
+export {
+  SandboxResourceLimitsError,
+  assertSandboxResourceRequest,
+} from "./sandbox_resources.js";
+export type { SandboxResourceRequest } from "./sandbox_resources.js";

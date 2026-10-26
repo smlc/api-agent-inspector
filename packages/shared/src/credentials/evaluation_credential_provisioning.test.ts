@@ -1,4 +1,5 @@
 import {
+  credentialInjectionTargetKey,
   isEvaluationCredentialProvisioning,
   normalizeEvaluationCredentialProvisioning,
   serializeEvaluationCredentialProvisioning,
@@ -10,6 +11,26 @@ import {
 import { describe, expect, it } from "vitest";
 
 describe("evaluation credential provisioning", () => {
+  it("keys each injection target by its kind and identifier", () => {
+    expect(
+      credentialInjectionTargetKey({ kind: "environment", name: "API_TOKEN" }),
+    ).toBe("environment:API_TOKEN");
+    expect(
+      credentialInjectionTargetKey({
+        kind: "file",
+        path: "/workspace/.token",
+        mode: "0600",
+      }),
+    ).toBe("file:/workspace/.token");
+    expect(
+      credentialInjectionTargetKey({
+        kind: "outbound_header",
+        host: "api.example.test",
+        header: "authorization",
+      }),
+    ).toBe("outbound_header:api.example.test");
+  });
+
   it("validates secret-free credential provisioning metadata", () => {
     expect(validateEvaluationCredentialProvisioning(validCredentialProvisioning)).toEqual([]);
     expect(isEvaluationCredentialProvisioning(validCredentialProvisioning)).toBe(true);
@@ -62,4 +83,51 @@ describe("evaluation credential provisioning", () => {
     );
   });
 
+  it("accepts outbound header injection and keeps the secret out of metadata", () => {
+    const provisioning = {
+      ...validCredentialProvisioning,
+      injection: {
+        kind: "outbound_header" as const,
+        host: " API.Example.com ",
+        header: "Authorization",
+        prefix: "Bearer ",
+      },
+    };
+
+    expect(validateEvaluationCredentialProvisioning(provisioning)).toEqual([]);
+    expect(
+      normalizeEvaluationCredentialProvisioning(provisioning).injection,
+    ).toEqual({
+      kind: "outbound_header",
+      host: "api.example.com",
+      header: "authorization",
+      prefix: "Bearer ",
+    });
+  });
+
+  it("rejects outbound header targets that cannot be enforced", () => {
+    const issues = validateEvaluationCredentialProvisioning({
+      ...validCredentialProvisioning,
+      injection: {
+        kind: "outbound_header",
+        host: "https://api.example.com/v1",
+        header: "not a header",
+        prefix: 42,
+      },
+    });
+
+    expect(issues).toEqual(
+      expect.arrayContaining([
+        {
+          field: "injection.host",
+          message: "must be a hostname without a scheme, path, or wildcard",
+        },
+        {
+          field: "injection.header",
+          message: "must be a valid HTTP header name",
+        },
+        { field: "injection.prefix", message: "must be a string" },
+      ]),
+    );
+  });
 });

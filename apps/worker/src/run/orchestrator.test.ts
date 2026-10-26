@@ -304,6 +304,12 @@ describe("EvaluationRunOrchestrator", () => {
     expect(execution.destroyed).toBe(true);
     expect(execution.secrets.size).toBe(0);
     expect(execution.allowInternet).toBe(false);
+    expect(execution.allowedHosts).toEqual(["api.example.test"]);
+    expect(execution.resourceLimits).toEqual({
+      cpuCores: 1,
+      memoryMb: 512,
+      diskMb: 1024,
+    });
     expect(execution.files.get("/workspace/TASK.md")).toBe(
       "Implement create a resource",
     );
@@ -662,5 +668,68 @@ describe("EvaluationRunOrchestrator", () => {
     expect(repository.phases).toEqual([]);
     expect(repository.renewLeaseCalls).toEqual([]);
     expect(execution.allowInternet).toBeUndefined();
+  });
+
+  it("fails closed before provisioning when resource limits exceed the largest sandbox", async () => {
+    const harness = new BlockingHarness();
+    const { repository, execution, orchestrator } = build({
+      harnesses: new Map<EvaluationAgentId, AgentHarness>([["codex", harness]]),
+    });
+    const claim = claimFor();
+    claim.persistedRun.configurationSnapshot = {
+      ...snapshot,
+      shared: {
+        ...snapshot.shared,
+        execution: {
+          ...snapshot.shared.execution,
+          resourceLimits: { cpuCores: 8, memoryMb: 1024, diskMb: 1024 },
+        },
+      },
+    };
+
+    const executionOutcome = await execute(orchestrator, claim);
+
+    expect(executionOutcome.result).toMatchObject({
+      outcome: "failed",
+      reason: "specification_resource_limits_unsupported",
+      failureCategory: "configuration",
+    });
+    expect(harness.started).toBe(0);
+    expect(repository.phases).toEqual([]);
+    expect(execution.resourceLimits).toBeUndefined();
+  });
+
+  it("routes credentials through the outbound handler when the snapshot asks for it", async () => {
+    const { execution, credentials, orchestrator } = build();
+    const claim = claimFor();
+    claim.persistedRun.configurationSnapshot = {
+      ...snapshot,
+      credentialProvisioning: snapshot.credentialProvisioning.map((entry) => ({
+        ...entry,
+        injection: {
+          kind: "outbound_header" as const,
+          host: "api.example.test",
+          header: "authorization",
+          prefix: "Bearer ",
+        },
+      })),
+    };
+
+    const executionOutcome = await execute(orchestrator, claim);
+
+    expect(executionOutcome.result).toMatchObject({ outcome: "completed" });
+    expect(execution.outboundCredentialTargets).toEqual([
+      {
+        host: "api.example.test",
+        header: "authorization",
+        prefix: "Bearer ",
+      },
+    ]);
+    expect(execution.injectedOutboundCredentials).toEqual([
+      { host: "api.example.test", value: "synthetic-secret" },
+    ]);
+    expect(execution.secrets.size).toBe(0);
+    expect(execution.outboundCredentials.size).toBe(0);
+    expect(credentials.provisionedCredentialRefs).toEqual([credentialRef]);
   });
 });
