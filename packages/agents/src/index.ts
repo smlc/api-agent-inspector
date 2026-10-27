@@ -227,3 +227,5 @@ export function mapEnvironmentManifestToAgentRun(
     credentialInjectionPlans,
   };
 }
+
+export * from "./codex_harness.js";
