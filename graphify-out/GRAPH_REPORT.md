@@ -1,7 +1,7 @@
 # Graph Report - api-agent-inspector  (2026-10-27)
 
 ## Corpus Check
-- 319 files · ~180,600 words
+- 319 files · ~180,808 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3005a35d`
+- Built from commit: `86d9a259`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -217,7 +217,7 @@
 - PostgresEvaluationRunRepository
 - GraderResult (pass/fail/partial + evidence refs)
 - worker/package.json
-- @adonisjs/eslint-config
+- @adonisjs/assembler
 - evaluation_outbox.ts
 - evaluation_run_status_history.ts
 - evaluation_status_history.ts
@@ -604,7 +604,7 @@ Nodes (6): newResourceHandler(), TestNewResourceHandlerCreatesResource(), resour
 
 ### Community 103 - "devDependencies"
 Cohesion: 0.29
-Nodes (7): @adonisjs/assembler, @adonisjs/tsconfig, devDependencies, @adonisjs/assembler, @adonisjs/tsconfig, @types/react, @types/react
+Nodes (7): @adonisjs/eslint-config, @adonisjs/tsconfig, devDependencies, @adonisjs/eslint-config, @adonisjs/tsconfig, @types/react, @types/react
 
 ### Community 104 - "Configuration sections"
 Cohesion: 0.29

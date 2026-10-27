@@ -76,7 +76,7 @@ export interface AgentRunMappingInput {
   environment: EnvironmentHandle;
   execution: ExecutionEnvironment;
   environmentVariables?: Readonly<Record<string, string>>;
-  credentialProvisioning?: unknown;
+  credentialProvisionings?: readonly unknown[];
   credentialScope?: AgentRunCredentialScope;
   now?: Date;
 }
@@ -131,13 +131,12 @@ export function mapEnvironmentManifestToAgentRun(
   }
 
   const credentialInjectionPlans: CredentialInjectionPlan[] = [];
-  if (mapping.credentialProvisioning !== undefined) {
-    const credentialIssues = validateEvaluationCredentialProvisioning(
-      mapping.credentialProvisioning,
-    );
+  for (const provisioning of mapping.credentialProvisionings ?? []) {
+    const credentialIssues =
+      validateEvaluationCredentialProvisioning(provisioning);
     if (
       credentialIssues.length > 0 ||
-      !isEvaluationCredentialProvisioning(mapping.credentialProvisioning)
+      !isEvaluationCredentialProvisioning(provisioning)
     ) {
       throw new AgentRunMappingError(
         "invalid_credential",
@@ -145,8 +144,7 @@ export function mapEnvironmentManifestToAgentRun(
       );
     }
 
-    const credential =
-      mapping.credentialProvisioning as EvaluationCredentialProvisioning;
+    const credential = provisioning as EvaluationCredentialProvisioning;
     if (
       mapping.credentialScope === undefined ||
       credential.scope.tenantId !== mapping.credentialScope.tenantId ||

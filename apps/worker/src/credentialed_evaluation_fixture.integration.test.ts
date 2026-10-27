@@ -235,7 +235,7 @@ describe("credentialed evaluation fixture with fake provider", () => {
       environmentVariables: {
         FAKE_API_BASE_URL: "https://fake-api.example.test",
       },
-      credentialProvisioning,
+      credentialProvisionings: [credentialProvisioning],
       credentialScope: expectedScope,
       now: fixtureTime,
     });
@@ -331,7 +331,7 @@ describe("credentialed evaluation fixture with fake provider", () => {
       manifest: environmentManifest,
       environment,
       execution,
-      credentialProvisioning,
+      credentialProvisionings: [credentialProvisioning],
       credentialScope: expectedScope,
       now: fixtureTime,
     });
