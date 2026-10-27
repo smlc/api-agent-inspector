@@ -412,7 +412,7 @@
 
       <section id="codex">
         <h2>What the Codex CLI gives us</h2>
-        <p class="sub">From the OpenAI Codex non-interactive docs (<code>developers.openai.com/codex/noninteractive</code>). Confirm against the pinned 0.162.1 binary in spike T1.</p>
+        <p class="sub">From the OpenAI Codex non-interactive docs (<code>developers.openai.com/codex/noninteractive</code>), confirmed against the pinned 0.162.1 binary in spike T1.</p>
         <table>
           <tr><th>Need</th><th>Codex support</th><th>How we use it</th></tr>
           <tr>
@@ -423,7 +423,7 @@
           <tr>
             <td>Writes limited to the workspace</td>
             <td><code>--sandbox workspace-write</code> (default is read-only). <code>--full-auto</code> is no longer supported. <code>danger-full-access</code> is for controlled environments only.</td>
-            <td>Use <code>workspace-write</code> unless T1 shows it cannot run in the container (see D2 for the network setting).</td>
+            <td>T1 showed the inner sandbox cannot start in a default container, so D2 option B applies: <code>danger-full-access</code>, with the container as the boundary.</td>
           </tr>
           <tr>
             <td>Structured output</td>
@@ -443,18 +443,19 @@
           <tr>
             <td>Authentication</td>
             <td>Uses saved CLI auth, or <code>CODEX_API_KEY</code> on the invocation. The docs warn against setting it job-wide where untrusted code runs.</td>
-            <td><span class="tag security">D1</span> The real key never enters the sandbox. Open question for T1: whether Codex accepts a non-secret placeholder that the gateway replaces.</td>
+            <td><span class="tag security">D1</span> The real key never enters the sandbox. T1: <code>CODEX_API_KEY</code> is honored and sent as <code>Bearer &lt;placeholder&gt;</code>; <code>OPENAI_API_KEY</code> is ignored, so the harness sets <code>CODEX_API_KEY</code>. The gateway replaces the header rather than appending.</td>
           </tr>
           <tr>
             <td>Approval prompts</td>
             <td>Not shown in the exec docs for the pinned version.</td>
-            <td>T1 confirms whether an explicit approval flag is required so the run never blocks.</td>
+            <td>T1: <code>exec</code> has no approval option (<code>-a</code> is rejected) and never prompts, so no approval flag is passed.</td>
           </tr>
         </table>
-        <h3>Target command (pending T1)</h3>
+        <h3>Target command (T1 result)</h3>
         <pre><span class="c"># cwd = manifest.repository.workingDirectory (e.g. /workspace)</span>
+<span class="c"># env: CODEX_API_KEY=&lt;placeholder&gt; (never the real key)</span>
 cat '/workspace/TASK.md' | codex exec \
-  --sandbox workspace-write \
+  --sandbox danger-full-access \
   --json \
   --ephemeral \
   --ignore-user-config \
@@ -462,7 +463,9 @@ cat '/workspace/TASK.md' | codex exec \
   -</pre>
         <p>
           The instructions path is single-quoted by a pure helper, so a path with spaces or quotes cannot break
-          the command. The sandbox-mode flag and any network setting depend on T1.
+          the command. Option A keeps <code>--sandbox workspace-write -c
+          sandbox_workspace_write.network_access=true</code>; it is only usable on a runtime that permits user
+          namespaces, which the T1 container did not (D2).
         </p>
       </section>
 
@@ -698,7 +701,7 @@ cat '/workspace/TASK.md' | codex exec \
         <h3>Rules the code must enforce</h3>
         <ul>
           <li>The command never contains task text. The prompt comes from a file on stdin.</li>
-          <li>Flags are constants. <code>danger-full-access</code> (unless T1 selects it, see D2), <code>--full-auto</code>, and approval-bypass flags are never built from input.</li>
+          <li>Flags are constants. <code>danger-full-access</code> is now the selected mode (D2), and neither it, <code>--full-auto</code>, nor approval-bypass flags are ever built from input.</li>
           <li><code>exec</code> <code>env</code> carries only manifest-declared non-secret variables. No secret of any kind, including a Codex key.</li>
           <li>The timeout passed to <code>exec</code> equals <code>input.timeoutMs</code>. The orchestrator budget guard (L138) already caps it.</li>
           <li>A thrown error is never converted into a <code>failed</code> status. It is an infrastructure failure, and retry policy handles it.</li>
@@ -714,7 +717,7 @@ cat '/workspace/TASK.md' | codex exec \
           <header>
             <span class="id">T0</span>
             <h4>Remove every secret path that bypasses the gateway</h4>
-            <span class="tag new">done · uncommitted</span>
+            <span class="tag new">done · 86d9a25</span>
           </header>
           <div class="deps">depends on: none · blocks: T7a–T7c, T8</div>
           <ul>
@@ -731,7 +734,7 @@ cat '/workspace/TASK.md' | codex exec \
           <header>
             <span class="id">T0b</span>
             <h4>Support several outbound credentials per run</h4>
-            <span class="tag new">done · uncommitted</span>
+            <span class="tag new">done · 7ba8b94</span>
           </header>
           <div class="deps">depends on: T0 · blocks: T7a, T7b</div>
           <ul>
@@ -746,7 +749,7 @@ cat '/workspace/TASK.md' | codex exec \
           <header>
             <span class="id">T1</span>
             <h4>Spike: pinned Codex in the image, with gateway and unrestricted egress</h4>
-            <span class="tag spike">spike</span>
+            <span class="tag new">done</span>
           </header>
           <div class="deps">depends on: none · blocks: T3, D2 closure</div>
           <p>Run inside the built worker image (or a local container from it) and record each answer in this report:</p>
@@ -758,13 +761,55 @@ cat '/workspace/TASK.md' | codex exec \
             <li>With <code>allowInternet: true</code>, whether a host with an <code>outbound_header</code> rule is intercepted while other hosts pass through untouched. PRO-45 notes that <code>allowInternet: true</code> skips interception, so this combination must be checked.</li>
           </ul>
           <p><strong>Acceptance:</strong> a written answer to each point with a transcript attached. Any change to the command goes into T3 before code is written.</p>
+
+          <h3>Result</h3>
+          <p>Run against <code>api-agent-inspector-worker-spike:pro46</code>, built from <code>apps/worker/Dockerfile</code> with <code>SANDBOX_IMAGE_PINS</code> (<code>codex-cli 0.162.1</code>, node 24.21.0, go 1.24.0). No real credential was used; the key probe sends a literal placeholder.</p>
+          <ol>
+            <li><strong>Flags confirmed.</strong> <code>--sandbox</code> (<code>read-only</code>, <code>workspace-write</code>, <code>danger-full-access</code>), <code>--json</code>, <code>--ephemeral</code>, <code>--ignore-user-config</code>, <code>--skip-git-repo-check</code> all exist. <code>--full-auto</code> is gone. <strong>No approval flag is needed or accepted:</strong> <code>exec</code> has no <code>--ask-for-approval</code>, and passing <code>-a never</code> fails with <code>unexpected argument '-a' found</code>; <code>exec</code> never prompts. Without <code>--skip-git-repo-check</code> it stops at <em>Not inside a trusted directory</em>.</li>
+            <li><strong>The inner sandbox does not start in a default container.</strong> Every sandboxed command fails with <code>bwrap: No permissions to create a new namespace</code>; <code>unshare -U true</code> fails inside the container even though <code>kernel.unprivileged_userns_clone=1</code>, because the runtime's seccomp profile blocks user namespaces. The same image works under <code>docker run --privileged</code>, so the image is fine and the runtime is the constraint. The legacy Landlock fallback (<code>-c use_legacy_landlock=true</code>) does not help: it panics with <em>filesystem-restricted execution requires bubblewrap to isolate app-server sockets</em>. This is D2 option B.</li>
+            <li><strong><code>workspace-write</code> blocks the network by default.</strong> Inside the sandbox DNS fails (<code>curl: (6) Could not resolve host</code>); adding <code>-c sandbox_workspace_write.network_access=true</code> makes the same request reach the host (<code>http=401</code> from the unauthenticated API). <code>--strict-config</code> accepts that key and rejects an invented one, so the name is exact. This path is only reachable where bwrap can start.</li>
+            <li><strong>A placeholder key works.</strong> <code>CODEX_API_KEY=sk-placeholder-not-a-real-key</code> starts the CLI, sends <code>Authorization: Bearer sk-placeholder…</code>, and fails only at the API with <code>invalid_api_key</code>. <code>OPENAI_API_KEY</code> alone is ignored (the request arrives with no Authorization header); with both set, <code>CODEX_API_KEY</code> wins. The harness sets <code>CODEX_API_KEY</code>, not <code>OPENAI_API_KEY</code>. The gateway already replaces the header: <code>sandbox_egress_gateway.ts</code> calls <code>headers.set(credential.header, …)</code>, and it matches credentials before consulting <code>allowInternet</code>.</li>
+            <li><strong>Gateway interception with <code>allowInternet: true</code> is a code-path answer, not a runtime one.</strong> <code>SandboxEgress.register</code> calls <code>container.interceptOutboundHttps(host, gateway)</code> for every allowed and credential host <em>before</em> <code>container.start({ enableInternet })</code>, so interception is per host and independent of the internet flag; the gateway itself checks the credential before the allowlist. Whether Cloudflare still intercepts an explicitly registered host when <code>enableInternet</code> is true can only be proven on a deployed Evaluation Worker, so it stays assigned to T7/T8.</li>
+          </ol>
+          <details>
+            <summary>Transcript excerpts</summary>
+            <pre><span class="c">$ codex exec --help  # 0.162.1</span>
+-s, --sandbox &lt;SANDBOX_MODE&gt;      [possible values: read-only, workspace-write, danger-full-access]
+    --skip-git-repo-check
+    --ephemeral
+    --ignore-user-config
+    --json
+
+<span class="c">$ codex sandbox -c sandbox_mode=workspace-write -- touch /workspace/a_probe</span>
+bwrap: No permissions to create a new namespace, likely because the kernel does not allow
+non-privileged user namespaces.                                    # rc=1, default container
+
+<span class="c">$ docker run --privileged … codex sandbox -c sandbox_mode=workspace-write -- …</span>
+wrote-inside                                                        # rc=0
+
+<span class="c">$ … codex sandbox -c sandbox_mode=workspace-write -- curl -m 8 https://api.openai.com/v1/models</span>
+curl: (6) Could not resolve host: api.openai.com                    # network off
+
+<span class="c">$ … -c sandbox_workspace_write.network_access=true -- curl …</span>
+http=401                                                            # network on, unauthenticated
+
+<span class="c">$ CODEX_API_KEY=sk-placeholder-not-a-real-key codex exec … -</span>
+{"type":"turn.failed","error":{"message":"… 401 Unauthorized: Incorrect API key provided:
+ sk-place*****************-key … auth error code: invalid_api_key"}}
+
+<span class="c">$ OPENAI_API_KEY=sk-placeholder-not-a-real-key codex exec … -</span>
+{"type":"turn.failed","error":{"message":"… 401 Unauthorized: Missing bearer or basic
+ authentication in header …"}}
+</pre>
+          </details>
+          <p><strong>Command consequence for T3:</strong> use <code>--sandbox danger-full-access</code> (D2 option B) with no approval flag, and keep <code>workspace-write</code> plus <code>sandbox_workspace_write.network_access=true</code> as a recorded alternative for a runtime that permits user namespaces.</p>
         </div>
 
         <div class="task">
           <header>
             <span class="id">T2</span>
             <h4>Extend AgentRunInput and the manifest mapper</h4>
-            <span class="tag new">done · uncommitted</span>
+            <span class="tag new">done · cedf384</span>
           </header>
           <div class="deps">depends on: none · blocks: T3, T5</div>
           <ul>
@@ -919,24 +964,26 @@ cat '/workspace/TASK.md' | codex exec \
 
       <section id="decisions">
         <h2>Decisions</h2>
-        <p class="sub">Three resolved (D1, D2, D6), four open (D3, D4, D5, D7).</p>
+        <p class="sub">Four resolved (D1, D2, D3, D6), three open (D4, D5, D7).</p>
 
         <h3>Resolved</h3>
         <div class="decision">
           <header><h4>D1 · How the Codex key reaches the model API</h4><span class="tag security">resolved</span></header>
-          <p><strong>Gateway only.</strong> No secret goes into the exec environment, a file, or the container. T0 removes the paths that do otherwise. The real key is attached by the gateway for the model host. Still open within D1, for T1: whether Codex accepts a non-secret placeholder that the gateway overwrites.</p>
+          <p><strong>Gateway only.</strong> No secret goes into the exec environment, a file, or the container. T0 removes the paths that do otherwise. The real key is attached by the gateway for the model host.</p>
+          <p><strong>T1 closed the placeholder question.</strong> Codex 0.162.1 accepts any string in <code>CODEX_API_KEY</code> and sends it as <code>Authorization: Bearer &lt;value&gt;</code>, so the harness exports a fixed non-secret placeholder and the gateway overwrites the header (<code>headers.set</code>). <code>OPENAI_API_KEY</code> is not read; with both set, <code>CODEX_API_KEY</code> wins.</p>
         </div>
         <div class="decision">
           <header><h4>D2 · Agent network policy</h4><span class="tag security">resolved</span></header>
-          <p><strong>Unrestricted.</strong> The agent may reach any host. The "prevent uncontrolled network access" criterion is withdrawn and the Linear record will say so. The container and the workspace-write sandbox still limit host filesystem access.</p>
-          <p class="rec"><strong>Open detail for T1:</strong> how Codex's network setting is turned on. Option A: <code>workspace-write</code> with Codex's network access enabled, keeping write limits. Option B: <code>danger-full-access</code> inside the disposable container, which removes Codex's inner sandbox because the container is the boundary. <strong>Recommend A</strong> if T1 shows Codex's inner sandbox starts in the container; otherwise B, recorded as a decision.</p>
+          <p><strong>Unrestricted, and enforced by the container only: option B.</strong> The agent may reach any host. The "prevent uncontrolled network access" criterion is withdrawn and the Linear record will say so. Codex runs with <code>--sandbox danger-full-access</code>, so its inner sandbox never starts and the disposable Sandbox container is the whole boundary.</p>
+          <p><strong>Why not option A.</strong> Option A was <code>workspace-write</code> with <code>-c sandbox_workspace_write.network_access=true</code>, which T1 verified works when bubblewrap can start: without the flag DNS fails, with it the request reaches the host. But bubblewrap needs user namespaces, and the container runtime denies them (<code>bwrap: No permissions to create a new namespace</code>; <code>unshare -U</code> loses to seccomp even though the sysctl is 1). The legacy Landlock fallback is not a way out — it panics with <em>filesystem-restricted execution requires bubblewrap to isolate app-server sockets</em>. The image is fine under <code>--privileged</code>, so this is a runtime property, not an image defect.</p>
+          <p class="rec"><strong>Re-check on the deployed Evaluation Worker (T7/T8).</strong> If Cloudflare's container runtime permits user namespaces, switching to option A is a one-line change to the flag constant in T3. Until then, B is the shipped command.</p>
         </div>
 
         <h3>Open</h3>
         <div class="decision">
-          <header><h4>D3 · Git repository requirement</h4><span class="tag blocked">open</span></header>
+          <header><h4>D3 · Git repository requirement</h4><span class="tag new">resolved · (a)</span></header>
           <p>Options: (a) <code>--skip-git-repo-check</code>; (b) <code>git init</code> in the materializer.</p>
-          <p class="rec"><strong>Recommend (a).</strong> The Sandbox is disposable and isolated, the case the docs describe. It leaves the materializer unchanged for the other harnesses.</p>
+          <p class="rec"><strong>(a).</strong> The Sandbox is disposable and isolated, the case the docs describe. T1 confirmed the flag is the difference between <em>Not inside a trusted directory</em> and a normal run. It leaves the materializer unchanged for the other harnesses.</p>
         </div>
         <div class="decision">
           <header><h4>D4 · What goes into stdout</h4><span class="tag blocked">open</span></header>
@@ -971,14 +1018,14 @@ cat '/workspace/TASK.md' | codex exec \
         <p class="sub">Ranked by how much they could change the plan.</p>
         <table>
           <tr><th>Risk</th><th>Severity</th><th>Mitigation</th></tr>
-          <tr><td>Codex's inner sandbox (bubblewrap or Landlock) cannot start in the Cloudflare container, so every run fails before the agent acts.</td><td><span class="tag blocked">high</span></td><td>T1 checks first. Fallback is D2 option B, recorded as a decision.</td></tr>
-          <tr><td>Intercepting the model host with <code>allowInternet: true</code> may skip interception or break other hosts, since PRO-45 documents that combination as skipping interception.</td><td><span class="tag blocked">high</span></td><td>T1 tests the combination directly. If it fails, the gateway needs a passthrough fix before T7. This is a PRO-45 gap, not a PRO-46 one.</td></tr>
-          <tr><td>Codex refuses to start without a local key, so the placeholder approach fails.</td><td><span class="tag blocked">medium</span></td><td>T1 tests it. If it fails, escalate with a concrete alternative before writing code.</td></tr>
+          <tr><td>Codex's inner sandbox cannot start in the container, so a <code>workspace-write</code> run would fail before the agent acts.</td><td><span class="tag blocked">high</span></td><td><strong>Materialised in T1</strong> and answered: D2 option B (<code>danger-full-access</code>) drops the inner sandbox and uses the container as the boundary. Re-check on the deployed Worker; if user namespaces are available there, option A is a one-line change.</td></tr>
+          <tr><td>Intercepting the model host with <code>allowInternet: true</code> may skip interception or break other hosts, since PRO-45 documents that combination as skipping interception.</td><td><span class="tag blocked">high</span></td><td><strong>Code path looks correct after T1:</strong> interception is registered per host before start, independent of <code>enableInternet</code>, and credentials are matched before the allowlist. Runtime proof needs a deployed Evaluation Worker (T7/T8); if it fails there, the gateway needs a passthrough fix. This remains a PRO-45 gap, not a PRO-46 one.</td></tr>
+          <tr><td>Codex refuses to start without a local key, so the placeholder approach fails.</td><td><span class="tag new">closed</span></td><td><strong>Disproved in T1.</strong> <code>CODEX_API_KEY=sk-placeholder…</code> starts the CLI and is sent as a Bearer token; only the API rejects it.</td></tr>
           <tr><td>With unrestricted egress, the agent can send anything it can read. It cannot send a credential it does not hold.</td><td><span class="tag">medium</span></td><td>Enforced by T0: no secret enters the container. T0's test asserts this. Customer data in the workspace stays the agent's to send, as the product decision accepts.</td></tr>
           <tr><td>The agent's JSONL echoes sensitive data into persisted stdout.</td><td><span class="tag">medium</span></td><td>Stdout stays out of any UI until PRO-47 redaction. T5 checks that a planted secret is absent from the result.</td></tr>
           <tr><td>A real run exceeds the attempt budget, and the Effect timeout fires before the wrapper returns 124.</td><td><span class="tag">medium</span></td><td>The orchestrator maps this to <code>timed_out</code>. Keep the harness timeout below the budget (L138).</td></tr>
           <tr><td>Two outbound hosts that resolve to the same host would collide in the DO rule store.</td><td><span class="tag">low</span></td><td>T0b checks duplicate targets already; the Codex host is fixed, so the collision is only a configuration error.</td></tr>
-          <tr><td>Codex CLI version drift between the image and the flags.</td><td><span class="tag">low</span></td><td>The image pins 0.162.1 and checks it at build. T1 confirms flags against that version.</td></tr>
+          <tr><td>Codex CLI version drift between the image and the flags.</td><td><span class="tag">low</span></td><td>The image pins 0.162.1 and checks it at build. T1 confirmed every flag against that binary.</td></tr>
         </table>
       </section>
 
