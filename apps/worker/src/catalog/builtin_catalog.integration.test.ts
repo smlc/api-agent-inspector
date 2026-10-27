@@ -1,18 +1,29 @@
 import type { EvaluationConfigurationSnapshot } from "@api-agent-inspector/shared";
+import { CodexAgentHarness } from "@api-agent-inspector/agents";
 import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
 import { EvaluationRunOrchestrator } from "../run/orchestrator.js";
 import type { ClaimedEvaluationRun } from "../run/repository.js";
 import { StaticEvaluationExecutionSpecificationResolver } from "../run/specification.js";
+import { captureRunSteps } from "../testing/effect_log_capture.js";
 import { InMemoryEvaluationRunRepository } from "../testing/in_memory_evaluation_run_repository.js";
 import { InMemoryExecutionEnvironment } from "../testing/in_memory_execution_environment.js";
 import { RecordingArtifactStore } from "../testing/recording_artifact_store.js";
 import { validConfigurationSnapshot } from "../testing/valid_configuration_snapshot.js";
+import { BuiltinHelloWorldHarness } from "./builtin_hello_world_harness.js";
 import { createBuiltinWorkerCatalog } from "./index.js";
 
 const tenantId = "00000000-0000-4000-8000-000000000001";
 const evaluationId = "eval_123456789012345";
 const runId = "run_123456789012345";
+
+const codexCommandPrefix =
+  "cat '/workspace/TASK.md' | codex exec --sandbox danger-full-access";
+
+const codexStdout = [
+  '{"type":"thread.started"}',
+  '{"type":"turn.completed","usage":{"input_tokens":11,"output_tokens":7}}',
+].join("\n");
 
 function snapshotWithFreshCredential(): EvaluationConfigurationSnapshot {
   const now = Date.now();
@@ -56,7 +67,7 @@ function buildClaim(): ClaimedEvaluationRun {
 }
 
 describe("builtin worker catalog (control-plane snapshot -> fake sandbox)", () => {
-  it("resolves a control-plane snapshot, runs hello world, and cleans up", async () => {
+  it("runs the real codex harness through the sandbox and grades the result", async () => {
     const catalog = createBuiltinWorkerCatalog();
     const claim = buildClaim();
     const repository = new InMemoryEvaluationRunRepository({
@@ -64,8 +75,8 @@ describe("builtin worker catalog (control-plane snapshot -> fake sandbox)", () =
     });
     const execution = new InMemoryExecutionEnvironment();
     execution.execOutcome = (command) =>
-      command === "echo hello world"
-        ? { exitCode: 0, stdout: "hello world\n", stderr: "", durationMs: 3 }
+      command.startsWith(codexCommandPrefix)
+        ? { exitCode: 0, stdout: codexStdout, stderr: "", durationMs: 3 }
         : { exitCode: 0, stdout: "", stderr: "", durationMs: 0 };
 
     const orchestrator = new EvaluationRunOrchestrator({
@@ -95,20 +106,85 @@ describe("builtin worker catalog (control-plane snapshot -> fake sandbox)", () =
       graderStatus: "pass",
     });
     expect(repository.phases).toEqual(["provisioning", "running", "grading"]);
-    expect(execution.commands).toContain("echo hello world");
-    expect(execution.reads).toContain("/workspace/TASK.md");
+    expect(execution.commands).toEqual([
+      expect.stringMatching(
+        /^cat '\/workspace\/TASK\.md' \| codex exec --sandbox danger-full-access --json --ephemeral --ignore-user-config --skip-git-repo-check -$/,
+      ),
+    ]);
+    expect(execution.execs[0]?.options).toMatchObject({
+      cwd: "/workspace",
+      timeoutMs: 300000,
+      env: { CODEX_API_KEY: "sk-codex-egress-placeholder" },
+    });
     expect(execution.destroyed).toBe(true);
     expect(execution.secrets.size).toBe(0);
 
     const observed = result.result.evidence[0]?.observed as {
+      exitCode?: number;
       stdout?: string;
     };
-    expect(observed.stdout).toContain("hello world");
+    expect(observed.exitCode).toBe(0);
+    expect(observed.stdout).toContain('"type":"turn.completed"');
+  });
+
+  it("logs the harness exit code the sandbox returned", async () => {
+    const catalog = createBuiltinWorkerCatalog();
+    const claim = buildClaim();
+    const execution = new InMemoryExecutionEnvironment();
+    execution.execOutcome = () => ({
+      exitCode: 0,
+      stdout: codexStdout,
+      stderr: "",
+      durationMs: 42,
+    });
+    const orchestrator = new EvaluationRunOrchestrator({
+      repository: new InMemoryEvaluationRunRepository({
+        claimOutcome: { kind: "claimed", claim },
+      }),
+      execution,
+      credentialInjector: execution,
+      credentials: catalog.credentials,
+      artifacts: new RecordingArtifactStore(),
+      harnesses: catalog.harnesses,
+      graders: catalog.graders,
+      specificationResolver: new StaticEvaluationExecutionSpecificationResolver(
+        {
+          taskCatalog: catalog.taskCatalog,
+          graderCatalog: catalog.graderCatalog,
+          availableAgentIds: catalog.harnesses,
+        },
+      ),
+    });
+
+    const logs = captureRunSteps();
+    try {
+      await Effect.runPromise(orchestrator.execute(claim));
+    } finally {
+      logs.restore();
+    }
+
+    expect(logs.steps()).toContainEqual(
+      expect.objectContaining({
+        message: "run.harness.finished",
+        evaluationId,
+        runId,
+        attempt: 1,
+        exitCode: 0,
+        durationMs: 42,
+      }),
+    );
   });
 
   it("registers the graders, harnesses, and task keys the control plane emits", () => {
     const catalog = createBuiltinWorkerCatalog();
 
+    expect(catalog.harnesses.get("codex")).toBeInstanceOf(CodexAgentHarness);
+    expect(catalog.harnesses.get("claude-code")).toBeInstanceOf(
+      BuiltinHelloWorldHarness,
+    );
+    expect(catalog.harnesses.get("opencode")).toBeInstanceOf(
+      BuiltinHelloWorldHarness,
+    );
     expect([...catalog.graderCatalog.keys()]).toEqual([
       "builtin.api-readiness",
     ]);
