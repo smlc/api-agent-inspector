@@ -10,27 +10,17 @@ export const credentialProvisioningSources = [
 export type CredentialProvisioningSource =
   (typeof credentialProvisioningSources)[number];
 
-export type CredentialInjectionTarget =
-  | { kind: "environment"; name: string }
-  | { kind: "file"; path: string; mode: "0600" }
-  | {
-      kind: "outbound_header";
-      host: string;
-      header: string;
-      prefix?: string;
-    };
+export type CredentialInjectionTarget = {
+  kind: "outbound_header";
+  host: string;
+  header: string;
+  prefix?: string;
+};
 
 export function credentialInjectionTargetKey(
   target: CredentialInjectionTarget,
 ): string {
-  switch (target.kind) {
-    case "environment":
-      return `environment:${target.name}`;
-    case "file":
-      return `file:${target.path}`;
-    case "outbound_header":
-      return `outbound_header:${target.host}`;
-  }
+  return `outbound_header:${target.host}`;
 }
 
 export interface EvaluationCredentialProvisioning {
@@ -178,32 +168,6 @@ export function validateEvaluationCredentialProvisioning(
 
   if (!isRecord(value.injection)) {
     issues.push({ field: "injection", message: "must be an object" });
-  } else if (value.injection.kind === "environment") {
-    validateCredentialText(value.injection.name, "injection.name", issues);
-    if (
-      typeof value.injection.name === "string" &&
-      !/^[A-Z][A-Z0-9_]*$/.test(value.injection.name.trim())
-    ) {
-      issues.push({
-        field: "injection.name",
-        message: "must be an uppercase environment variable name",
-      });
-    }
-  } else if (value.injection.kind === "file") {
-    validateCredentialText(value.injection.path, "injection.path", issues);
-    if (
-      typeof value.injection.path === "string" &&
-      (!value.injection.path.trim().startsWith("/") ||
-        value.injection.path.includes(".."))
-    ) {
-      issues.push({
-        field: "injection.path",
-        message: "must be an absolute path without parent traversal",
-      });
-    }
-    if (value.injection.mode !== "0600") {
-      issues.push({ field: "injection.mode", message: "must be 0600" });
-    }
   } else if (value.injection.kind === "outbound_header") {
     validateCredentialText(value.injection.host, "injection.host", issues);
     if (
@@ -237,7 +201,7 @@ export function validateEvaluationCredentialProvisioning(
   } else {
     issues.push({
       field: "injection.kind",
-      message: "must be environment, file, or outbound_header",
+      message: "must be outbound_header",
     });
   }
 
@@ -280,19 +244,14 @@ export function normalizeEvaluationCredentialProvisioning(
         : { revocationRef: value.revocation.revocationRef.trim() }),
     },
     audit: { auditId: value.audit.auditId.trim() },
-    injection:
-      value.injection.kind === "environment"
-        ? { kind: "environment", name: value.injection.name.trim() }
-        : value.injection.kind === "file"
-          ? { kind: "file", path: value.injection.path.trim(), mode: "0600" }
-          : {
-              kind: "outbound_header",
-              host: value.injection.host.trim().toLowerCase(),
-              header: value.injection.header.trim().toLowerCase(),
-              ...(value.injection.prefix === undefined
-                ? {}
-                : { prefix: value.injection.prefix }),
-            },
+    injection: {
+      kind: "outbound_header",
+      host: value.injection.host.trim().toLowerCase(),
+      header: value.injection.header.trim().toLowerCase(),
+      ...(value.injection.prefix === undefined
+        ? {}
+        : { prefix: value.injection.prefix }),
+    },
   };
 }
 

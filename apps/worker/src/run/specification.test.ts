@@ -75,7 +75,12 @@ const snapshot: EvaluationConfigurationSnapshot = {
       },
       revocation: { revocable: true, revocationRef: "revoke_run_123456789012345" },
       audit: { auditId: "audit_run_123456789012345" },
-      injection: { kind: "environment", name: "API_CREDENTIAL" },
+      injection: {
+        kind: "outbound_header",
+        host: "api.example.test",
+        header: "authorization",
+        prefix: "Bearer ",
+      },
     },
   ],
 };

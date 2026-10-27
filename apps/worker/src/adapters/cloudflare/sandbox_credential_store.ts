@@ -1,4 +1,3 @@
-const ENVIRONMENT_SECRET_KEY_PREFIX = "injected-environment-secret:";
 const OUTBOUND_CREDENTIAL_KEY_PREFIX = "outbound-credential:";
 
 export interface OutboundCredentialRule {
@@ -10,26 +9,6 @@ export interface OutboundCredentialRule {
 
 export class SandboxCredentialStore {
   constructor(private readonly storage: DurableObjectStorage) {}
-
-  async putEnvironmentSecret(name: string, value: string): Promise<void> {
-    await this.storage.put(`${ENVIRONMENT_SECRET_KEY_PREFIX}${name}`, value);
-  }
-
-  async deleteEnvironmentSecret(name: string): Promise<void> {
-    await this.storage.delete(`${ENVIRONMENT_SECRET_KEY_PREFIX}${name}`);
-  }
-
-  async environmentSecrets(): Promise<Record<string, string>> {
-    const stored = await this.storage.list<string>({
-      prefix: ENVIRONMENT_SECRET_KEY_PREFIX,
-    });
-    return Object.fromEntries(
-      [...stored.entries()].map(([key, value]) => [
-        key.slice(ENVIRONMENT_SECRET_KEY_PREFIX.length),
-        value,
-      ]),
-    );
-  }
 
   async putOutboundRule(rule: OutboundCredentialRule): Promise<void> {
     await this.storage.put(
@@ -50,14 +29,9 @@ export class SandboxCredentialStore {
   }
 
   async clear(): Promise<void> {
-    const stored = await Promise.all([
-      this.storage.list({ prefix: ENVIRONMENT_SECRET_KEY_PREFIX }),
-      this.storage.list({ prefix: OUTBOUND_CREDENTIAL_KEY_PREFIX }),
-    ]);
-    await Promise.all(
-      stored.flatMap((entries) =>
-        [...entries.keys()].map((key) => this.storage.delete(key)),
-      ),
-    );
+    const stored = await this.storage.list({
+      prefix: OUTBOUND_CREDENTIAL_KEY_PREFIX,
+    });
+    await Promise.all([...stored.keys()].map((key) => this.storage.delete(key)));
   }
 }

@@ -86,7 +86,12 @@ const snapshot: EvaluationConfigurationSnapshot = {
         revocationRef: "revoke_run_123456789012345",
       },
       audit: { auditId: "audit_run_123456789012345" },
-      injection: { kind: "environment", name: "API_CREDENTIAL" },
+      injection: {
+        kind: "outbound_header",
+        host: "api.example.test",
+        header: "authorization",
+        prefix: "Bearer ",
+      },
     },
   ],
 };
@@ -771,9 +776,9 @@ describe("EvaluationRunOrchestrator", () => {
         prefix: "Bearer ",
       },
     ]);
-    expect(execution.injectedOutboundCredentials).toEqual([
-      { host: "api.example.test", value: "synthetic-secret" },
-    ]);
+    expect(execution.outboundInjections).toEqual(
+      new Map([["api.example.test", "synthetic-secret"]]),
+    );
     expect(execution.secrets.size).toBe(0);
     expect(execution.outboundCredentials.size).toBe(0);
     expect(credentials.provisionedCredentialRefs).toEqual([credentialRef]);

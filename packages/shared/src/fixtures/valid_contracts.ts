@@ -86,5 +86,10 @@ export const validCredentialProvisioning = {
     revocationRef: "revoke_01",
   },
   audit: { auditId: "audit_01" },
-  injection: { kind: "environment" as const, name: "ACME_API_TOKEN" },
+  injection: {
+    kind: "outbound_header" as const,
+    host: "api.example.test",
+    header: "authorization",
+    prefix: "Bearer ",
+  },
 };

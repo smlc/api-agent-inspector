@@ -108,11 +108,16 @@ const credentialProvisioning: EvaluationCredentialProvisioning = {
   },
   revocation: { revocable: true, revocationRef: "fake-revocation-ref-1" },
   audit: { auditId: "fake-audit-1" },
-  injection: { kind: "environment", name: "FAKE_API_TOKEN" },
+  injection: {
+    kind: "outbound_header",
+    host: "fake-api.example.test",
+    header: "authorization",
+    prefix: "Bearer ",
+  },
 };
 
 const expectedScope = { tenantId, evaluationId, runId };
-const injectedTokenKey = "environment:FAKE_API_TOKEN";
+const injectedTokenKey = "outbound_header:fake-api.example.test";
 
 interface CredentialedApiFixture {
   execution: InMemoryExecutionEnvironment;

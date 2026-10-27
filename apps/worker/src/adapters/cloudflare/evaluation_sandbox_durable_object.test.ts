@@ -25,6 +25,13 @@ vi.mock("@cloudflare/sandbox", () => ({
 
 const execCalls: Array<{ command: Array<string>; options: unknown }> = [];
 
+const gatewayTarget = {
+  kind: "outbound_header" as const,
+  host: "api.example.test",
+  header: "authorization",
+  prefix: "Bearer ",
+};
+
 function createStorage() {
   const entries = new Map<string, unknown>();
   return {
@@ -99,25 +106,21 @@ describe("EvaluationSandboxDurableObject", () => {
     execCalls.length = 0;
   });
 
-  it("persists injected environment credentials in Durable Object storage", async () => {
+  it("rejects environment credentials, which must not reach the sandbox", async () => {
     const { object, storage } = createObject();
 
-    await object.injectSecret(
-      { kind: "environment", name: "API_TOKEN" },
-      "secret-value",
-    );
-
-    expect([...storage.entries.entries()]).toEqual([
-      ["injected-environment-secret:API_TOKEN", "secret-value"],
-    ]);
+    await expect(
+      object.injectSecret(
+        { kind: "environment", name: "API_TOKEN" } as never,
+        "secret-value",
+      ),
+    ).rejects.toThrow("Unsupported credential injection target");
+    expect(storage.entries.size).toBe(0);
   });
 
-  it("passes persisted credentials to exec, unlike an in-memory-only map", async () => {
+  it("never merges injected credentials into exec environment", async () => {
     const { object, storage } = createObject();
-    await object.injectSecret(
-      { kind: "environment", name: "API_TOKEN" },
-      "secret-value",
-    );
+    await object.injectSecret(gatewayTarget, "secret-value");
 
     // Simulate Durable Object eviction: instance state is gone, storage is not.
     const container = createContainer();
@@ -126,11 +129,13 @@ describe("EvaluationSandboxDurableObject", () => {
       {} as never,
     );
 
-    await revived.exec("npm test");
+    await revived.exec("npm test", { env: { LOG_LEVEL: "debug" } });
 
-    expect(execCalls.at(-1)?.options).toMatchObject({
-      env: { API_TOKEN: "secret-value" },
+    expect(execCalls.at(-1)?.options).toEqual({
+      cwd: "/workspace",
+      env: { LOG_LEVEL: "debug" },
     });
+    expect(JSON.stringify(execCalls.at(-1))).not.toContain("secret-value");
   });
 
   it("starts the sandbox with the instance resolved from resource limits", async () => {
@@ -350,16 +355,17 @@ describe("EvaluationSandboxDurableObject", () => {
 
   it("removes credentials and startup policy from storage on clear and destroy", async () => {
     const { object, storage } = createObject();
-    await object.injectSecret(
-      { kind: "environment", name: "API_TOKEN" },
-      "secret-value",
-    );
+    await object.injectSecret(gatewayTarget, "secret-value");
 
-    await object.clearSecret({ kind: "environment", name: "API_TOKEN" });
-    expect(storage.entries.size).toBe(0);
+    await object.clearSecret(gatewayTarget);
+    expect(
+      [...storage.entries.keys()].filter((key) =>
+        key.startsWith("outbound-credential:"),
+      ),
+    ).toEqual([]);
 
     await object.injectSecret(
-      { kind: "environment", name: "OTHER_TOKEN" },
+      { ...gatewayTarget, host: "other.example.test" },
       "other-secret",
     );
     await object.create({ allowInternet: false } as never);

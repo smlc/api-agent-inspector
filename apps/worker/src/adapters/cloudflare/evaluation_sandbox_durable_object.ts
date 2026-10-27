@@ -84,10 +84,7 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
             "-c",
             command,
           ];
-    const environmentVariables = {
-      ...options.env,
-      ...(await this.credentials.environmentSecrets()),
-    };
+    const environmentVariables = { ...options.env };
     const process = await this.container.exec(commandArgs, {
       cwd: normalizeWorkspacePath(options.cwd ?? WORKSPACE, true),
       ...(Object.keys(environmentVariables).length === 0
@@ -128,66 +125,31 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
     target: CredentialInjectionTarget,
     secretValue: string,
   ): Promise<void> {
+    if (target.kind !== "outbound_header") {
+      throw new Error("Unsupported credential injection target");
+    }
+    if (secretValue.length === 0) {
+      throw new Error("Cannot inject an empty outbound credential");
+    }
     await this.ensureRunning();
 
-    if (target.kind === "outbound_header") {
-      if (secretValue.length === 0) {
-        throw new Error("Cannot inject an empty outbound credential");
-      }
-      await this.credentials.putOutboundRule({
-        host: target.host,
-        header: target.header,
-        ...(target.prefix === undefined ? {} : { prefix: target.prefix }),
-        value: secretValue,
-      });
-      const policy = await this.policies.trackOutboundCredential(target);
-      await this.egress.register(policy);
-      await this.egress.ensureTrusted(policy);
-      return;
-    }
-
-    if (target.kind === "environment") {
-      if (!/^[A-Z][A-Z0-9_]*$/.test(target.name)) {
-        throw new Error("Invalid credential environment variable name");
-      }
-      await this.credentials.putEnvironmentSecret(target.name, secretValue);
-      return;
-    }
-
-    const path = normalizeWorkspacePath(target.path);
-    const parent = path.slice(0, path.lastIndexOf("/"));
-    await this.files.mkdir(parent, { recursive: true });
-    await this.files.writeFile(path, secretValue);
-    const chmodProcess = await this.container.exec(["chmod", "600", path]);
-    const chmodOutput = await chmodProcess.output();
-    if (chmodOutput.exitCode !== 0) {
-      const removeProcess = await this.container.exec(["rm", "-f", "--", path]);
-      await removeProcess.output();
-      throw new Error(
-        "Failed to apply restricted permissions to credential file",
-      );
-    }
+    await this.credentials.putOutboundRule({
+      host: target.host,
+      header: target.header,
+      ...(target.prefix === undefined ? {} : { prefix: target.prefix }),
+      value: secretValue,
+    });
+    const policy = await this.policies.trackOutboundCredential(target);
+    await this.egress.register(policy);
+    await this.egress.ensureTrusted(policy);
   }
 
   async clearSecret(target: CredentialInjectionTarget): Promise<void> {
-    if (target.kind === "outbound_header") {
-      await this.credentials.deleteOutboundRule(target.host);
-      await this.egress.register(await this.policies.load());
-      return;
+    if (target.kind !== "outbound_header") {
+      throw new Error("Unsupported credential injection target");
     }
-
-    if (target.kind === "environment") {
-      await this.credentials.deleteEnvironmentSecret(target.name);
-      return;
-    }
-
-    const path = normalizeWorkspacePath(target.path);
-    if (!this.container.running) return;
-    const removeProcess = await this.container.exec(["rm", "-f", "--", path]);
-    const removeOutput = await removeProcess.output();
-    if (removeOutput.exitCode !== 0) {
-      throw new Error("Failed to remove credential file from sandbox");
-    }
+    await this.credentials.deleteOutboundRule(target.host);
+    await this.egress.register(await this.policies.load());
   }
 
   private async ensureRunning(policy?: SandboxStartupPolicy): Promise<void> {

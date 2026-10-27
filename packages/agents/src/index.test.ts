@@ -83,7 +83,12 @@ const credential: EvaluationCredentialProvisioning = {
   },
   revocation: { revocable: true, revocationRef: "revoke-1" },
   audit: { auditId: "audit-1" },
-  injection: { kind: "environment", name: "ACME_API_TOKEN" },
+  injection: {
+    kind: "outbound_header",
+    host: "api.example.com",
+    header: "authorization",
+    prefix: "Bearer ",
+  },
 };
 
 const credentialScope = {
@@ -134,7 +139,12 @@ describe("agents", () => {
         expiresAt: "2026-01-01T00:15:00.000Z",
         revocable: true,
         revocationRef: "revoke-1",
-        injection: { kind: "environment", name: "ACME_API_TOKEN" },
+        injection: {
+          kind: "outbound_header",
+          host: "api.example.com",
+          header: "authorization",
+          prefix: "Bearer ",
+        },
       },
     ]);
   });
