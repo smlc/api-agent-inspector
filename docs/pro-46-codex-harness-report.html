@@ -694,7 +694,7 @@ cat '/workspace/TASK.md' | codex exec \
           <tr><td><code>shellQuote(value)</code></td><td>pure</td><td>Single-quotes a path for <code>sh -c</code>. Quotes and <code>$</code> cannot escape.</td></tr>
           <tr><td><code>buildCodexExecCommand({ instructionsPath })</code></td><td>pure</td><td>Returns the <code>cat … | codex exec … -</code> string with fixed flags.</td></tr>
           <tr><td><code>parseCodexUsage(stdout)</code></td><td>pure</td><td>Finds the last <code>turn.completed</code> line. Returns <code>undefined</code> on missing or malformed output; never throws.</td></tr>
-          <tr><td><code>mapCodexExecResult(exec, timeoutMs)</code></td><td>pure</td><td>Exit 0 → completed, 124 → timed_out, other → failed. Carries stdout, stderr, duration, usage.</td></tr>
+          <tr><td><code>codexStatusFromExitCode(exitCode)</code></td><td>pure</td><td>Exit 0 → completed, 124 → timed_out, other → failed. Pair with <code>parseCodexUsage</code> for the usage carried on the result.</td></tr>
           <tr><td><code>CodexAgentHarness.run(input)</code></td><td>class</td><td>Calls the helpers, performs one <code>exec</code>, and lets infrastructure errors propagate.</td></tr>
         </table>
 
@@ -770,6 +770,7 @@ cat '/workspace/TASK.md' | codex exec \
             <li><strong><code>workspace-write</code> blocks the network by default.</strong> Inside the sandbox DNS fails (<code>curl: (6) Could not resolve host</code>); adding <code>-c sandbox_workspace_write.network_access=true</code> makes the same request reach the host (<code>http=401</code> from the unauthenticated API). <code>--strict-config</code> accepts that key and rejects an invented one, so the name is exact. This path is only reachable where bwrap can start.</li>
             <li><strong>A placeholder key works.</strong> <code>CODEX_API_KEY=sk-placeholder-not-a-real-key</code> starts the CLI, sends <code>Authorization: Bearer sk-placeholder…</code>, and fails only at the API with <code>invalid_api_key</code>. <code>OPENAI_API_KEY</code> alone is ignored (the request arrives with no Authorization header); with both set, <code>CODEX_API_KEY</code> wins. The harness sets <code>CODEX_API_KEY</code>, not <code>OPENAI_API_KEY</code>. The gateway already replaces the header: <code>sandbox_egress_gateway.ts</code> calls <code>headers.set(credential.header, …)</code>, and it matches credentials before consulting <code>allowInternet</code>.</li>
             <li><strong>Gateway interception with <code>allowInternet: true</code> is a code-path answer, not a runtime one.</strong> <code>SandboxEgress.register</code> calls <code>container.interceptOutboundHttps(host, gateway)</code> for every allowed and credential host <em>before</em> <code>container.start({ enableInternet })</code>, so interception is per host and independent of the internet flag; the gateway itself checks the credential before the allowlist. Whether Cloudflare still intercepts an explicitly registered host when <code>enableInternet</code> is true can only be proven on a deployed Evaluation Worker, so it stays assigned to T7/T8.</li>
+            <li><strong>Codex opens a WebSocket first, and the account has no quota.</strong> A live run with the rotated key authenticated, then stopped at <code>turn.failed</code> with <em>Quota exceeded. Check your plan and billing details.</em>, so no <code>turn.completed</code> event was observed and the expected usage shape below comes from the 0.162.1 binary, not a live turn. Before the HTTP request, Codex dials <code>wss://api.openai.com/v1/responses</code>, retries five times, then falls back to HTTPS — roughly 30s of extra latency per turn if the gateway does not intercept the upgrade. The gateway matches on host and calls <code>headers.set</code>, so the upgrade and its header are covered by the same rule, but the WebSocket path must be exercised on the deployed Worker. Usage keys in the pinned binary are <code>input_tokens</code>, <code>cached_input_tokens</code>, <code>cache_write_input_tokens</code>, <code>output_tokens</code>, <code>reasoning_output_tokens</code> and <code>total_tokens</code>; the harness maps the first and fourth into <code>inputTokens</code> and <code>outputTokens</code>.</li>
           </ol>
           <details>
             <summary>Transcript excerpts</summary>
@@ -824,7 +825,7 @@ http=401                                                            # network on
           <header>
             <span class="id">T3</span>
             <h4>Pure command builder with safe quoting</h4>
-            <span class="tag new">new</span>
+            <span class="tag new">done · f01c42a</span>
           </header>
           <div class="deps">depends on: T1, T2 · blocks: T5</div>
           <ul>
@@ -838,12 +839,12 @@ http=401                                                            # network on
           <header>
             <span class="id">T4</span>
             <h4>Result and usage mapping</h4>
-            <span class="tag new">new</span>
+            <span class="tag new">done · f01c42a</span>
           </header>
           <div class="deps">depends on: none · blocks: T5</div>
           <ul>
             <li><code>parseCodexUsage</code> reads JSONL and returns the last <code>turn.completed.usage</code>. Malformed lines are skipped.</li>
-            <li><code>mapCodexExecResult</code> maps exit code to status, as in the sequence diagram.</li>
+            <li><code>codexStatusFromExitCode</code> maps exit code to status, as in the sequence diagram.</li>
           </ul>
           <p><strong>Acceptance (unit tests, fixtures):</strong> exit 0 with usage; exit 0 with no <code>turn.completed</code> (usage omitted, status completed); exit 124 → timed_out; exit 1 → failed; truncated JSON line → no throw.</p>
         </div>
@@ -852,7 +853,7 @@ http=401                                                            # network on
           <header>
             <span class="id">T5</span>
             <h4>CodexAgentHarness with fake-CLI tests</h4>
-            <span class="tag new">new</span>
+            <span class="tag new">done · f01c42a</span>
           </header>
           <div class="deps">depends on: T2, T3, T4 · blocks: T6</div>
           <ul>
@@ -867,7 +868,7 @@ http=401                                                            # network on
           <header>
             <span class="id">T6</span>
             <h4>Wire the worker catalog and orchestrator path</h4>
-            <span class="tag changed">changed</span>
+            <span class="tag changed">done · 82f62e3</span>
           </header>
           <div class="deps">depends on: T5 · blocks: T8</div>
           <ul>
