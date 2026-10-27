@@ -36,6 +36,8 @@ const preparedRun: PreparedAgentRun = {
     agentId: "codex",
     taskKey: "core.create-resource",
     instructions: "Create a resource",
+    workingDirectory: "/workspace",
+    instructionsPath: "/workspace/TASK.md",
     environment,
     execution: {
       assertResourceLimitsSupported: () => {},

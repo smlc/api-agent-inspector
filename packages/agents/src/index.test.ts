@@ -120,6 +120,8 @@ describe("agents", () => {
       agentId: "codex",
       taskKey: "core.create-resource",
       instructions: "Build a resource API",
+      workingDirectory: "/workspace",
+      instructionsPath: "/workspace/TASK.md",
       environment: { id: "environment-1" },
       timeoutMs: 120000,
       environmentVariables: {
@@ -147,6 +149,46 @@ describe("agents", () => {
         },
       },
     ]);
+  });
+
+  it("resolves the working directory and instructions path like the materializer", () => {
+    const base = manifest("codex");
+    const prepared = mapEnvironmentManifestToAgentRun({
+      manifest: {
+        ...base,
+        repository: { kind: "empty", workingDirectory: "/workspace/./app/" },
+        task: { ...base.task, instructionsPath: "/workspace/app/./TASK.md" },
+      },
+      environment: { id: "environment-1" },
+      execution,
+    });
+
+    expect(prepared.input).toMatchObject({
+      workingDirectory: "/workspace/app",
+      instructionsPath: "/workspace/app/TASK.md",
+    });
+  });
+
+  it("rejects an instructions path that escapes the workspace", () => {
+    const base = manifest("codex");
+
+    let error: unknown;
+    try {
+      mapEnvironmentManifestToAgentRun({
+        manifest: {
+          ...base,
+          task: { ...base.task, instructionsPath: "/etc/TASK.md" },
+        },
+        environment: { id: "environment-1" },
+        execution,
+      });
+    } catch (caught) {
+      error = caught;
+    }
+
+    expect(error).toBeInstanceOf(AgentRunMappingError);
+    expect(error).toMatchObject({ category: "invalid_manifest" });
+    expect((error as Error).message).toContain("path is outside the workspace");
   });
 
   it("maps every credential provisioning into its own injection plan", () => {

@@ -15,7 +15,10 @@ import type {
   ExecutionEnvironment,
 } from "@api-agent-inspector/execution";
 import {
+  WorkspacePathError,
   isEnvironmentManifest,
+  resolveWorkingDirectory,
+  resolveWorkspacePath,
   validateEnvironmentManifest,
 } from "@api-agent-inspector/execution";
 
@@ -25,6 +28,8 @@ export interface AgentRunInput {
   agentId: EvaluationAgentId;
   taskKey: string;
   instructions: string;
+  workingDirectory: string;
+  instructionsPath: string;
   environment: EnvironmentHandle;
   execution: ExecutionEnvironment;
   timeoutMs: number;
@@ -99,6 +104,32 @@ export interface PreparedAgentRun {
 
 const sensitiveEnvironmentVariableName =
   /(?:api[_-]?key|authorization|credential|password|secret|token)/i;
+
+function resolveRunPaths(manifest: EnvironmentManifest): {
+  workingDirectory: string;
+  instructionsPath: string;
+} {
+  try {
+    const workingDirectory = resolveWorkingDirectory(
+      manifest.repository.workingDirectory,
+    );
+    return {
+      workingDirectory,
+      instructionsPath: resolveWorkspacePath(
+        workingDirectory,
+        manifest.task.instructionsPath,
+      ),
+    };
+  } catch (error) {
+    if (error instanceof WorkspacePathError) {
+      throw new AgentRunMappingError(
+        "invalid_manifest",
+        `Cannot map invalid workspace path: ${error.detail}`,
+      );
+    }
+    throw error;
+  }
+}
 
 export function mapEnvironmentManifestToAgentRun(
   mapping: AgentRunMappingInput,
@@ -179,11 +210,15 @@ export function mapEnvironmentManifestToAgentRun(
     });
   }
 
+  const paths = resolveRunPaths(manifest);
+
   return {
     input: {
       agentId: manifest.agentId,
       taskKey: manifest.target.task.key,
       instructions: manifest.task.scenario,
+      workingDirectory: paths.workingDirectory,
+      instructionsPath: paths.instructionsPath,
       environment: mapping.environment,
       execution: mapping.execution,
       timeoutMs: manifest.target.execution.timeoutMs,

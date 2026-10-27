@@ -1,3 +1,8 @@
+import {
+  WorkspacePathError,
+  resolveWorkingDirectory,
+  resolveWorkspacePath,
+} from "@api-agent-inspector/execution";
 import type {
   EnvironmentHandle,
   EnvironmentManifest,
@@ -46,22 +51,23 @@ export async function materializeEnvironment(
   input: MaterializeEnvironmentInput,
 ): Promise<EnvironmentMaterialization> {
   const { execution, environment, manifest } = input;
-  const workingDirectory = resolveWorkingDirectory(
-    manifest.repository.workingDirectory,
+  const workingDirectory = invalidPathAsMaterializationError(() =>
+    resolveWorkingDirectory(manifest.repository.workingDirectory),
   );
 
   const writtenPaths: string[] = [];
   if (manifest.repository.kind === "inline") {
     for (const file of manifest.repository.files) {
-      const path = resolveWorkspacePath(workingDirectory, file.path);
+      const path = invalidPathAsMaterializationError(() =>
+        resolveWorkspacePath(workingDirectory, file.path),
+      );
       await execution.writeFile(environment, path, file.content);
       writtenPaths.push(path);
     }
   }
 
-  const instructionsPath = resolveWorkspacePath(
-    workingDirectory,
-    manifest.task.instructionsPath,
+  const instructionsPath = invalidPathAsMaterializationError(() =>
+    resolveWorkspacePath(workingDirectory, manifest.task.instructionsPath),
   );
   await execution.writeFile(
     environment,
@@ -99,68 +105,15 @@ export async function materializeEnvironment(
   return { workingDirectory, instructionsPath, writtenPaths, setupCommands };
 }
 
-function resolveWorkingDirectory(workingDirectory: string): string {
-  if (!workingDirectory.startsWith("/")) {
-    throw new EnvironmentMaterializationError(
-      "invalid_path",
-      "working directory must be an absolute path",
-    );
-  }
-
-  const segments = canonicalSegments(workingDirectory);
-  if (segments.length === 0) {
-    throw new EnvironmentMaterializationError(
-      "invalid_path",
-      "working directory must not be the filesystem root",
-    );
-  }
-
-  return `/${segments.join("/")}`;
-}
-
-function resolveWorkspacePath(workingDirectory: string, path: string): string {
-  if (path.length === 0 || path.includes("\0")) {
-    throw new EnvironmentMaterializationError(
-      "invalid_path",
-      "path is empty or contains a null byte",
-    );
-  }
-
-  const base = canonicalSegments(workingDirectory);
-  const candidate = path.startsWith("/")
-    ? canonicalSegments(path)
-    : [...base, ...canonicalSegments(path)];
-  const insideBase =
-    candidate.length > base.length &&
-    base.every((segment, index) => candidate[index] === segment);
-
-  if (!insideBase) {
-    throw new EnvironmentMaterializationError(
-      "invalid_path",
-      `path is outside the workspace: ${path}`,
-    );
-  }
-
-  return `/${candidate.join("/")}`;
-}
-
-function canonicalSegments(path: string): string[] {
-  const segments: string[] = [];
-  for (const segment of path.split("/")) {
-    if (segment === "" || segment === ".") continue;
-    if (segment === "..") {
-      if (segments.length === 0) {
-        throw new EnvironmentMaterializationError(
-          "invalid_path",
-          `path escapes the workspace: ${path}`,
-        );
-      }
-      segments.pop();
-      continue;
+function invalidPathAsMaterializationError<T>(resolve: () => T): T {
+  try {
+    return resolve();
+  } catch (error) {
+    if (error instanceof WorkspacePathError) {
+      throw new EnvironmentMaterializationError("invalid_path", error.detail);
     }
-    segments.push(segment);
+    throw error;
   }
-  return segments;
 }
 
 function firstLine(value: string): string {
