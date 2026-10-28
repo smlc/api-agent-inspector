@@ -19,6 +19,12 @@ import { WORKSPACE, normalizeWorkspacePath } from "./sandbox_workspace_path.js";
 
 const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
 
+function assertOutboundHeaderTarget(target: CredentialInjectionTarget): void {
+  if (target.kind !== "outbound_header") {
+    throw new Error("Unsupported credential injection target");
+  }
+}
+
 export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEvaluationWorkerEnvironment> {
   private readonly container: Container;
   private readonly files: Files;
@@ -125,9 +131,7 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
     target: CredentialInjectionTarget,
     secretValue: string,
   ): Promise<void> {
-    if (target.kind !== "outbound_header") {
-      throw new Error("Unsupported credential injection target");
-    }
+    assertOutboundHeaderTarget(target);
     if (secretValue.length === 0) {
       throw new Error("Cannot inject an empty outbound credential");
     }
@@ -145,9 +149,7 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
   }
 
   async clearSecret(target: CredentialInjectionTarget): Promise<void> {
-    if (target.kind !== "outbound_header") {
-      throw new Error("Unsupported credential injection target");
-    }
+    assertOutboundHeaderTarget(target);
     await this.credentials.deleteOutboundRule(target.host);
     await this.egress.register(await this.policies.load());
   }

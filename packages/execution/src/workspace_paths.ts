@@ -5,6 +5,20 @@ export class WorkspacePathError extends Error {
   }
 }
 
+export function translateWorkspacePathError<T>(
+  resolve: () => T,
+  translate: (detail: string) => Error,
+): T {
+  try {
+    return resolve();
+  } catch (error) {
+    if (error instanceof WorkspacePathError) {
+      throw translate(error.detail);
+    }
+    throw error;
+  }
+}
+
 export function resolveWorkingDirectory(workingDirectory: string): string {
   if (!workingDirectory.startsWith("/")) {
     throw new WorkspacePathError("working directory must be an absolute path");

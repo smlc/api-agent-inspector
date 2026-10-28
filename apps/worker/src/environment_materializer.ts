@@ -1,7 +1,7 @@
 import {
-  WorkspacePathError,
   resolveWorkingDirectory,
   resolveWorkspacePath,
+  translateWorkspacePathError,
 } from "@api-agent-inspector/execution";
 import type {
   EnvironmentHandle,
@@ -106,14 +106,10 @@ export async function materializeEnvironment(
 }
 
 function invalidPathAsMaterializationError<T>(resolve: () => T): T {
-  try {
-    return resolve();
-  } catch (error) {
-    if (error instanceof WorkspacePathError) {
-      throw new EnvironmentMaterializationError("invalid_path", error.detail);
-    }
-    throw error;
-  }
+  return translateWorkspacePathError(
+    resolve,
+    (detail) => new EnvironmentMaterializationError("invalid_path", detail),
+  );
 }
 
 function firstLine(value: string): string {

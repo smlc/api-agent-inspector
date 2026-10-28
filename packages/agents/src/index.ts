@@ -15,10 +15,10 @@ import type {
   ExecutionEnvironment,
 } from "@api-agent-inspector/execution";
 import {
-  WorkspacePathError,
   isEnvironmentManifest,
   resolveWorkingDirectory,
   resolveWorkspacePath,
+  translateWorkspacePathError,
   validateEnvironmentManifest,
 } from "@api-agent-inspector/execution";
 
@@ -109,26 +109,25 @@ function resolveRunPaths(manifest: EnvironmentManifest): {
   workingDirectory: string;
   instructionsPath: string;
 } {
-  try {
-    const workingDirectory = resolveWorkingDirectory(
-      manifest.repository.workingDirectory,
-    );
-    return {
-      workingDirectory,
-      instructionsPath: resolveWorkspacePath(
-        workingDirectory,
-        manifest.task.instructionsPath,
-      ),
-    };
-  } catch (error) {
-    if (error instanceof WorkspacePathError) {
-      throw new AgentRunMappingError(
-        "invalid_manifest",
-        `Cannot map invalid workspace path: ${error.detail}`,
+  return translateWorkspacePathError(
+    () => {
+      const workingDirectory = resolveWorkingDirectory(
+        manifest.repository.workingDirectory,
       );
-    }
-    throw error;
-  }
+      return {
+        workingDirectory,
+        instructionsPath: resolveWorkspacePath(
+          workingDirectory,
+          manifest.task.instructionsPath,
+        ),
+      };
+    },
+    (detail) =>
+      new AgentRunMappingError(
+        "invalid_manifest",
+        `Cannot map invalid workspace path: ${detail}`,
+      ),
+  );
 }
 
 export function mapEnvironmentManifestToAgentRun(
@@ -228,4 +227,4 @@ export function mapEnvironmentManifestToAgentRun(
   };
 }
 
-export * from "./codex_harness.js";
+export { CodexAgentHarness } from "./codex_harness.js";

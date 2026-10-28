@@ -409,4 +409,5 @@ export {
   WorkspacePathError,
   resolveWorkingDirectory,
   resolveWorkspacePath,
+  translateWorkspacePathError,
 } from "./workspace_paths.js";
