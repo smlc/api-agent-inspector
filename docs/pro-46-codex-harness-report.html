@@ -1,0 +1,1067 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PRO-46 — Codex AgentHarness for Sandbox runs (rev 3)</title>
+    <style>
+      :root {
+        --canvas: #ffffff;
+        --paper: #f5f5f5;
+        --ash: #e5e5e5;
+        --smoke: #d4d4d4;
+        --ink: #0a0a0a;
+        --charcoal: #171717;
+        --graphite: #262626;
+        --slate: #404040;
+        --steel: #525252;
+        --fog: #737373;
+        --silver: #a3a3a3;
+        --blue: #2563eb;
+        --sapphire: #1e40af;
+        --blue-tint: #dbeafe;
+        --mint: #dcfce7;
+        --green: #16a34a;
+        --red: #dc2626;
+        --orange: #ea580c;
+        --amber-tint: #ffedd5;
+        --violet: #7c3aed;
+        --violet-tint: #ede9fe;
+        --radius: 12px;
+        --mono: ui-monospace, "SFMono-Regular", "Geist Mono", "JetBrains Mono",
+          Menlo, monospace;
+        --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--charcoal);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      .page { max-width: 1080px; margin: 0 auto; padding: 48px 28px 96px; }
+      header.masthead {
+        background: var(--canvas);
+        border: 1px solid var(--ash);
+        border-radius: var(--radius);
+        padding: 36px 36px 30px;
+        margin-bottom: 28px;
+      }
+      .eyebrow {
+        font-family: var(--mono);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--blue);
+        margin: 0 0 14px;
+      }
+      h1 {
+        font-size: 38px;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+        font-weight: 500;
+        margin: 0 0 14px;
+        color: var(--ink);
+      }
+      .lede { font-size: 17px; color: var(--steel); max-width: 78ch; margin: 0; }
+      .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid var(--ash);
+        background: var(--paper);
+        border-radius: 9999px;
+        padding: 4px 11px;
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--slate);
+        white-space: nowrap;
+      }
+      .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--silver); }
+      .pill.ok .dot { background: var(--green); }
+      .pill.warn .dot { background: var(--orange); }
+      .pill.info .dot { background: var(--blue); }
+      nav.toc {
+        background: var(--canvas);
+        border: 1px solid var(--ash);
+        border-radius: var(--radius);
+        padding: 18px 22px;
+        margin-bottom: 28px;
+      }
+      nav.toc h2 {
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--fog);
+        margin: 0 0 10px;
+        font-family: var(--mono);
+        font-weight: 500;
+      }
+      nav.toc ol { margin: 0; padding-left: 18px; columns: 2; column-gap: 32px; font-size: 14px; }
+      nav.toc li { margin: 3px 0; break-inside: avoid; }
+      nav.toc a { color: var(--slate); text-decoration: none; }
+      nav.toc a:hover { color: var(--blue); }
+      section {
+        background: var(--canvas);
+        border: 1px solid var(--ash);
+        border-radius: var(--radius);
+        padding: 30px 34px;
+        margin-bottom: 24px;
+        scroll-margin-top: 16px;
+      }
+      section h2 {
+        font-size: 24px;
+        letter-spacing: -0.01em;
+        font-weight: 500;
+        margin: 0 0 6px;
+        color: var(--ink);
+      }
+      section > .sub { color: var(--fog); font-size: 14px; margin: 0 0 20px; }
+      h3 { font-size: 16px; font-weight: 600; margin: 24px 0 8px; color: var(--graphite); }
+      p { margin: 0 0 12px; }
+      ul, ol { margin: 0 0 14px; padding-left: 22px; }
+      li { margin: 4px 0; }
+      code, .mono {
+        font-family: var(--mono);
+        font-size: 0.88em;
+        background: var(--paper);
+        border: 1px solid var(--ash);
+        border-radius: 5px;
+        padding: 1px 5px;
+        color: var(--graphite);
+      }
+      pre {
+        font-family: var(--mono);
+        font-size: 12.5px;
+        background: var(--charcoal);
+        color: #e5e5e5;
+        border-radius: 10px;
+        padding: 16px 18px;
+        overflow-x: auto;
+        line-height: 1.5;
+        margin: 0 0 16px;
+      }
+      pre .c { color: #a3a3a3; }
+      pre .k { color: #93c5fd; }
+      pre .s { color: #86efac; }
+      table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0 18px; }
+      th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--ash); vertical-align: top; }
+      th { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fog); font-weight: 500; }
+      td code { white-space: nowrap; }
+      .tag {
+        display: inline-block;
+        font-family: var(--mono);
+        font-size: 11px;
+        border-radius: 6px;
+        padding: 2px 7px;
+        border: 1px solid var(--ash);
+        white-space: nowrap;
+      }
+      .tag.new { background: var(--mint); border-color: #bbf7d0; color: #166534; }
+      .tag.changed { background: var(--blue-tint); border-color: #bfdbfe; color: var(--sapphire); }
+      .tag.existing { background: var(--paper); color: var(--slate); }
+      .tag.spike { background: var(--violet-tint); border-color: #ddd6fe; color: #5b21b6; }
+      .tag.blocked { background: var(--amber-tint); border-color: #fed7aa; color: #9a3412; }
+      .tag.security { background: var(--red-tint, #fee2e2); border-color: #fecaca; color: #991b1b; }
+      .callout {
+        border-left: 3px solid var(--blue);
+        background: var(--paper);
+        border-radius: 8px;
+        padding: 14px 18px;
+        margin: 6px 0 18px;
+        font-size: 15px;
+      }
+      .callout.warn { border-left-color: var(--orange); }
+      .callout.risk { border-left-color: var(--red); }
+      .callout.ok { border-left-color: var(--green); }
+      .callout strong { color: var(--ink); }
+      .figure { margin: 8px 0 22px; }
+      .figure svg { width: 100%; height: auto; display: block; }
+      .figure figcaption { font-size: 13px; color: var(--fog); margin-top: 8px; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .card { border: 1px solid var(--ash); border-radius: 10px; padding: 16px 18px; background: var(--canvas); }
+      .card h4 { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--ink); }
+      .card p, .card li { font-size: 14px; }
+      .task {
+        border: 1px solid var(--ash);
+        border-radius: 10px;
+        padding: 16px 20px;
+        margin-bottom: 14px;
+        background: var(--canvas);
+      }
+      .task header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+      .task h4 { margin: 0; font-size: 16px; font-weight: 600; color: var(--ink); flex: 1 1 auto; }
+      .task .id { font-family: var(--mono); font-size: 12px; color: var(--blue); }
+      .task .deps { font-family: var(--mono); font-size: 12px; color: var(--fog); margin-bottom: 8px; }
+      .task p, .task li { font-size: 14.5px; }
+      .decision {
+        border: 1px solid var(--ash);
+        border-radius: 10px;
+        padding: 16px 20px;
+        margin-bottom: 14px;
+      }
+      .decision header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+      .decision h4 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); flex: 1 1 auto; }
+      .decision p { font-size: 14.5px; }
+      .decision .rec { font-size: 14px; color: var(--steel); }
+      .decision .rec strong { color: var(--green); }
+      footer { font-size: 13px; color: var(--fog); text-align: center; margin-top: 32px; }
+      @media (max-width: 760px) {
+        .grid2 { grid-template-columns: 1fr; }
+        nav.toc ol { columns: 1; }
+        h1 { font-size: 30px; }
+        section { padding: 22px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="masthead">
+        <p class="eyebrow">PRO-46 · Implementation plan · revision 3</p>
+        <h1>Codex AgentHarness for Sandbox runs</h1>
+        <p class="lede">
+          A <code>CodexAgentHarness</code> launches the pinned Codex CLI inside the run's Sandbox through the
+          existing <code>ExecutionEnvironment</code> port and maps the outcome into an
+          <code>AgentRunResult</code>. This revision applies two decisions: every secret reaches the
+          sandbox only through the egress gateway, and the agent runs with unrestricted network.
+        </p>
+        <div class="meta">
+          <span class="pill info"><span class="dot"></span>Linear PRO-46 · Backlog</span>
+          <span class="pill ok"><span class="dot"></span>Image ships codex 0.162.1</span>
+          <span class="pill warn"><span class="dot"></span>Real runs blocked on D7 (secret store)</span>
+          <span class="pill warn"><span class="dot"></span>Security prerequisite: T0 + T0b</span>
+        </div>
+      </header>
+
+      <nav class="toc">
+        <h2>Contents</h2>
+        <ol>
+          <li><a href="#keyflow">What changed in rev 3</a></li>
+          <li><a href="#changes">What changed in rev 2</a></li>
+          <li><a href="#summary">Executive summary</a></li>
+          <li><a href="#current">Where the code stands today</a></li>
+          <li><a href="#codex">What the Codex CLI gives us</a></li>
+          <li><a href="#integration">How it plugs into existing code</a></li>
+          <li><a href="#sequence">Sequence diagram</a></li>
+          <li><a href="#design">Design</a></li>
+          <li><a href="#tasks">Task breakdown</a></li>
+          <li><a href="#order">Order &amp; dependencies</a></li>
+          <li><a href="#decisions">Decisions</a></li>
+          <li><a href="#risks">Risks</a></li>
+          <li><a href="#verify">Verification plan</a></li>
+          <li><a href="#out">Out of scope</a></li>
+        </ol>
+      </nav>
+
+      <section id="keyflow">
+        <h2>What changed in rev 3</h2>
+        <p class="sub">The Codex key now comes from the user at evaluation start.</p>
+        <div class="callout ok">
+          <strong>D6 resolved.</strong> The user enters the Codex key when starting an evaluation. It reaches the sandbox only through the egress gateway. The snapshot holds a <code>credentialRef</code>, never the key.
+        </div>
+        <div class="callout warn">
+          <strong>Deferred (rev 3 decision):</strong> the secret flow (T7a–T7c, D7) is out of scope for PRO-46. For now the Codex key is given to the egress gateway as an Evaluation Worker environment variable. Implementation of the per-evaluation flow is tracked in <strong>PRO-62</strong>. The env-variable route must never reach the sandbox exec environment, so T0 still applies.
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <h4>New flow</h4>
+            <ol>
+              <li>User submits the create form with the Codex key.</li>
+              <li>Control plane writes the key to the secret store (D7) in the create transaction.</li>
+              <li>Snapshot records only metadata: a <code>credentialRef</code> and an <code>outbound_header</code> target.</li>
+              <li>Worker resolves the <code>credentialRef</code> at run time and passes it to the gateway.</li>
+              <li>Key deleted after the last run is terminal.</li>
+            </ol>
+          </div>
+          <div class="card">
+            <h4>What this forces</h4>
+            <ul>
+              <li>A secret store is needed before real runs (D7), and it is the new critical path.</li>
+              <li>The create form and API gain a secret field. The validator must reject it everywhere except the intake step.</li>
+              <li>The customer API key is the same kind of secret. The customer auth field is still a method only, so that input needs the same path. Decide with D7 whether it moves in this change.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="changes">
+        <h2>What changed in rev 2</h2>
+        <p class="sub">Two decisions applied, and two prerequisites found while re-reading the code.</p>
+        <div class="grid2">
+          <div class="card">
+            <h4>D1 resolved: gateway only</h4>
+            <p>
+              All secrets reach the sandbox through the egress gateway. No secret enters the exec environment,
+              a file, or the container. This removes three existing paths (see T0), and it is now a
+              prerequisite for the Codex key.
+            </p>
+          </div>
+          <div class="card">
+            <h4>D2 resolved: no agent network restriction</h4>
+            <p>
+              The agent gets unrestricted network, matching the PRO-45 product decision. The acceptance criterion
+              "prevent uncontrolled network access" is dropped on purpose. Because secrets live only in the
+              gateway, the agent never holds a credential it could send out.
+            </p>
+          </div>
+        </div>
+        <h3>New prerequisites found</h3>
+        <ul>
+          <li><strong>T0 (security):</strong> the sandbox exec merges environment secrets into every command, and the <code>environment</code> and <code>file</code> injection kinds also write secrets into the sandbox. These must go before any Codex key is provisioned.</li>
+          <li><strong>T0b:</strong> a run can carry only one credential provisioning and one outbound target (<code>find</code> in <code>orchestrator.ts</code>). Codex needs its own host credential next to the customer API credential, so the run must support several.</li>
+        </ul>
+      </section>
+
+      <section id="summary">
+        <h2>Executive summary</h2>
+        <p class="sub">What we build, what we reuse, and what is deliberately left out.</p>
+        <p>
+          Every agent id, including <code>codex</code>, currently routes to a placeholder
+          <code>BuiltinHelloWorldHarness</code> in the worker catalog. PRO-46 replaces the <code>codex</code>
+          entry with a harness that runs <code>codex exec</code> on the task instructions inside the Sandbox.
+          Before that, the secret paths listed in T0 are closed.
+        </p>
+        <div class="grid2">
+          <div class="card">
+            <h4>We build</h4>
+            <ul>
+              <li>T0 and T0b: close the non-gateway secret paths; allow several outbound credentials per run.</li>
+              <li><code>CodexAgentHarness</code> in <code>packages/agents</code>, implementing <code>AgentHarness.run</code>.</li>
+              <li>A contract extension: <code>AgentRunInput</code> gains the working directory and instructions path.</li>
+              <li>Pure helpers for the command, usage parse, and status mapping, each unit-tested.</li>
+              <li>Fake-CLI tests for argv, cwd, timeout, environment, and result mapping.</li>
+              <li>A one-line catalog change: <code>codex</code> → the new harness.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h4>We reuse, unchanged</h4>
+            <ul>
+              <li><code>ExecutionEnvironment.exec</code> with <code>cwd</code>, <code>env</code>, <code>timeoutMs</code>.</li>
+              <li>The Sandbox <code>timeout</code> wrapper, which returns exit 124 on timeout.</li>
+              <li>The pinned <code>codex</code> CLI already installed in the worker image.</li>
+              <li>The PRO-45 egress gateway, which attaches the auth header outside the container.</li>
+              <li>The orchestrator, which consumes <code>exitCode</code> and hands off to grading.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="callout">
+          <strong>Not in this issue:</strong> the source of the Codex service credential (PRO-48), redacted
+          evidence and R2 persistence (PRO-47), the Claude Code harness (PRO-43), and a real grader.
+          PRO-46 is complete when the fake CLI proves the contract; a real model-backed run waits for PRO-48.
+        </div>
+      </section>
+
+      <section id="current">
+        <h2>Where the code stands today</h2>
+        <p class="sub">Facts checked in the repo at <code>main</code> (commit <code>3005a35</code>).</p>
+        <table>
+          <tr><th>Area</th><th>What is there</th><th>Why it matters</th></tr>
+          <tr>
+            <td><code>packages/agents/src/index.ts</code></td>
+            <td><code>AgentHarness { run(input) }</code> and <code>AgentRunInput</code> (L24–32): agentId, taskKey, instructions, environment, execution, timeoutMs, environmentVariables.</td>
+            <td><strong>Gap:</strong> no working directory or instructions path, so the harness cannot launch <code>codex</code> in the right place.</td>
+          </tr>
+          <tr>
+            <td><code>mapEnvironmentManifestToAgentRun</code> (L103–196)</td>
+            <td>Builds <code>AgentRunInput</code> from the manifest. Passes only the <code>scenario</code> text as <code>instructions</code>.</td>
+            <td>Must also carry <code>manifest.repository.workingDirectory</code> and <code>manifest.task.instructionsPath</code>.</td>
+          </tr>
+          <tr>
+            <td>Sandbox <code>exec</code> (<code>evaluation_sandbox_durable_object.ts</code> L73–105)</td>
+            <td>Runs <code>timeout … sh -c &lt;command&gt;</code> with <code>cwd</code>. <strong>Merges <code>credentials.environmentSecrets()</code> into every exec's env</strong> (L87–90).</td>
+            <td><span class="tag security">T0</span> Any stored environment secret reaches every command, including setup and the agent.</td>
+          </tr>
+          <tr>
+            <td>Sandbox <code>injectSecret</code> (DO L127–171)</td>
+            <td><code>environment</code> kind → stored for the exec merge. <code>file</code> kind → written to a path inside the container (chmod 600).</td>
+            <td><span class="tag security">T0</span> Two more paths that put a secret inside the sandbox. Only <code>outbound_header</code> keeps the secret outside.</td>
+          </tr>
+          <tr>
+            <td>Shared contract (<code>packages/shared/.../evaluation_credential_provisioning.ts</code> L13–17)</td>
+            <td><code>CredentialInjectionTarget</code> = <code>environment</code> | <code>file</code> | <code>outbound_header</code>. Validation accepts all three (L240).</td>
+            <td><span class="tag security">T0</span> A plan can still ask for an environment or file secret, so the contract must narrow to <code>outbound_header</code>.</td>
+          </tr>
+          <tr>
+            <td>Orchestrator credentials (<code>run/orchestrator.ts</code> L301, L494–505, L523–530)</td>
+            <td><code>findRunCredentialProvisioning</code> returns one entry (<code>.find</code>). <code>outboundCredentialTargets</code> returns at most one target.</td>
+            <td><span class="tag security">T0b</span> Codex's host credential and the customer API credential cannot both be injected today.</td>
+          </tr>
+          <tr>
+            <td>Provisioning loop (<code>credential_provider.ts</code>)</td>
+            <td><code>provisionAgentRunCredentials</code> already iterates over several plans and rejects duplicate targets.</td>
+            <td>Reusable as-is once the orchestrator passes more than one plan.</td>
+          </tr>
+          <tr>
+            <td>Worker image (<code>apps/worker/Dockerfile</code>)</td>
+            <td>Installs <code>@openai/codex@0.162.1</code> and <code>@anthropic-ai/claude-code</code>, checks both versions at build time. <code>rg</code>, <code>git</code>, <code>jq</code>, <code>python3</code> present.</td>
+            <td>The binary is on <code>PATH</code>. The harness does not install or version-check it.</td>
+          </tr>
+          <tr>
+            <td>Materializer (<code>environment_materializer.ts</code>)</td>
+            <td>Writes the task to <code>resolveWorkspacePath(workingDirectory, instructionsPath)</code>. No <code>git init</code>.</td>
+            <td>Codex refuses to run outside a Git repo unless told otherwise (D3).</td>
+          </tr>
+        </table>
+      </section>
+
+      <section id="codex">
+        <h2>What the Codex CLI gives us</h2>
+        <p class="sub">From the OpenAI Codex non-interactive docs (<code>developers.openai.com/codex/noninteractive</code>), confirmed against the pinned 0.162.1 binary in spike T1.</p>
+        <table>
+          <tr><th>Need</th><th>Codex support</th><th>How we use it</th></tr>
+          <tr>
+            <td>Non-interactive run</td>
+            <td><code>codex exec "&lt;prompt&gt;"</code>, or the prompt from stdin with <code>codex exec -</code>.</td>
+            <td>Pipe the instructions file on stdin, so task text is never interpolated into the shell string.</td>
+          </tr>
+          <tr>
+            <td>Writes limited to the workspace</td>
+            <td><code>--sandbox workspace-write</code> (default is read-only). <code>--full-auto</code> is no longer supported. <code>danger-full-access</code> is for controlled environments only.</td>
+            <td>T1 showed the inner sandbox cannot start in a default container, so D2 option B applies: <code>danger-full-access</code>, with the container as the boundary.</td>
+          </tr>
+          <tr>
+            <td>Structured output</td>
+            <td><code>--json</code> emits JSON Lines. The final event <code>turn.completed</code> carries <code>usage.input_tokens</code> and <code>usage.output_tokens</code>.</td>
+            <td>Map usage into <code>AgentRunResult.usage</code>. Raw JSONL stays in <code>stdout</code> until PRO-47 redacts it.</td>
+          </tr>
+          <tr>
+            <td>Git repository check</td>
+            <td>Refuses outside a Git repo. <code>--skip-git-repo-check</code> overrides when the environment is known safe.</td>
+            <td>The Sandbox is disposable and isolated, so pass the flag (D3).</td>
+          </tr>
+          <tr>
+            <td>Hermetic runs</td>
+            <td><code>--ephemeral</code> skips rollout files. <code>--ignore-user-config</code> and <code>--ignore-rules</code> skip user configuration.</td>
+            <td>Each attempt is isolated, which keeps runs comparable across agents.</td>
+          </tr>
+          <tr>
+            <td>Authentication</td>
+            <td>Uses saved CLI auth, or <code>CODEX_API_KEY</code> on the invocation. The docs warn against setting it job-wide where untrusted code runs.</td>
+            <td><span class="tag security">D1</span> The real key never enters the sandbox. T1: <code>CODEX_API_KEY</code> is honored and sent as <code>Bearer &lt;placeholder&gt;</code>; <code>OPENAI_API_KEY</code> is ignored, so the harness sets <code>CODEX_API_KEY</code>. The gateway replaces the header rather than appending.</td>
+          </tr>
+          <tr>
+            <td>Approval prompts</td>
+            <td>Not shown in the exec docs for the pinned version.</td>
+            <td>T1: <code>exec</code> has no approval option (<code>-a</code> is rejected) and never prompts, so no approval flag is passed.</td>
+          </tr>
+        </table>
+        <h3>Target command (T1 result)</h3>
+        <pre><span class="c"># cwd = manifest.repository.workingDirectory (e.g. /workspace)</span>
+<span class="c"># env: CODEX_API_KEY=&lt;placeholder&gt; (never the real key)</span>
+cat '/workspace/TASK.md' | codex exec \
+  --sandbox danger-full-access \
+  --json \
+  --ephemeral \
+  --ignore-user-config \
+  --skip-git-repo-check \
+  -</pre>
+        <p>
+          The instructions path is single-quoted by a pure helper, so a path with spaces or quotes cannot break
+          the command. Option A keeps <code>--sandbox workspace-write -c
+          sandbox_workspace_write.network_access=true</code>; it is only usable on a runtime that permits user
+          namespaces, which the T1 container did not (D2).
+        </p>
+      </section>
+
+      <section id="integration">
+        <h2>How it plugs into existing code</h2>
+        <p class="sub">Layer map. Green is new, blue is changed, grey is reused unchanged.</p>
+        <div class="figure">
+          <svg viewBox="0 0 980 470" role="img" aria-label="Integration map of the CodexAgentHarness across worker, agents package, execution port, and Cloudflare adapters">
+            <defs>
+              <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="#525252"/>
+              </marker>
+              <marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/>
+              </marker>
+            </defs>
+
+            <text x="130" y="26" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#737373" text-anchor="middle">APPS/WORKER</text>
+            <text x="490" y="26" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#737373" text-anchor="middle">PACKAGES (domain, no Cloudflare types)</text>
+            <text x="840" y="26" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#737373" text-anchor="middle">CLOUDFLARE ADAPTERS + SANDBOX</text>
+
+            <rect x="30" y="50" width="200" height="66" rx="10" fill="#fff" stroke="#d4d4d4"/>
+            <text x="130" y="76" text-anchor="middle" font-family="Inter,sans-serif" font-size="14" font-weight="600" fill="#0a0a0a">Orchestrator</text>
+            <text x="130" y="96" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#737373">run/orchestrator.ts · T0b</text>
+
+            <rect x="30" y="150" width="200" height="72" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+            <text x="130" y="176" text-anchor="middle" font-family="Inter,sans-serif" font-size="14" font-weight="600" fill="#0a0a0a">Catalog</text>
+            <text x="130" y="195" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#1e40af">codex → CodexAgentHarness</text>
+            <text x="130" y="211" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#1e40af">changed (1 line)</text>
+
+            <rect x="30" y="270" width="200" height="60" rx="10" fill="#fff" stroke="#d4d4d4"/>
+            <text x="130" y="296" text-anchor="middle" font-family="Inter,sans-serif" font-size="13" font-weight="600" fill="#0a0a0a">BuiltinHelloWorld</text>
+            <text x="130" y="314" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#737373">claude-code, opencode · until PRO-43</text>
+
+            <rect x="380" y="50" width="220" height="66" rx="10" fill="#fff" stroke="#d4d4d4"/>
+            <text x="490" y="76" text-anchor="middle" font-family="Inter,sans-serif" font-size="14" font-weight="600" fill="#0a0a0a">AgentHarness</text>
+            <text x="490" y="96" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#737373">packages/agents · interface</text>
+
+            <rect x="380" y="150" width="220" height="88" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+            <text x="490" y="176" text-anchor="middle" font-family="Inter,sans-serif" font-size="14" font-weight="600" fill="#0a0a0a">CodexAgentHarness</text>
+            <text x="490" y="196" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#166534">new · codex_harness.ts</text>
+            <text x="490" y="214" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#166534">command · result · usage</text>
+            <text x="490" y="228" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#166534">helpers (pure)</text>
+
+            <rect x="380" y="262" width="220" height="62" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+            <text x="490" y="286" text-anchor="middle" font-family="Inter,sans-serif" font-size="13" font-weight="600" fill="#0a0a0a">AgentRunInput + mapper</text>
+            <text x="490" y="305" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#1e40af">+ workingDirectory, instructionsPath</text>
+
+            <rect x="380" y="370" width="220" height="62" rx="10" fill="#f5f5f5" stroke="#d4d4d4"/>
+            <text x="490" y="394" text-anchor="middle" font-family="Inter,sans-serif" font-size="13" font-weight="600" fill="#0a0a0a">ExecutionEnvironment</text>
+            <text x="490" y="413" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#737373">packages/execution · exec() reuse</text>
+
+            <rect x="700" y="150" width="250" height="62" rx="10" fill="#fff" stroke="#d4d4d4"/>
+            <text x="825" y="176" text-anchor="middle" font-family="Inter,sans-serif" font-size="13" font-weight="600" fill="#0a0a0a">CloudflareExecutionEnvironment</text>
+            <text x="825" y="195" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#737373">delegates exec → DO · reuse</text>
+
+            <rect x="700" y="262" width="250" height="62" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+            <text x="825" y="288" text-anchor="middle" font-family="Inter,sans-serif" font-size="13" font-weight="600" fill="#0a0a0a">Sandbox DO + container</text>
+            <text x="825" y="307" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#991b1b">T0: drop env merge + env/file</text>
+
+            <rect x="700" y="370" width="250" height="62" rx="10" fill="#fff" stroke="#d4d4d4"/>
+            <text x="825" y="394" text-anchor="middle" font-family="Inter,sans-serif" font-size="13" font-weight="600" fill="#0a0a0a">Egress gateway (PRO-45)</text>
+            <text x="825" y="413" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#737373">sole secret path · reuse</text>
+
+            <line x1="130" y1="116" x2="130" y2="150" stroke="#525252" stroke-width="1.5" marker-end="url(#ah)"/>
+            <line x1="230" y1="186" x2="380" y2="186" stroke="#2563eb" stroke-width="1.5" marker-end="url(#ahb)"/>
+            <line x1="230" y1="300" x2="380" y2="210" stroke="#a3a3a3" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+            <line x1="490" y1="238" x2="490" y2="262" stroke="#2563eb" stroke-width="1.5" marker-end="url(#ahb)"/>
+            <line x1="490" y1="324" x2="490" y2="370" stroke="#525252" stroke-width="1.5" marker-end="url(#ah)"/>
+            <line x1="600" y1="401" x2="700" y2="181" stroke="#525252" stroke-width="1.5" marker-end="url(#ah)"/>
+            <line x1="825" y1="212" x2="825" y2="262" stroke="#525252" stroke-width="1.5" marker-end="url(#ah)"/>
+            <line x1="700" y1="293" x2="600" y2="293" stroke="#a3a3a3" stroke-width="1.2" stroke-dasharray="4 3"/>
+            <line x1="825" y1="324" x2="825" y2="370" stroke="#a3a3a3" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+
+            <text x="305" y="178" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#1e40af" text-anchor="middle">run(input)</text>
+          </svg>
+          <figcaption>Dashed grey lines are runtime calls that reach the Sandbox through existing adapters. The harness depends only on the <code>ExecutionEnvironment</code> interface, so no Cloudflare type enters <code>packages/agents</code>. The gateway is the only secret path left after T0.</figcaption>
+        </div>
+
+        <table>
+          <tr><th>File</th><th>Change</th><th>Tag</th></tr>
+          <tr><td><code>apps/worker/.../evaluation_sandbox_durable_object.ts</code></td><td>Drop the <code>environmentSecrets()</code> merge in exec. Reject <code>environment</code> and <code>file</code> in <code>injectSecret</code> and <code>clearSecret</code> while the contract still allows them.</td><td><span class="tag security">T0</span></td></tr>
+          <tr><td><code>apps/worker/.../sandbox_credential_store.ts</code></td><td>Remove the environment-secret methods and the <code>injected-environment-secret:</code> prefix. Keep the outbound rules.</td><td><span class="tag security">T0</span></td></tr>
+          <tr><td><code>packages/shared/.../evaluation_credential_provisioning.ts</code></td><td>Narrow <code>CredentialInjectionTarget</code> to <code>outbound_header</code>. Update validation, normalization, and the target key.</td><td><span class="tag security">T0</span></td></tr>
+          <tr><td>Fixtures and tests using <code>environment</code> or <code>file</code> (about 12 files, see T0)</td><td>Switch to <code>outbound_header</code>. Add rejection tests.</td><td><span class="tag security">T0</span></td></tr>
+          <tr><td><code>apps/worker/src/run/orchestrator.ts</code></td><td>Pass every outbound credential plan, not the first one. Map each to an outbound target.</td><td><span class="tag changed">T0b</span></td></tr>
+          <tr><td><code>packages/execution/src/index.ts</code></td><td>Move shared path helpers (<code>resolveWorkingDirectory</code>, <code>resolveWorkspacePath</code>) here.</td><td><span class="tag changed">T2</span></td></tr>
+          <tr><td><code>packages/agents/src/codex_harness.ts</code> and its test</td><td>New harness, pure helpers, and fake-CLI tests.</td><td><span class="tag new">new</span></td></tr>
+          <tr><td><code>packages/agents/src/index.ts</code></td><td><code>AgentRunInput</code> adds <code>workingDirectory</code> and <code>instructionsPath</code>. Export the harness.</td><td><span class="tag changed">T2</span></td></tr>
+          <tr><td><code>apps/worker/src/catalog/index.ts</code></td><td><code>codex</code> → <code>new CodexAgentHarness()</code>.</td><td><span class="tag changed">T6</span></td></tr>
+          <tr><td>Docs: runbook L47, technical design</td><td>State that <code>environment</code> and <code>file</code> injection no longer exist. Describe the gateway as the sole secret path.</td><td><span class="tag changed">T0</span></td></tr>
+          <tr><td>Egress gateway, image</td><td>No change expected. Spike T1 checks intercept behavior with unrestricted egress.</td><td><span class="tag existing">reuse</span></td></tr>
+        </table>
+      </section>
+
+      <section id="sequence">
+        <h2>Sequence diagram</h2>
+        <p class="sub">One attempt on the happy path, with the three failure branches listed beneath.</p>
+        <div class="figure">
+          <svg viewBox="0 0 980 560" role="img" aria-label="Sequence diagram of a Codex run inside the Sandbox">
+            <defs>
+              <marker id="sa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="#404040"/>
+              </marker>
+            </defs>
+
+            <g stroke="#d4d4d4" stroke-width="1.2" stroke-dasharray="5 4">
+              <line x1="90" y1="84" x2="90" y2="470"/>
+              <line x1="250" y1="84" x2="250" y2="470"/>
+              <line x1="410" y1="84" x2="410" y2="470"/>
+              <line x1="570" y1="84" x2="570" y2="470"/>
+              <line x1="730" y1="84" x2="730" y2="470"/>
+              <line x1="890" y1="84" x2="890" y2="470"/>
+            </g>
+
+            <g font-family="Inter,sans-serif" text-anchor="middle">
+              <rect x="30" y="44" width="120" height="40" rx="8" fill="#fff" stroke="#a3a3a3"/>
+              <text x="90" y="62" font-size="12.5" font-weight="600" fill="#0a0a0a">Orchestrator</text>
+              <text x="90" y="77" font-size="10" fill="#737373" font-family="ui-monospace,Menlo,monospace">run/</text>
+
+              <rect x="190" y="44" width="120" height="40" rx="8" fill="#dcfce7" stroke="#16a34a"/>
+              <text x="250" y="62" font-size="12.5" font-weight="600" fill="#0a0a0a">CodexHarness</text>
+              <text x="250" y="77" font-size="10" fill="#166534" font-family="ui-monospace,Menlo,monospace">new</text>
+
+              <rect x="350" y="44" width="120" height="40" rx="8" fill="#fff" stroke="#a3a3a3"/>
+              <text x="410" y="62" font-size="12.5" font-weight="600" fill="#0a0a0a">ExecEnvironment</text>
+              <text x="410" y="77" font-size="10" fill="#737373" font-family="ui-monospace,Menlo,monospace">cloudflare adapter</text>
+
+              <rect x="510" y="44" width="120" height="40" rx="8" fill="#fef2f2" stroke="#dc2626"/>
+              <text x="570" y="62" font-size="12.5" font-weight="600" fill="#0a0a0a">Sandbox DO</text>
+              <text x="570" y="77" font-size="10" fill="#991b1b" font-family="ui-monospace,Menlo,monospace">exec() · no secrets</text>
+
+              <rect x="670" y="44" width="120" height="40" rx="8" fill="#fff" stroke="#a3a3a3"/>
+              <text x="730" y="62" font-size="12.5" font-weight="600" fill="#0a0a0a">Container</text>
+              <text x="730" y="77" font-size="10" fill="#737373" font-family="ui-monospace,Menlo,monospace">sh · timeout · codex</text>
+
+              <rect x="830" y="44" width="120" height="40" rx="8" fill="#fff" stroke="#a3a3a3"/>
+              <text x="890" y="62" font-size="12.5" font-weight="600" fill="#0a0a0a">Egress gateway</text>
+              <text x="890" y="77" font-size="10" fill="#737373" font-family="ui-monospace,Menlo,monospace">PRO-45 · holds key</text>
+            </g>
+
+            <g font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#262626">
+              <line x1="90" y1="120" x2="250" y2="120" stroke="#404040" stroke-width="1.4" marker-end="url(#sa)"/>
+              <text x="170" y="114" text-anchor="middle">1 run(input)</text>
+
+              <line x1="250" y1="158" x2="410" y2="158" stroke="#404040" stroke-width="1.4" marker-end="url(#sa)"/>
+              <text x="330" y="152" text-anchor="middle">2 exec(cmd, cwd, env, timeout)</text>
+
+              <line x1="410" y1="196" x2="570" y2="196" stroke="#404040" stroke-width="1.4" marker-end="url(#sa)"/>
+              <text x="490" y="190" text-anchor="middle">3 exec(command, options)</text>
+
+              <line x1="570" y1="234" x2="730" y2="234" stroke="#404040" stroke-width="1.4" marker-end="url(#sa)"/>
+              <text x="650" y="228" text-anchor="middle">4 timeout Ns sh -c …</text>
+
+              <line x1="730" y1="272" x2="890" y2="272" stroke="#404040" stroke-width="1.4" marker-end="url(#sa)"/>
+              <text x="810" y="266" text-anchor="middle">5 model call</text>
+              <text x="810" y="284" text-anchor="middle" fill="#166534">+ auth header</text>
+
+              <line x1="890" y1="312" x2="730" y2="312" stroke="#737373" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#sa)"/>
+              <text x="810" y="306" text-anchor="middle" fill="#737373">6 response</text>
+
+              <line x1="730" y1="342" x2="570" y2="342" stroke="#737373" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#sa)"/>
+              <text x="650" y="336" text-anchor="middle" fill="#737373">7 JSONL + exit code</text>
+
+              <line x1="570" y1="372" x2="410" y2="372" stroke="#737373" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#sa)"/>
+              <text x="490" y="366" text-anchor="middle" fill="#737373">8 ExecResult</text>
+
+              <line x1="410" y1="402" x2="250" y2="402" stroke="#737373" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#sa)"/>
+              <text x="330" y="396" text-anchor="middle" fill="#737373">9 ExecResult</text>
+
+              <line x1="250" y1="432" x2="90" y2="432" stroke="#737373" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#sa)"/>
+              <text x="170" y="426" text-anchor="middle" fill="#737373">10 AgentRunResult</text>
+            </g>
+
+            <rect x="30" y="462" width="920" height="88" rx="10" fill="#f5f5f5" stroke="#e5e5e5"/>
+            <text x="46" y="484" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#737373" letter-spacing="0.6">AFTER STEP 9 — MAPPING</text>
+            <g font-family="Inter,sans-serif" font-size="13" fill="#0a0a0a">
+              <circle cx="52" cy="504" r="4" fill="#16a34a"/>
+              <text x="64" y="508">exit 0 → completed; usage from the turn.completed event</text>
+              <circle cx="52" cy="527" r="4" fill="#ea580c"/>
+              <text x="64" y="531">exit 124 (timeout wrapper) → timed_out · other non-zero → failed (grader still runs)</text>
+              <circle cx="600" cy="504" r="4" fill="#dc2626"/>
+              <text x="612" y="508">exec throws (sandbox unreachable) → rethrow</text>
+              <text x="612" y="524" font-size="11.5" fill="#525252">as infrastructure failure, not a task failure</text>
+            </g>
+          </svg>
+          <figcaption>Step 2 passes the instructions as a path, not text, and the exec env carries no secrets. Step 4 keeps the timeout wrapper. Step 5 is the only point where the key is used, and it is added by the gateway outside the container. Unrestricted egress means step 5 sends to the model host and any other host is passed through.</figcaption>
+        </div>
+
+        <h3>What each step does</h3>
+        <table>
+          <tr><th>#</th><th>Step</th><th>Detail</th></tr>
+          <tr><td>1</td><td>Orchestrator → harness</td><td><code>harness.run(preparedRun.input)</code> with <code>workingDirectory</code>, <code>instructionsPath</code>, <code>timeoutMs</code>, and non-secret <code>environmentVariables</code>.</td></tr>
+          <tr><td>2</td><td>Harness → execution</td><td>Builds the command with the pure builder and calls <code>exec(env, command, { cwd, env, timeoutMs })</code>. <code>env</code> holds declared non-secret variables only.</td></tr>
+          <tr><td>3–4</td><td>Adapter → container</td><td>The DO wraps the command in <code>timeout --kill-after=5s</code> and runs it through <code>sh -c</code> in the workspace. No secrets are merged after T0.</td></tr>
+          <tr><td>5–6</td><td>Codex → model API</td><td>Codex calls the model provider. The gateway replaces the auth header for that host with the real key. The container never holds the key.</td></tr>
+          <tr><td>7–9</td><td>Results return</td><td>Stdout (JSONL) and the exit code flow back unchanged.</td></tr>
+          <tr><td>10</td><td>Harness → orchestrator</td><td>Status, exit code, stdout, stderr, duration, usage. Grading next, then cleanup.</td></tr>
+        </table>
+      </section>
+
+      <section id="design">
+        <h2>Design</h2>
+        <p class="sub">Shape of the new code. Pure helpers sit in front of one thin class, so most logic is testable without a Sandbox.</p>
+
+        <h3>Contract extension</h3>
+        <pre><span class="k">export interface</span> AgentRunInput {
+  agentId: EvaluationAgentId;
+  taskKey: string;
+  instructions: string;
+  <span class="s">workingDirectory: string;   // NEW: manifest.repository.workingDirectory, resolved</span>
+  <span class="s">instructionsPath: string;   // NEW: manifest.task.instructionsPath, resolved</span>
+  environment: EnvironmentHandle;
+  execution: ExecutionEnvironment;
+  timeoutMs: number;
+  environmentVariables?: Readonly&lt;Record&lt;string, string&gt;&gt;;
+}</pre>
+        <p>
+          Both fields are required because the mapper always has them from the manifest. The hello-world placeholder
+          ignores them, so nothing else breaks.
+        </p>
+
+        <h3>Modules</h3>
+        <table>
+          <tr><th>Unit</th><th>Kind</th><th>Responsibility</th></tr>
+          <tr><td><code>shellQuote(value)</code></td><td>pure</td><td>Single-quotes a path for <code>sh -c</code>. Quotes and <code>$</code> cannot escape.</td></tr>
+          <tr><td><code>buildCodexExecCommand({ instructionsPath })</code></td><td>pure</td><td>Returns the <code>cat … | codex exec … -</code> string with fixed flags.</td></tr>
+          <tr><td><code>parseCodexUsage(stdout)</code></td><td>pure</td><td>Finds the last <code>turn.completed</code> line. Returns <code>undefined</code> on missing or malformed output; never throws.</td></tr>
+          <tr><td><code>codexStatusFromExitCode(exitCode)</code></td><td>pure</td><td>Exit 0 → completed, 124 → timed_out, other → failed. Pair with <code>parseCodexUsage</code> for the usage carried on the result.</td></tr>
+          <tr><td><code>CodexAgentHarness.run(input)</code></td><td>class</td><td>Calls the helpers, performs one <code>exec</code>, and lets infrastructure errors propagate.</td></tr>
+        </table>
+
+        <h3>Rules the code must enforce</h3>
+        <ul>
+          <li>The command never contains task text. The prompt comes from a file on stdin.</li>
+          <li>Flags are constants. <code>danger-full-access</code> is now the selected mode (D2), and neither it, <code>--full-auto</code>, nor approval-bypass flags are ever built from input.</li>
+          <li><code>exec</code> <code>env</code> carries only manifest-declared non-secret variables. No secret of any kind, including a Codex key.</li>
+          <li>The timeout passed to <code>exec</code> equals <code>input.timeoutMs</code>. The orchestrator budget guard (L138) already caps it.</li>
+          <li>A thrown error is never converted into a <code>failed</code> status. It is an infrastructure failure, and retry policy handles it.</li>
+          <li>The contract accepts only <code>outbound_header</code> injection targets (after T0).</li>
+        </ul>
+      </section>
+
+      <section id="tasks">
+        <h2>Task breakdown</h2>
+        <p class="sub">Twelve tasks. T0 and T0b are security prerequisites and go first, ahead of any Codex-specific work. T7a–T7c make the key path real.</p>
+
+        <div class="task">
+          <header>
+            <span class="id">T0</span>
+            <h4>Remove every secret path that bypasses the gateway</h4>
+            <span class="tag new">done · 86d9a25</span>
+          </header>
+          <div class="deps">depends on: none · blocks: T7a–T7c, T8</div>
+          <ul>
+            <li>Remove the <code>environmentSecrets()</code> merge from the DO exec (L87–90) and the environment-secret store methods and prefix from <code>sandbox_credential_store.ts</code>.</li>
+            <li>Narrow <code>CredentialInjectionTarget</code> to <code>outbound_header</code>. Update validation, normalization, and <code>credentialInjectionTargetKey</code>.</li>
+            <li>Remove the <code>file</code> branch in DO <code>injectSecret</code>/<code>clearSecret</code>. Keep it fail-closed: an unknown kind throws.</li>
+            <li>Update the test doubles, fixtures, and the mapper. Current references: <code>cloudflare_execution_environment.test.ts</code>, <code>evaluation_sandbox_durable_object.test.ts</code>, <code>credential_provider.test.ts</code>, <code>orchestrator.test.ts</code>, <code>specification.test.ts</code>, <code>valid_configuration_snapshot.ts</code>, <code>credentialed_evaluation_fixture.integration.test.ts</code>, <code>packages/agents/src/index.test.ts</code>, <code>packages/shared/src/fixtures/valid_contracts.ts</code>, <code>evaluation_credential_provisioning.test.ts</code>, and the in-memory execution environment.</li>
+            <li>Docs: runbook L47 and the technical design say <code>environment</code>/<code>file</code> remain. Correct them.</li>
+          </ul>
+          <p><strong>Acceptance:</strong> a test plants a secret in every stored location and asserts it is absent from every exec env, every file write, and every returned result. Validation rejects <code>environment</code> and <code>file</code>. <code>rg "environmentSecrets|putEnvironmentSecret|kind: \"file\""</code> returns nothing in <code>apps/worker/src</code> or <code>packages/*/src</code> outside migrations.</p>
+        </div>
+
+        <div class="task">
+          <header>
+            <span class="id">T0b</span>
+            <h4>Support several outbound credentials per run</h4>
+            <span class="tag new">done · 7ba8b94</span>
+          </header>
+          <div class="deps">depends on: T0 · blocks: T7a, T7b</div>
+          <ul>
+            <li>Replace <code>findRunCredentialProvisioning</code> (<code>.find</code>) with a filter over all entries for the run.</li>
+            <li>Replace <code>outboundCredentialTargets</code> so each plan maps to one target. The provisioning loop already handles several plans and rejects duplicate targets.</li>
+            <li>Confirm the DO keys rules by host, so a customer API host and <code>api.openai.com</code> never collide.</li>
+          </ul>
+          <p><strong>Acceptance:</strong> an orchestrator test with two outbound plans passes both targets to <code>create</code>, injects both secrets through the injector, and clears both on the cleanup path.</p>
+        </div>
+
+        <div class="task">
+          <header>
+            <span class="id">T1</span>
+            <h4>Spike: pinned Codex in the image, with gateway and unrestricted egress</h4>
+            <span class="tag new">done</span>
+          </header>
+          <div class="deps">depends on: none · blocks: T3, D2 closure</div>
+          <p>Run inside the built worker image (or a local container from it) and record each answer in this report:</p>
+          <ul>
+            <li><code>codex exec --help</code> for 0.162.1: confirm <code>--sandbox</code>, <code>--json</code>, <code>--ephemeral</code>, <code>--ignore-user-config</code>, <code>--skip-git-repo-check</code>, and whether an approval flag is needed.</li>
+            <li>Whether Codex's own sandbox (bubblewrap or Landlock) starts inside the Cloudflare container.</li>
+            <li>Whether Codex's <code>workspace-write</code> blocks network from its tools, and which setting turns it on. Verify the exact key name against the 0.162.1 docs. Decides between the two options in D2.</li>
+            <li>Whether Codex starts with a non-secret placeholder key, and whether the gateway <em>replaces</em> the header rather than appending to it.</li>
+            <li>With <code>allowInternet: true</code>, whether a host with an <code>outbound_header</code> rule is intercepted while other hosts pass through untouched. PRO-45 notes that <code>allowInternet: true</code> skips interception, so this combination must be checked.</li>
+          </ul>
+          <p><strong>Acceptance:</strong> a written answer to each point with a transcript attached. Any change to the command goes into T3 before code is written.</p>
+
+          <h3>Result</h3>
+          <p>Run against <code>api-agent-inspector-worker-spike:pro46</code>, built from <code>apps/worker/Dockerfile</code> with <code>SANDBOX_IMAGE_PINS</code> (<code>codex-cli 0.162.1</code>, node 24.21.0, go 1.24.0). No real credential was used; the key probe sends a literal placeholder.</p>
+          <ol>
+            <li><strong>Flags confirmed.</strong> <code>--sandbox</code> (<code>read-only</code>, <code>workspace-write</code>, <code>danger-full-access</code>), <code>--json</code>, <code>--ephemeral</code>, <code>--ignore-user-config</code>, <code>--skip-git-repo-check</code> all exist. <code>--full-auto</code> is gone. <strong>No approval flag is needed or accepted:</strong> <code>exec</code> has no <code>--ask-for-approval</code>, and passing <code>-a never</code> fails with <code>unexpected argument '-a' found</code>; <code>exec</code> never prompts. Without <code>--skip-git-repo-check</code> it stops at <em>Not inside a trusted directory</em>.</li>
+            <li><strong>The inner sandbox does not start in a default container.</strong> Every sandboxed command fails with <code>bwrap: No permissions to create a new namespace</code>; <code>unshare -U true</code> fails inside the container even though <code>kernel.unprivileged_userns_clone=1</code>, because the runtime's seccomp profile blocks user namespaces. The same image works under <code>docker run --privileged</code>, so the image is fine and the runtime is the constraint. The legacy Landlock fallback (<code>-c use_legacy_landlock=true</code>) does not help: it panics with <em>filesystem-restricted execution requires bubblewrap to isolate app-server sockets</em>. This is D2 option B.</li>
+            <li><strong><code>workspace-write</code> blocks the network by default.</strong> Inside the sandbox DNS fails (<code>curl: (6) Could not resolve host</code>); adding <code>-c sandbox_workspace_write.network_access=true</code> makes the same request reach the host (<code>http=401</code> from the unauthenticated API). <code>--strict-config</code> accepts that key and rejects an invented one, so the name is exact. This path is only reachable where bwrap can start.</li>
+            <li><strong>A placeholder key works.</strong> <code>CODEX_API_KEY=sk-placeholder-not-a-real-key</code> starts the CLI, sends <code>Authorization: Bearer sk-placeholder…</code>, and fails only at the API with <code>invalid_api_key</code>. <code>OPENAI_API_KEY</code> alone is ignored (the request arrives with no Authorization header); with both set, <code>CODEX_API_KEY</code> wins. The harness sets <code>CODEX_API_KEY</code>, not <code>OPENAI_API_KEY</code>. The gateway already replaces the header: <code>sandbox_egress_gateway.ts</code> calls <code>headers.set(credential.header, …)</code>, and it matches credentials before consulting <code>allowInternet</code>.</li>
+            <li><strong>Gateway interception with <code>allowInternet: true</code> is a code-path answer, not a runtime one.</strong> <code>SandboxEgress.register</code> calls <code>container.interceptOutboundHttps(host, gateway)</code> for every allowed and credential host <em>before</em> <code>container.start({ enableInternet })</code>, so interception is per host and independent of the internet flag; the gateway itself checks the credential before the allowlist. Whether Cloudflare still intercepts an explicitly registered host when <code>enableInternet</code> is true can only be proven on a deployed Evaluation Worker, so it stays assigned to T7/T8.</li>
+            <li><strong>Codex opens a WebSocket first, and the account has no quota.</strong> A live run with the rotated key authenticated, then stopped at <code>turn.failed</code> with <em>Quota exceeded. Check your plan and billing details.</em>, so no <code>turn.completed</code> event was observed and the expected usage shape below comes from the 0.162.1 binary, not a live turn. Before the HTTP request, Codex dials <code>wss://api.openai.com/v1/responses</code>, retries five times, then falls back to HTTPS — roughly 30s of extra latency per turn if the gateway does not intercept the upgrade. The gateway matches on host and calls <code>headers.set</code>, so the upgrade and its header are covered by the same rule, but the WebSocket path must be exercised on the deployed Worker. Usage keys in the pinned binary are <code>input_tokens</code>, <code>cached_input_tokens</code>, <code>cache_write_input_tokens</code>, <code>output_tokens</code>, <code>reasoning_output_tokens</code> and <code>total_tokens</code>; the harness maps the first and fourth into <code>inputTokens</code> and <code>outputTokens</code>.</li>
+          </ol>
+          <details>
+            <summary>Transcript excerpts</summary>
+            <pre><span class="c">$ codex exec --help  # 0.162.1</span>
+-s, --sandbox &lt;SANDBOX_MODE&gt;      [possible values: read-only, workspace-write, danger-full-access]
+    --skip-git-repo-check
+    --ephemeral
+    --ignore-user-config
+    --json
+
+<span class="c">$ codex sandbox -c sandbox_mode=workspace-write -- touch /workspace/a_probe</span>
+bwrap: No permissions to create a new namespace, likely because the kernel does not allow
+non-privileged user namespaces.                                    # rc=1, default container
+
+<span class="c">$ docker run --privileged … codex sandbox -c sandbox_mode=workspace-write -- …</span>
+wrote-inside                                                        # rc=0
+
+<span class="c">$ … codex sandbox -c sandbox_mode=workspace-write -- curl -m 8 https://api.openai.com/v1/models</span>
+curl: (6) Could not resolve host: api.openai.com                    # network off
+
+<span class="c">$ … -c sandbox_workspace_write.network_access=true -- curl …</span>
+http=401                                                            # network on, unauthenticated
+
+<span class="c">$ CODEX_API_KEY=sk-placeholder-not-a-real-key codex exec … -</span>
+{"type":"turn.failed","error":{"message":"… 401 Unauthorized: Incorrect API key provided:
+ sk-place*****************-key … auth error code: invalid_api_key"}}
+
+<span class="c">$ OPENAI_API_KEY=sk-placeholder-not-a-real-key codex exec … -</span>
+{"type":"turn.failed","error":{"message":"… 401 Unauthorized: Missing bearer or basic
+ authentication in header …"}}
+</pre>
+          </details>
+          <p><strong>Command consequence for T3:</strong> use <code>--sandbox danger-full-access</code> (D2 option B) with no approval flag, and keep <code>workspace-write</code> plus <code>sandbox_workspace_write.network_access=true</code> as a recorded alternative for a runtime that permits user namespaces.</p>
+        </div>
+
+        <div class="task">
+          <header>
+            <span class="id">T2</span>
+            <h4>Extend AgentRunInput and the manifest mapper</h4>
+            <span class="tag new">done · cedf384</span>
+          </header>
+          <div class="deps">depends on: none · blocks: T3, T5</div>
+          <ul>
+            <li>Add <code>workingDirectory</code> and <code>instructionsPath</code> to <code>AgentRunInput</code>.</li>
+            <li>Move <code>resolveWorkingDirectory</code> and <code>resolveWorkspacePath</code> from <code>environment_materializer.ts</code> into <code>packages/execution</code>, so the mapper and materializer resolve paths identically.</li>
+            <li>Populate both fields in <code>mapEnvironmentManifestToAgentRun</code>.</li>
+          </ul>
+          <p><strong>Acceptance:</strong> the mapping test expects both fields. A new test with a nested working directory checks that the mapper's instructions path equals the path the materializer writes.</p>
+        </div>
+
+        <div class="task">
+          <header>
+            <span class="id">T3</span>
+            <h4>Pure command builder with safe quoting</h4>
+            <span class="tag new">done · f01c42a</span>
+          </header>
+          <div class="deps">depends on: T1, T2 · blocks: T5</div>
+          <ul>
+            <li><code>shellQuote</code> and <code>buildCodexExecCommand</code> in <code>codex_harness.ts</code>.</li>
+            <li>One constant flag list, with the sandbox and network flags chosen by T1 and D2.</li>
+          </ul>
+          <p><strong>Acceptance (unit tests):</strong> paths with spaces, single quotes, <code>$(…)</code>, and backticks become one literal argument. Output is identical across calls. No task text appears in the string.</p>
+        </div>
+
+        <div class="task">
+          <header>
+            <span class="id">T4</span>
+            <h4>Result and usage mapping</h4>
+            <span class="tag new">done · f01c42a</span>
+          </header>
+          <div class="deps">depends on: none · blocks: T5</div>
+          <ul>
+            <li><code>parseCodexUsage</code> reads JSONL and returns the last <code>turn.completed.usage</code>. Malformed lines are skipped.</li>
+            <li><code>codexStatusFromExitCode</code> maps exit code to status, as in the sequence diagram.</li>
+          </ul>
+          <p><strong>Acceptance (unit tests, fixtures):</strong> exit 0 with usage; exit 0 with no <code>turn.completed</code> (usage omitted, status completed); exit 124 → timed_out; exit 1 → failed; truncated JSON line → no throw.</p>
+        </div>
+
+        <div class="task">
+          <header>
+            <span class="id">T5</span>
+            <h4>CodexAgentHarness with fake-CLI tests</h4>
+            <span class="tag new">done · f01c42a</span>
+          </header>
+          <div class="deps">depends on: T2, T3, T4 · blocks: T6</div>
+          <ul>
+            <li>One <code>exec</code> call with <code>cwd</code>, non-secret <code>env</code>, and <code>timeoutMs</code>.</li>
+            <li>Test double: a shell script named <code>codex</code> first on <code>PATH</code>. It records argv, cwd, and environment to a file, prints canned JSONL, and can sleep to trigger the timeout.</li>
+            <li>The test <code>ExecutionEnvironment</code> runs commands for real with <code>sh -c</code> in a temp directory.</li>
+          </ul>
+          <p><strong>Acceptance:</strong> the four cases from the issue (argv, cwd, timeout, environment) plus result mapping pass. A secret placed in the parent process environment does not appear in the recorded environment. A thrown exec propagates.</p>
+        </div>
+
+        <div class="task">
+          <header>
+            <span class="id">T6</span>
+            <h4>Wire the worker catalog and orchestrator path</h4>
+            <span class="tag changed">done · 82f62e3</span>
+          </header>
+          <div class="deps">depends on: T5 · blocks: T8</div>
+          <ul>
+            <li><code>apps/worker/src/catalog/index.ts</code>: <code>codex</code> → <code>CodexAgentHarness</code>. The other two ids keep the placeholder.</li>
+            <li>Integration test: a codex run through the orchestrator with the in-memory environment reaches grading with the harness result.</li>
+          </ul>
+          <p><strong>Acceptance:</strong> <code>builtin_catalog.integration.test.ts</code> updated; the orchestrator test shows <code>run.harness.finished</code> with the real exit code. Log lines follow <code>docs/logging.md</code>.</p>
+        </div>
+
+        <div class="task">
+          <header>
+            <span class="id">T7a</span>
+            <h4>Secure key intake on evaluation create</h4>
+            <span class="tag blocked">blocked · D7</span>
+          </header>
+          <div class="deps">depends on: T0, D7 · blocks: T7b, T7c, T8</div>
+          <ul>
+            <li>The create-evaluation form gets a Codex key field, shown when <code>codex</code> is among the selected agents. The key is required for those agents.</li>
+            <li>The control plane writes the key to the secret store (D7) inside the same transaction that creates the evaluation, and stores only an opaque <code>credentialRef</code> in the snapshot. The snapshot validator already rejects raw material.</li>
+            <li>The key never enters the queue message, the Dispatch Worker, Neon rows, logs, or the API response. The form field is cleared after submit.</li>
+            <li>The snapshot's <code>credentialProvisioning</code> gains one <code>outbound_header</code> entry per Codex run, for the OpenAI host, with the header and prefix from T1.</li>
+          </ul>
+          <p><strong>Acceptance:</strong> a functional test submits a key and asserts it is absent from the snapshot, the response, the queue payload, and every table except the secret store. A codex run without a key is rejected at create time with a validation error.</p>
+        </div>
+
+        <div class="task">
+          <header>
+            <span class="id">T7b</span>
+            <h4>Production credential provider resolves <code>credentialRef</code> at run time</h4>
+            <span class="tag blocked">blocked · T7a</span>
+          </header>
+          <div class="deps">depends on: T0b, T7a · blocks: T8</div>
+          <ul>
+            <li>Replace the fail-closed production provider with one that reads the secret for a <code>credentialRef</code> from the secret store, scoped by tenant and run.</li>
+            <li>Missing or expired secret → <code>credential_provider_failed</code> before any sandbox exec, so a missing key never shows up as a Codex failure.</li>
+            <li>The worker reads only what the run's snapshot names. The existing <code>EvaluationCredentialProvider.provision</code> port stays as it is.</li>
+          </ul>
+          <p><strong>Acceptance:</strong> a run whose secret is missing fails as <code>configuration</code>/<code>credential_provider_failed</code> with no sandbox created; a run with a secret injects it through the gateway and leaves the container environment free of it.</p>
+        </div>
+
+        <div class="task">
+          <header>
+            <span class="id">T7c</span>
+            <h4>Key lifecycle: scope, revocation, deletion</h4>
+            <span class="tag blocked">blocked · T7b</span>
+          </header>
+          <div class="deps">depends on: T7b · blocks: T8</div>
+          <ul>
+            <li>Keep the key for the evaluation's runs only. Delete it once every run is terminal, and always on cancellation or failure.</li>
+            <li>Keep a TTL as a backstop, so an abandoned evaluation cannot keep a key indefinitely.</li>
+            <li>Revoke through the existing <code>revoke</code> path on every terminal run, with the audit reference from the snapshot.</li>
+          </ul>
+          <p><strong>Acceptance:</strong> after the last run terminates, a lookup for the <code>credentialRef</code> returns nothing; a TTL test expires an untouched key; cleanup failures are recorded without replacing the run outcome.</p>
+        </div>
+
+        <div class="task">
+          <header>
+            <span class="id">T8</span>
+            <h4>Real run against the deployed Evaluation Worker</h4>
+            <span class="tag blocked">blocked · PRO-48 + deploy</span>
+          </header>
+          <div class="deps">depends on: T6, T7a, T7b, T7c · blocks: close PRO-46</div>
+          <ul>
+            <li>Deploy the Evaluation Worker. Run a hello-world-style Codex task end to end with the self-verification skill.</li>
+            <li>Confirm the run reaches grading with real stdout, usage, and exit code, and that the container's environment contains no secret.</li>
+          </ul>
+          <p><strong>Acceptance:</strong> verification bundle attached to PRO-46; any gap recorded as a risk, not dropped.</p>
+        </div>
+
+        <h3>Documentation (folded into the task that changes behavior)</h3>
+        <ul>
+          <li>T0: runbook L47 and the technical design, which currently describe the environment and file paths.</li>
+          <li>T6: <code>docs/local-dev-runbook.md</code> for a local Codex attempt.</li>
+          <li>PRO-46 Linear record: implemented, verified, remaining (per AGENTS.md step 4). The acceptance criterion about network is rewritten to match D2.</li>
+        </ul>
+      </section>
+
+      <section id="order">
+        <h2>Order &amp; dependencies</h2>
+        <p class="sub">What can run in parallel, and where the critical path runs.</p>
+        <table>
+          <tr><th>Wave</th><th>Tasks</th><th>Why this order</th></tr>
+          <tr><td>0</td><td>T0 → T0b</td><td>Security prerequisites. T0 touches the DO and the contract, T0b touches the orchestrator. Neither needs Codex.</td></tr>
+          <tr><td>1</td><td>T1 (spike) · T2 · T4</td><td>T1 can change flags, so it runs early. T2 and T4 are independent and can run alongside it.</td></tr>
+          <tr><td>2</td><td>T3</td><td>Needs confirmed flags (T1) and the new input fields (T2).</td></tr>
+          <tr><td>3</td><td>T5 → T6</td><td>T5 ties T2–T4 together; T6 is the catalog swap and orchestrator test.</td></tr>
+          <tr><td>4</td><td>T7a → T7b → T7c → T8</td><td>Waits on D7 (secret store) and a deploy. Waves 0–3 are reviewable and testable without it.</td></tr>
+        </table>
+        <div class="callout">
+          <strong>Milestone we can stop at:</strong> after T6, <code>codex</code> runs the real harness in tests and
+          in the local fake-CLI path, and no secret path bypasses the gateway. Only the live model call is missing (T7/T8).
+        </div>
+      </section>
+
+      <section id="decisions">
+        <h2>Decisions</h2>
+        <p class="sub">Four resolved (D1, D2, D3, D6), three open (D4, D5, D7).</p>
+
+        <h3>Resolved</h3>
+        <div class="decision">
+          <header><h4>D1 · How the Codex key reaches the model API</h4><span class="tag security">resolved</span></header>
+          <p><strong>Gateway only.</strong> No secret goes into the exec environment, a file, or the container. T0 removes the paths that do otherwise. The real key is attached by the gateway for the model host.</p>
+          <p><strong>T1 closed the placeholder question.</strong> Codex 0.162.1 accepts any string in <code>CODEX_API_KEY</code> and sends it as <code>Authorization: Bearer &lt;value&gt;</code>, so the harness exports a fixed non-secret placeholder and the gateway overwrites the header (<code>headers.set</code>). <code>OPENAI_API_KEY</code> is not read; with both set, <code>CODEX_API_KEY</code> wins.</p>
+        </div>
+        <div class="decision">
+          <header><h4>D2 · Agent network policy</h4><span class="tag security">resolved</span></header>
+          <p><strong>Unrestricted, and enforced by the container only: option B.</strong> The agent may reach any host. The "prevent uncontrolled network access" criterion is withdrawn and the Linear record will say so. Codex runs with <code>--sandbox danger-full-access</code>, so its inner sandbox never starts and the disposable Sandbox container is the whole boundary.</p>
+          <p><strong>Why not option A.</strong> Option A was <code>workspace-write</code> with <code>-c sandbox_workspace_write.network_access=true</code>, which T1 verified works when bubblewrap can start: without the flag DNS fails, with it the request reaches the host. But bubblewrap needs user namespaces, and the container runtime denies them (<code>bwrap: No permissions to create a new namespace</code>; <code>unshare -U</code> loses to seccomp even though the sysctl is 1). The legacy Landlock fallback is not a way out — it panics with <em>filesystem-restricted execution requires bubblewrap to isolate app-server sockets</em>. The image is fine under <code>--privileged</code>, so this is a runtime property, not an image defect.</p>
+          <p class="rec"><strong>Re-check on the deployed Evaluation Worker (T7/T8).</strong> If Cloudflare's container runtime permits user namespaces, switching to option A is a one-line change to the flag constant in T3. Until then, B is the shipped command.</p>
+        </div>
+
+        <h3>Open</h3>
+        <div class="decision">
+          <header><h4>D3 · Git repository requirement</h4><span class="tag new">resolved · (a)</span></header>
+          <p>Options: (a) <code>--skip-git-repo-check</code>; (b) <code>git init</code> in the materializer.</p>
+          <p class="rec"><strong>(a).</strong> The Sandbox is disposable and isolated, the case the docs describe. T1 confirmed the flag is the difference between <em>Not inside a trusted directory</em> and a normal run. It leaves the materializer unchanged for the other harnesses.</p>
+        </div>
+        <div class="decision">
+          <header><h4>D4 · What goes into stdout</h4><span class="tag blocked">open</span></header>
+          <p>Options: plain final message (<code>-o</code> file) versus <code>--json</code> JSONL.</p>
+          <p class="rec"><strong>Recommend <code>--json</code>.</strong> It provides usage and each command the agent ran, which grading and PRO-47 need. Stored unredacted until PRO-47 lands, so the UI must not show it yet.</p>
+        </div>
+        <div class="decision">
+          <header><h4>D5 · Harness status on cancellation</h4><span class="tag blocked">open</span></header>
+          <p>The contract lists <code>cancelled</code>, but the orchestrator interrupts through Effect rather than reading a status.</p>
+          <p class="rec"><strong>Recommend:</strong> the harness never returns <code>cancelled</code> itself. Document it in the contract comment.</p>
+        </div>
+        <div class="decision">
+          <header><h4>D6 · Who owns the Codex service credential</h4><span class="tag security">resolved · rev 3</span></header>
+          <p><strong>The user supplies the key when starting an evaluation.</strong> It is injected through the gateway (D1) and never placed in the container. This is per-evaluation customer input, not a platform secret, so the earlier platform-owned option is dropped. The flow is T7a → T7b → T7c.</p>
+          <p class="rec">Consequence: the snapshot still carries only metadata (a <code>credentialRef</code> and an <code>outbound_header</code> target). The raw key has to live in a secret store that the control plane writes and the Evaluation Worker reads, which is D7.</p>
+        </div>
+        <div class="decision">
+          <header><h4>D7 · Where the user-supplied key is stored</h4><span class="tag blocked">open · needs your call</span></header>
+          <p>The design requires credential material to come through "a separate secure provisioning boundary", and no store has been chosen yet. The Evaluation Worker must read the value at run time, and the AdonisJS control plane must be able to write it.</p>
+          <p><strong>Options:</strong></p>
+          <ul>
+            <li><strong>(a) Encrypted table in Neon.</strong> AES-GCM with a data key held in backend secrets on Railway and the Worker. Reachable through Hyperdrive and the existing Lucid connection. Simple to test on SQLite and Postgres. Encryption and key rotation are ours to build.</li>
+            <li><strong>(b) Cloudflare Secrets Store.</strong> Stores the value outside Neon and binds it to the Worker. Write access needs a Cloudflare API token on the control plane, which the design avoids today (the Dispatch Worker is the only ingress, so the control plane holds no Queues token). A new token would cross that boundary.</li>
+            <li><strong>(c) Cloudflare Durable Object per evaluation, written by the Dispatch Worker.</strong> Keeps secrets in Cloudflare and needs no new token on the control plane. More moving parts and a new write path.</li>
+          </ul>
+          <p class="rec"><strong>Recommend (a)</strong> for the MVP. It keeps the Neon system of record intact, adds no new credential to the control plane, and is testable locally. Plan a move to (b) once the Worker has a secret-store binding. Needs a decision on the data-key location (Railway and Worker secrets) before T7a.</p>
+        </div>
+      </section>
+
+      <section id="risks">
+        <h2>Risks</h2>
+        <p class="sub">Ranked by how much they could change the plan.</p>
+        <table>
+          <tr><th>Risk</th><th>Severity</th><th>Mitigation</th></tr>
+          <tr><td>Codex's inner sandbox cannot start in the container, so a <code>workspace-write</code> run would fail before the agent acts.</td><td><span class="tag blocked">high</span></td><td><strong>Materialised in T1</strong> and answered: D2 option B (<code>danger-full-access</code>) drops the inner sandbox and uses the container as the boundary. Re-check on the deployed Worker; if user namespaces are available there, option A is a one-line change.</td></tr>
+          <tr><td>Intercepting the model host with <code>allowInternet: true</code> may skip interception or break other hosts, since PRO-45 documents that combination as skipping interception.</td><td><span class="tag blocked">high</span></td><td><strong>Code path looks correct after T1:</strong> interception is registered per host before start, independent of <code>enableInternet</code>, and credentials are matched before the allowlist. Runtime proof needs a deployed Evaluation Worker (T7/T8); if it fails there, the gateway needs a passthrough fix. This remains a PRO-45 gap, not a PRO-46 one.</td></tr>
+          <tr><td>Codex refuses to start without a local key, so the placeholder approach fails.</td><td><span class="tag new">closed</span></td><td><strong>Disproved in T1.</strong> <code>CODEX_API_KEY=sk-placeholder…</code> starts the CLI and is sent as a Bearer token; only the API rejects it.</td></tr>
+          <tr><td>With unrestricted egress, the agent can send anything it can read. It cannot send a credential it does not hold.</td><td><span class="tag">medium</span></td><td>Enforced by T0: no secret enters the container. T0's test asserts this. Customer data in the workspace stays the agent's to send, as the product decision accepts.</td></tr>
+          <tr><td>The agent's JSONL echoes sensitive data into persisted stdout.</td><td><span class="tag">medium</span></td><td>Stdout stays out of any UI until PRO-47 redaction. T5 checks that a planted secret is absent from the result.</td></tr>
+          <tr><td>A real run exceeds the attempt budget, and the Effect timeout fires before the wrapper returns 124.</td><td><span class="tag">medium</span></td><td>The orchestrator maps this to <code>timed_out</code>. Keep the harness timeout below the budget (L138).</td></tr>
+          <tr><td>Two outbound hosts that resolve to the same host would collide in the DO rule store.</td><td><span class="tag">low</span></td><td>T0b checks duplicate targets already; the Codex host is fixed, so the collision is only a configuration error.</td></tr>
+          <tr><td>Codex CLI version drift between the image and the flags.</td><td><span class="tag">low</span></td><td>The image pins 0.162.1 and checks it at build. T1 confirmed every flag against that binary.</td></tr>
+        </table>
+      </section>
+
+      <section id="verify">
+        <h2>Verification plan</h2>
+        <p class="sub">Evidence at each level. Real model calls are not part of <code>pnpm test</code>.</p>
+        <table>
+          <tr><th>Level</th><th>What</th><th>Tool</th><th>When</th></tr>
+          <tr><td>Secret exposure</td><td>Planted secret absent from exec env, files, and results; contract rejects non-gateway kinds</td><td>Vitest (worker, shared)</td><td>T0</td></tr>
+          <tr><td>Multi-credential</td><td>Two outbound plans per run injected and cleared</td><td>Vitest (orchestrator)</td><td>T0b</td></tr>
+          <tr><td>Image spike</td><td>Pinned CLI starts; flags valid; inner sandbox; gateway with unrestricted egress</td><td>Manual, transcript attached</td><td>T1</td></tr>
+          <tr><td>Unit</td><td>Quoting, command shape, usage parse, status mapping</td><td>Vitest (<code>packages/agents</code>)</td><td>T3, T4</td></tr>
+          <tr><td>Fake-CLI integration</td><td>argv, cwd, env, timeout, exception propagation</td><td>Vitest with a <code>codex</code> shim on <code>PATH</code></td><td>T5</td></tr>
+          <tr><td>Orchestrator integration</td><td>codex run reaches grading with the harness result</td><td>Vitest, in-memory environment</td><td>T6</td></tr>
+          <tr><td>Deployed flow</td><td>Full attempt on the Evaluation Worker, DB read-back, evidence bundle</td><td>Self-verification skill (<code>verify.mjs</code>)</td><td>T8</td></tr>
+        </table>
+        <p>Quality gates before the PRO-46 branch is ready: <code>pnpm lint</code>, <code>pnpm typecheck</code>, and the touched suites green (<code>packages/shared</code>, <code>packages/agents</code>, <code>packages/execution</code>, <code>apps/worker</code>).</p>
+      </section>
+
+      <section id="out">
+        <h2>Out of scope</h2>
+        <table>
+          <tr><th>Item</th><th>Where it goes</th></tr>
+          <tr><td>Codex service credential source, storage, and rotation</td><td>PRO-48 (D6 decides ownership)</td></tr>
+          <tr><td>Redacted evidence collection and R2 persistence</td><td>PRO-47</td></tr>
+          <tr><td>Claude Code harness</td><td>PRO-43 (can reuse the same helper pattern)</td></tr>
+          <tr><td>Concrete grader implementation</td><td>Not yet tracked in Linear</td></tr>
+          <tr><td>Passthrough fix for intercepted hosts with <code>allowInternet: true</code></td><td>PRO-45 follow-up, if T1 finds the gap</td></tr>
+          <tr><td>Harness-level cancellation</td><td>Orchestrator, per D5</td></tr>
+        </table>
+      </section>
+
+      <footer>
+        PRO-46 implementation plan, revision 2 · Sources: repo at <code>main</code> (3005a35) · Codex docs at developers.openai.com/codex/noninteractive
+      </footer>
+    </div>
+  </body>
+</html>

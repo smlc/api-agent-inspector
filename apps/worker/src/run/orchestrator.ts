@@ -298,7 +298,7 @@ const runAttempt = Effect.fnUntraced(function* (
     evaluationId: persistedRun.evaluationId,
     runId: persistedRun.runId,
   };
-  const credentialProvisioning = findRunCredentialProvisioning(
+  const credentialProvisionings = findRunCredentialProvisionings(
     persistedRun.configurationSnapshot,
     persistedRun.runId,
   );
@@ -312,7 +312,7 @@ const runAttempt = Effect.fnUntraced(function* (
         allowInternet: target.execution.networkPolicy.allowInternet,
         allowedHosts: target.execution.networkPolicy.allowedHosts,
         resourceLimits: target.execution.resourceLimits,
-        outboundCredentials: outboundCredentialTargets(credentialProvisioning),
+        outboundCredentials: outboundCredentialTargets(credentialProvisionings),
       }),
     ),
     (environment) =>
@@ -338,7 +338,7 @@ const runAttempt = Effect.fnUntraced(function* (
       manifest,
       environment,
       execution: deps.execution,
-      credentialProvisioning,
+      credentialProvisionings,
       credentialScope: scope,
     }),
   );
@@ -492,16 +492,13 @@ const release = (
   );
 
 function outboundCredentialTargets(
-  provisioning: EvaluationCredentialProvisioning | undefined,
+  provisionings: readonly EvaluationCredentialProvisioning[],
 ): OutboundCredentialTarget[] {
-  if (
-    provisioning === undefined ||
-    provisioning.injection.kind !== "outbound_header"
-  ) {
-    return [];
-  }
-  const { host, header, prefix } = provisioning.injection;
-  return [{ host, header, ...(prefix === undefined ? {} : { prefix }) }];
+  return provisionings.map(({ injection: { host, header, prefix } }) => ({
+    host,
+    header,
+    ...(prefix === undefined ? {} : { prefix }),
+  }));
 }
 
 function resourceLimitsSupported(
@@ -520,11 +517,11 @@ function resourceLimitsSupported(
   }
 }
 
-function findRunCredentialProvisioning(
+function findRunCredentialProvisionings(
   snapshot: EvaluationConfigurationSnapshot,
   runId: string,
-): EvaluationCredentialProvisioning | undefined {
-  return snapshot.credentialProvisioning.find(
+): EvaluationCredentialProvisioning[] {
+  return snapshot.credentialProvisioning.filter(
     (entry) => entry.scope.runId === runId,
   );
 }

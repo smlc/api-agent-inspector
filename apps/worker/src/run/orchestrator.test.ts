@@ -86,7 +86,12 @@ const snapshot: EvaluationConfigurationSnapshot = {
         revocationRef: "revoke_run_123456789012345",
       },
       audit: { auditId: "audit_run_123456789012345" },
-      injection: { kind: "environment", name: "API_CREDENTIAL" },
+      injection: {
+        kind: "outbound_header",
+        host: "api.example.test",
+        header: "authorization",
+        prefix: "Bearer ",
+      },
     },
   ],
 };
@@ -230,6 +235,7 @@ function build(
     agentResult?: AgentRunResult | Error;
     graderOutcome?: GraderResult | Error;
     failProvision?: boolean;
+    credentialValues?: Record<string, string>;
     harnesses?: Map<EvaluationAgentId, AgentHarness>;
     specificationResolver?: EvaluationExecutionSpecificationResolver;
     taskDefinition?: EvaluationTaskDefinition;
@@ -243,7 +249,7 @@ function build(
   });
   const execution = new InMemoryExecutionEnvironment();
   const credentials = new FakeCredentialProvider(
-    { [credentialRef]: "synthetic-secret" },
+    options.credentialValues ?? { [credentialRef]: "synthetic-secret" },
     { failAfterInjection: options.failProvision ?? false },
   );
   const artifacts = new RecordingArtifactStore();
@@ -771,11 +777,76 @@ describe("EvaluationRunOrchestrator", () => {
         prefix: "Bearer ",
       },
     ]);
-    expect(execution.injectedOutboundCredentials).toEqual([
-      { host: "api.example.test", value: "synthetic-secret" },
-    ]);
+    expect(execution.outboundInjections).toEqual(
+      new Map([["api.example.test", "synthetic-secret"]]),
+    );
     expect(execution.secrets.size).toBe(0);
     expect(execution.outboundCredentials.size).toBe(0);
     expect(credentials.provisionedCredentialRefs).toEqual([credentialRef]);
+  });
+
+  it("injects and clears every outbound credential a run carries", async () => {
+    const { execution, credentials, orchestrator } = build({
+      credentialValues: {
+        [credentialRef]: "synthetic-secret",
+        "credref-openai": "openai-secret",
+      },
+    });
+    const claim = claimFor();
+    const [first] = snapshot.credentialProvisioning;
+    claim.persistedRun.configurationSnapshot = {
+      ...snapshot,
+      credentialProvisioning: [
+        {
+          ...first,
+          injection: {
+            kind: "outbound_header" as const,
+            host: "api.example.test",
+            header: "authorization",
+            prefix: "Bearer ",
+          },
+        },
+        {
+          ...first,
+          credentialRef: "credref-openai",
+          revocation: { revocable: true, revocationRef: "revoke-openai" },
+          audit: { auditId: "audit-openai" },
+          injection: {
+            kind: "outbound_header" as const,
+            host: "api.openai.example.test",
+            header: "authorization",
+            prefix: "Bearer ",
+          },
+        },
+      ],
+    };
+
+    const executionOutcome = await execute(orchestrator, claim);
+
+    expect(executionOutcome.result).toMatchObject({ outcome: "completed" });
+    expect(execution.outboundCredentialTargets).toEqual([
+      {
+        host: "api.example.test",
+        header: "authorization",
+        prefix: "Bearer ",
+      },
+      {
+        host: "api.openai.example.test",
+        header: "authorization",
+        prefix: "Bearer ",
+      },
+    ]);
+    expect(execution.outboundInjections).toEqual(
+      new Map([
+        ["api.example.test", "synthetic-secret"],
+        ["api.openai.example.test", "openai-secret"],
+      ]),
+    );
+    expect(execution.secrets.size).toBe(0);
+    expect(execution.outboundCredentials.size).toBe(0);
+    expect(credentials.provisionedCredentialRefs).toEqual([
+      credentialRef,
+      "credref-openai",
+    ]);
   });
 });

@@ -1,3 +1,4 @@
+import { CodexAgentHarness } from "@api-agent-inspector/agents";
 import type { AgentHarness } from "@api-agent-inspector/agents";
 import type { Grader } from "@api-agent-inspector/graders";
 import type {
@@ -24,8 +25,8 @@ export interface BuiltinWorkerCatalog {
   credentials: EvaluationCredentialProvider;
 }
 
-// Temporary scaffolding: lets a control-plane evaluation reach real Sandbox
-// creation and echo a hello-world before PRO-43/PRO-46 land real harnesses.
+// Codex runs the real harness. The other agents keep the hello-world
+// placeholder until PRO-43 lands the Claude Code harness.
 export function createBuiltinWorkerCatalog(): BuiltinWorkerCatalog {
   return {
     taskCatalog: builtinTaskCatalog,
@@ -33,7 +34,9 @@ export function createBuiltinWorkerCatalog(): BuiltinWorkerCatalog {
     harnesses: new Map(
       evaluationAgentIds.map((agentId) => [
         agentId,
-        new BuiltinHelloWorldHarness(),
+        agentId === "codex"
+          ? new CodexAgentHarness()
+          : new BuiltinHelloWorldHarness(),
       ]),
     ),
     graders: new Map([[builtinGraderId, new BuiltinHelloWorldGrader()]]),

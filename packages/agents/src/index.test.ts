@@ -83,7 +83,12 @@ const credential: EvaluationCredentialProvisioning = {
   },
   revocation: { revocable: true, revocationRef: "revoke-1" },
   audit: { auditId: "audit-1" },
-  injection: { kind: "environment", name: "ACME_API_TOKEN" },
+  injection: {
+    kind: "outbound_header",
+    host: "api.example.com",
+    header: "authorization",
+    prefix: "Bearer ",
+  },
 };
 
 const credentialScope = {
@@ -106,7 +111,7 @@ describe("agents", () => {
         API_BASE_URL: "https://api.example.com",
         LOG_LEVEL: "debug",
       },
-      credentialProvisioning: credential,
+      credentialProvisionings: [credential],
       credentialScope,
       now: new Date("2026-01-01T00:01:00.000Z"),
     });
@@ -115,6 +120,8 @@ describe("agents", () => {
       agentId: "codex",
       taskKey: "core.create-resource",
       instructions: "Build a resource API",
+      workingDirectory: "/workspace",
+      instructionsPath: "/workspace/TASK.md",
       environment: { id: "environment-1" },
       timeoutMs: 120000,
       environmentVariables: {
@@ -134,9 +141,83 @@ describe("agents", () => {
         expiresAt: "2026-01-01T00:15:00.000Z",
         revocable: true,
         revocationRef: "revoke-1",
-        injection: { kind: "environment", name: "ACME_API_TOKEN" },
+        injection: {
+          kind: "outbound_header",
+          host: "api.example.com",
+          header: "authorization",
+          prefix: "Bearer ",
+        },
       },
     ]);
+  });
+
+  it("resolves the working directory and instructions path like the materializer", () => {
+    const base = manifest("codex");
+    const prepared = mapEnvironmentManifestToAgentRun({
+      manifest: {
+        ...base,
+        repository: { kind: "empty", workingDirectory: "/workspace/./app/" },
+        task: { ...base.task, instructionsPath: "/workspace/app/./TASK.md" },
+      },
+      environment: { id: "environment-1" },
+      execution,
+    });
+
+    expect(prepared.input).toMatchObject({
+      workingDirectory: "/workspace/app",
+      instructionsPath: "/workspace/app/TASK.md",
+    });
+  });
+
+  it("rejects an instructions path that escapes the workspace", () => {
+    const base = manifest("codex");
+
+    let error: unknown;
+    try {
+      mapEnvironmentManifestToAgentRun({
+        manifest: {
+          ...base,
+          task: { ...base.task, instructionsPath: "/etc/TASK.md" },
+        },
+        environment: { id: "environment-1" },
+        execution,
+      });
+    } catch (caught) {
+      error = caught;
+    }
+
+    expect(error).toBeInstanceOf(AgentRunMappingError);
+    expect(error).toMatchObject({ category: "invalid_manifest" });
+    expect((error as Error).message).toContain("path is outside the workspace");
+  });
+
+  it("maps every credential provisioning into its own injection plan", () => {
+    const second = {
+      ...credential,
+      credentialRef: "opaque-credential-ref-2",
+      revocation: { revocable: true, revocationRef: "revoke-2" },
+      injection: {
+        kind: "outbound_header" as const,
+        host: "api.openai.example.test",
+        header: "authorization",
+        prefix: "Bearer ",
+      },
+    };
+    const prepared = mapEnvironmentManifestToAgentRun({
+      manifest: manifest("codex"),
+      environment: { id: "environment-1" },
+      execution,
+      credentialProvisionings: [credential, second],
+      credentialScope,
+      now: new Date("2026-01-01T00:01:00.000Z"),
+    });
+
+    expect(
+      prepared.credentialInjectionPlans.map((plan) => plan.credentialRef),
+    ).toEqual(["opaque-credential-ref", "opaque-credential-ref-2"]);
+    expect(
+      prepared.credentialInjectionPlans.map((plan) => plan.injection.host),
+    ).toEqual(["api.example.com", "api.openai.example.test"]);
   });
 
   it("gives Codex and Claude Code equivalent inputs and limits", () => {
@@ -202,7 +283,7 @@ describe("agents", () => {
         manifest: manifest("codex"),
         environment: { id: "environment-1" },
         execution,
-        credentialProvisioning: credential,
+        credentialProvisionings: [credential],
         credentialScope: { ...credentialScope, runId: "another-run" },
         now: new Date("2026-01-01T00:01:00.000Z"),
       }),
@@ -215,7 +296,7 @@ describe("agents", () => {
         manifest: manifest("codex"),
         environment: { id: "environment-1" },
         execution,
-        credentialProvisioning: credential,
+        credentialProvisionings: [credential],
         credentialScope,
         now: new Date("2026-01-01T00:15:00.000Z"),
       }),
@@ -228,7 +309,7 @@ describe("agents", () => {
         manifest: manifest("codex"),
         environment: { id: "environment-1" },
         execution,
-        credentialProvisioning: { ...credential, token: "raw-token-value" },
+        credentialProvisionings: [{ ...credential, token: "raw-token-value" }],
         credentialScope,
         now: new Date("2026-01-01T00:01:00.000Z"),
       }),

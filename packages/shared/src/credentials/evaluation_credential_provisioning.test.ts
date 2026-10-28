@@ -13,16 +13,6 @@ import { describe, expect, it } from "vitest";
 describe("evaluation credential provisioning", () => {
   it("keys each injection target by its kind and identifier", () => {
     expect(
-      credentialInjectionTargetKey({ kind: "environment", name: "API_TOKEN" }),
-    ).toBe("environment:API_TOKEN");
-    expect(
-      credentialInjectionTargetKey({
-        kind: "file",
-        path: "/workspace/.token",
-        mode: "0600",
-      }),
-    ).toBe("file:/workspace/.token");
-    expect(
       credentialInjectionTargetKey({
         kind: "outbound_header",
         host: "api.example.test",
@@ -44,7 +34,7 @@ describe("evaluation credential provisioning", () => {
         issuedAt: "2026-01-01T00:15:00.000Z",
         expiresAt: "2026-01-01T00:00:00.000Z",
       },
-      injection: { kind: "file", path: "../token", mode: "0644" },
+      injection: { kind: "environment", name: "API_TOKEN" },
     });
 
     expect(issues).toEqual(
@@ -54,29 +44,43 @@ describe("evaluation credential provisioning", () => {
           field: "lifetime.expiresAt",
           message: "must be later than issuedAt",
         },
-        {
-          field: "injection.path",
-          message: "must be an absolute path without parent traversal",
-        },
-        { field: "injection.mode", message: "must be 0600" },
+        { field: "injection.kind", message: "must be outbound_header" },
       ]),
     );
   });
 
-  it("normalizes credential lifetime and file injection deterministically", () => {
+  it.each([
+    { kind: "environment", name: "API_TOKEN" },
+    { kind: "file", path: "/workspace/.token", mode: "0600" },
+  ])("rejects non-gateway injection kind %o", (injection) => {
+    expect(
+      validateEvaluationCredentialProvisioning({
+        ...validCredentialProvisioning,
+        injection,
+      }),
+    ).toEqual([{ field: "injection.kind", message: "must be outbound_header" }]);
+  });
+
+  it("normalizes credential reference and outbound target deterministically", () => {
     const provisioning = {
       ...validCredentialProvisioning,
       credentialRef: " credref_01 ",
-      injection: { kind: "file" as const, path: " /workspace/.credentials/api " , mode: "0600" as const },
+      injection: {
+        kind: "outbound_header" as const,
+        host: " API.Example.com ",
+        header: " Authorization ",
+        prefix: "Bearer ",
+      },
     };
     const normalized = normalizeEvaluationCredentialProvisioning(provisioning);
 
     expect(normalized.credentialRef).toBe("credref_01");
     expect(normalized.lifetime.issuedAt).toBe("2026-01-01T00:00:00.000Z");
     expect(normalized.injection).toEqual({
-      kind: "file",
-      path: "/workspace/.credentials/api",
-      mode: "0600",
+      kind: "outbound_header",
+      host: "api.example.com",
+      header: "authorization",
+      prefix: "Bearer ",
     });
     expect(serializeEvaluationCredentialProvisioning(provisioning)).toBe(
       JSON.stringify(normalized),

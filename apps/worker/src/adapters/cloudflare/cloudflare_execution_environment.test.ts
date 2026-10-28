@@ -3,6 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 import { CloudflareExecutionEnvironment } from "./cloudflare_execution_environment.js";
 import type { EvaluationSandboxDurableObject } from "./evaluation_sandbox_durable_object.js";
 
+const gatewayTarget = {
+  kind: "outbound_header" as const,
+  host: "api.example.test",
+  header: "authorization",
+  prefix: "Bearer ",
+};
+
 describe("CloudflareExecutionEnvironment", () => {
   it("accepts resource limits within the largest Container instance and rejects the rest", () => {
     const execution = new CloudflareExecutionEnvironment(
@@ -82,15 +89,8 @@ describe("CloudflareExecutionEnvironment", () => {
       execution.collectArtifacts(handle, ["result.txt"]),
     ).resolves.toEqual([]);
     await execution.destroy(handle);
-    await execution.injectSecret(
-      handle,
-      { kind: "environment", name: "API_TOKEN" },
-      "secret-value",
-    );
-    await execution.clearSecret(handle, {
-      kind: "environment",
-      name: "API_TOKEN",
-    });
+    await execution.injectSecret(handle, gatewayTarget, "secret-value");
+    await execution.clearSecret(handle, gatewayTarget);
 
     expect(namespace.idFromString).toHaveBeenCalledWith("sandbox-id");
     expect(stub.writeFile).toHaveBeenCalledWith("result.txt", content);
@@ -100,12 +100,9 @@ describe("CloudflareExecutionEnvironment", () => {
     });
     expect(stub.destroy).toHaveBeenCalledOnce();
     expect(stub.injectSecret).toHaveBeenCalledWith(
-      { kind: "environment", name: "API_TOKEN" },
+      gatewayTarget,
       "secret-value",
     );
-    expect(stub.clearSecret).toHaveBeenCalledWith({
-      kind: "environment",
-      name: "API_TOKEN",
-    });
+    expect(stub.clearSecret).toHaveBeenCalledWith(gatewayTarget);
   });
 });

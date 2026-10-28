@@ -172,7 +172,8 @@ Sandboxes are pinned rather than fetched at run time, so every input is classifi
    writes them into the sandbox via `writeFile`, installing offline or using
    vendored dependencies. The sandbox never reaches a package registry.
 3. **Runtime environment only.** Model ID, AI Gateway base URL, and credentials
-   are passed as environment/secret injection; nothing is installed.
+   are passed as environment variables, except credentials, which the egress gateway
+   attaches (see "Credential injection"); nothing is installed.
 
 `build_vars` and the `packages/shared` runtime pin cannot import each other, so a
 test asserts the deployed `build_vars` agree with the execution image pins
@@ -224,9 +225,10 @@ deny-by-default allowlist.
   loopback props, never in the container. The control plane maps the declared auth
   method to a header (`bearer_token` → `Authorization: Bearer`, `api_key` →
   `X-API-Key`, `basic_auth` → `Authorization: Basic`). Revocation deletes the
-  stored value and re-registers the intercept without it. Environment/file
-  injection remains available as an escape hatch for tools that must read a local
-  token.
+  stored value and re-registers the intercept without it. `outbound_header` is the
+  only injection kind: environment-variable and file injection were removed, so no
+  secret reaches the sandbox exec environment, the filesystem, or a container
+  process.
 - **Missing policy.** The orchestrator always passes an explicit policy; at the
   adapter boundary an omitted `allowInternet` is treated as restricted, so a
   caller that forgets the field cannot silently open egress.

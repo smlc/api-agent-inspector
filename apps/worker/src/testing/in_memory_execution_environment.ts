@@ -41,8 +41,7 @@ export class InMemoryExecutionEnvironment
     string,
     { host: string; header: string; prefix?: string; value: string }
   >();
-  readonly injectedOutboundCredentials: Array<{ host: string; value: string }> =
-    [];
+  readonly outboundInjections = new Map<string, string>();
   outboundCredentialTargets: OutboundCredentialTarget[] = [];
   readonly writes: WriteRecording[] = [];
   readonly execs: ExecRecording[] = [];
@@ -147,30 +146,21 @@ export class InMemoryExecutionEnvironment
     target: CredentialInjectionTarget,
     secretValue: string,
   ): Promise<void> {
-    if (target.kind === "outbound_header") {
-      this.outboundCredentials.set(target.host, {
-        host: target.host,
-        header: target.header,
-        ...(target.prefix === undefined ? {} : { prefix: target.prefix }),
-        value: secretValue,
-      });
-      this.injectedOutboundCredentials.push({
-        host: target.host,
-        value: secretValue,
-      });
-      return;
-    }
+    this.outboundCredentials.set(target.host, {
+      host: target.host,
+      header: target.header,
+      ...(target.prefix === undefined ? {} : { prefix: target.prefix }),
+      value: secretValue,
+    });
     this.secrets.set(credentialInjectionTargetKey(target), secretValue);
+    this.outboundInjections.set(target.host, secretValue);
   }
 
   async clearSecret(
     _environment: EnvironmentHandle,
     target: CredentialInjectionTarget,
   ): Promise<void> {
-    if (target.kind === "outbound_header") {
-      this.outboundCredentials.delete(target.host);
-      return;
-    }
+    this.outboundCredentials.delete(target.host);
     this.secrets.delete(credentialInjectionTargetKey(target));
   }
 }

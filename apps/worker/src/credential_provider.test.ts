@@ -24,13 +24,20 @@ const plan: CredentialInjectionPlan = {
   expiresAt: "2026-01-01T00:15:00.000Z",
   revocable: true,
   revocationRef: "opaque-revocation-reference",
-  injection: { kind: "environment", name: "API_ACCESS_TOKEN" },
+  injection: {
+    kind: "outbound_header",
+    host: "api.example.test",
+    header: "authorization",
+    prefix: "Bearer ",
+  },
 };
 const preparedRun: PreparedAgentRun = {
   input: {
     agentId: "codex",
     taskKey: "core.create-resource",
     instructions: "Create a resource",
+    workingDirectory: "/workspace",
+    instructionsPath: "/workspace/TASK.md",
     environment,
     execution: {
       assertResourceLimitsSupported: () => {},
@@ -68,7 +75,7 @@ describe("worker credential provider boundary", () => {
       now: new Date("2026-01-01T00:01:00.000Z"),
     });
 
-    expect(injector.secrets.get("environment:API_ACCESS_TOKEN")).toBe(
+    expect(injector.secrets.get("outbound_header:api.example.test")).toBe(
       "provider-secret-value",
     );
     expect(JSON.stringify(session)).not.toContain("provider-secret-value");

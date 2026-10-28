@@ -16,6 +16,9 @@ import type {
 } from "@api-agent-inspector/execution";
 import {
   isEnvironmentManifest,
+  resolveWorkingDirectory,
+  resolveWorkspacePath,
+  translateWorkspacePathError,
   validateEnvironmentManifest,
 } from "@api-agent-inspector/execution";
 
@@ -25,6 +28,8 @@ export interface AgentRunInput {
   agentId: EvaluationAgentId;
   taskKey: string;
   instructions: string;
+  workingDirectory: string;
+  instructionsPath: string;
   environment: EnvironmentHandle;
   execution: ExecutionEnvironment;
   timeoutMs: number;
@@ -76,7 +81,7 @@ export interface AgentRunMappingInput {
   environment: EnvironmentHandle;
   execution: ExecutionEnvironment;
   environmentVariables?: Readonly<Record<string, string>>;
-  credentialProvisioning?: unknown;
+  credentialProvisionings?: readonly unknown[];
   credentialScope?: AgentRunCredentialScope;
   now?: Date;
 }
@@ -99,6 +104,31 @@ export interface PreparedAgentRun {
 
 const sensitiveEnvironmentVariableName =
   /(?:api[_-]?key|authorization|credential|password|secret|token)/i;
+
+function resolveRunPaths(manifest: EnvironmentManifest): {
+  workingDirectory: string;
+  instructionsPath: string;
+} {
+  return translateWorkspacePathError(
+    () => {
+      const workingDirectory = resolveWorkingDirectory(
+        manifest.repository.workingDirectory,
+      );
+      return {
+        workingDirectory,
+        instructionsPath: resolveWorkspacePath(
+          workingDirectory,
+          manifest.task.instructionsPath,
+        ),
+      };
+    },
+    (detail) =>
+      new AgentRunMappingError(
+        "invalid_manifest",
+        `Cannot map invalid workspace path: ${detail}`,
+      ),
+  );
+}
 
 export function mapEnvironmentManifestToAgentRun(
   mapping: AgentRunMappingInput,
@@ -131,13 +161,12 @@ export function mapEnvironmentManifestToAgentRun(
   }
 
   const credentialInjectionPlans: CredentialInjectionPlan[] = [];
-  if (mapping.credentialProvisioning !== undefined) {
-    const credentialIssues = validateEvaluationCredentialProvisioning(
-      mapping.credentialProvisioning,
-    );
+  for (const provisioning of mapping.credentialProvisionings ?? []) {
+    const credentialIssues =
+      validateEvaluationCredentialProvisioning(provisioning);
     if (
       credentialIssues.length > 0 ||
-      !isEvaluationCredentialProvisioning(mapping.credentialProvisioning)
+      !isEvaluationCredentialProvisioning(provisioning)
     ) {
       throw new AgentRunMappingError(
         "invalid_credential",
@@ -145,8 +174,7 @@ export function mapEnvironmentManifestToAgentRun(
       );
     }
 
-    const credential =
-      mapping.credentialProvisioning as EvaluationCredentialProvisioning;
+    const credential = provisioning as EvaluationCredentialProvisioning;
     if (
       mapping.credentialScope === undefined ||
       credential.scope.tenantId !== mapping.credentialScope.tenantId ||
@@ -181,11 +209,15 @@ export function mapEnvironmentManifestToAgentRun(
     });
   }
 
+  const paths = resolveRunPaths(manifest);
+
   return {
     input: {
       agentId: manifest.agentId,
       taskKey: manifest.target.task.key,
       instructions: manifest.task.scenario,
+      workingDirectory: paths.workingDirectory,
+      instructionsPath: paths.instructionsPath,
       environment: mapping.environment,
       execution: mapping.execution,
       timeoutMs: manifest.target.execution.timeoutMs,
@@ -194,3 +226,5 @@ export function mapEnvironmentManifestToAgentRun(
     credentialInjectionPlans,
   };
 }
+
+export { CodexAgentHarness } from "./codex_harness.js";

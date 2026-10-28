@@ -405,3 +405,9 @@ export {
   assertSandboxResourceRequest,
 } from "./sandbox_resources.js";
 export type { SandboxResourceRequest } from "./sandbox_resources.js";
+export {
+  WorkspacePathError,
+  resolveWorkingDirectory,
+  resolveWorkspacePath,
+  translateWorkspacePathError,
+} from "./workspace_paths.js";
