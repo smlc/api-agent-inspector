@@ -1,8 +1,10 @@
 import { compose } from '@adonisjs/core/helpers'
 import { BaseModel, beforeCreate, column } from '@adonisjs/lucid/orm'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { nanoid } from 'nanoid'
 import type { AgentModelProviderId, EvaluationAgentId } from '@api-agent-inspector/shared'
 import { withTenantScope } from '#models/mixins/with_tenant_scope'
+import { TenantContext } from '#services/tenant_context'
 
 export default class AgentProfile extends compose(BaseModel, withTenantScope()) {
   @column({ isPrimary: true })
@@ -56,5 +58,9 @@ export default class AgentProfile extends compose(BaseModel, withTenantScope()) 
   @beforeCreate()
   static assignPublicId(profile: AgentProfile) {
     profile.publicId ??= `agent_${nanoid(15)}`
+  }
+
+  static async lockTenantForProfileWrites(client: TransactionClientContract) {
+    await client.from('tenants').where('id', TenantContext.getIdOrFail()).forUpdate()
   }
 }

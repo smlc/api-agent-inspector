@@ -86,6 +86,98 @@ test.group('Agent profiles', (group) => {
     assert.include(response.text(), 'We could not verify that provider key')
   })
 
+  test('returns validation errors for the connection test without echoing the key', async ({
+    client,
+    assert,
+  }) => {
+    const { user } = await createTenantWithUser()
+    const csrfSecret = tokens.secretSync()
+    const apiKey = `sk-${'x'.repeat(1000)}`
+    const response = await client
+      .post('/dashboard/agents/test-connection')
+      .withSession({ 'csrf-secret': csrfSecret })
+      .header('x-csrf-token', tokens.create(csrfSecret))
+      .json({ agentId: 'codex', provider: 'openai', apiKey })
+      .loginAs(user)
+
+    response.assertStatus(422)
+    response.assertBodyContains({ errors: [{ field: 'apiKey' }] })
+    assert.notInclude(response.text(), apiKey)
+  })
+
+  test('does not flash an oversized provider key when a form submission fails validation', async ({
+    client,
+  }) => {
+    const { user } = await createTenantWithUser()
+    const csrfSecret = tokens.secretSync()
+    const response = await client
+      .post('/dashboard/agents')
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .header('x-csrf-token', tokens.create(csrfSecret))
+      .form({
+        name: 'Codex · GPT-5',
+        agentId: 'codex',
+        provider: 'openai',
+        model: 'gpt-5',
+        reasoningEffort: 'high',
+        apiKey: `sk-${'x'.repeat(1000)}`,
+        isDefault: 'true',
+      })
+      .loginAs(user)
+
+    response.assertStatus(302)
+    response.assertFlashMissing('apiKey')
+  })
+
+  test('reports a failed default-profile change as a flash error', async ({ client, assert }) => {
+    const { user, run } = await createTenantWithUser()
+    const healthy = new AgentProfilesService(
+      new AgentProfileConnectionService(new FakeOutboundHttpClient())
+    )
+    const failing = new AgentProfilesService(
+      new AgentProfileConnectionService(new FakeOutboundHttpClient(401))
+    )
+    const view = await run(() => healthy.create(profileInput))
+    await assert.rejects(
+      () => run(() => failing.verifySavedConnection(view.id)),
+      AgentProfileConnectionError
+    )
+
+    const csrfSecret = tokens.secretSync()
+    const response = await client
+      .post(`/dashboard/agents/${view.id}/default`)
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .header('x-csrf-token', tokens.create(csrfSecret))
+      .loginAs(user)
+
+    response.assertStatus(302)
+    response.assertFlashMessage(
+      'error',
+      'Verify the provider connection before making this profile the default'
+    )
+  })
+
+  test('keeps one default profile per tenant', async ({ assert }) => {
+    const { run } = await createTenantWithUser()
+    const service = new AgentProfilesService(
+      new AgentProfileConnectionService(new FakeOutboundHttpClient())
+    )
+
+    const first = await run(() => service.create({ ...profileInput, name: 'First' }))
+    const second = await run(() => service.create({ ...profileInput, name: 'Second' }))
+
+    const profiles = await run(() => AgentProfile.query().orderBy('id', 'asc'))
+    assert.deepEqual(
+      profiles.map((profile) => [profile.publicId, Boolean(profile.isDefault)]),
+      [
+        [first.id, false],
+        [second.id, true],
+      ]
+    )
+  })
+
   test('stores the provider key encrypted and returns only safe profile metadata', async ({
     assert,
   }) => {

@@ -23,8 +23,10 @@ export default class extends BaseSchema {
       table.timestamp('updated_at').nullable()
 
       table.index('tenant_id')
-      table.index(['tenant_id', 'is_default'])
     })
+    this.schema.raw(
+      'create unique index agent_profiles_one_default_per_tenant on agent_profiles (tenant_id) where is_default'
+    )
   }
 
   async down() {

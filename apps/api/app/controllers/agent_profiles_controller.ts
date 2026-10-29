@@ -1,9 +1,11 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { errors as vineErrors } from '@vinejs/vine'
 import { AgentProfileConnectionError } from '#services/agent_profile_connection_service'
 import AgentProfileConnectionService from '#services/agent_profile_connection_service'
 import AgentProfilesService, {
   AgentCredentialEncryptionError,
   AgentProfileInUseError,
+  AgentProfileValidationError,
 } from '#services/agent_profiles_service'
 import type { SaveAgentProfileInput } from '#services/agent_profiles_service'
 import { agentProfileOptions } from '#services/agent_profile_catalog'
@@ -20,7 +22,9 @@ function profileFailureMessage(error: unknown): string | null {
   if (error instanceof AgentCredentialEncryptionError) {
     return 'Secure provider-key storage is not configured for this environment.'
   }
-  if (error instanceof AgentProfileInUseError) return error.message
+  if (error instanceof AgentProfileInUseError || error instanceof AgentProfileValidationError) {
+    return error.message
+  }
   return null
 }
 
@@ -58,9 +62,14 @@ export default class AgentProfilesController {
   }
 
   async store({ request, response, session }: HttpContext) {
-    const payload = (await request.validateUsing(
-      createAgentProfileValidator
-    )) as SaveAgentProfileInput
+    let payload: SaveAgentProfileInput
+    try {
+      payload = (await request.validateUsing(createAgentProfileValidator)) as SaveAgentProfileInput
+    } catch (error) {
+      if (!(error instanceof vineErrors.E_VALIDATION_ERROR)) throw error
+      session.flashValidationErrors(error, false)
+      return response.redirect().back()
+    }
     try {
       const profile = await new AgentProfilesService().create(payload)
       session.flash(
@@ -79,9 +88,14 @@ export default class AgentProfilesController {
   }
 
   async update({ params, request, response, session }: HttpContext) {
-    const payload = (await request.validateUsing(
-      updateAgentProfileValidator
-    )) as SaveAgentProfileInput
+    let payload: SaveAgentProfileInput
+    try {
+      payload = (await request.validateUsing(updateAgentProfileValidator)) as SaveAgentProfileInput
+    } catch (error) {
+      if (!(error instanceof vineErrors.E_VALIDATION_ERROR)) throw error
+      session.flashValidationErrors(error, false)
+      return response.redirect().back()
+    }
     try {
       const profile = await new AgentProfilesService().update(params.id, payload)
       session.flash(
@@ -100,7 +114,14 @@ export default class AgentProfilesController {
   }
 
   async setDefault({ params, response, session }: HttpContext) {
-    await new AgentProfilesService().setDefault(params.id)
+    try {
+      await new AgentProfilesService().setDefault(params.id)
+    } catch (error) {
+      const message = profileFailureMessage(error)
+      if (!message) throw error
+      session.flash('error', message)
+      return response.redirect().back()
+    }
     session.flash('success', 'Default agent updated')
     return response.redirect().toRoute('dashboard.agents.index')
   }
@@ -119,7 +140,13 @@ export default class AgentProfilesController {
   }
 
   async testConnection({ request, response }: HttpContext) {
-    const payload = await request.validateUsing(testAgentProfileConnectionValidator)
+    let payload
+    try {
+      payload = await request.validateUsing(testAgentProfileConnectionValidator)
+    } catch (error) {
+      if (!(error instanceof vineErrors.E_VALIDATION_ERROR)) throw error
+      return response.unprocessableEntity({ errors: error.messages })
+    }
     try {
       await new AgentProfileConnectionService().verify(
         payload.agentId,
@@ -148,6 +175,9 @@ export default class AgentProfilesController {
             'We could not verify the saved provider connection. Replace the key and try again.',
           ],
         })
+      }
+      if (error instanceof AgentCredentialEncryptionError) {
+        return response.unprocessableEntity({ errors: [error.message] })
       }
       throw error
     }
