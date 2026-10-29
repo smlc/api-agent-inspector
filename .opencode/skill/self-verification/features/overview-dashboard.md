@@ -38,4 +38,3 @@ Preconditions:
 - The agent readiness KPI, readiness chart, monitored-APIs table and issues list are static mock data — do not assert them against database values.
 - The Evaluations and APIs monitored KPIs (value, sub-text, trend, badge) and the recent-evaluations table reflect real tenant-scoped data.
 - The chart is an inline SVG exposed as an img with an accessible name; assert it by role/name, not by pixels.
-

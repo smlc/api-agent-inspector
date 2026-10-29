@@ -40,4 +40,3 @@ Preconditions:
 - The hamburger and overlay render only at narrow widths (the flow sets a 480px viewport); at 1440px the sidebar is always visible and nav-open is absent.
 - The mobile overlay covers the sidebar's center; click the overlay at a corner position, never its center.
 - Do not drive the shell through port 3333 (the user's reserved server); it can be a stale build.
-

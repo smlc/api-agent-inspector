@@ -37,4 +37,3 @@ Preconditions:
 - Renders only with >= 1 API and 0 evaluations; create an API (not an evaluation) first.
 - The banner appears only when the apiCreated flash is present and dismisses on click (client state only).
 - The API card shows the most recent API and the docs URL entered when it was created.
-

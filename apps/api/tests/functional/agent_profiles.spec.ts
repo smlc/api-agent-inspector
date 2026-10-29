@@ -1,0 +1,268 @@
+import { test } from '@japa/runner'
+import testUtils from '@adonisjs/core/services/test_utils'
+import Tokens from 'csrf'
+import { decryptSecret } from '@api-agent-inspector/credential-crypto'
+import Api from '#models/api'
+import AgentProfile from '#models/agent_profile'
+import AgentProfileCredential from '#models/agent_profile_credential'
+import Evaluation from '#models/evaluation'
+import AgentProfileConnectionService from '#services/agent_profile_connection_service'
+import { AgentProfileConnectionError } from '#services/agent_profile_connection_service'
+import CreateEvaluationService from '#services/create_evaluation_service'
+import AgentProfilesService from '#services/agent_profiles_service'
+import { AgentProfileInUseError } from '#services/agent_profiles_service'
+import { validSharedPins } from '#tests/helpers/evaluation_payload'
+import { createTenantWithUser } from '#tests/helpers/tenancy'
+import {
+  OutboundHttpClient,
+  type OutboundHttpRequest,
+  type OutboundHttpResponse,
+} from '#clients/outbound_http_client'
+import env from '#start/env'
+
+class FakeOutboundHttpClient extends OutboundHttpClient {
+  constructor(private readonly status = 200) {
+    super()
+  }
+
+  async request(_input: OutboundHttpRequest): Promise<OutboundHttpResponse> {
+    return { status: this.status, ok: this.status >= 200 && this.status < 300 }
+  }
+}
+
+const profileInput = {
+  name: 'Codex · GPT-5',
+  agentId: 'codex' as const,
+  provider: 'openai' as const,
+  model: 'gpt-5',
+  reasoningEffort: 'high',
+  apiKey: 'sk-test-provider-key-1234',
+  isDefault: true,
+}
+const tokens = new Tokens()
+
+function pagePayload(html: string) {
+  const match = html.match(/<script[^>]*data-page="app"[^>]*>([\s\S]*?)<\/script>/)
+  if (!match) throw new Error('Inertia page payload not found in response')
+  return JSON.parse(match[1]) as { component: string; props: Record<string, unknown> }
+}
+
+test.group('Agent profiles', (group) => {
+  group.each.setup(() => testUtils.db().migrate())
+
+  test('redirects guests away from the Agents page', async ({ client }) => {
+    const response = await client.get('/dashboard/agents').redirects(0)
+
+    response.assertStatus(302)
+    response.assertHeader('location', '/login')
+  })
+
+  test('renders the empty Agents state for the current tenant', async ({ client, assert }) => {
+    const { user } = await createTenantWithUser()
+    const response = await client.get('/dashboard/agents').loginAs(user)
+
+    response.assertStatus(200)
+    const page = pagePayload(response.text())
+    assert.equal(page.component, 'dashboard/agents/index')
+    assert.deepEqual(page.props.profiles, [])
+  })
+
+  test('does not echo a rejected provider key from the connection test endpoint', async ({
+    client,
+    assert,
+  }) => {
+    const { user } = await createTenantWithUser()
+    const csrfSecret = tokens.secretSync()
+    const apiKey = 'sk-never-return-this-test-key'
+    const response = await client
+      .post('/dashboard/agents/test-connection')
+      .withSession({ 'csrf-secret': csrfSecret })
+      .header('x-csrf-token', tokens.create(csrfSecret))
+      .json({ agentId: 'codex', provider: 'anthropic', apiKey })
+      .loginAs(user)
+
+    response.assertStatus(422)
+    assert.notInclude(response.text(), apiKey)
+    assert.include(response.text(), 'We could not verify that provider key')
+  })
+
+  test('stores the provider key encrypted and returns only safe profile metadata', async ({
+    assert,
+  }) => {
+    const { run } = await createTenantWithUser()
+    const service = new AgentProfilesService(
+      new AgentProfileConnectionService(new FakeOutboundHttpClient())
+    )
+
+    const profile = await run(() => service.create(profileInput))
+    const credential = await run(() => AgentProfileCredential.query().firstOrFail())
+    const envelope = JSON.parse(credential.encryptedSecret)
+
+    assert.equal(profile.status, 'ready')
+    assert.equal(profile.keySuffix, '1234')
+    assert.notInclude(JSON.stringify(profile), profileInput.apiKey)
+    assert.notInclude(credential.encryptedSecret, profileInput.apiKey)
+    assert.isTrue(credential.credentialRef.startsWith('agentcred_'))
+    assert.equal(
+      await decryptSecret(envelope, env.get('AGENT_CREDENTIAL_ENCRYPTION_KEY')!),
+      profileInput.apiKey
+    )
+  })
+
+  test('renders saved profile metadata without returning the provider key', async ({
+    client,
+    assert,
+  }) => {
+    const { user, run } = await createTenantWithUser()
+    const service = new AgentProfilesService(
+      new AgentProfileConnectionService(new FakeOutboundHttpClient())
+    )
+    await run(() => service.create(profileInput))
+
+    const response = await client.get('/dashboard/agents').loginAs(user)
+    const page = pagePayload(response.text())
+    const serialized = JSON.stringify(page.props)
+
+    response.assertStatus(200)
+    assert.deepEqual(
+      (page.props.profiles as Array<Record<string, unknown>>)[0].name,
+      profileInput.name
+    )
+    assert.notInclude(serialized, profileInput.apiKey)
+  })
+
+  test('rejects invalid provider credentials without creating a profile', async ({
+    assert,
+    db,
+  }) => {
+    const { run } = await createTenantWithUser()
+    const service = new AgentProfilesService(
+      new AgentProfileConnectionService(new FakeOutboundHttpClient(401))
+    )
+
+    await assert.rejects(() => run(() => service.create(profileInput)), AgentProfileConnectionError)
+    await db.assertCount('agent_profiles', 0)
+    await db.assertCount('agent_profile_credentials', 0)
+  })
+
+  test('keeps profiles isolated by tenant', async ({ assert }) => {
+    const first = await createTenantWithUser('first@acme.com')
+    const second = await createTenantWithUser('second@acme.com')
+    const service = new AgentProfilesService(
+      new AgentProfileConnectionService(new FakeOutboundHttpClient())
+    )
+
+    await first.run(() => service.create(profileInput))
+    const firstProfiles = await first.run(() => service.list())
+    const secondProfiles = await second.run(() => service.list())
+
+    assert.lengthOf(firstProfiles, 1)
+    assert.lengthOf(secondProfiles, 0)
+  })
+
+  test('selects a saved profile for an evaluation without copying its key into the snapshot', async ({
+    assert,
+  }) => {
+    const { user, run } = await createTenantWithUser()
+    const service = new AgentProfilesService(
+      new AgentProfileConnectionService(new FakeOutboundHttpClient())
+    )
+    const { api, profile } = await run(async () => {
+      const createdApi = await Api.create({
+        name: 'Acme Payments',
+        docsUrl: 'https://docs.acme.com',
+      })
+      const view = await service.create(profileInput)
+      const createdProfile = await AgentProfile.query().where('publicId', view.id).firstOrFail()
+      return { api: createdApi, profile: createdProfile }
+    })
+
+    await run(() =>
+      new CreateEvaluationService().handle(
+        {
+          apiId: api.publicId,
+          agentIds: ['codex'],
+          agentProfileIds: [profile.publicId],
+          areaIds: ['core'],
+          shared: validSharedPins,
+          authentication: { method: 'bearer_token' },
+          sandbox: { url: 'https://sandbox.acme.com' },
+        },
+        user.id
+      )
+    )
+
+    await run(async () => {
+      const evaluation = await Evaluation.query().firstOrFail()
+      const snapshot =
+        typeof evaluation.configurationSnapshot === 'string'
+          ? JSON.parse(evaluation.configurationSnapshot)
+          : evaluation.configurationSnapshot
+      const serializedSnapshot = JSON.stringify(snapshot)
+      assert.include(serializedSnapshot, '"source":"agent_profile"')
+      assert.deepEqual(snapshot.agentProfiles, [
+        {
+          profileId: profile.publicId,
+          agentId: 'codex',
+          provider: 'openai',
+          model: 'gpt-5',
+          reasoningEffort: 'high',
+          credentialRef: profile.credentialRef,
+        },
+      ])
+      assert.notInclude(serializedSnapshot, profileInput.apiKey)
+      await assert.rejects(
+        () =>
+          service.update(profile.publicId, { ...profileInput, apiKey: 'new-provider-key-5678' }),
+        AgentProfileInUseError
+      )
+      await assert.rejects(() => service.remove(profile.publicId), AgentProfileInUseError)
+    })
+  })
+
+  test('keeps configured profiles out of evaluation selection until their harness is implemented', async ({
+    assert,
+    db,
+  }) => {
+    const { user, run } = await createTenantWithUser()
+    const service = new AgentProfilesService(
+      new AgentProfileConnectionService(new FakeOutboundHttpClient())
+    )
+    const { api, profile } = await run(async () => {
+      const createdApi = await Api.create({
+        name: 'Acme Payments',
+        docsUrl: 'https://docs.acme.com',
+      })
+      const createdProfile = await service.create({
+        ...profileInput,
+        name: 'Claude Code · Sonnet 4',
+        agentId: 'claude-code',
+        provider: 'anthropic',
+        model: 'claude-sonnet-4-20250514',
+        isDefault: false,
+      })
+      return { api: createdApi, profile: createdProfile }
+    })
+
+    assert.isFalse(profile.harnessAvailable)
+    await assert.rejects(
+      () =>
+        run(() =>
+          new CreateEvaluationService().handle(
+            {
+              apiId: api.publicId,
+              agentIds: ['claude-code'],
+              agentProfileIds: [profile.id],
+              areaIds: ['core'],
+              shared: validSharedPins,
+              authentication: { method: 'bearer_token' },
+              sandbox: { url: 'https://sandbox.acme.com' },
+            },
+            user.id
+          )
+        ),
+      /not available for evaluation/
+    )
+    await db.assertCount('evaluations', 0)
+  })
+})

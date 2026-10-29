@@ -1,4 +1,5 @@
 import { PostgresEvaluationRunRepository } from "../neon/postgres_evaluation_run_repository.js";
+import { PostgresAgentProfileCredentialReader } from "../neon/postgres_agent_profile_credential_reader.js";
 import { createBuiltinWorkerCatalog } from "../../catalog/index.js";
 import { EvaluationRunExecutor } from "../../run/index.js";
 import { EvaluationRunOrchestrator } from "../../run/orchestrator.js";
@@ -6,6 +7,7 @@ import { StaticEvaluationExecutionSpecificationResolver } from "../../run/specif
 import { DispatchWorkerClient } from "./dispatch_worker_client.js";
 import { CloudflareExecutionEnvironment } from "./cloudflare_execution_environment.js";
 import { R2ArtifactStore } from "./r2_artifact_store.js";
+import { AgentProfileCredentialProvider } from "./agent_profile_credential_provider.js";
 import type { CloudflareEvaluationWorkerEnvironment } from "./cloudflare_environment.js";
 
 export const createCloudflareWorkerAdapters = (
@@ -17,12 +19,17 @@ export const createCloudflareWorkerAdapters = (
   );
   const { taskCatalog, graderCatalog, harnesses, graders, credentials } =
     createBuiltinWorkerCatalog();
+  const profileCredentials = new AgentProfileCredentialProvider(
+    credentials,
+    new PostgresAgentProfileCredentialReader(env.HYPERDRIVE.connectionString),
+    env.AGENT_CREDENTIAL_ENCRYPTION_KEY,
+  );
 
   const orchestrator = new EvaluationRunOrchestrator({
     repository,
     execution,
     credentialInjector: execution,
-    credentials,
+    credentials: profileCredentials,
     artifacts: new R2ArtifactStore(env.EVIDENCE_BUCKET),
     harnesses,
     graders,

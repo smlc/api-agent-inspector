@@ -14,6 +14,7 @@ import type {
 export interface CreateEvaluationRequest {
   apiId: string;
   agentIds: EvaluationAgentId[];
+  agentProfileIds?: string[];
   areaIds: EvaluationAreaId[];
   shared: EvaluationSharedPins;
   authentication: {

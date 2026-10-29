@@ -205,6 +205,16 @@ describe("codex harness", () => {
       ]);
     });
 
+    it("pins the selected model and reasoning effort", () => {
+      expect(
+        buildCodexExecCommand({
+          instructionsPath: "/workspace/TASK.md",
+          model: "gpt-5",
+          reasoningEffort: "high",
+        }),
+      ).toContain("--model 'gpt-5' --config 'model_reasoning_effort=high'");
+    });
+
     it("puts a path with spaces into one argument", () => {
       const path = "/workspace/my app/TASK file.md";
       const command = buildCodexExecCommand({ instructionsPath: path });

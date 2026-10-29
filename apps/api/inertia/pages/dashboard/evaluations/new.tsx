@@ -13,10 +13,19 @@ type ApiSummary = {
   docsUrl: string
 }
 
-interface AgentOption {
+type AgentOption = Record<string, import('@adonisjs/core/types/transformers').JSONDataTypes> & {
   id: string
   name: string
   vendor: string
+  harnessAvailable: boolean
+  agentId: string
+  provider: string
+  providerName: string
+  model: string
+  modelName: string
+  reasoningEffort: string
+  isDefault: boolean
+  status: 'ready' | 'needs_setup'
 }
 
 interface AreaOption {
@@ -25,12 +34,6 @@ interface AreaOption {
   description: string
   icon: IconName
 }
-
-const agents: AgentOption[] = [
-  { id: 'codex', name: 'Codex', vendor: 'OpenAI' },
-  { id: 'claude-code', name: 'Claude Code', vendor: 'Anthropic' },
-  { id: 'opencode', name: 'OpenCode', vendor: 'Open source' },
-]
 
 const areas: AreaOption[] = [
   {
@@ -102,6 +105,19 @@ function AgentLogo({ id, size = 44 }: { id: string; size?: number }) {
 
 const scenarioMaxLength = 2000
 
+function toggleProfile(list: string[], id: string, profiles: AgentOption[]): string[] {
+  if (list.includes(id)) return list.filter((item) => item !== id)
+  const selectedProfile = profiles.find((profile) => profile.id === id)
+  if (!selectedProfile) return list
+  return [
+    ...list.filter(
+      (profileId) =>
+        profiles.find((profile) => profile.id === profileId)?.agentId !== selectedProfile.agentId
+    ),
+    id,
+  ]
+}
+
 function toggleId(list: string[], id: string): string[] {
   return list.includes(id) ? list.filter((item) => item !== id) : [...list, id]
 }
@@ -112,8 +128,23 @@ interface ConfigRow {
   mono?: boolean
 }
 
-export default function EvaluationNew({ api, csrfToken }: { api: ApiSummary; csrfToken: string }) {
-  const [selectedAgents, setSelectedAgents] = useState<string[]>(['codex'])
+export default function EvaluationNew({
+  api,
+  csrfToken,
+  profiles,
+}: {
+  api: ApiSummary
+  csrfToken: string
+  profiles: AgentOption[]
+}) {
+  const availableProfiles = profiles.filter(
+    (profile) => profile.harnessAvailable && profile.status === 'ready'
+  )
+  const defaultProfile =
+    availableProfiles.find((profile) => profile.isDefault) ?? availableProfiles[0]
+  const [selectedAgents, setSelectedAgents] = useState<string[]>(
+    defaultProfile ? [defaultProfile.id] : []
+  )
   const [selectedAreas, setSelectedAreas] = useState<string[]>(areas.map((area) => area.id))
   const [apiVersion, setApiVersion] = useState('2026-08')
   const [sdkName, setSdkName] = useState('@acme/payments')
@@ -129,6 +160,11 @@ export default function EvaluationNew({ api, csrfToken }: { api: ApiSummary; csr
 
   const canStart =
     selectedAgents.length > 0 &&
+    selectedAgents.every((id) =>
+      profiles.some(
+        (profile) => profile.id === id && profile.status === 'ready' && profile.harnessAvailable
+      )
+    ) &&
     selectedAreas.length > 0 &&
     (!webhooksSelected || webhookEvent.trim() !== '')
 
@@ -137,7 +173,10 @@ export default function EvaluationNew({ api, csrfToken }: { api: ApiSummary; csr
       '/dashboard/evaluations',
       {
         apiId: api.id,
-        agentIds: selectedAgents,
+        agentIds: selectedAgents
+          .map((profileId) => profiles.find((profile) => profile.id === profileId)?.agentId)
+          .filter((agentId): agentId is string => Boolean(agentId)),
+        agentProfileIds: selectedAgents,
         areaIds: selectedAreas,
         shared: buildSharedPins(apiVersion, sdkName, sdkVersion),
         authentication: {
@@ -212,8 +251,20 @@ export default function EvaluationNew({ api, csrfToken }: { api: ApiSummary; csr
                 <p className="eval-card-sub">Choose which coding agents should run the tests.</p>
               </div>
             </div>
+            {profiles.length === 0 && (
+              <p className="eval-card-sub">
+                Connect an agent profile before starting an evaluation.{' '}
+                <Link route="dashboard.agents.new">Add an agent</Link>
+              </p>
+            )}
+            {profiles.length > 0 && availableProfiles.length === 0 && (
+              <p className="eval-card-sub">
+                Your configured profiles are not runnable yet because their harnesses are not
+                available. <Link route="dashboard.agents.index">View agent profiles</Link>
+              </p>
+            )}
             <div className="eval-agent-grid">
-              {agents.map((agent) => {
+              {profiles.map((agent) => {
                 const selected = selectedAgents.includes(agent.id)
                 return (
                   <button
@@ -221,16 +272,23 @@ export default function EvaluationNew({ api, csrfToken }: { api: ApiSummary; csr
                     type="button"
                     className={`eval-agent${selected ? ' eval-agent--selected' : ''}`}
                     aria-pressed={selected}
-                    onClick={() => setSelectedAgents(toggleId(selectedAgents, agent.id))}
+                    disabled={!agent.harnessAvailable || agent.status !== 'ready'}
+                    onClick={() =>
+                      setSelectedAgents(toggleProfile(selectedAgents, agent.id, profiles))
+                    }
                   >
                     <span className="eval-agent-check" aria-hidden="true">
                       {selected && <Icon name="check" size={11} />}
                     </span>
                     <span className="eval-agent-logo">
-                      <AgentLogo id={agent.id} />
+                      <AgentLogo id={agent.agentId} />
                     </span>
                     <span className="eval-agent-name">{agent.name}</span>
-                    <span className="eval-agent-vendor">{agent.vendor}</span>
+                    <span className="eval-agent-vendor">
+                      {agent.harnessAvailable
+                        ? `${agent.providerName} · ${agent.modelName}`
+                        : 'Harness coming soon'}
+                    </span>
                   </button>
                 )
               })}
@@ -511,12 +569,12 @@ export default function EvaluationNew({ api, csrfToken }: { api: ApiSummary; csr
           <div className="eval-summary-section">
             <h3 className="eval-summary-label">Coding agents</h3>
             <ul className="eval-summary-list">
-              {agents
+              {profiles
                 .filter((agent) => selectedAgents.includes(agent.id))
                 .map((agent) => (
                   <li key={agent.id} className="eval-summary-item">
                     <span className="eval-summary-item-logo">
-                      <AgentLogo id={agent.id} size={20} />
+                      <AgentLogo id={agent.agentId} size={20} />
                     </span>
                     {agent.name}
                   </li>

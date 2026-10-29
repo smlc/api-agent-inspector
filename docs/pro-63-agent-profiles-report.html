@@ -1,0 +1,1393 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PRO-63 — Agent profiles and Agents tab</title>
+    <style>
+      :root {
+        --canvas: #ffffff;
+        --paper: #f5f5f5;
+        --ash: #e5e5e5;
+        --smoke: #d4d4d4;
+        --charcoal: #171717;
+        --graphite: #262626;
+        --steel: #525252;
+        --fog: #737373;
+        --blue: #2563eb;
+        --blue-dark: #1e40af;
+        --blue-tint: #dbeaff;
+        --mint: #dcfce7;
+        --green: #16a34a;
+        --amber: #fef3c7;
+        --orange: #ea580c;
+        --red: #dc2626;
+        --radius: 12px;
+        --sans:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--charcoal);
+        font: 15px/1.6 var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      a {
+        color: var(--blue-dark);
+        text-decoration: none;
+      }
+      a:hover {
+        color: var(--blue);
+        text-decoration: underline;
+      }
+      code,
+      pre,
+      .mono {
+        font-family: var(--mono);
+      }
+      code {
+        padding: 2px 5px;
+        border: 1px solid var(--ash);
+        border-radius: 6px;
+        background: var(--paper);
+        font-size: 0.9em;
+        overflow-wrap: anywhere;
+      }
+      .page {
+        width: min(1160px, 100%);
+        margin: 0 auto;
+        padding: 40px 24px 80px;
+      }
+      .masthead,
+      .panel,
+      .toc {
+        border: 1px solid var(--ash);
+        border-radius: var(--radius);
+        background: var(--canvas);
+      }
+      .masthead {
+        padding: 32px;
+      }
+      .eyebrow {
+        margin: 0 0 12px;
+        color: var(--blue);
+        font: 600 11px/1.4 var(--mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(30px, 4vw, 42px);
+        line-height: 1.08;
+        letter-spacing: -0.035em;
+      }
+      .lede {
+        max-width: 78ch;
+        margin: 14px 0 0;
+        color: var(--steel);
+        font-size: 17px;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 22px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 4px 10px;
+        border: 1px solid var(--ash);
+        border-radius: 9999px;
+        background: var(--paper);
+        color: var(--graphite);
+        font: 11px/1.5 var(--mono);
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 9999px;
+        background: var(--fog);
+      }
+      .pill.blue .dot {
+        background: var(--blue);
+      }
+      .pill.green .dot {
+        background: var(--green);
+      }
+      .pill.amber .dot {
+        background: var(--orange);
+      }
+      .toc {
+        margin-top: 16px;
+        padding: 18px 24px;
+      }
+      .toc-label {
+        margin: 0 0 8px;
+        color: var(--fog);
+        font: 600 11px/1.5 var(--mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .toc ol {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px 26px;
+        margin: 0;
+        padding-left: 20px;
+      }
+      .toc li {
+        padding-right: 8px;
+      }
+      .toc a {
+        color: var(--steel);
+        font-size: 13px;
+      }
+      .panel {
+        margin-top: 16px;
+        padding: 26px 30px;
+        scroll-margin-top: 18px;
+      }
+      .panel h2 {
+        margin: 0 0 12px;
+        font-size: 23px;
+        line-height: 1.25;
+        letter-spacing: -0.02em;
+      }
+      .panel h3 {
+        margin: 22px 0 8px;
+        font-size: 16px;
+      }
+      .panel p {
+        margin: 9px 0;
+      }
+      .muted {
+        color: var(--fog);
+      }
+      .small {
+        color: var(--fog);
+        font-size: 12px;
+      }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .card {
+        min-width: 0;
+        padding: 17px 18px;
+        border: 1px solid var(--ash);
+        border-radius: 8px;
+        background: var(--canvas);
+      }
+      .card.soft {
+        background: var(--paper);
+      }
+      .card h3 {
+        margin: 0 0 6px;
+        font-size: 15px;
+      }
+      .card p {
+        margin: 0;
+        color: var(--steel);
+        font-size: 13px;
+      }
+      .callout {
+        margin: 14px 0;
+        padding: 13px 16px;
+        border-left: 3px solid var(--blue);
+        border-radius: 0 8px 8px 0;
+        background: var(--blue-tint);
+      }
+      .callout.warn {
+        border-color: var(--orange);
+        background: var(--amber);
+      }
+      .callout strong {
+        display: block;
+        margin-bottom: 2px;
+      }
+      .diagram-wrap {
+        margin-top: 16px;
+        padding: 12px;
+        overflow-x: auto;
+        border: 1px solid var(--ash);
+        border-radius: 8px;
+        background: #fcfcfc;
+      }
+      .diagram-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 760px;
+        height: auto;
+      }
+      .diagram-caption {
+        margin: 8px 3px 0;
+        color: var(--fog);
+        font-size: 12px;
+      }
+      .node {
+        fill: var(--canvas);
+        stroke: var(--smoke);
+        stroke-width: 1.5;
+        rx: 10;
+      }
+      .node.api {
+        fill: #eff6ff;
+        stroke: #93c5fd;
+      }
+      .node.store {
+        fill: #f0fdf4;
+        stroke: #86efac;
+      }
+      .node.worker {
+        fill: #f5f3ff;
+        stroke: #c4b5fd;
+      }
+      .node.external {
+        fill: #fff7ed;
+        stroke: #fdba74;
+      }
+      .node-title {
+        fill: var(--charcoal);
+        font: 600 15px var(--sans);
+      }
+      .node-sub {
+        fill: var(--steel);
+        font: 12px var(--sans);
+      }
+      .arrow {
+        fill: none;
+        stroke: var(--steel);
+        stroke-width: 1.6;
+        marker-end: url(#arrow);
+      }
+      .arrow.secure {
+        stroke: var(--blue);
+        marker-end: url(#arrowBlue);
+      }
+      .arrow-label {
+        fill: var(--graphite);
+        font: 12px var(--sans);
+      }
+      .lifeline {
+        stroke: var(--smoke);
+        stroke-width: 1;
+        stroke-dasharray: 5 5;
+      }
+      .sequence-line {
+        stroke: var(--steel);
+        stroke-width: 1.5;
+        marker-end: url(#arrow);
+      }
+      .sequence-secure {
+        stroke: var(--blue);
+        stroke-width: 1.8;
+        marker-end: url(#arrowBlue);
+      }
+      .step-dot {
+        fill: var(--blue);
+      }
+      .step-number {
+        fill: white;
+        font: 700 11px var(--sans);
+        text-anchor: middle;
+        dominant-baseline: central;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        margin-top: 12px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        padding: 11px 12px;
+        border-bottom: 1px solid var(--ash);
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        color: var(--fog);
+        font: 600 11px/1.4 var(--mono);
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+      td:first-child {
+        white-space: nowrap;
+      }
+      .verb {
+        color: var(--blue-dark);
+        font: 600 11px var(--mono);
+      }
+      pre {
+        margin: 12px 0;
+        padding: 17px 19px;
+        overflow-x: auto;
+        border: 1px solid var(--ash);
+        border-radius: 8px;
+        background: #fafafa;
+        color: var(--graphite);
+        font-size: 12px;
+        line-height: 1.55;
+      }
+      .security-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .security-row {
+        padding: 12px 14px;
+        border: 1px solid var(--ash);
+        border-radius: 8px;
+      }
+      .security-row b {
+        display: block;
+        margin-bottom: 3px;
+        font-size: 13px;
+      }
+      .security-row span {
+        color: var(--steel);
+        font-size: 12px;
+      }
+      .checklist {
+        padding-left: 20px;
+      }
+      .checklist li {
+        margin: 6px 0;
+      }
+      footer {
+        margin-top: 18px;
+        color: var(--fog);
+        font-size: 12px;
+        text-align: center;
+      }
+      @media (max-width: 760px) {
+        .page {
+          padding: 20px 14px 48px;
+        }
+        .masthead {
+          padding: 24px 20px;
+        }
+        .panel {
+          padding: 22px 18px;
+        }
+        .toc ol {
+          grid-template-columns: 1fr 1fr;
+        }
+        .grid-2,
+        .security-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media print {
+        body {
+          background: white;
+        }
+        .page {
+          max-width: none;
+          padding: 0;
+        }
+        .masthead,
+        .toc,
+        .panel {
+          break-inside: avoid;
+        }
+        .toc {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="masthead">
+        <p class="eyebrow">API Agent Inspector · Implementation brief</p>
+        <h1>Reusable agent profiles<br />and the Agents tab</h1>
+        <p class="lede">
+          A high-level guide to PRO-63: what changed for users, how agent
+          profiles connect to the evaluation pipeline, which API contracts are
+          involved, and where provider credentials travel.
+        </p>
+        <div class="meta">
+          <span class="pill blue"><span class="dot"></span>PRO-63</span>
+          <span class="pill green"><span class="dot"></span>Implemented</span>
+          <span class="pill"
+            ><span class="dot"></span>Dashboard + API + Worker</span
+          >
+          <span class="pill amber"
+            ><span class="dot"></span>Codex runnable today</span
+          >
+        </div>
+      </header>
+
+      <nav class="toc" aria-label="Report contents">
+        <p class="toc-label">In this report</p>
+        <ol>
+          <li><a href="#summary">Executive summary</a></li>
+          <li><a href="#user-flow">User experience</a></li>
+          <li><a href="#system">System interaction</a></li>
+          <li><a href="#sequence">End-to-end sequence</a></li>
+          <li><a href="#contract">API contract</a></li>
+          <li><a href="#data">Data and credential boundary</a></li>
+          <li><a href="#limits">Availability and remaining setup</a></li>
+          <li><a href="#verification">Verification</a></li>
+        </ol>
+      </nav>
+
+      <section class="panel" id="summary">
+        <h2>1. Executive summary</h2>
+        <p>
+          The Agents tab turns harness setup into a reusable workspace resource.
+          A user chooses a supported harness, provider, model, and reasoning
+          effort; enters their own provider API key; verifies it; and saves a
+          profile. The evaluation form then selects profiles rather than asking
+          users to re-enter agent configuration.
+        </p>
+        <div class="grid-2">
+          <div class="card soft">
+            <h3>What changed</h3>
+            <p>
+              Tenant-scoped profile CRUD, a connection test, a default profile,
+              profile-aware evaluation setup, and worker-side provider-key
+              resolution.
+            </p>
+          </div>
+          <div class="card soft">
+            <h3>What did not change</h3>
+            <p>
+              Target API credentials stay evaluation-scoped under PRO-62. Queue
+              messages still carry run identity only; the run configuration is
+              loaded from Neon.
+            </p>
+          </div>
+        </div>
+        <div class="callout">
+          <strong>One sentence</strong>
+          Save the agent setup once; each evaluation snapshots the chosen
+          profile metadata and an opaque credential reference, never the raw
+          provider key.
+        </div>
+      </section>
+
+      <section class="panel" id="user-flow">
+        <h2>2. User experience</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Agents library</h3>
+            <p>
+              Shows profile count, runnable count, default selection, saved
+              profile details, key suffix, readiness, and recent use. Add, edit,
+              set default, or remove profiles from this page.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Connect / edit profile</h3>
+            <p>
+              Captures profile name, harness, model provider, model, reasoning
+              effort, and provider key. The key is password-masked and not
+              returned after save.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Connection verification</h3>
+            <p>
+              The API makes a provider-specific HTTPS request through the
+              existing OutboundHttpClient port. A profile is saved only after
+              verification.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Evaluation setup</h3>
+            <p>
+              Lists saved profiles. One profile per harness can be selected in
+              an evaluation, and the selected profile is prefilled from the
+              tenant default when available.
+            </p>
+          </div>
+        </div>
+        <div class="diagram-wrap">
+          <svg
+            viewBox="0 0 1040 225"
+            role="img"
+            aria-label="User journey from the Agents tab to an evaluation run"
+          >
+            <defs>
+              <marker
+                id="arrow-user"
+                markerWidth="8"
+                markerHeight="8"
+                refX="7"
+                refY="4"
+                orient="auto"
+              >
+                <path d="M0,0 L8,4 L0,8 z" fill="#525252" />
+              </marker>
+            </defs>
+            <rect class="node api" x="24" y="54" width="205" height="104" />
+            <text class="node-title" x="48" y="91">Agents tab</text>
+            <text class="node-sub" x="48" y="116">Set up once</text>
+            <text class="node-sub" x="48" y="137">Verify + save key</text>
+            <rect class="node store" x="291" y="54" width="205" height="104" />
+            <text class="node-title" x="315" y="91">Saved profile</text>
+            <text class="node-sub" x="315" y="116">Harness · model</text>
+            <text class="node-sub" x="315" y="137">Provider · readiness</text>
+            <rect class="node" x="558" y="54" width="205" height="104" />
+            <text class="node-title" x="582" y="91">Evaluation setup</text>
+            <text class="node-sub" x="582" y="116">Choose ready profiles</text>
+            <text class="node-sub" x="582" y="137">Configure API task</text>
+            <rect class="node worker" x="825" y="54" width="190" height="104" />
+            <text class="node-title" x="849" y="91">Evaluation run</text>
+            <text class="node-sub" x="849" y="116">Same profile snapshot</text>
+            <text class="node-sub" x="849" y="137">Across every task</text>
+            <path
+              class="arrow"
+              d="M229 106 H285"
+              marker-end="url(#arrow-user)"
+            />
+            <path
+              class="arrow"
+              d="M496 106 H552"
+              marker-end="url(#arrow-user)"
+            />
+            <path
+              class="arrow"
+              d="M763 106 H819"
+              marker-end="url(#arrow-user)"
+            />
+            <text class="arrow-label" x="247" y="91">verify</text>
+            <text class="arrow-label" x="510" y="91">reuse</text>
+            <text class="arrow-label" x="774" y="91">run</text>
+          </svg>
+          <p class="diagram-caption">
+            The page is configuration and readiness—not a prompt-tuning surface.
+            Evaluation-specific task/API settings remain on the evaluation flow.
+          </p>
+        </div>
+      </section>
+
+      <section class="panel" id="system">
+        <h2>3. System interaction</h2>
+        <p class="muted">
+          The main architectural boundary stays intact: the control plane owns
+          profile and evaluation state; the Worker owns execution; credentials
+          cross into the Worker only by opaque reference.
+        </p>
+        <div class="diagram-wrap">
+          <svg
+            viewBox="0 0 1100 570"
+            role="img"
+            aria-label="System interaction map for agent profiles and evaluation runs"
+          >
+            <defs>
+              <marker
+                id="arrow-system"
+                markerWidth="8"
+                markerHeight="8"
+                refX="7"
+                refY="4"
+                orient="auto"
+              >
+                <path d="M0,0 L8,4 L0,8 z" fill="#525252" />
+              </marker>
+              <marker
+                id="arrow-system-blue"
+                markerWidth="8"
+                markerHeight="8"
+                refX="7"
+                refY="4"
+                orient="auto"
+              >
+                <path d="M0,0 L8,4 L0,8 z" fill="#2563eb" />
+              </marker>
+            </defs>
+            <rect class="node" x="30" y="38" width="220" height="105" />
+            <text class="node-title" x="52" y="73">Browser</text>
+            <text class="node-sub" x="52" y="98">
+              Agents + evaluation setup
+            </text>
+            <text class="node-sub" x="52" y="120">Raw key only at intake</text>
+
+            <rect class="node api" x="315" y="38" width="250" height="105" />
+            <text class="node-title" x="338" y="73">
+              AdonisJS control plane
+            </text>
+            <text class="node-sub" x="338" y="98">
+              Vine validation · provider test
+            </text>
+            <text class="node-sub" x="338" y="120">
+              Profile + snapshot services
+            </text>
+
+            <rect class="node store" x="650" y="38" width="250" height="105" />
+            <text class="node-title" x="673" y="73">Neon Postgres</text>
+            <text class="node-sub" x="673" y="98">agent_profiles</text>
+            <text class="node-sub" x="673" y="120">
+              encrypted profile credentials
+            </text>
+
+            <rect
+              class="node external"
+              x="945"
+              y="38"
+              width="130"
+              height="105"
+            />
+            <text class="node-title" x="960" y="73">Provider</text>
+            <text class="node-sub" x="960" y="98">key verification</text>
+
+            <rect class="node" x="30" y="245" width="220" height="105" />
+            <text class="node-title" x="52" y="280">Dispatch Worker</text>
+            <text class="node-sub" x="52" y="305">Queue ingress</text>
+            <text class="node-sub" x="52" y="327">IDs only</text>
+
+            <rect class="node" x="315" y="245" width="250" height="105" />
+            <text class="node-title" x="338" y="280">Cloudflare Queue</text>
+            <text class="node-sub" x="338" y="305">Run ID + tenant ID</text>
+            <text class="node-sub" x="338" y="327">No config or keys</text>
+
+            <rect
+              class="node worker"
+              x="650"
+              y="245"
+              width="250"
+              height="105"
+            />
+            <text class="node-title" x="673" y="280">Evaluation Worker</text>
+            <text class="node-sub" x="673" y="305">
+              Claim run · load snapshot
+            </text>
+            <text class="node-sub" x="673" y="327">
+              Decrypt by credentialRef
+            </text>
+
+            <rect
+              class="node worker"
+              x="315"
+              y="438"
+              width="250"
+              height="105"
+            />
+            <text class="node-title" x="338" y="473">
+              Sandbox + egress gateway
+            </text>
+            <text class="node-sub" x="338" y="498">Codex gets placeholder</text>
+            <text class="node-sub" x="338" y="520">
+              Gateway attaches real header
+            </text>
+
+            <rect
+              class="node external"
+              x="650"
+              y="438"
+              width="250"
+              height="105"
+            />
+            <text class="node-title" x="673" y="473">Model provider API</text>
+            <text class="node-sub" x="673" y="498">
+              OpenAI / Anthropic / Google
+            </text>
+            <text class="node-sub" x="673" y="520">
+              Real key never enters sandbox
+            </text>
+
+            <path
+              class="arrow"
+              d="M250 90 H309"
+              marker-end="url(#arrow-system)"
+            />
+            <text class="arrow-label" x="255" y="77">Inertia</text>
+            <path
+              class="arrow secure"
+              d="M565 78 H644"
+              marker-end="url(#arrow-system-blue)"
+            />
+            <text class="arrow-label" x="574" y="64">
+              ciphertext + metadata
+            </text>
+            <path
+              class="arrow"
+              d="M565 112 C720 204 223 194 140 239"
+              marker-end="url(#arrow-system)"
+            />
+            <text class="arrow-label" x="264" y="204">dispatch IDs</text>
+            <path
+              class="arrow"
+              d="M250 296 H309"
+              marker-end="url(#arrow-system)"
+            />
+            <text class="arrow-label" x="258" y="282">publish</text>
+            <path
+              class="arrow"
+              d="M565 296 H644"
+              marker-end="url(#arrow-system)"
+            />
+            <text class="arrow-label" x="575" y="282">consume</text>
+            <path
+              class="arrow secure"
+              d="M775 143 V238"
+              marker-end="url(#arrow-system-blue)"
+            />
+            <text class="arrow-label" x="785" y="198">
+              load run + encrypted key
+            </text>
+            <path
+              class="arrow secure"
+              d="M700 350 C650 397 527 400 478 432"
+              marker-end="url(#arrow-system-blue)"
+            />
+            <text class="arrow-label" x="530" y="398">
+              inject to DO, not container
+            </text>
+            <path
+              class="arrow secure"
+              d="M565 490 H644"
+              marker-end="url(#arrow-system-blue)"
+            />
+            <text class="arrow-label" x="574" y="476">
+              authenticated request
+            </text>
+          </svg>
+          <p class="diagram-caption">
+            The profile credential is encrypted in Neon, decrypted only in the
+            Evaluation Worker, then attached by the egress gateway to requests
+            for the selected provider host.
+          </p>
+        </div>
+      </section>
+
+      <section class="panel" id="sequence">
+        <h2>4. End-to-end sequence</h2>
+        <p>
+          Two moments are joined by one opaque credential reference: profile
+          setup, then later evaluation execution.
+        </p>
+        <div class="diagram-wrap">
+          <svg
+            viewBox="0 0 1400 785"
+            role="img"
+            aria-label="Sequence diagram from provider-key entry through a Codex model request and cleanup"
+          >
+            <defs>
+              <marker
+                id="arrow-sequence"
+                markerWidth="8"
+                markerHeight="8"
+                refX="7"
+                refY="4"
+                orient="auto"
+              >
+                <path d="M0,0 L8,4 L0,8 z" fill="#525252" />
+              </marker>
+              <marker
+                id="arrow-sequence-blue"
+                markerWidth="8"
+                markerHeight="8"
+                refX="7"
+                refY="4"
+                orient="auto"
+              >
+                <path d="M0,0 L8,4 L0,8 z" fill="#2563eb" />
+              </marker>
+            </defs>
+            <g>
+              <text class="node-title" x="50" y="31">Browser</text>
+              <text class="node-title" x="250" y="31">Control plane</text>
+              <text class="node-title" x="465" y="31">Neon</text>
+              <text class="node-title" x="655" y="31">Dispatch + Queue</text>
+              <text class="node-title" x="880" y="31">Evaluation Worker</text>
+              <text class="node-title" x="1100" y="31">Sandbox / DO</text>
+              <text class="node-title" x="1290" y="31">Provider API</text>
+              <line class="lifeline" x1="80" y1="45" x2="80" y2="745" />
+              <line class="lifeline" x1="290" y1="45" x2="290" y2="745" />
+              <line class="lifeline" x1="500" y1="45" x2="500" y2="745" />
+              <line class="lifeline" x1="710" y1="45" x2="710" y2="745" />
+              <line class="lifeline" x1="935" y1="45" x2="935" y2="745" />
+              <line class="lifeline" x1="1150" y1="45" x2="1150" y2="745" />
+              <line class="lifeline" x1="1330" y1="45" x2="1330" y2="745" />
+            </g>
+            <g>
+              <circle class="step-dot" cx="25" cy="86" r="11" />
+              <text class="step-number" x="25" y="86">1</text>
+              <line
+                class="sequence-line"
+                x1="80"
+                y1="86"
+                x2="282"
+                y2="86"
+                marker-end="url(#arrow-sequence)"
+              />
+              <text class="arrow-label" x="94" y="76">
+                Create profile: harness/provider/model + API key
+              </text>
+
+              <circle class="step-dot" cx="25" cy="132" r="11" />
+              <text class="step-number" x="25" y="132">2</text>
+              <line
+                class="sequence-line"
+                x1="290"
+                y1="132"
+                x2="1322"
+                y2="132"
+                marker-end="url(#arrow-sequence)"
+              />
+              <text class="arrow-label" x="506" y="122">
+                Test provider connection over HTTPS (key in header)
+              </text>
+
+              <circle class="step-dot" cx="25" cy="178" r="11" />
+              <text class="step-number" x="25" y="178">3</text>
+              <line
+                class="sequence-secure"
+                x1="290"
+                y1="178"
+                x2="492"
+                y2="178"
+                marker-end="url(#arrow-sequence-blue)"
+              />
+              <text class="arrow-label" x="316" y="168">
+                Encrypt key with AES-GCM; save profile + credentialRef
+              </text>
+
+              <circle class="step-dot" cx="25" cy="241" r="11" />
+              <text class="step-number" x="25" y="241">4</text>
+              <line
+                class="sequence-line"
+                x1="80"
+                y1="241"
+                x2="282"
+                y2="241"
+                marker-end="url(#arrow-sequence)"
+              />
+              <text class="arrow-label" x="102" y="231">
+                Start evaluation with agentProfileIds
+              </text>
+
+              <circle class="step-dot" cx="25" cy="287" r="11" />
+              <text class="step-number" x="25" y="287">5</text>
+              <line
+                class="sequence-secure"
+                x1="290"
+                y1="287"
+                x2="492"
+                y2="287"
+                marker-end="url(#arrow-sequence-blue)"
+              />
+              <text class="arrow-label" x="310" y="277">
+                Resolve profile; write immutable snapshot + runs + outbox
+              </text>
+
+              <circle class="step-dot" cx="25" cy="333" r="11" />
+              <text class="step-number" x="25" y="333">6</text>
+              <line
+                class="sequence-line"
+                x1="290"
+                y1="333"
+                x2="702"
+                y2="333"
+                marker-end="url(#arrow-sequence)"
+              />
+              <text class="arrow-label" x="378" y="323">
+                Dispatch evaluation/run IDs only
+              </text>
+
+              <circle class="step-dot" cx="25" cy="379" r="11" />
+              <text class="step-number" x="25" y="379">7</text>
+              <line
+                class="sequence-line"
+                x1="710"
+                y1="379"
+                x2="927"
+                y2="379"
+                marker-end="url(#arrow-sequence)"
+              />
+              <text class="arrow-label" x="752" y="369">
+                Queue message claims run
+              </text>
+
+              <circle class="step-dot" cx="25" cy="425" r="11" />
+              <text class="step-number" x="25" y="425">8</text>
+              <line
+                class="sequence-secure"
+                x1="935"
+                y1="425"
+                x2="508"
+                y2="425"
+                marker-end="url(#arrow-sequence-blue)"
+              />
+              <text class="arrow-label" x="610" y="415">
+                Load and validate persisted snapshot + encrypted credential by
+                tenant/ref
+              </text>
+
+              <circle class="step-dot" cx="25" cy="471" r="11" />
+              <text class="step-number" x="25" y="471">9</text>
+              <line
+                class="sequence-secure"
+                x1="935"
+                y1="471"
+                x2="1142"
+                y2="471"
+                marker-end="url(#arrow-sequence-blue)"
+              />
+              <text class="arrow-label" x="946" y="461">
+                Start container; register outbound header target
+              </text>
+
+              <circle class="step-dot" cx="25" cy="517" r="11" />
+              <text class="step-number" x="25" y="517">10</text>
+              <line
+                class="sequence-line"
+                x1="1150"
+                y1="517"
+                x2="1322"
+                y2="517"
+                marker-end="url(#arrow-sequence)"
+              />
+              <text class="arrow-label" x="1158" y="507">
+                Agent sends request with placeholder auth
+              </text>
+
+              <circle class="step-dot" cx="25" cy="563" r="11" />
+              <text class="step-number" x="25" y="563">11</text>
+              <line
+                class="sequence-secure"
+                x1="1330"
+                y1="563"
+                x2="1158"
+                y2="563"
+                marker-end="url(#arrow-sequence-blue)"
+              />
+              <text class="arrow-label" x="1161" y="553">
+                Gateway attaches real key; provider response returns
+              </text>
+
+              <circle class="step-dot" cx="25" cy="609" r="11" />
+              <text class="step-number" x="25" y="609">12</text>
+              <line
+                class="sequence-secure"
+                x1="935"
+                y1="609"
+                x2="1142"
+                y2="609"
+                marker-end="url(#arrow-sequence-blue)"
+              />
+              <text class="arrow-label" x="979" y="599">
+                Finally: clear gateway secret and destroy sandbox
+              </text>
+
+              <circle class="step-dot" cx="25" cy="655" r="11" />
+              <text class="step-number" x="25" y="655">13</text>
+              <line
+                class="sequence-line"
+                x1="935"
+                y1="655"
+                x2="492"
+                y2="655"
+                marker-end="url(#arrow-sequence)"
+              />
+              <text class="arrow-label" x="615" y="645">
+                Persist attempt outcome and evidence
+              </text>
+            </g>
+            <rect
+              x="36"
+              y="697"
+              width="1320"
+              height="38"
+              rx="8"
+              fill="#fef3c7"
+              stroke="#fcd34d"
+            />
+            <text class="arrow-label" x="55" y="721">
+              Security invariant: the actual provider key never enters Queue
+              messages, evaluation snapshots, the task prompt, sandbox
+              environment/files, or user-facing props.
+            </text>
+          </svg>
+          <p class="diagram-caption">
+            Profile setup verifies and persists a key once. Evaluation execution
+            resolves its encrypted row only after the Worker claims the specific
+            tenant-scoped run.
+          </p>
+        </div>
+      </section>
+
+      <section class="panel" id="contract">
+        <h2>5. API contract</h2>
+        <p class="muted">
+          These are authenticated dashboard/session routes. Mutating requests
+          use CSRF protection and tenant middleware. The pages are Inertia
+          responses; the connection test endpoints return small JSON responses.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Method + path</th>
+                <th>Request / response</th>
+                <th>Behavior</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="verb">GET</span> /dashboard/agents</td>
+                <td>
+                  Inertia component <code>dashboard/agents/index</code>; profile
+                  metadata and credential-storage readiness.
+                </td>
+                <td>Never includes raw key or credential ref.</td>
+              </tr>
+              <tr>
+                <td><span class="verb">GET</span> /dashboard/agents/new</td>
+                <td>
+                  Inertia component <code>dashboard/agents/form</code>;
+                  supported harness/provider/model options and CSRF token.
+                </td>
+                <td>New profile form; key input is blank.</td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="verb">POST</span>
+                  /dashboard/agents/test-connection
+                </td>
+                <td>
+                  <code>{ agentId, provider, apiKey }</code> →
+                  <code>{ verified: true }</code> or
+                  <code>422 { errors }</code>.
+                </td>
+                <td>
+                  Validates provider access; does not persist or echo key.
+                </td>
+              </tr>
+              <tr>
+                <td><span class="verb">POST</span> /dashboard/agents</td>
+                <td>
+                  <code
+                    >{ name, agentId, provider, model, reasoningEffort, apiKey,
+                    isDefault }</code
+                  >.
+                </td>
+                <td>
+                  Re-verifies key, encrypts it, writes profile + credential
+                  transactionally, redirects to the library.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="verb">GET</span> /dashboard/agents/:id/edit
+                </td>
+                <td>
+                  Safe profile metadata; saved key is absent. The form shows
+                  only its last four characters.
+                </td>
+                <td>Tenant-scoped; edit never decrypts to render.</td>
+              </tr>
+              <tr>
+                <td><span class="verb">PUT</span> /dashboard/agents/:id</td>
+                <td>
+                  Same profile fields; <code>apiKey</code> optional unless
+                  provider changes.
+                </td>
+                <td>
+                  Verifies replacement key before updating. Blocks key
+                  replacement during an active evaluation.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="verb">POST</span>
+                  /dashboard/agents/:id/test-connection
+                </td>
+                <td>
+                  No key in request; returns <code>{ verified: true }</code> or
+                  <code>422 { errors }</code>.
+                </td>
+                <td>
+                  Decrypts the saved key server-side for a provider check; never
+                  returns it.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="verb">POST</span> /dashboard/agents/:id/default
+                </td>
+                <td>No body.</td>
+                <td>
+                  Clears previous tenant default and marks this runnable profile
+                  default.
+                </td>
+              </tr>
+              <tr>
+                <td><span class="verb">DELETE</span> /dashboard/agents/:id</td>
+                <td>No body.</td>
+                <td>
+                  Deletes profile + encrypted credential; blocked while an
+                  active evaluation references it.
+                </td>
+              </tr>
+              <tr>
+                <td><span class="verb">POST</span> /dashboard/evaluations</td>
+                <td>
+                  Existing evaluation payload plus
+                  <code>agentProfileIds: string[]</code> and matching
+                  <code>agentIds</code>.
+                </td>
+                <td>
+                  Resolves tenant-owned profiles, rejects duplicate/unavailable
+                  harnesses, snapshots their settings and opaque refs. Legacy
+                  API callers may omit profile IDs.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Provider connection check</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Provider</th>
+                <th>Verification request</th>
+                <th>Authentication header</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>OpenAI</td>
+                <td><code>GET api.openai.com/v1/models</code></td>
+                <td><code>Authorization: Bearer …</code></td>
+              </tr>
+              <tr>
+                <td>Anthropic</td>
+                <td><code>GET api.anthropic.com/v1/models</code></td>
+                <td><code>x-api-key</code> plus the required version header</td>
+              </tr>
+              <tr>
+                <td>Google AI</td>
+                <td>
+                  <code
+                    >GET generativelanguage.googleapis.com/v1beta/models</code
+                  >
+                </td>
+                <td><code>x-goog-api-key</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Evaluation snapshot addition</h3>
+        <pre>
+{
+  "agentProfiles": [
+    {
+      "profileId": "agent_…",
+      "agentId": "codex",
+      "provider": "openai",
+      "model": "gpt-5",
+      "reasoningEffort": "high",
+      "credentialRef": "agentcred_…"
+    }
+  ]
+}</pre>
+        <p class="small">
+          The evaluation also records per-run credential provisioning metadata:
+          provider host/header, tenant/evaluation/run scope, and the opaque
+          reference. The key bytes themselves are not serialized.
+        </p>
+      </section>
+
+      <section class="panel" id="data">
+        <h2>6. Data and credential boundary</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Surface</th>
+                <th>Stored or passed data</th>
+                <th>Secret status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>agent_profiles</code></td>
+                <td>
+                  Tenant ID, public profile ID, harness, provider/model,
+                  reasoning effort, credential ref, last-four suffix,
+                  verification/default/last-used metadata.
+                </td>
+                <td>No key bytes.</td>
+              </tr>
+              <tr>
+                <td><code>agent_profile_credentials</code></td>
+                <td>
+                  Tenant/profile IDs, credential ref, AES-GCM envelope (IV +
+                  ciphertext).
+                </td>
+                <td>Encrypted key at rest in Neon.</td>
+              </tr>
+              <tr>
+                <td>Evaluation snapshot</td>
+                <td>
+                  Profile metadata + opaque credential ref; each run has an
+                  outbound-header injection target.
+                </td>
+                <td>No raw key.</td>
+              </tr>
+              <tr>
+                <td>Dispatch/Queue payload</td>
+                <td>
+                  Evaluation ID, run ID, internal run lookup ID, tenant ID,
+                  attempt.
+                </td>
+                <td>No profile config or key.</td>
+              </tr>
+              <tr>
+                <td>Sandbox</td>
+                <td>
+                  Task, repo, runtime, model settings; Codex receives a fixed
+                  placeholder key.
+                </td>
+                <td>Real provider key is absent from environment and files.</td>
+              </tr>
+              <tr>
+                <td>Egress gateway</td>
+                <td>
+                  Worker decrypts the profile key and installs an
+                  outbound-header rule for the provider host.
+                </td>
+                <td>
+                  Real key exists only in Worker/DO gateway memory/storage for
+                  the run; cleanup clears the injected rule.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="security-grid">
+          <div class="security-row">
+            <b>Encryption key</b
+            ><span
+              ><code>AGENT_CREDENTIAL_ENCRYPTION_KEY</code>, base64-encoded
+              32-byte key. Same value required by API and Evaluation Worker;
+              never committed.</span
+            >
+          </div>
+          <div class="security-row">
+            <b>Provider-specific auth</b
+            ><span
+              >OpenAI uses Authorization: Bearer; Anthropic uses x-api-key;
+              Google uses x-goog-api-key. Hosts are catalog-defined, not
+              user-controlled.</span
+            >
+          </div>
+          <div class="security-row">
+            <b>Tenant isolation</b
+            ><span
+              >Both profile models use tenant-scoped queries. Worker credential
+              lookup predicates on tenant ID + opaque credential
+              reference.</span
+            >
+          </div>
+          <div class="security-row">
+            <b>Key lifecycle</b
+            ><span
+              >Replacement and deletion are blocked while a non-terminal
+              evaluation references the profile. The key is retained for reuse
+              until profile deletion.</span
+            >
+          </div>
+        </div>
+        <div class="callout warn">
+          <strong>Separate credential flows</strong>
+          This feature stores a model-provider key on a reusable profile. The
+          target API’s customer credential is a different secret and remains
+          outside this work (PRO-62).
+        </div>
+      </section>
+
+      <section class="panel" id="limits">
+        <h2>7. Availability and remaining setup</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Runnable now</h3>
+            <p>
+              Codex + OpenAI. The profile’s model and reasoning effort are
+              passed to the Codex CLI. Provider credentials are resolved by the
+              Worker and attached through the egress gateway.
+            </p>
+          </div>
+          <div class="card soft">
+            <h3>Configuration-only today</h3>
+            <p>
+              Claude Code and OpenCode profiles can be configured and
+              provider-verified, but their Worker harness adapters are not
+              implemented yet. They show as coming soon and are disabled in
+              evaluation selection.
+            </p>
+          </div>
+        </div>
+        <div class="callout warn">
+          <strong>Before production use</strong>
+          Provision the same <code>AGENT_CREDENTIAL_ENCRYPTION_KEY</code> in
+          Railway’s <code>api</code> service and the Cloudflare Evaluation
+          Worker. No production secret or Worker deployment was changed for this
+          implementation.
+        </div>
+        <p>
+          The control-plane and Worker secrets must match to decrypt saved
+          credentials. Rotating the key requires re-encrypting stored profile
+          credentials before switching both environments.
+        </p>
+      </section>
+
+      <section class="panel" id="verification">
+        <h2>8. Verification</h2>
+        <ul class="checklist">
+          <li><strong>Build:</strong> pnpm build</li>
+          <li>
+            <strong>Quality gates:</strong> pnpm lint, pnpm typecheck, pnpm test
+          </li>
+          <li>
+            <strong>API tests:</strong> profile tenant isolation, encrypted
+            storage, key non-disclosure, provider failure, active-evaluation
+            guard, and snapshot reuse use a fake OutboundHttpClient.
+          </li>
+          <li>
+            <strong>Worker tests:</strong> decrypt by tenant-scoped reference,
+            fail closed when missing, preserve the existing mock credential
+            path, map model settings, and gateway cleanup.
+          </li>
+          <li>
+            <strong>Self-verification:</strong> authenticated library render,
+            setup form, and mobile viewport; screenshots and network/console
+            summaries are attached to PRO-63.
+          </li>
+        </ul>
+        <p class="small">
+          No real API key, real model call, or production deployment was used
+          during verification.
+        </p>
+      </section>
+
+      <footer>
+        PRO-63 · Agent profile management · Source of truth: repository
+        implementation and attached self-verification evidence
+      </footer>
+    </main>
+  </body>
+</html>

@@ -261,14 +261,14 @@ function renderMarkdown(map) {
           ]
             .filter(Boolean)
             .join(' ')
-          lines.push(`  ${index + 1}. \`${step.do}\` ${detail}`)
+          lines.push(`  ${index + 1}. \`${step.do}\`${detail ? ` ${detail}` : ''}`)
         }
       }
       lines.push('')
     }
   }
 
-  return `${lines.join('\n')}\n`
+  return `${lines.join('\n').trimEnd()}\n`
 }
 
 function renderToDisk(map) {
@@ -360,7 +360,7 @@ function renderFeatureMarkdown(feature, map) {
   for (const gotcha of gotchas) lines.push(`- ${gotcha}`)
   lines.push('')
 
-  return `${lines.join('\n')}\n`
+  return `${lines.join('\n').trimEnd()}\n`
 }
 
 function renderFeatureIndex(map) {

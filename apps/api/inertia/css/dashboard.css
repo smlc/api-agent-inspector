@@ -1501,6 +1501,15 @@
   background: var(--color-paper-mist);
 }
 
+.eval-agent:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.eval-agent:disabled:hover {
+  background: var(--surface-canvas);
+}
+
 .eval-agent--selected {
   border-color: var(--color-midnight-ink);
 }

@@ -26,6 +26,10 @@ export type AgentRunStatus = "completed" | "failed" | "timed_out" | "cancelled";
 
 export interface AgentRunInput {
   agentId: EvaluationAgentId;
+  agentProfile?: {
+    model: string;
+    reasoningEffort: string;
+  };
   taskKey: string;
   instructions: string;
   workingDirectory: string;
@@ -214,6 +218,14 @@ export function mapEnvironmentManifestToAgentRun(
   return {
     input: {
       agentId: manifest.agentId,
+      ...(manifest.agentProfile === undefined
+        ? {}
+        : {
+            agentProfile: {
+              model: manifest.agentProfile.model,
+              reasoningEffort: manifest.agentProfile.reasoningEffort,
+            },
+          }),
       taskKey: manifest.target.task.key,
       instructions: manifest.task.scenario,
       workingDirectory: paths.workingDirectory,

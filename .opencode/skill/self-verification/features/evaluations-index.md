@@ -42,4 +42,3 @@ Preconditions:
 - Run strip colours come from the latest attempt result: a graded partial is amber, a graded fail or timeout is red; queued and running runs show hollow or blue dots until results exist.
 - The page polls with an Inertia partial reload every 5 seconds while any evaluation is active.
 - The sidebar Evaluations link points at this page; the URL hash carries the API filter.
-

@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@api-agent-inspector/agents": "workspace:*",
+    "@api-agent-inspector/credential-crypto": "workspace:*",
     "@api-agent-inspector/execution": "workspace:*",
     "@api-agent-inspector/graders": "workspace:*",
     "@api-agent-inspector/shared": "workspace:*",

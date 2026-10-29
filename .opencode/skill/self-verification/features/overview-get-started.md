@@ -46,4 +46,3 @@ Preconditions:
 - The modal overlay sits behind the centered dialog; click the overlay at a corner position, not its center.
 - create-api is mutating and needs a fresh tenant with 0 APIs; re-run `verify.mjs auth` if it reports a precondition mismatch.
 - On success the page does not navigate; it flashes apiCreated and re-renders — assert the flash via `flash.apiCreated` (top-level, not under props), not the URL alone.
-

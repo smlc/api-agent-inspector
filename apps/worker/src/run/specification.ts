@@ -42,7 +42,9 @@ export interface EvaluationExecutionSpecification {
 }
 
 export interface EvaluationExecutionSpecificationResolver {
-  resolve(persistedRun: PersistedEvaluationRun): EvaluationExecutionSpecification;
+  resolve(
+    persistedRun: PersistedEvaluationRun,
+  ): EvaluationExecutionSpecification;
 }
 
 export interface AgentAvailability {
@@ -56,9 +58,7 @@ export interface EvaluationExecutionSpecificationInput {
   availableAgentIds: AgentAvailability;
 }
 
-export class StaticEvaluationExecutionSpecificationResolver
-  implements EvaluationExecutionSpecificationResolver
-{
+export class StaticEvaluationExecutionSpecificationResolver implements EvaluationExecutionSpecificationResolver {
   constructor(
     private readonly input: Omit<
       EvaluationExecutionSpecificationInput,
@@ -66,7 +66,9 @@ export class StaticEvaluationExecutionSpecificationResolver
     >,
   ) {}
 
-  resolve(persistedRun: PersistedEvaluationRun): EvaluationExecutionSpecification {
+  resolve(
+    persistedRun: PersistedEvaluationRun,
+  ): EvaluationExecutionSpecification {
     return resolveEvaluationExecutionSpecification({
       ...this.input,
       persistedRun,
@@ -175,6 +177,18 @@ function buildEnvironmentManifest(
   return {
     target,
     agentId,
+    ...(snapshot.agentProfiles === undefined
+      ? {}
+      : {
+          agentProfile: snapshot.agentProfiles
+            .filter((profile) => profile.agentId === agentId)
+            .map((profile) => ({
+              profileId: profile.profileId,
+              provider: profile.provider,
+              model: profile.model,
+              reasoningEffort: profile.reasoningEffort,
+            }))[0],
+        }),
     repository: { kind: "empty", workingDirectory: workspaceDirectory },
     task: {
       scenario: renderInstructions(
