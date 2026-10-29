@@ -22,7 +22,17 @@ import EvaluationRunStatusHistory from '#models/evaluation_run_status_history'
 import EvaluationStatusHistory from '#models/evaluation_status_history'
 import AgentProfile from '#models/agent_profile'
 import { TenantContext } from '#services/tenant_context'
-import { findAgentProfileOption } from '#services/agent_profile_catalog'
+import { findAgentProfileOption, isRunnableHarness } from '#services/agent_profile_catalog'
+
+export class EvaluationSelectionError extends Error {
+  constructor(
+    message: string,
+    readonly field: 'agentIds' | 'agentProfileIds'
+  ) {
+    super(message)
+    this.name = 'EvaluationSelectionError'
+  }
+}
 
 const taskKeysByArea: Record<EvaluationAreaId, string[]> = {
   core: ['core.create-resource'],
@@ -67,26 +77,48 @@ function pin(displayValue: string): ImmutableVersionPin {
 }
 
 export default class CreateEvaluationService {
+  constructor(
+    private readonly isHarnessRunnable: (agentId: string) => boolean = isRunnableHarness
+  ) {}
+
   async handle(payload: CreateEvaluationRequest, userId: number) {
     const api = await Api.findByOrFail('publicId', payload.apiId)
     const agentProfiles = payload.agentProfileIds
       ? await AgentProfile.query().whereIn('publicId', payload.agentProfileIds)
       : []
     if (payload.agentProfileIds && agentProfiles.length !== payload.agentProfileIds.length) {
-      throw new Error('One or more selected agent profiles are unavailable')
+      throw new EvaluationSelectionError(
+        'One or more selected agent profiles are unavailable',
+        'agentProfileIds'
+      )
     }
     const configuredAgentIds = agentProfiles.map((profile) => profile.agentId)
     if (new Set(configuredAgentIds).size !== configuredAgentIds.length) {
-      throw new Error('Only one profile per harness can be selected in an evaluation')
+      throw new EvaluationSelectionError(
+        'Only one profile per harness can be selected in an evaluation',
+        'agentProfileIds'
+      )
     }
     if (
       agentProfiles.length > 0 &&
       (configuredAgentIds.length !== payload.agentIds.length ||
         configuredAgentIds.some((agentId) => !payload.agentIds.includes(agentId)))
     ) {
-      throw new Error('Selected agent profiles do not match the requested agents')
+      throw new EvaluationSelectionError(
+        'Selected agent profiles do not match the requested agents',
+        'agentProfileIds'
+      )
     }
     const effectiveAgentIds = agentProfiles.length > 0 ? configuredAgentIds : payload.agentIds
+    const unavailableAgentIds = effectiveAgentIds.filter(
+      (agentId) => !this.isHarnessRunnable(agentId)
+    )
+    if (unavailableAgentIds.length > 0) {
+      throw new EvaluationSelectionError(
+        `Agent harness is not available for evaluation: ${unavailableAgentIds.join(', ')}`,
+        'agentIds'
+      )
+    }
     const taskKeys = [...new Set(payload.areaIds.flatMap((areaId) => taskKeysByArea[areaId]))]
 
     const tasks: EvaluationTaskSnapshot[] = taskKeys.map((key) => ({
@@ -125,8 +157,7 @@ export default class CreateEvaluationService {
         const profile = profileByAgentId.get(run.agentId)
         if (profile) {
           const option = findAgentProfileOption(profile.agentId, profile.provider)
-          if (!option?.runnable)
-            throw new Error('Selected agent harness is not available for evaluation')
+          if (!option) throw new Error('Agent profile configuration is unsupported')
           const profileExpiresAt = new Date(issuedAt.getTime() + agentProfileCredentialLifetimeMs)
           entries.push({
             authMethod: option.authMethod,

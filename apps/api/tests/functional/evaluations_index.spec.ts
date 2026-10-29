@@ -79,7 +79,7 @@ test.group('Evaluations index', (group) => {
 
     await run(async () => {
       const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
-      const { evaluation } = await new CreateEvaluationService().handle(
+      const { evaluation } = await new CreateEvaluationService(() => true).handle(
         input(api.publicId, { agentIds: ['codex', 'claude-code'], areaIds: ['core', 'sdk'] }),
         user.id
       )

@@ -108,3 +108,7 @@ export function findAgentProfileOption(agentId: string, provider: string) {
     (option) => option.agentId === agentId && option.provider === provider
   )
 }
+
+export function isRunnableHarness(agentId: string) {
+  return agentProfileOptions.some((option) => option.agentId === agentId && option.runnable)
+}

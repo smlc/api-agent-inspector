@@ -16,7 +16,7 @@ test.group('CreateEvaluationService', (group) => {
     await run(async () => {
       const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
 
-      const { evaluation, runs } = await new CreateEvaluationService().handle(
+      const { evaluation, runs } = await new CreateEvaluationService(() => true).handle(
         {
           apiId: api.publicId,
           agentIds: ['codex', 'claude-code'],
@@ -54,6 +54,33 @@ test.group('CreateEvaluationService', (group) => {
       assert.equal(persistedRuns[0].tenantId, user.tenantId)
       assert.equal(outboxMessages[0].tenantId, user.tenantId)
     })
+  })
+
+  test('rejects a harness that is not runnable before writing any rows', async ({ assert, db }) => {
+    const { user, run } = await createTenantWithUser()
+    const api = await run(() =>
+      Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    )
+
+    await assert.rejects(
+      () =>
+        run(() =>
+          new CreateEvaluationService().handle(
+            {
+              apiId: api.publicId,
+              agentIds: ['codex', 'claude-code'],
+              areaIds: ['core'],
+              shared: validSharedPins,
+              authentication: { method: 'bearer_token' },
+              sandbox: { url: 'https://sandbox.acme.com' },
+            },
+            user.id
+          )
+        ),
+      /Agent harness is not available for evaluation: claude-code/
+    )
+    await db.assertCount('evaluations', 0)
+    await db.assertCount('evaluation_runs', 0)
   })
 
   test('rolls back the whole evaluation when a run cannot be inserted', async ({ assert, db }) => {

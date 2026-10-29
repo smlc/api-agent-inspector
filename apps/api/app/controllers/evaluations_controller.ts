@@ -10,6 +10,7 @@ import EvaluationSummaryService from '#services/evaluation_summary_service'
 import ListEvaluationsService from '#services/list_evaluations_service'
 import ListRecentEvaluationsService from '#services/list_recent_evaluations_service'
 import SubmitEvaluationService from '#services/submit_evaluation_service'
+import { EvaluationSelectionError } from '#services/create_evaluation_service'
 import AgentProfilesService from '#services/agent_profiles_service'
 
 function asArray(value: unknown) {
@@ -65,9 +66,16 @@ export default class EvaluationsController {
       agentIds: asArray(data.agentIds),
       areaIds: asArray(data.areaIds),
     })
-    const { dispatchError } = await new SubmitEvaluationService().handle(payload, auth.user!.id)
+    let submission: Awaited<ReturnType<SubmitEvaluationService['handle']>>
+    try {
+      submission = await new SubmitEvaluationService().handle(payload, auth.user!.id)
+    } catch (error) {
+      if (!(error instanceof EvaluationSelectionError)) throw error
+      session.flash('error', error.message)
+      return response.redirect().back()
+    }
 
-    if (dispatchError) {
+    if (submission.dispatchError) {
       session.flash(
         'error',
         'Evaluation queued, but the dispatch worker could not be reached. It can be redispatched later.'
@@ -91,10 +99,16 @@ export default class EvaluationsController {
       }
       throw error
     }
-    const { evaluation, runs, dispatchError } = await new SubmitEvaluationService().handle(
-      payload,
-      auth.user!.id
-    )
+    let submission: Awaited<ReturnType<SubmitEvaluationService['handle']>>
+    try {
+      submission = await new SubmitEvaluationService().handle(payload, auth.user!.id)
+    } catch (error) {
+      if (!(error instanceof EvaluationSelectionError)) throw error
+      return response.unprocessableEntity({
+        errors: [{ field: error.field, message: error.message }],
+      })
+    }
+    const { evaluation, runs, dispatchError } = submission
 
     if (dispatchError) {
       return response.status(502).json({
