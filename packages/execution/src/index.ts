@@ -1,4 +1,5 @@
 import {
+  agentModelProviderIds,
   normalizeEvaluationTargetConfiguration,
   validateEvaluationTargetConfiguration,
 } from "@api-agent-inspector/shared";
@@ -201,7 +202,9 @@ export function validateEnvironmentManifest(
       );
       if (
         typeof value.agentProfile.provider !== "string" ||
-        !["openai", "anthropic", "google"].includes(value.agentProfile.provider)
+        !(agentModelProviderIds as readonly string[]).includes(
+          value.agentProfile.provider,
+        )
       ) {
         issues.push({
           field: "agentProfile.provider",
