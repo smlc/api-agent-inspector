@@ -1,8 +1,10 @@
 import {
+  agentModelProviderIds,
   normalizeEvaluationTargetConfiguration,
   validateEvaluationTargetConfiguration,
 } from "@api-agent-inspector/shared";
 import type {
+  AgentProfileRunSettings,
   CredentialInjectionTarget,
   EvaluationAgentId,
   EvaluationTargetConfiguration,
@@ -44,6 +46,7 @@ export interface EnvironmentCleanup {
 export interface EnvironmentManifest {
   target: EvaluationTargetConfiguration;
   agentId: EvaluationAgentId;
+  agentProfile?: AgentProfileRunSettings;
   repository: EnvironmentRepository;
   task: EnvironmentTask;
   nonSecretEnvironmentVariableNames: string[];
@@ -177,6 +180,34 @@ export function validateEnvironmentManifest(
   }
 
   validateText(value.agentId, "agentId", issues);
+  if (value.agentProfile !== undefined) {
+    if (!isRecord(value.agentProfile)) {
+      issues.push({ field: "agentProfile", message: "must be an object" });
+    } else {
+      validateText(
+        value.agentProfile.profileId,
+        "agentProfile.profileId",
+        issues,
+      );
+      validateText(value.agentProfile.model, "agentProfile.model", issues);
+      validateText(
+        value.agentProfile.reasoningEffort,
+        "agentProfile.reasoningEffort",
+        issues,
+      );
+      if (
+        typeof value.agentProfile.provider !== "string" ||
+        !(agentModelProviderIds as readonly string[]).includes(
+          value.agentProfile.provider,
+        )
+      ) {
+        issues.push({
+          field: "agentProfile.provider",
+          message: "must be a supported provider",
+        });
+      }
+    }
+  }
 
   if (!isRecord(value.repository)) {
     issues.push({ field: "repository", message: "must be an object" });
@@ -298,6 +329,9 @@ export function normalizeEnvironmentManifest(
   return {
     target: normalizeEvaluationTargetConfiguration(value.target),
     agentId: value.agentId,
+    ...(value.agentProfile === undefined
+      ? {}
+      : { agentProfile: { ...value.agentProfile } }),
     repository: normalizeRepository(value.repository),
     task: {
       scenario: value.task.scenario.trim(),

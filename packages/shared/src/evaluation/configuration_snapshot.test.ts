@@ -5,6 +5,7 @@ import {
   serializeEvaluationConfigurationSnapshot,
   validateEvaluationConfigurationSnapshot,
 } from "./configuration_snapshot.js";
+import type { EvaluationConfigurationSnapshot } from "./configuration_snapshot.js";
 import {
   completeConfigurationSnapshot,
   invalidConfigurationSnapshotFixtures,
@@ -17,7 +18,7 @@ describe("evaluation configuration snapshot", () => {
   });
 
   it("normalizes and serializes the snapshot", () => {
-    const snapshot = {
+    const snapshot: EvaluationConfigurationSnapshot = {
       ...completeConfigurationSnapshot,
       apiId: " api_123456789012345 ",
       scenario: "  Create a resource  ",
@@ -56,6 +57,45 @@ describe("evaluation configuration snapshot", () => {
     expect(decoded).toEqual(
       normalizeEvaluationConfigurationSnapshot(completeConfigurationSnapshot),
     );
+  });
+
+  it("stores profile configuration and opaque credential references without raw keys", () => {
+    const snapshot: EvaluationConfigurationSnapshot = {
+      ...completeConfigurationSnapshot,
+      agentProfiles: [
+        {
+          profileId: "agent_123456789012345",
+          agentId: "codex",
+          provider: "openai",
+          model: "gpt-5",
+          reasoningEffort: "high",
+          credentialRef: "agentcred_123456789012345",
+        },
+      ],
+    };
+
+    expect(validateEvaluationConfigurationSnapshot(snapshot)).toEqual([]);
+    expect(
+      JSON.stringify(normalizeEvaluationConfigurationSnapshot(snapshot)),
+    ).not.toContain("api-key-value");
+  });
+
+  it("rejects duplicate profile selections for one harness", () => {
+    const profiles = ["first", "second"].map((profileId) => ({
+      profileId,
+      agentId: "codex",
+      provider: "openai",
+      model: "gpt-5",
+      reasoningEffort: "high",
+      credentialRef: `agentcred_${profileId}`,
+    }));
+
+    expect(
+      validateEvaluationConfigurationSnapshot({
+        ...completeConfigurationSnapshot,
+        agentProfiles: profiles,
+      }).map((issue) => issue.field),
+    ).toContain("agentProfiles[1].agentId");
   });
 
   it("treats an empty scenario as null", () => {

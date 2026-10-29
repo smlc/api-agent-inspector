@@ -96,7 +96,7 @@ test.group('Create evaluation', (group) => {
       .form({
         _csrf: tokens.create(csrfSecret),
         apiId: api.publicId,
-        agentIds: ['codex', 'claude-code'],
+        agentIds: ['codex'],
         areaIds: ['core', 'webhooks'],
         shared: validSharedPins,
         authentication: { method: 'bearer_token' },
@@ -110,27 +110,22 @@ test.group('Create evaluation', (group) => {
     response.assertHeader('location', '/dashboard/overview')
     response.assertFlashMessage('success', 'Evaluation queued')
     await db.assertCount('evaluations', 1)
-    await db.assertCount('evaluation_runs', 4)
+    await db.assertCount('evaluation_runs', 2)
     await db.assertCount('evaluation_status_history', 1)
-    await db.assertCount('evaluation_run_status_history', 4)
-    await db.assertCount('evaluation_outbox', 4)
+    await db.assertCount('evaluation_run_status_history', 2)
+    await db.assertCount('evaluation_outbox', 2)
 
     await run(async () => {
       const evaluation = await Evaluation.query().firstOrFail()
       assert.equal(evaluation.status, 'queued')
-      assert.equal(evaluation.runCount, 4)
+      assert.equal(evaluation.runCount, 2)
       assert.equal(evaluation.createdByUserId, user.id)
       assert.equal(evaluation.tenantId, user.tenantId)
 
       const runs = await EvaluationRun.query().orderBy('id', 'asc')
       assert.deepEqual(
         runs.map((evaluationRun) => `${evaluationRun.agentId}:${evaluationRun.taskKey}`),
-        [
-          'codex:core.create-resource',
-          'codex:webhooks.handle-event',
-          'claude-code:core.create-resource',
-          'claude-code:webhooks.handle-event',
-        ]
+        ['codex:core.create-resource', 'codex:webhooks.handle-event']
       )
 
       const evaluationStatus = await EvaluationStatusHistory.query().firstOrFail()
@@ -390,6 +385,38 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
   const createApi = (run: <T>(callback: () => T) => T) =>
     run(() => Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' }))
 
+  test('rejects an agent harness that is not available without a profile', async ({
+    client,
+    db,
+  }) => {
+    const { user, run } = await createTenantWithUser()
+    const api = await run(() =>
+      Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    )
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .post('/api/v1/evaluations')
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .header('x-csrf-token', tokens.create(csrfSecret))
+      .json({
+        apiId: api.publicId,
+        agentIds: ['claude-code'],
+        areaIds: ['core'],
+        shared: validSharedPins,
+        authentication: { method: 'bearer_token' },
+        sandbox: { url: 'https://sandbox.acme.com' },
+      })
+      .loginAs(user)
+
+    response.assertStatus(422)
+    response.assertBodyContains({
+      errors: [{ field: 'agentIds' }],
+    })
+    await db.assertCount('evaluations', 0)
+  })
+
   test('sends the created evaluation to the dispatch worker over the JSON API', async ({
     client,
     db,
@@ -406,8 +433,8 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
       .header('x-csrf-token', tokens.create(csrfSecret))
       .json({
         apiId: api.publicId,
-        agentIds: ['codex', 'claude-code'],
-        areaIds: ['core'],
+        agentIds: ['codex'],
+        areaIds: ['core', 'sdk'],
         shared: validSharedPins,
         authentication: { method: 'bearer_token' },
         sandbox: { url: 'https://sandbox.acme.com' },
@@ -490,8 +517,8 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
         .header('x-csrf-token', tokens.create(csrfSecret))
         .json({
           apiId: api.publicId,
-          agentIds: ['codex', 'claude-code'],
-          areaIds: ['core'],
+          agentIds: ['codex'],
+          areaIds: ['core', 'sdk'],
           shared: validSharedPins,
           authentication: { method: 'bearer_token' },
           sandbox: { url: 'https://sandbox.acme.com' },
@@ -654,8 +681,8 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
       const second = await new CreateEvaluationService().handle(
         {
           apiId: api.publicId,
-          agentIds: ['claude-code'],
-          areaIds: ['core'],
+          agentIds: ['codex'],
+          areaIds: ['sdk'],
           shared: validSharedPins,
           authentication: { method: 'bearer_token' },
           sandbox: { url: 'https://sandbox.acme.com' },

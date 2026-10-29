@@ -36,4 +36,3 @@ Preconditions:
 - Login lands on / (home), not the dashboard.
 - Wrong credentials re-render the form with an error; there is no distinct error route.
 - Prefer `verify.mjs auth` (signup) for a disposable session; `--login` is for a known account only.
-

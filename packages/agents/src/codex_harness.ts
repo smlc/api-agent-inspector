@@ -32,13 +32,25 @@ export function shellQuote(value: string): string {
 
 export function buildCodexExecCommand(input: {
   instructionsPath: string;
+  model?: string;
+  reasoningEffort?: string;
 }): string {
+  const profileFlags = [
+    ...(input.model ? ["--model", shellQuote(input.model)] : []),
+    ...(input.reasoningEffort
+      ? [
+          "--config",
+          shellQuote(`model_reasoning_effort=${input.reasoningEffort}`),
+        ]
+      : []),
+  ];
   return [
     `cat ${shellQuote(input.instructionsPath)}`,
     "|",
     codexExecutable,
     "exec",
     ...codexExecFlags,
+    ...profileFlags,
     "-",
   ].join(" ");
 }
@@ -99,7 +111,10 @@ export class CodexAgentHarness implements AgentHarness {
   async run(input: AgentRunInput): Promise<AgentRunResult> {
     const result: ExecResult = await input.execution.exec(
       input.environment,
-      buildCodexExecCommand({ instructionsPath: input.instructionsPath }),
+      buildCodexExecCommand({
+        instructionsPath: input.instructionsPath,
+        ...input.agentProfile,
+      }),
       {
         cwd: input.workingDirectory,
         env: {

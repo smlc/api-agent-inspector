@@ -2,7 +2,7 @@
 
 > AUTO-GENERATED from `feature-map.json` by `node .opencode/skill/self-verification/scripts/feature-map.mjs render`. Do not edit by hand.
 
-Canonical map: `feature-map.json` · routes: 11 · features: 9
+Canonical map: `feature-map.json` · routes: 18 · features: 10
 
 ## Routes
 
@@ -19,6 +19,13 @@ Canonical map: `feature-map.json` · routes: 11 · features: 9
 | `dashboard.evaluations.index` | GET | `/dashboard/evaluations` | `apps/api/inertia/pages/dashboard/evaluations/index.tsx` | yes | Evaluations list and API map: API filter (hash state), status tabs, evaluation table with run strip. Polls while runs are active. |
 | `dashboard.evaluations.new` | GET | `/dashboard/evaluations/new` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx` | yes | Evaluation setup form: choose agents, test areas, configuration, and scenario. Redirects to overview if the tenant has no API. |
 | `api.v1.evaluations.store` | POST | `/api/v1/evaluations` | — | yes | Programmatic evaluation creation for the current tenant. Returns 202 after the Dispatch Worker accepts the dispatch, with serialized evaluation + runs; 422 with field errors; 502 when the Dispatch Worker is unreachable. |
+| `dashboard.agents` | GET, POST | `/dashboard/agents` | `apps/api/inertia/pages/dashboard/agents/index.tsx` | yes | List the current tenant's saved agent profiles and their connection readiness; POST creates a profile after provider verification. |
+| `dashboard.agents.new` | GET | `/dashboard/agents/new` | `apps/api/inertia/pages/dashboard/agents/form.tsx` | yes | Create a reusable agent profile by selecting a harness/provider/model, entering an API key, and verifying the provider connection. |
+| `dashboard.agents.test.connection` | POST | `/dashboard/agents/test-connection` | — | yes | Validate a provider API key without persisting or returning it. |
+| `dashboard.agents.id.test.connection` | POST | `/dashboard/agents/:id/test-connection` | — | yes | Re-verify a saved profile's provider connection without returning its API key. |
+| `dashboard.agents.id.edit` | GET | `/dashboard/agents/:id/edit` | `apps/api/inertia/pages/dashboard/agents/form.tsx` | yes | Edit a tenant-owned agent profile; the saved API key is never loaded into page props. |
+| `dashboard.agents.id` | PUT, DELETE | `/dashboard/agents/:id` | — | yes | Update or remove a tenant-owned profile; active evaluations prevent credential deletion. |
+| `dashboard.agents.id.default` | POST | `/dashboard/agents/:id/default` | — | yes | Set a tenant-owned agent profile as the default for new evaluations. |
 
 ## Features
 
@@ -44,14 +51,14 @@ Canonical map: `feature-map.json` · routes: 11 · features: 9
 
 - `shell.sidebar.responsive-nav` — Open the mobile sidebar and dismiss it (read-only)
   1. `goto` path=/dashboard/overview
-  2. `setViewport` 
+  2. `setViewport`
   3. `assertVisible` target=@nav-open
   4. `click` target=@nav-open
   5. `assertVisible` target=@sidebar state=open
-  6. `screenshot` 
+  6. `screenshot`
   7. `click` target=@nav-close position={"x":460,"y":450}
   8. `assertHidden` target=@nav-close
-  9. `expectNoConsoleErrors` 
+  9. `expectNoConsoleErrors`
 
 ### Self-signup (`auth.signup`)
 
@@ -83,8 +90,8 @@ Canonical map: `feature-map.json` · routes: 11 · features: 9
   7. `fill` target=@password-confirmation value="verify-pass-123"
   8. `click` target=@submit
   9. `assertText` text="It works"
-  10. `screenshot` 
-  11. `expectNoConsoleErrors` 
+  10. `screenshot`
+  11. `expectNoConsoleErrors`
 
 ### Login (`auth.login`)
 
@@ -108,7 +115,7 @@ Canonical map: `feature-map.json` · routes: 11 · features: 9
   3. `fill` target=@password value="{{env:SELF_VERIFY_PASSWORD}}"
   4. `click` target=@submit
   5. `assertUrl` path=/
-  6. `expectNoConsoleErrors` 
+  6. `expectNoConsoleErrors`
 
 ### Overview — Get started (no API yet) (`overview.get-started`)
 
@@ -143,17 +150,17 @@ Canonical map: `feature-map.json` · routes: 11 · features: 9
   2. `assertVisible` target=@root
   3. `click` target=@add-first-api
   4. `assertVisible` target=@modal
-  5. `screenshot` 
+  5. `screenshot`
   6. `press` keys=Escape
   7. `assertHidden` target=@modal
-  8. `expectNoConsoleErrors` 
+  8. `expectNoConsoleErrors`
 - `overview.get-started.open-close-overlay` — Open the Create API modal and close it by clicking the overlay (read-only)
   1. `goto` path=/dashboard/overview
   2. `click` target=@add-first-api
   3. `assertVisible` target=@modal
   4. `click` target=@modal-overlay position={"x":12,"y":12}
   5. `assertHidden` target=@modal
-  6. `expectNoConsoleErrors` 
+  6. `expectNoConsoleErrors`
 - `overview.get-started.create-api` — Create an API through the modal (mutating)
   1. `goto` path=/dashboard/overview
   2. `click` target=@add-first-api
@@ -163,8 +170,8 @@ Canonical map: `feature-map.json` · routes: 11 · features: 9
   6. `assertUrl` path=/dashboard/overview
   7. `assertText` text="API created successfully"
   8. `expectInertia` path=flash.apiCreated
-  9. `screenshot` 
-  10. `expectNoConsoleErrors` 
+  9. `screenshot`
+  10. `expectNoConsoleErrors`
 
 ### Overview — First evaluation (API, no evaluations) (`overview.first-evaluation`)
 
@@ -187,8 +194,8 @@ Canonical map: `feature-map.json` · routes: 11 · features: 9
   1. `goto` path=/dashboard/overview
   2. `assertVisible` target=@api-card
   3. `assertVisible` target=@run-first
-  4. `screenshot` 
-  5. `expectNoConsoleErrors` 
+  4. `screenshot`
+  5. `expectNoConsoleErrors`
 
 ### Overview — Full dashboard (evaluations exist) (`overview.dashboard`)
 
@@ -212,25 +219,23 @@ Canonical map: `feature-map.json` · routes: 11 · features: 9
   1. `goto` path=/dashboard/overview
   2. `assertVisible` target=@chart
   3. `assertText` text="Recent evaluations"
-  4. `expectDb` 
-  5. `screenshot` 
-  6. `expectNoConsoleErrors` 
+  4. `expectDb`
+  5. `screenshot`
+  6. `expectNoConsoleErrors`
 
 ### Evaluation setup form (`evaluations.new`)
 
 - Route: `dashboard.evaluations.new`
-- Intent: Configure and start an evaluation: select coding agents, test areas, provide API/SDK/auth/sandbox details, optional webhook config, and a scenario. Live summary on the right.
+- Intent: Configure and start an evaluation: select saved agent profiles and test areas, provide API/SDK/auth/sandbox details, optional webhook config, and a scenario.
 - Verification page: `features/evaluations-new.md`
-- Preconditions: authenticated; tenant has >= 1 API
+- Preconditions: authenticated; tenant has >= 1 API; tenant has >= 1 ready agent profile
 - Entry: `.eval-page`
 
 | Element | Selector | Source | Stable | Description |
 | --- | --- | --- | --- | --- |
 | `page` | `.eval-page` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:159` | yes | Page root. |
 | `title` | `.eval-title` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:168` | yes | Heading 'Evaluation setup'. |
-| `agent-codex` | `.eval-agent` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:200` | yes | Toggle Codex. Selected by default. |
-| `agent-claude` | `.eval-agent` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:31` | yes | Toggle Claude Code. |
-| `agent-opencode` | `.eval-agent` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:32` | yes | Toggle OpenCode. |
+| `agent-profile` | `.eval-agent` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:230` | yes | Toggle a saved, verified agent profile. One profile per harness. |
 | `area-core` | `.eval-area:has-text("Core API integration")` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:38` | yes | Test area toggle. All areas selected by default. |
 | `area-webhooks` | `.eval-area:has-text("Webhooks")` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:55` | yes | Toggling this reveals the required webhook configuration block. Selected by default, so clicking hides it. |
 | `api-version` | `#eval-api-version` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:276` | yes | API version to test. |
@@ -256,11 +261,11 @@ Canonical map: `feature-map.json` · routes: 11 · features: 9
   5. `assertHidden` target=@webhook-toggle
   6. `click` target=@area-webhooks
   7. `assertVisible` target=@webhook-toggle
-  8. `click` target=@agent-claude
+  8. `click` target=@agent-profile
   9. `fill` target=@scenario value="Build a CLI that creates a payment and checks status."
   10. `assertText` text="Custom scenario provided"
-  11. `screenshot` 
-  12. `expectNoConsoleErrors` 
+  11. `screenshot`
+  12. `expectNoConsoleErrors`
 - `evaluations.new.start` — Start an evaluation and verify it is queued (mutating)
   1. `goto` path=/dashboard/evaluations/new
   2. `assertVisible` target=@start
@@ -268,12 +273,51 @@ Canonical map: `feature-map.json` · routes: 11 · features: 9
   4. `click` target=@start
   5. `assertUrl` path=/dashboard/overview
   6. `expectInertia` path=flash.success
-  7. `wait` 
-  8. `expectDb` 
-  9. `expectDb` 
-  10. `expectDb` 
-  11. `screenshot` 
-  12. `expectNoConsoleErrors` 
+  7. `wait`
+  8. `expectDb`
+  9. `expectDb`
+  10. `expectDb`
+  11. `screenshot`
+  12. `expectNoConsoleErrors`
+
+### Agent profiles (`agents.page`)
+
+- Route: `dashboard.agents`
+- Intent: Manage reusable agent harness/model profiles, verify bring-your-own provider keys, and choose profiles in evaluation setup.
+- Verification page: `features/agents-page.md`
+- Preconditions: authenticated; agent profile migrations applied
+- Entry: `.agents-page`
+
+| Element | Selector | Source | Stable | Description |
+| --- | --- | --- | --- | --- |
+| `page` | `.agents-page` | `apps/api/inertia/pages/dashboard/agents/index.tsx:40` | yes | Agent profile library page. |
+| `add-agent` | `.agents-heading .btn-primary` | `apps/api/inertia/pages/dashboard/agents/index.tsx:71` | yes | Opens the reusable profile setup form. |
+| `empty-state` | `.agents-empty-state` | `apps/api/inertia/pages/dashboard/agents/index.tsx:131` | yes | First profile onboarding state. |
+| `profile-form` | `.agents-page--form` | `apps/api/inertia/pages/dashboard/agents/form.tsx:103` | yes | Create or edit profile form. |
+| `provider-key` | `#agent-api-key` | `apps/api/inertia/pages/dashboard/agents/form.tsx:166` | yes | Password-masked provider key; edit screen leaves it blank unless replacing the saved value. |
+| `test-connection` | `.agents-test-button` | `apps/api/inertia/pages/dashboard/agents/form.tsx:169` | yes | Verifies a new key before profile save. |
+
+**Flows**
+
+- `agents.page.render` — Render agent profiles (read-only)
+  1. `goto` path=/dashboard/agents
+  2. `assertVisible` target=@page
+  3. `assertText` text="Agents"
+  4. `expectInertia` path=component
+  5. `screenshot`
+  6. `expectNoConsoleErrors`
+- `agents.page.open-setup` — Open the profile setup form (read-only)
+  1. `goto` path=/dashboard/agents/new
+  2. `assertVisible` target=@profile-form
+  3. `assertVisible` target=@provider-key
+  4. `screenshot`
+  5. `expectNoConsoleErrors`
+- `agents.page.mobile-render` — Render the profile library on mobile (read-only)
+  1. `goto` path=/dashboard/agents
+  2. `setViewport`
+  3. `assertVisible` target=@page
+  4. `screenshot`
+  5. `expectNoConsoleErrors`
 
 ### Programmatic evaluation API (`api.v1.evaluations`)
 
@@ -302,6 +346,5 @@ Canonical map: `feature-map.json` · routes: 11 · features: 9
   1. `goto` path=/dashboard/evaluations
   2. `assertVisible` target=@table
   3. `assertText` text="Evaluations"
-  4. `screenshot` 
-  5. `expectNoConsoleErrors` 
-
+  4. `screenshot`
+  5. `expectNoConsoleErrors`

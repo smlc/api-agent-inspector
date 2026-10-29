@@ -187,6 +187,34 @@ describe("resolveEvaluationExecutionSpecification", () => {
     });
   });
 
+  it("maps the selected profile model into the harness manifest without secret material", () => {
+    const specification = resolve(
+      persistedRun({
+        configurationSnapshot: {
+          ...snapshot,
+          agentProfiles: [
+            {
+              profileId: "agent_123456789012345",
+              agentId: "codex",
+              provider: "openai",
+              model: "gpt-5",
+              reasoningEffort: "high",
+              credentialRef: "agentcred_123456789012345",
+            },
+          ],
+        },
+      }),
+    );
+
+    expect(specification.manifest.agentProfile).toEqual({
+      profileId: "agent_123456789012345",
+      provider: "openai",
+      model: "gpt-5",
+      reasoningEffort: "high",
+    });
+    expect(JSON.stringify(specification.manifest)).not.toContain("provider-api-key");
+  });
+
   it("produces a specification with no credential fields anywhere", () => {
     const specification = resolve();
 

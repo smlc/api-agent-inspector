@@ -7,6 +7,84 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
+export class AgentProfileCredentialSchema extends BaseModel {
+  static $columns = [
+    'agentProfileId',
+    'createdAt',
+    'encryptedSecret',
+    'id',
+    'tenantId',
+    'updatedAt',
+  ] as const
+  $columns = AgentProfileCredentialSchema.$columns
+  @column()
+  declare agentProfileId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare encryptedSecret: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare tenantId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class AgentProfileSchema extends BaseModel {
+  static $columns = [
+    'agentId',
+    'connectionStatus',
+    'connectionVerifiedAt',
+    'createdAt',
+    'credentialRef',
+    'id',
+    'isDefault',
+    'keySuffix',
+    'lastUsedAt',
+    'model',
+    'name',
+    'provider',
+    'publicId',
+    'reasoningEffort',
+    'tenantId',
+    'updatedAt',
+  ] as const
+  $columns = AgentProfileSchema.$columns
+  @column()
+  declare agentId: string
+  @column()
+  declare connectionStatus: string
+  @column.dateTime()
+  declare connectionVerifiedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare credentialRef: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isDefault: boolean
+  @column()
+  declare keySuffix: string
+  @column.dateTime()
+  declare lastUsedAt: DateTime | null
+  @column()
+  declare model: string
+  @column()
+  declare name: string
+  @column()
+  declare provider: string
+  @column()
+  declare publicId: string
+  @column()
+  declare reasoningEffort: string | null
+  @column()
+  declare tenantId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class ApiSchema extends BaseModel {
   static $columns = [
     'createdAt',

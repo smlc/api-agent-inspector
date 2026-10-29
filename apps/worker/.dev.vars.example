@@ -1,1 +1,3 @@
 DISPATCH_SERVICE_TOKEN=dev-dispatch-token
+AGENT_CREDENTIAL_ENCRYPTION_KEY=replace-with-the-same-base64-key-used-by-the-api
+AGENT_CREDENTIAL_ENCRYPTION_KEY_ID=v1

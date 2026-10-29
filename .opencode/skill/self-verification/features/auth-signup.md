@@ -37,4 +37,3 @@ Preconditions:
 - Full name is optional; the form submits without it.
 - POST redirects to / (home), not the dashboard — assert the home landing ('It works'), not /dashboard/overview.
 - This flow saves the Playwright storage state for other authenticated flows; re-run it to get a fresh tenant when a flow's data preconditions no longer hold.
-

@@ -33,4 +33,3 @@ Preconditions:
 - Session-authenticated (cookie + CSRF), not an API-key surface; there is no UI entry point.
 - This feature has no UI flow in the map — verify it with curl + the session cookie, or a Japa functional test, plus a read of the created rows.
 - Response status depends on the Dispatch Worker: 202 when it accepts, 502 when unreachable.
-

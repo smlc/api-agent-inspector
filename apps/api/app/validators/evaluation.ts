@@ -50,6 +50,10 @@ const sharedPins = vine.object({
 export const createEvaluationValidator = vine.create({
   apiId: vine.string().trim().minLength(1).maxLength(30),
   agentIds: vine.array(vine.enum(evaluationAgentIds)).minLength(1),
+  agentProfileIds: vine
+    .array(vine.string().trim().minLength(1).maxLength(30))
+    .minLength(1)
+    .optional(),
   areaIds: vine.array(vine.enum(evaluationAreaIds)).minLength(1),
   shared: sharedPins,
   authentication: vine.object({

@@ -6,6 +6,7 @@ export const credentialProvisioningSources = [
   "provider_issued",
   "credential_broker",
   "mock",
+  "agent_profile",
 ] as const;
 export type CredentialProvisioningSource =
   (typeof credentialProvisioningSources)[number];

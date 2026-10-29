@@ -1,8 +1,10 @@
 import { nanoid } from 'nanoid'
+import { DateTime } from 'luxon'
 import logger from '@adonisjs/core/services/logger'
 import type {
   CreateEvaluationRequest,
   CredentialInjectionTarget,
+  AgentProfileSnapshot,
   EvaluationAreaId,
   EvaluationAuthMethod,
   EvaluationConfigurationSnapshot,
@@ -18,7 +20,19 @@ import EvaluationOutbox from '#models/evaluation_outbox'
 import EvaluationRun from '#models/evaluation_run'
 import EvaluationRunStatusHistory from '#models/evaluation_run_status_history'
 import EvaluationStatusHistory from '#models/evaluation_status_history'
+import AgentProfile from '#models/agent_profile'
 import { TenantContext } from '#services/tenant_context'
+import { findAgentProfileOption, isRunnableHarness } from '#services/agent_profile_catalog'
+
+export class EvaluationSelectionError extends Error {
+  constructor(
+    message: string,
+    readonly field: 'agentIds' | 'agentProfileIds'
+  ) {
+    super(message)
+    this.name = 'EvaluationSelectionError'
+  }
+}
 
 const taskKeysByArea: Record<EvaluationAreaId, string[]> = {
   core: ['core.create-resource'],
@@ -29,6 +43,7 @@ const taskKeysByArea: Record<EvaluationAreaId, string[]> = {
 
 const defaultGraderId = 'builtin.api-readiness'
 const credentialLifetimeMs = 15 * 60 * 1000
+const agentProfileCredentialLifetimeMs = 365 * 24 * 60 * 60 * 1000
 
 const outboundHeaderByAuthMethod: Record<
   EvaluationAuthMethod,
@@ -62,56 +77,148 @@ function pin(displayValue: string): ImmutableVersionPin {
 }
 
 export default class CreateEvaluationService {
+  constructor(
+    private readonly isHarnessRunnable: (agentId: string) => boolean = isRunnableHarness
+  ) {}
+
   async handle(payload: CreateEvaluationRequest, userId: number) {
     const api = await Api.findByOrFail('publicId', payload.apiId)
-    const taskKeys = [...new Set(payload.areaIds.flatMap((areaId) => taskKeysByArea[areaId]))]
+    const committed = await db.transaction(async (trx) => {
+      await AgentProfile.lockTenantForProfileWrites(trx)
+      const agentProfiles = payload.agentProfileIds
+        ? await AgentProfile.query({ client: trx }).whereIn('publicId', payload.agentProfileIds)
+        : []
+      if (payload.agentProfileIds && agentProfiles.length !== payload.agentProfileIds.length) {
+        throw new EvaluationSelectionError(
+          'One or more selected agent profiles are unavailable',
+          'agentProfileIds'
+        )
+      }
+      if (agentProfiles.some((profile) => profile.connectionStatus !== 'verified')) {
+        throw new EvaluationSelectionError(
+          'Verify the provider connection for the selected agent profile before starting an evaluation',
+          'agentProfileIds'
+        )
+      }
+      const configuredAgentIds = agentProfiles.map((profile) => profile.agentId)
+      if (new Set(configuredAgentIds).size !== configuredAgentIds.length) {
+        throw new EvaluationSelectionError(
+          'Only one profile per harness can be selected in an evaluation',
+          'agentProfileIds'
+        )
+      }
+      if (
+        agentProfiles.length > 0 &&
+        (configuredAgentIds.length !== payload.agentIds.length ||
+          configuredAgentIds.some((agentId) => !payload.agentIds.includes(agentId)))
+      ) {
+        throw new EvaluationSelectionError(
+          'Selected agent profiles do not match the requested agents',
+          'agentProfileIds'
+        )
+      }
+      const effectiveAgentIds = agentProfiles.length > 0 ? configuredAgentIds : payload.agentIds
+      const unavailableAgentIds = effectiveAgentIds.filter(
+        (agentId) => !this.isHarnessRunnable(agentId)
+      )
+      if (unavailableAgentIds.length > 0) {
+        throw new EvaluationSelectionError(
+          `Agent harness is not available for evaluation: ${unavailableAgentIds.join(', ')}`,
+          'agentIds'
+        )
+      }
+      const taskKeys = [...new Set(payload.areaIds.flatMap((areaId) => taskKeysByArea[areaId]))]
 
-    const tasks: EvaluationTaskSnapshot[] = taskKeys.map((key) => ({
-      key,
-      definition: pin(`${key}-v1`),
-      grader: { id: defaultGraderId, version: pin('1.0.0') },
-    }))
-
-    const tenantId = TenantContext.getIdOrFail()
-    const evaluationPublicId = `eval_${nanoid(15)}`
-    const plannedRuns = payload.agentIds.flatMap((agentId) =>
-      tasks.map((task) => ({
-        agentId,
-        taskKey: task.key,
-        publicId: `run_${nanoid(15)}`,
+      const tasks: EvaluationTaskSnapshot[] = taskKeys.map((key) => ({
+        key,
+        definition: pin(`${key}-v1`),
+        grader: { id: defaultGraderId, version: pin('1.0.0') },
       }))
-    )
 
-    const issuedAt = new Date()
-    const expiresAt = new Date(issuedAt.getTime() + credentialLifetimeMs)
-    const credentialProvisioning: EvaluationCredentialProvisioning[] = plannedRuns.map((run) => ({
-      authMethod: payload.authentication.method,
-      source: 'mock',
-      credentialRef: `credref_${run.publicId}`,
-      scope: { tenantId, evaluationId: evaluationPublicId, runId: run.publicId },
-      lifetime: { issuedAt: issuedAt.toISOString(), expiresAt: expiresAt.toISOString() },
-      revocation: { revocable: true, revocationRef: `revoke_${run.publicId}` },
-      audit: { auditId: `audit_${run.publicId}` },
-      injection: outboundHeaderInjection(payload.authentication.method, payload.sandbox.url),
-    }))
+      const tenantId = TenantContext.getIdOrFail()
+      const evaluationPublicId = `eval_${nanoid(15)}`
+      const plannedRuns = effectiveAgentIds.flatMap((agentId) =>
+        tasks.map((task) => ({
+          agentId,
+          taskKey: task.key,
+          publicId: `run_${nanoid(15)}`,
+        }))
+      )
 
-    const configurationSnapshot: EvaluationConfigurationSnapshot =
-      normalizeEvaluationConfigurationSnapshot({
-        apiId: api.publicId,
-        agentIds: payload.agentIds,
-        areaIds: payload.areaIds,
-        authentication: { method: payload.authentication.method },
-        sandbox: { url: payload.sandbox.url },
-        webhook: payload.webhook ?? null,
-        scenario: payload.scenario ?? null,
-        shared: payload.shared,
-        tasks,
-        credentialProvisioning,
-      })
+      const issuedAt = new Date()
+      const expiresAt = new Date(issuedAt.getTime() + credentialLifetimeMs)
+      const profileByAgentId = new Map(agentProfiles.map((profile) => [profile.agentId, profile]))
+      const credentialProvisioning: EvaluationCredentialProvisioning[] = plannedRuns.flatMap(
+        (run) => {
+          const entries: EvaluationCredentialProvisioning[] = [
+            {
+              authMethod: payload.authentication.method,
+              source: 'mock',
+              credentialRef: `credref_${run.publicId}`,
+              scope: { tenantId, evaluationId: evaluationPublicId, runId: run.publicId },
+              lifetime: { issuedAt: issuedAt.toISOString(), expiresAt: expiresAt.toISOString() },
+              revocation: { revocable: true, revocationRef: `revoke_${run.publicId}` },
+              audit: { auditId: `audit_${run.publicId}` },
+              injection: outboundHeaderInjection(
+                payload.authentication.method,
+                payload.sandbox.url
+              ),
+            },
+          ]
+          const profile = profileByAgentId.get(run.agentId)
+          if (profile) {
+            const option = findAgentProfileOption(profile.agentId, profile.provider)
+            if (!option) throw new Error('Agent profile configuration is unsupported')
+            const profileExpiresAt = new Date(issuedAt.getTime() + agentProfileCredentialLifetimeMs)
+            entries.push({
+              authMethod: option.authMethod,
+              source: 'agent_profile',
+              credentialRef: profile.credentialRef,
+              scope: { tenantId, evaluationId: evaluationPublicId, runId: run.publicId },
+              lifetime: {
+                issuedAt: issuedAt.toISOString(),
+                expiresAt: profileExpiresAt.toISOString(),
+              },
+              revocation: { revocable: false },
+              audit: { auditId: `agent-profile-${profile.publicId}-${run.publicId}` },
+              injection: {
+                kind: 'outbound_header',
+                host: option.apiHost,
+                header: option.apiHeader,
+                ...(option.apiPrefix ? { prefix: option.apiPrefix } : {}),
+              },
+            })
+          }
+          return entries
+        }
+      )
 
-    const trx = await db.transaction()
+      const configurationSnapshot: EvaluationConfigurationSnapshot =
+        normalizeEvaluationConfigurationSnapshot({
+          apiId: api.publicId,
+          agentIds: effectiveAgentIds,
+          ...(agentProfiles.length === 0
+            ? {}
+            : {
+                agentProfiles: agentProfiles.map((profile): AgentProfileSnapshot => ({
+                  profileId: profile.publicId,
+                  agentId: profile.agentId,
+                  provider: profile.provider,
+                  model: profile.model,
+                  reasoningEffort: profile.reasoningEffort ?? 'medium',
+                  credentialRef: profile.credentialRef,
+                })),
+              }),
+          areaIds: payload.areaIds,
+          authentication: { method: payload.authentication.method },
+          sandbox: { url: payload.sandbox.url },
+          webhook: payload.webhook ?? null,
+          scenario: payload.scenario ?? null,
+          shared: payload.shared,
+          tasks,
+          credentialProvisioning,
+        })
 
-    try {
       const evaluation = await Evaluation.create(
         {
           publicId: evaluationPublicId,
@@ -178,17 +285,19 @@ export default class CreateEvaluationService {
         )
       }
 
-      await trx.commit()
-
-      logger.info(
-        { evaluationId: evaluation.publicId, runCount: runs.length },
-        'evaluation.created'
-      )
+      for (const profile of agentProfiles) {
+        profile.lastUsedAt = DateTime.now()
+        await profile.useTransaction(trx).save()
+      }
 
       return { evaluation, runs }
-    } catch (error) {
-      await trx.rollback()
-      throw error
-    }
+    })
+
+    logger.info(
+      { evaluationId: committed.evaluation.publicId, runCount: committed.runs.length },
+      'evaluation.created'
+    )
+
+    return committed
   }
 }

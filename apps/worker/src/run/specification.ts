@@ -172,9 +172,22 @@ function buildEnvironmentManifest(
   agentId: EvaluationAgentId,
   snapshot: EvaluationConfigurationSnapshot,
 ): EnvironmentManifest {
+  const agentProfile = snapshot.agentProfiles?.find(
+    (profile) => profile.agentId === agentId,
+  );
   return {
     target,
     agentId,
+    ...(agentProfile === undefined
+      ? {}
+      : {
+          agentProfile: {
+            profileId: agentProfile.profileId,
+            provider: agentProfile.provider,
+            model: agentProfile.model,
+            reasoningEffort: agentProfile.reasoningEffort,
+          },
+        }),
     repository: { kind: "empty", workingDirectory: workspaceDirectory },
     task: {
       scenario: renderInstructions(

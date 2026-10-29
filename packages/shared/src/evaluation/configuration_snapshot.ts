@@ -9,8 +9,10 @@ import type {
   EvaluationAgentId,
   EvaluationAreaId,
   EvaluationAuthMethod,
+  AgentModelProviderId,
   WebhookTrigger,
 } from "../common/ids.js";
+import { agentModelProviderIds } from "../common/ids.js";
 import {
   normalizeImmutableVersionPin,
   validateImmutableVersionPin,
@@ -48,9 +50,22 @@ export interface EvaluationTaskSnapshot {
   grader: GraderTargetPin;
 }
 
+export interface AgentProfileRunSettings {
+  profileId: string;
+  provider: AgentModelProviderId;
+  model: string;
+  reasoningEffort: string;
+}
+
+export interface AgentProfileSnapshot extends AgentProfileRunSettings {
+  agentId: EvaluationAgentId;
+  credentialRef: string;
+}
+
 export interface EvaluationConfigurationSnapshot {
   apiId: string;
   agentIds: EvaluationAgentId[];
+  agentProfiles?: AgentProfileSnapshot[];
   areaIds: EvaluationAreaId[];
   authentication: { method: EvaluationAuthMethod };
   sandbox: { url: string };
@@ -128,6 +143,65 @@ export function validateEvaluationConfigurationSnapshot(
 
   validateText(value.apiId, "apiId", issues);
   validateEnumArray(value.agentIds, "agentIds", evaluationAgentIds, issues);
+  if (value.agentProfiles !== undefined) {
+    if (!Array.isArray(value.agentProfiles)) {
+      issues.push({ field: "agentProfiles", message: "must be an array" });
+    } else {
+      const seenProfileIds = new Set<string>();
+      const seenAgentIds = new Set<string>();
+      value.agentProfiles.forEach((profile, index) => {
+        const field = `agentProfiles[${index}]`;
+        if (!isRecord(profile)) {
+          issues.push({ field, message: "must be an object" });
+          return;
+        }
+        validateText(profile.profileId, `${field}.profileId`, issues);
+        validateText(profile.model, `${field}.model`, issues);
+        validateText(
+          profile.reasoningEffort,
+          `${field}.reasoningEffort`,
+          issues,
+        );
+        validateText(profile.credentialRef, `${field}.credentialRef`, issues);
+        if (
+          !evaluationAgentIds.includes(profile.agentId as EvaluationAgentId)
+        ) {
+          issues.push({
+            field: `${field}.agentId`,
+            message: "must be a supported agent",
+          });
+        }
+        if (
+          !agentModelProviderIds.includes(
+            profile.provider as AgentModelProviderId,
+          )
+        ) {
+          issues.push({
+            field: `${field}.provider`,
+            message: "must be a supported provider",
+          });
+        }
+        if (typeof profile.profileId === "string") {
+          if (seenProfileIds.has(profile.profileId)) {
+            issues.push({
+              field: `${field}.profileId`,
+              message: "must be unique",
+            });
+          }
+          seenProfileIds.add(profile.profileId);
+        }
+        if (typeof profile.agentId === "string") {
+          if (seenAgentIds.has(profile.agentId)) {
+            issues.push({
+              field: `${field}.agentId`,
+              message: "must be unique in an evaluation",
+            });
+          }
+          seenAgentIds.add(profile.agentId);
+        }
+      });
+    }
+  }
   validateEnumArray(value.areaIds, "areaIds", evaluationAreaIds, issues);
 
   if (!isRecord(value.authentication)) {
@@ -234,6 +308,11 @@ export function normalizeEvaluationConfigurationSnapshot(
   return {
     apiId: value.apiId.trim(),
     agentIds: [...value.agentIds],
+    ...(value.agentProfiles === undefined
+      ? {}
+      : {
+          agentProfiles: value.agentProfiles.map((profile) => ({ ...profile })),
+        }),
     areaIds: [...value.areaIds],
     authentication: { method: value.authentication.method },
     sandbox: { url: value.sandbox.url.trim() },

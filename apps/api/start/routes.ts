@@ -30,6 +30,36 @@ router
     router.post('logout', [controllers.Session, 'destroy'])
     router.post('dashboard/apis', [controllers.Apis, 'store']).as('dashboard.apis.store')
     router
+      .get('dashboard/agents', [controllers.AgentProfiles, 'index'])
+      .as('dashboard.agents.index')
+    router
+      .get('dashboard/agents/new', [controllers.AgentProfiles, 'create'])
+      .as('dashboard.agents.new')
+    router
+      .post('dashboard/agents', [controllers.AgentProfiles, 'store'])
+      .as('dashboard.agents.store')
+    router
+      .post('dashboard/agents/test-connection', [controllers.AgentProfiles, 'testConnection'])
+      .as('dashboard.agents.test-connection')
+    router
+      .post('dashboard/agents/:id/test-connection', [
+        controllers.AgentProfiles,
+        'testSavedConnection',
+      ])
+      .as('dashboard.agents.test-saved-connection')
+    router
+      .get('dashboard/agents/:id/edit', [controllers.AgentProfiles, 'edit'])
+      .as('dashboard.agents.edit')
+    router
+      .put('dashboard/agents/:id', [controllers.AgentProfiles, 'update'])
+      .as('dashboard.agents.update')
+    router
+      .post('dashboard/agents/:id/default', [controllers.AgentProfiles, 'setDefault'])
+      .as('dashboard.agents.default')
+    router
+      .delete('dashboard/agents/:id', [controllers.AgentProfiles, 'destroy'])
+      .as('dashboard.agents.destroy')
+    router
       .post('dashboard/evaluations', [controllers.Evaluations, 'store'])
       .as('dashboard.evaluations.store')
 
