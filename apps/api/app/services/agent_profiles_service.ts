@@ -4,7 +4,9 @@ import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import env from '#start/env'
 import {
+  createSecretKeyring,
   decryptSecret,
+  defaultEncryptionKeyId,
   encryptSecret,
   type EncryptedSecretEnvelope,
 } from '@api-agent-inspector/credential-crypto'
@@ -16,6 +18,7 @@ import AgentProfileConnectionService, {
   AgentProfileConnectionError,
 } from '#services/agent_profile_connection_service'
 import { findAgentProfileOption } from '#services/agent_profile_catalog'
+import { TenantContext } from '#services/tenant_context'
 import type { AgentModelProviderId, EvaluationAgentId } from '@api-agent-inspector/shared'
 
 export interface SaveAgentProfileInput {
@@ -56,7 +59,7 @@ export default class AgentProfilesService {
 
   isCredentialStorageReady() {
     try {
-      this.encryptionKey()
+      this.keyring()
       return true
     } catch {
       return false
@@ -85,7 +88,10 @@ export default class AgentProfilesService {
     await this.connectionService.verify(input.agentId, input.provider, input.apiKey)
     const credentialRef = `agentcred_${nanoid(15)}`
     const keySuffix = input.apiKey.slice(-4)
-    const envelope = await encryptSecret(input.apiKey, this.encryptionKey())
+    const envelope = await encryptSecret(input.apiKey, this.keyring(), {
+      tenantId: TenantContext.getIdOrFail(),
+      credentialRef,
+    })
 
     const profile = await db.transaction(async (trx) => {
       await AgentProfile.lockTenantForProfileWrites(trx)
@@ -133,7 +139,12 @@ export default class AgentProfilesService {
 
     if (input.apiKey) {
       await this.connectionService.verify(input.agentId, input.provider, input.apiKey)
-      envelope = JSON.stringify(await encryptSecret(input.apiKey, this.encryptionKey()))
+      envelope = JSON.stringify(
+        await encryptSecret(input.apiKey, this.keyring(), {
+          tenantId: existing.tenantId,
+          credentialRef: existing.credentialRef,
+        })
+      )
     }
 
     const profile = await db.transaction(async (trx) => {
@@ -207,11 +218,14 @@ export default class AgentProfilesService {
       .where('agentProfileId', profile.id)
       .firstOrFail()
     const envelope = JSON.parse(credential.encryptedSecret) as EncryptedSecretEnvelope
-    const key = this.encryptionKey()
+    const keyring = this.keyring()
 
     let apiKey: string
     try {
-      apiKey = await decryptSecret(envelope, key)
+      apiKey = await decryptSecret(envelope, keyring, {
+        tenantId: profile.tenantId,
+        credentialRef: profile.credentialRef,
+      })
     } catch {
       await this.recordConnection(publicId, credential.encryptedSecret, false)
       throw new AgentProfileConnectionError()
@@ -290,12 +304,17 @@ export default class AgentProfilesService {
     return option
   }
 
-  private encryptionKey() {
+  private keyring() {
     const key = env.get('AGENT_CREDENTIAL_ENCRYPTION_KEY')
-    if (!key || Buffer.from(key, 'base64').byteLength !== 32) {
+    if (!key) throw new AgentCredentialEncryptionError()
+    try {
+      return createSecretKeyring(
+        key,
+        env.get('AGENT_CREDENTIAL_ENCRYPTION_KEY_ID') || defaultEncryptionKeyId
+      )
+    } catch {
       throw new AgentCredentialEncryptionError()
     }
-    return key
   }
 
   private toView(profile: AgentProfile, credentialStorageReady: boolean) {

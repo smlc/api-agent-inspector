@@ -22,6 +22,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   APP_KEY: Env.schema.secret(),
   APP_URL: Env.schema.string({ format: 'url', tld: false }),
   AGENT_CREDENTIAL_ENCRYPTION_KEY: Env.schema.string.optional(),
+  AGENT_CREDENTIAL_ENCRYPTION_KEY_ID: Env.schema.string.optional(),
 
   // Session
   SESSION_DRIVER: Env.schema.enum(['cookie', 'memory', 'database'] as const),

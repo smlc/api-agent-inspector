@@ -7,4 +7,5 @@ export interface CloudflareEvaluationWorkerEnvironment {
   DISPATCH_WORKER: Fetcher;
   DISPATCH_SERVICE_TOKEN: string;
   AGENT_CREDENTIAL_ENCRYPTION_KEY: string;
+  AGENT_CREDENTIAL_ENCRYPTION_KEY_ID?: string;
 }

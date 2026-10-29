@@ -1,4 +1,5 @@
 import { PostgresEvaluationRunRepository } from "../neon/postgres_evaluation_run_repository.js";
+import { defaultEncryptionKeyId } from "@api-agent-inspector/credential-crypto";
 import { PostgresAgentProfileCredentialReader } from "../neon/postgres_agent_profile_credential_reader.js";
 import { createBuiltinWorkerCatalog } from "../../catalog/index.js";
 import { EvaluationRunExecutor } from "../../run/index.js";
@@ -22,7 +23,10 @@ export const createCloudflareWorkerAdapters = (
   const profileCredentials = new AgentProfileCredentialProvider(
     credentials,
     new PostgresAgentProfileCredentialReader(env.HYPERDRIVE.connectionString),
-    env.AGENT_CREDENTIAL_ENCRYPTION_KEY,
+    {
+      key: env.AGENT_CREDENTIAL_ENCRYPTION_KEY,
+      keyId: env.AGENT_CREDENTIAL_ENCRYPTION_KEY_ID ?? defaultEncryptionKeyId,
+    },
   );
 
   const orchestrator = new EvaluationRunOrchestrator({

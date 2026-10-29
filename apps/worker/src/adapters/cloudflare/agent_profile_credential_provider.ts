@@ -1,5 +1,8 @@
 import type { CredentialInjectionPlan } from "@api-agent-inspector/agents";
-import { decryptSecret } from "@api-agent-inspector/credential-crypto";
+import {
+  createSecretKeyring,
+  decryptSecret,
+} from "@api-agent-inspector/credential-crypto";
 import type { EncryptedSecretEnvelope } from "@api-agent-inspector/credential-crypto";
 import type {
   CredentialSecretDestination,
@@ -8,11 +11,16 @@ import type {
 import { CredentialProvisioningError } from "../../credential_provider.js";
 import type { PostgresAgentProfileCredentialReader } from "../neon/postgres_agent_profile_credential_reader.js";
 
+export interface AgentProfileEncryption {
+  key: string;
+  keyId: string;
+}
+
 export class AgentProfileCredentialProvider implements EvaluationCredentialProvider {
   constructor(
     private readonly fallback: EvaluationCredentialProvider,
     private readonly credentials: PostgresAgentProfileCredentialReader,
-    private readonly encryptionKey: string,
+    private readonly encryption: AgentProfileEncryption,
   ) {}
 
   async provision(
@@ -31,7 +39,14 @@ export class AgentProfileCredentialProvider implements EvaluationCredentialProvi
       );
       if (!encrypted) throw new Error("Credential reference was not found");
       const envelope = JSON.parse(encrypted) as EncryptedSecretEnvelope;
-      secret = await decryptSecret(envelope, this.encryptionKey);
+      const keyring = createSecretKeyring(
+        this.encryption.key,
+        this.encryption.keyId,
+      );
+      secret = await decryptSecret(envelope, keyring, {
+        tenantId: plan.scope.tenantId,
+        credentialRef: plan.credentialRef,
+      });
     } catch {
       throw new CredentialProvisioningError("credential_provider_failed");
     }

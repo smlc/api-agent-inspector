@@ -1,7 +1,8 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
+import { errors as lucidErrors } from '@adonisjs/lucid'
 import Tokens from 'csrf'
-import { decryptSecret } from '@api-agent-inspector/credential-crypto'
+import { createSecretKeyring, decryptSecret } from '@api-agent-inspector/credential-crypto'
 import Api from '#models/api'
 import AgentProfile from '#models/agent_profile'
 import AgentProfileCredential from '#models/agent_profile_credential'
@@ -198,7 +199,11 @@ test.group('Agent profiles', (group) => {
     assert.equal(credential.agentProfileId, stored.id)
     assert.isTrue(stored.credentialRef.startsWith('agentcred_'))
     assert.equal(
-      await decryptSecret(envelope, env.get('AGENT_CREDENTIAL_ENCRYPTION_KEY')!),
+      await decryptSecret(
+        envelope,
+        createSecretKeyring(env.get('AGENT_CREDENTIAL_ENCRYPTION_KEY')!),
+        { tenantId: stored.tenantId, credentialRef: stored.credentialRef }
+      ),
       profileInput.apiKey
     )
   })
@@ -237,6 +242,108 @@ test.group('Agent profiles', (group) => {
     await assert.rejects(() => run(() => service.create(profileInput)), AgentProfileConnectionError)
     await db.assertCount('agent_profiles', 0)
     await db.assertCount('agent_profile_credentials', 0)
+  })
+
+  test('keeps another tenant from reading, editing, deleting, or selecting a profile', async ({
+    assert,
+    db,
+  }) => {
+    const owner = await createTenantWithUser()
+    const intruder = await createTenantWithUser('intruder@acme.com')
+    const healthy = new AgentProfileConnectionService(new FakeOutboundHttpClient())
+    const ownerService = new AgentProfilesService(healthy)
+    const intruderService = new AgentProfilesService(healthy)
+    const profile = await owner.run(() => ownerService.create(profileInput))
+    const intruderApi = await intruder.run(() =>
+      Api.create({ name: 'Other Api', docsUrl: 'https://other.acme.com' })
+    )
+    const secretBefore = await owner.run(() =>
+      AgentProfileCredential.query()
+        .firstOrFail()
+        .then((row) => row.encryptedSecret)
+    )
+
+    await assert.rejects(
+      () => intruder.run(() => intruderService.find(profile.id)),
+      lucidErrors.E_ROW_NOT_FOUND
+    )
+    await assert.rejects(
+      () =>
+        intruder.run(() =>
+          intruderService.update(profile.id, {
+            ...profileInput,
+            name: 'Hijacked',
+            apiKey: 'sk-intruder-provider-key-9999',
+          })
+        ),
+      lucidErrors.E_ROW_NOT_FOUND
+    )
+    await assert.rejects(
+      () => intruder.run(() => intruderService.setDefault(profile.id)),
+      lucidErrors.E_ROW_NOT_FOUND
+    )
+    await assert.rejects(
+      () => intruder.run(() => intruderService.verifySavedConnection(profile.id)),
+      lucidErrors.E_ROW_NOT_FOUND
+    )
+    await assert.rejects(
+      () => intruder.run(() => intruderService.remove(profile.id)),
+      lucidErrors.E_ROW_NOT_FOUND
+    )
+    await assert.rejects(
+      () =>
+        intruder.run(() =>
+          new CreateEvaluationService().handle(
+            {
+              apiId: intruderApi.publicId,
+              agentIds: ['codex'],
+              agentProfileIds: [profile.id],
+              areaIds: ['core'],
+              shared: validSharedPins,
+              authentication: { method: 'bearer_token' },
+              sandbox: { url: 'https://sandbox.acme.com' },
+            },
+            intruder.user.id
+          )
+        ),
+      /unavailable/
+    )
+
+    const ownerView = await owner.run(() => ownerService.find(profile.id))
+    assert.equal(ownerView.name, profileInput.name)
+    assert.equal(
+      await owner.run(() =>
+        AgentProfileCredential.query()
+          .firstOrFail()
+          .then((row) => row.encryptedSecret)
+      ),
+      secretBefore
+    )
+    await intruder.run(async () => {
+      assert.lengthOf(await intruderService.list(), 0)
+      await db.assertCount('evaluations', 0)
+    })
+  })
+
+  test('stores a profile created by another tenant only in that tenant', async ({ assert }) => {
+    const owner = await createTenantWithUser()
+    const intruder = await createTenantWithUser('intruder@acme.com')
+    const healthy = new AgentProfileConnectionService(new FakeOutboundHttpClient())
+    const service = new AgentProfilesService(healthy)
+
+    await owner.run(() => service.create(profileInput))
+    await intruder.run(() => service.create({ ...profileInput, name: 'Intruder profile' }))
+
+    const ownerProfiles = await owner.run(() => service.list())
+    const intruderProfiles = await intruder.run(() => service.list())
+    assert.deepEqual(
+      ownerProfiles.map((item) => item.name),
+      [profileInput.name]
+    )
+    assert.deepEqual(
+      intruderProfiles.map((item) => item.name),
+      ['Intruder profile']
+    )
   })
 
   test('keeps profiles isolated by tenant', async ({ assert }) => {
