@@ -13,12 +13,8 @@ import {
 
 describe("evaluation configuration snapshot", () => {
   it("validates a complete resolved snapshot", () => {
-    expect(
-      validateEvaluationConfigurationSnapshot(completeConfigurationSnapshot),
-    ).toEqual([]);
-    expect(
-      isEvaluationConfigurationSnapshot(completeConfigurationSnapshot),
-    ).toBe(true);
+    expect(validateEvaluationConfigurationSnapshot(completeConfigurationSnapshot)).toEqual([]);
+    expect(isEvaluationConfigurationSnapshot(completeConfigurationSnapshot)).toBe(true);
   });
 
   it("normalizes and serializes the snapshot", () => {
@@ -115,9 +111,7 @@ describe("evaluation configuration snapshot", () => {
     "rejects $name",
     ({ value, expectedField }) => {
       expect(
-        validateEvaluationConfigurationSnapshot(value).map(
-          (issue) => issue.field,
-        ),
+        validateEvaluationConfigurationSnapshot(value).map((issue) => issue.field),
       ).toContain(expectedField);
     },
   );

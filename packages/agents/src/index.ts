@@ -3,6 +3,7 @@ import {
   validateEvaluationCredentialProvisioning,
 } from "@api-agent-inspector/shared";
 import type {
+  AgentProfileRunSettings,
   CredentialInjectionTarget,
   CredentialProvisioningSource,
   EvaluationAgentId,
@@ -26,10 +27,7 @@ export type AgentRunStatus = "completed" | "failed" | "timed_out" | "cancelled";
 
 export interface AgentRunInput {
   agentId: EvaluationAgentId;
-  agentProfile?: {
-    model: string;
-    reasoningEffort: string;
-  };
+  agentProfile?: Pick<AgentProfileRunSettings, "model" | "reasoningEffort">;
   taskKey: string;
   instructions: string;
   workingDirectory: string;

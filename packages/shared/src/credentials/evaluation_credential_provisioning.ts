@@ -52,8 +52,7 @@ export interface CredentialProvisioningValidationIssue {
   message: string;
 }
 
-const forbiddenCredentialKeys =
-  /^(accessToken|apiKey|api_key|password|refreshToken|secret|token|value)$/i;
+const forbiddenCredentialKeys = /^(accessToken|apiKey|api_key|password|refreshToken|secret|token|value)$/i;
 
 const outboundHostPattern =
   /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*(:[0-9]{1,5})?$/i;
@@ -107,33 +106,20 @@ export function validateEvaluationCredentialProvisioning(
   const issues: CredentialProvisioningValidationIssue[] = [];
 
   for (const path of findForbiddenCredentialKeys(value)) {
-    issues.push({
-      field: path,
-      message: "raw credential material is not allowed",
-    });
+    issues.push({ field: path, message: "raw credential material is not allowed" });
   }
 
   if (!isRecord(value)) {
     return [{ field: "credential", message: "must be an object" }, ...issues];
   }
 
-  if (
-    !evaluationAuthMethods.includes(value.authMethod as EvaluationAuthMethod)
-  ) {
-    issues.push({
-      field: "authMethod",
-      message: "must be a supported auth method",
-    });
+  if (!evaluationAuthMethods.includes(value.authMethod as EvaluationAuthMethod)) {
+    issues.push({ field: "authMethod", message: "must be a supported auth method" });
   }
-  if (
-    !credentialProvisioningSources.includes(
-      value.source as CredentialProvisioningSource,
-    )
-  ) {
-    issues.push({
-      field: "source",
-      message: "must be a supported provisioning source",
-    });
+  if (!credentialProvisioningSources.includes(
+    value.source as CredentialProvisioningSource,
+  )) {
+    issues.push({ field: "source", message: "must be a supported provisioning source" });
   }
   validateCredentialText(value.credentialRef, "credentialRef", issues);
 
@@ -141,11 +127,7 @@ export function validateEvaluationCredentialProvisioning(
     issues.push({ field: "scope", message: "must be an object" });
   } else {
     validateCredentialText(value.scope.tenantId, "scope.tenantId", issues);
-    validateCredentialText(
-      value.scope.evaluationId,
-      "scope.evaluationId",
-      issues,
-    );
+    validateCredentialText(value.scope.evaluationId, "scope.evaluationId", issues);
     validateCredentialText(value.scope.runId, "scope.runId", issues);
   }
 
@@ -153,18 +135,13 @@ export function validateEvaluationCredentialProvisioning(
     issues.push({ field: "lifetime", message: "must be an object" });
   } else {
     validateIsoTimestamp(value.lifetime.issuedAt, "lifetime.issuedAt", issues);
-    validateIsoTimestamp(
-      value.lifetime.expiresAt,
-      "lifetime.expiresAt",
-      issues,
-    );
+    validateIsoTimestamp(value.lifetime.expiresAt, "lifetime.expiresAt", issues);
     if (
       typeof value.lifetime.issuedAt === "string" &&
       typeof value.lifetime.expiresAt === "string" &&
       !Number.isNaN(Date.parse(value.lifetime.issuedAt)) &&
       !Number.isNaN(Date.parse(value.lifetime.expiresAt)) &&
-      Date.parse(value.lifetime.expiresAt) <=
-        Date.parse(value.lifetime.issuedAt)
+      Date.parse(value.lifetime.expiresAt) <= Date.parse(value.lifetime.issuedAt)
     ) {
       issues.push({
         field: "lifetime.expiresAt",
@@ -177,17 +154,10 @@ export function validateEvaluationCredentialProvisioning(
     issues.push({ field: "revocation", message: "must be an object" });
   } else {
     if (typeof value.revocation.revocable !== "boolean") {
-      issues.push({
-        field: "revocation.revocable",
-        message: "must be a boolean",
-      });
+      issues.push({ field: "revocation.revocable", message: "must be a boolean" });
     }
     if (value.revocation.revocable === true) {
-      validateCredentialText(
-        value.revocation.revocationRef,
-        "revocation.revocationRef",
-        issues,
-      );
+      validateCredentialText(value.revocation.revocationRef, "revocation.revocationRef", issues);
     }
   }
 

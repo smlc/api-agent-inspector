@@ -4,33 +4,17 @@ import { useMemo, useState } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import { router } from '@inertiajs/react'
 import type { JSONDataTypes } from '@adonisjs/core/types/transformers'
+import type { AgentProfileOption, AgentProfileView } from '~/agent_profiles'
 
-type AgentProfileOption = Record<string, JSONDataTypes> & {
-  agentId: string
-  agentName: string
-  vendor: string
-  runnable: boolean
-  provider: string
-  providerName: string
-  model: string
-  modelName: string
-  reasoningEfforts: string[]
-}
+const defaultReasoningEffort = 'high'
 
-type SavedProfile = Record<string, JSONDataTypes> & {
-  id: string
-  name: string
-  agentId: string
-  provider: string
-  model: string
-  reasoningEffort: string
-  keySuffix: string
-  isDefault: boolean
+function profileName(option?: AgentProfileOption) {
+  return `${option?.agentName ?? 'Agent'} · ${option?.modelName ?? 'Model'}`
 }
 
 type Props = Record<string, JSONDataTypes> & {
   mode: 'create' | 'edit'
-  profile: SavedProfile | null
+  profile: AgentProfileView | null
   options: AgentProfileOption[]
   csrfToken: string
   credentialStorageReady: boolean
@@ -50,12 +34,10 @@ const AgentProfileForm: FC<Props> = ({
       options.find((item) => item.agentId === agentId && item.provider === provider) ?? options[0],
     [agentId, options, provider]
   )
-  const [name, setName] = useState(
-    profile?.name ?? `${option?.agentName ?? 'Codex'} · ${option?.modelName ?? 'GPT-5'}`
-  )
+  const [name, setName] = useState(profile?.name ?? profileName(option))
   const [model, setModel] = useState(profile?.model ?? option?.model ?? '')
   const [reasoningEffort, setReasoningEffort] = useState(
-    profile?.reasoningEffort ?? option?.reasoningEfforts[2] ?? 'high'
+    profile?.reasoningEffort ?? defaultReasoningEffort
   )
   const [apiKey, setApiKey] = useState('')
   const [isDefault, setIsDefault] = useState(profile?.isDefault ?? false)
@@ -83,8 +65,8 @@ const AgentProfileForm: FC<Props> = ({
     setAgentId(nextAgentId)
     setProvider(nextOption?.provider ?? '')
     setModel(nextOption?.model ?? '')
-    setName(`${nextOption?.agentName ?? 'Agent'} · ${nextOption?.modelName ?? 'Model'}`)
-    setReasoningEffort(nextOption?.reasoningEfforts[2] ?? 'high')
+    setName(profileName(nextOption))
+    setReasoningEffort(defaultReasoningEffort)
     if (!nextOption?.runnable) setIsDefault(false)
     setApiKey('')
     setConnectionState('idle')
@@ -96,7 +78,7 @@ const AgentProfileForm: FC<Props> = ({
     )
     setProvider(nextProvider)
     setModel(nextOption?.model ?? '')
-    setName(`${nextOption?.agentName ?? 'Agent'} · ${nextOption?.modelName ?? 'Model'}`)
+    setName(profileName(nextOption))
     if (!nextOption?.runnable) setIsDefault(false)
     setApiKey('')
     setConnectionState('idle')

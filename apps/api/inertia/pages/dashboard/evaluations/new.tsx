@@ -6,26 +6,12 @@ import claudeLogo from '~/assets/claude-log.svg'
 import codexLogo from '~/assets/codex-logo.svg'
 import openCodeLogo from '~/assets/opencode-logo-light.svg'
 import writingIcon from '~/assets/writing.svg'
+import { isRunnableProfile, type AgentProfileView } from '~/agent_profiles'
 
 type ApiSummary = {
   id: string
   name: string
   docsUrl: string
-}
-
-type AgentOption = Record<string, import('@adonisjs/core/types/transformers').JSONDataTypes> & {
-  id: string
-  name: string
-  vendor: string
-  harnessAvailable: boolean
-  agentId: string
-  provider: string
-  providerName: string
-  model: string
-  modelName: string
-  reasoningEffort: string
-  isDefault: boolean
-  status: 'ready' | 'needs_setup'
 }
 
 interface AreaOption {
@@ -105,7 +91,7 @@ function AgentLogo({ id, size = 44 }: { id: string; size?: number }) {
 
 const scenarioMaxLength = 2000
 
-function toggleProfile(list: string[], id: string, profiles: AgentOption[]): string[] {
+function toggleProfile(list: string[], id: string, profiles: AgentProfileView[]): string[] {
   if (list.includes(id)) return list.filter((item) => item !== id)
   const selectedProfile = profiles.find((profile) => profile.id === id)
   if (!selectedProfile) return list
@@ -135,11 +121,9 @@ export default function EvaluationNew({
 }: {
   api: ApiSummary
   csrfToken: string
-  profiles: AgentOption[]
+  profiles: AgentProfileView[]
 }) {
-  const availableProfiles = profiles.filter(
-    (profile) => profile.harnessAvailable && profile.status === 'ready'
-  )
+  const availableProfiles = profiles.filter(isRunnableProfile)
   const defaultProfile =
     availableProfiles.find((profile) => profile.isDefault) ?? availableProfiles[0]
   const [selectedAgents, setSelectedAgents] = useState<string[]>(
@@ -161,9 +145,7 @@ export default function EvaluationNew({
   const canStart =
     selectedAgents.length > 0 &&
     selectedAgents.every((id) =>
-      profiles.some(
-        (profile) => profile.id === id && profile.status === 'ready' && profile.harnessAvailable
-      )
+      profiles.some((profile) => profile.id === id && isRunnableProfile(profile))
     ) &&
     selectedAreas.length > 0 &&
     (!webhooksSelected || webhookEvent.trim() !== '')
@@ -272,7 +254,7 @@ export default function EvaluationNew({
                     type="button"
                     className={`eval-agent${selected ? ' eval-agent--selected' : ''}`}
                     aria-pressed={selected}
-                    disabled={!agent.harnessAvailable || agent.status !== 'ready'}
+                    disabled={!isRunnableProfile(agent)}
                     onClick={() =>
                       setSelectedAgents(toggleProfile(selectedAgents, agent.id, profiles))
                     }

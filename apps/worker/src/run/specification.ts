@@ -42,9 +42,7 @@ export interface EvaluationExecutionSpecification {
 }
 
 export interface EvaluationExecutionSpecificationResolver {
-  resolve(
-    persistedRun: PersistedEvaluationRun,
-  ): EvaluationExecutionSpecification;
+  resolve(persistedRun: PersistedEvaluationRun): EvaluationExecutionSpecification;
 }
 
 export interface AgentAvailability {
@@ -58,7 +56,9 @@ export interface EvaluationExecutionSpecificationInput {
   availableAgentIds: AgentAvailability;
 }
 
-export class StaticEvaluationExecutionSpecificationResolver implements EvaluationExecutionSpecificationResolver {
+export class StaticEvaluationExecutionSpecificationResolver
+  implements EvaluationExecutionSpecificationResolver
+{
   constructor(
     private readonly input: Omit<
       EvaluationExecutionSpecificationInput,
@@ -66,9 +66,7 @@ export class StaticEvaluationExecutionSpecificationResolver implements Evaluatio
     >,
   ) {}
 
-  resolve(
-    persistedRun: PersistedEvaluationRun,
-  ): EvaluationExecutionSpecification {
+  resolve(persistedRun: PersistedEvaluationRun): EvaluationExecutionSpecification {
     return resolveEvaluationExecutionSpecification({
       ...this.input,
       persistedRun,
@@ -174,20 +172,21 @@ function buildEnvironmentManifest(
   agentId: EvaluationAgentId,
   snapshot: EvaluationConfigurationSnapshot,
 ): EnvironmentManifest {
+  const agentProfile = snapshot.agentProfiles?.find(
+    (profile) => profile.agentId === agentId,
+  );
   return {
     target,
     agentId,
-    ...(snapshot.agentProfiles === undefined
+    ...(agentProfile === undefined
       ? {}
       : {
-          agentProfile: snapshot.agentProfiles
-            .filter((profile) => profile.agentId === agentId)
-            .map((profile) => ({
-              profileId: profile.profileId,
-              provider: profile.provider,
-              model: profile.model,
-              reasoningEffort: profile.reasoningEffort,
-            }))[0],
+          agentProfile: {
+            profileId: agentProfile.profileId,
+            provider: agentProfile.provider,
+            model: agentProfile.model,
+            reasoningEffort: agentProfile.reasoningEffort,
+          },
         }),
     repository: { kind: "empty", workingDirectory: workspaceDirectory },
     task: {

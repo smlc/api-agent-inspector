@@ -13,6 +13,17 @@ import {
   updateAgentProfileValidator,
 } from '#validators/agent_profile'
 
+function profileFailureMessage(error: unknown): string | null {
+  if (error instanceof AgentProfileConnectionError) {
+    return 'We could not verify that provider key. Check the key and try again.'
+  }
+  if (error instanceof AgentCredentialEncryptionError) {
+    return 'Secure provider-key storage is not configured for this environment.'
+  }
+  if (error instanceof AgentProfileInUseError) return error.message
+  return null
+}
+
 export default class AgentProfilesController {
   async index({ inertia }: HttpContext) {
     const service = new AgentProfilesService()
@@ -59,21 +70,10 @@ export default class AgentProfilesController {
           : 'Agent profile saved; harness execution is coming soon'
       )
     } catch (error) {
-      if (error instanceof AgentProfileConnectionError) {
-        session.flash(
-          'error',
-          'We could not verify that provider key. Check the key and try again.'
-        )
-        return response.redirect().back()
-      }
-      if (error instanceof AgentCredentialEncryptionError) {
-        session.flash(
-          'error',
-          'Secure provider-key storage is not configured for this environment.'
-        )
-        return response.redirect().back()
-      }
-      throw error
+      const message = profileFailureMessage(error)
+      if (!message) throw error
+      session.flash('error', message)
+      return response.redirect().back()
     }
     return response.redirect().toRoute('dashboard.agents.index')
   }
@@ -91,25 +91,10 @@ export default class AgentProfilesController {
           : 'Agent profile updated; harness execution is coming soon'
       )
     } catch (error) {
-      if (error instanceof AgentProfileConnectionError) {
-        session.flash(
-          'error',
-          'We could not verify that provider key. Check the key and try again.'
-        )
-        return response.redirect().back()
-      }
-      if (error instanceof AgentCredentialEncryptionError) {
-        session.flash(
-          'error',
-          'Secure provider-key storage is not configured for this environment.'
-        )
-        return response.redirect().back()
-      }
-      if (error instanceof AgentProfileInUseError) {
-        session.flash('error', error.message)
-        return response.redirect().back()
-      }
-      throw error
+      const message = profileFailureMessage(error)
+      if (!message) throw error
+      session.flash('error', message)
+      return response.redirect().back()
     }
     return response.redirect().toRoute('dashboard.agents.index')
   }
@@ -124,11 +109,10 @@ export default class AgentProfilesController {
     try {
       await new AgentProfilesService().remove(params.id)
     } catch (error) {
-      if (error instanceof AgentProfileInUseError) {
-        session.flash('error', error.message)
-        return response.redirect().back()
-      }
-      throw error
+      const message = profileFailureMessage(error)
+      if (!message) throw error
+      session.flash('error', message)
+      return response.redirect().back()
     }
     session.flash('success', 'Agent profile removed')
     return response.redirect().toRoute('dashboard.agents.index')

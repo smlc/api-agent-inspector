@@ -2,27 +2,8 @@ import '../../../css/agents.css'
 import type { FC } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import { router } from '@inertiajs/react'
-import type { JSONDataTypes } from '@adonisjs/core/types/transformers'
 import { Icon } from '~/layouts/dashboard'
-
-type AgentProfile = Record<string, JSONDataTypes> & {
-  id: string
-  name: string
-  agentId: string
-  agentName: string
-  vendor: string
-  harnessAvailable: boolean
-  provider: string
-  providerName: string
-  model: string
-  modelName: string
-  reasoningEffort: string
-  keySuffix: string
-  isDefault: boolean
-  status: 'ready' | 'needs_setup'
-  lastUsedAt: string | null
-  connectionVerifiedAt: string | null
-}
+import { isRunnableProfile, type AgentProfileView } from '~/agent_profiles'
 
 function AgentMark({ id }: { id: string }) {
   const mark = id === 'claude-code' ? '✳' : id === 'opencode' ? '⌘' : 'C'
@@ -38,12 +19,10 @@ function lastUsedLabel(value: string | null) {
 }
 
 const AgentsIndex: FC<{
-  profiles: AgentProfile[]
+  profiles: AgentProfileView[]
   credentialStorageReady: boolean
 }> = ({ profiles, credentialStorageReady }) => {
-  const readyCount = profiles.filter(
-    (profile) => profile.status === 'ready' && profile.harnessAvailable
-  ).length
+  const readyCount = profiles.filter(isRunnableProfile).length
   const defaultProfile = profiles.find((profile) => profile.isDefault)
 
   function setDefault(id: string) {

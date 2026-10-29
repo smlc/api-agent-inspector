@@ -57,18 +57,11 @@ const snapshot: EvaluationConfigurationSnapshot = {
       runtime: pin("go1.24"),
       timeoutMs: 300000,
       resourceLimits: { cpuCores: 1, memoryMb: 512, diskMb: 1024 },
-      networkPolicy: {
-        allowInternet: false,
-        allowedHosts: ["api.example.test"],
-      },
+      networkPolicy: { allowInternet: false, allowedHosts: ["api.example.test"] },
     },
   },
   tasks: [
-    {
-      key: taskKey,
-      definition: taskPin,
-      grader: { id: graderId, version: graderPin },
-    },
+    { key: taskKey, definition: taskPin, grader: { id: graderId, version: graderPin } },
   ],
   credentialProvisioning: [
     {
@@ -80,10 +73,7 @@ const snapshot: EvaluationConfigurationSnapshot = {
         issuedAt: "2026-01-01T00:00:00.000Z",
         expiresAt: "2099-01-01T00:15:00.000Z",
       },
-      revocation: {
-        revocable: true,
-        revocationRef: "revoke_run_123456789012345",
-      },
+      revocation: { revocable: true, revocationRef: "revoke_run_123456789012345" },
       audit: { auditId: "audit_run_123456789012345" },
       injection: {
         kind: "outbound_header",
@@ -101,11 +91,7 @@ const taskDefinition: EvaluationTaskDefinition = {
   setupCommands: ["go mod download"],
   testCommands: ["go test ./..."],
   expectedOutcomes: [
-    {
-      id: "resource-created",
-      description: "creates a resource",
-      evidenceKind: "api_interaction",
-    },
+    { id: "resource-created", description: "creates a resource", evidenceKind: "api_interaction" },
   ],
   fixturePaths: ["go.mod", "server.go"],
   graderIds: [graderId],
@@ -134,8 +120,7 @@ const withTaskSnapshot = (
 const catalog = (definition: EvaluationTaskDefinition = taskDefinition) =>
   new Map<string, EvaluationTaskDefinition>([[taskKey, definition]]);
 
-const graderCatalog = () =>
-  new Map<string, ImmutableVersionPin>([[graderId, graderPin]]);
+const graderCatalog = () => new Map<string, ImmutableVersionPin>([[graderId, graderPin]]);
 
 const agentIds = (...ids: EvaluationAgentId[]) => new Set(ids);
 
@@ -154,9 +139,7 @@ const resolve = (
     availableAgentIds: options.agents ?? agentIds("codex"),
   });
 
-const captureCategory = (
-  fn: () => unknown,
-): EvaluationSpecificationError["category"] => {
+const captureCategory = (fn: () => unknown): EvaluationSpecificationError["category"] => {
   let caught: unknown;
   try {
     fn();
@@ -229,9 +212,7 @@ describe("resolveEvaluationExecutionSpecification", () => {
       model: "gpt-5",
       reasoningEffort: "high",
     });
-    expect(JSON.stringify(specification.manifest)).not.toContain(
-      "provider-api-key",
-    );
+    expect(JSON.stringify(specification.manifest)).not.toContain("provider-api-key");
   });
 
   it("produces a specification with no credential fields anywhere", () => {
@@ -241,9 +222,7 @@ describe("resolveEvaluationExecutionSpecification", () => {
     expect(JSON.stringify(specification)).not.toContain("API_CREDENTIAL");
     expect(
       collectKeys(specification).some((key) =>
-        /^(credential|secret|token|password|apikey|api_key|authorization)/i.test(
-          key,
-        ),
+        /^(credential|secret|token|password|apikey|api_key|authorization)/i.test(key),
       ),
     ).toBe(false);
   });
@@ -281,23 +260,21 @@ describe("resolveEvaluationExecutionSpecification", () => {
   });
 
   it("fails when no harness is available for the agent", () => {
-    expect(
-      captureCategory(() => resolve(persistedRun(), { agents: agentIds() })),
-    ).toBe("unknown_harness");
+    expect(captureCategory(() => resolve(persistedRun(), { agents: agentIds() }))).toBe(
+      "unknown_harness",
+    );
   });
 
   it("fails when the task key is absent from the snapshot", () => {
     expect(
-      captureCategory(() =>
-        resolve(persistedRun({ taskKey: "core.other-task" })),
-      ),
+      captureCategory(() => resolve(persistedRun({ taskKey: "core.other-task" }))),
     ).toBe("unknown_task");
   });
 
   it("fails when the task is absent from the catalog", () => {
-    expect(
-      captureCategory(() => resolve(persistedRun(), { catalog: new Map() })),
-    ).toBe("unknown_task");
+    expect(captureCategory(() => resolve(persistedRun(), { catalog: new Map() }))).toBe(
+      "unknown_task",
+    );
   });
 
   it("fails when the catalog definition key disagrees with the run", () => {
@@ -319,10 +296,7 @@ describe("resolveEvaluationExecutionSpecification", () => {
         resolve(persistedRun(), {
           catalog: catalog({
             ...taskDefinition,
-            target: {
-              key: taskKey,
-              definition: pin("core.create-resource-v2"),
-            },
+            target: { key: taskKey, definition: pin("core.create-resource-v2") },
           }),
         }),
       ),
@@ -365,10 +339,7 @@ describe("resolveEvaluationExecutionSpecification", () => {
           {
             catalog: catalog({
               ...taskDefinition,
-              target: {
-                key: taskKey,
-                definition: rawPin("ref:same", `sha256:${"b".repeat(64)}`),
-              },
+              target: { key: taskKey, definition: rawPin("ref:same", `sha256:${"b".repeat(64)}`) },
             }),
           },
         ),
@@ -406,16 +377,8 @@ describe("resolveEvaluationExecutionSpecification", () => {
             configurationSnapshot: {
               ...snapshot,
               tasks: [
-                {
-                  key: taskKey,
-                  definition: taskPin,
-                  grader: { id: graderId, version: graderPin },
-                },
-                {
-                  key: taskKey,
-                  definition: taskPin,
-                  grader: { id: graderId, version: graderPin },
-                },
+                { key: taskKey, definition: taskPin, grader: { id: graderId, version: graderPin } },
+                { key: taskKey, definition: taskPin, grader: { id: graderId, version: graderPin } },
               ],
             },
           }),
@@ -448,9 +411,7 @@ describe("resolveEvaluationExecutionSpecification", () => {
     expect(
       captureCategory(() =>
         resolve(persistedRun(), {
-          graderCatalog: new Map<string, ImmutableVersionPin>([
-            [graderId, pin("2.0.0")],
-          ]),
+          graderCatalog: new Map<string, ImmutableVersionPin>([[graderId, pin("2.0.0")]]),
         }),
       ),
     ).toBe("grader_pin_mismatch");

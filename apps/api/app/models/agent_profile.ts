@@ -1,6 +1,7 @@
 import { compose } from '@adonisjs/core/helpers'
 import { BaseModel, beforeCreate, column } from '@adonisjs/lucid/orm'
 import { nanoid } from 'nanoid'
+import type { AgentModelProviderId, EvaluationAgentId } from '@api-agent-inspector/shared'
 import { withTenantScope } from '#models/mixins/with_tenant_scope'
 
 export default class AgentProfile extends compose(BaseModel, withTenantScope()) {
@@ -17,10 +18,10 @@ export default class AgentProfile extends compose(BaseModel, withTenantScope()) 
   declare name: string
 
   @column()
-  declare agentId: string
+  declare agentId: EvaluationAgentId
 
   @column()
-  declare provider: string
+  declare provider: AgentModelProviderId
 
   @column()
   declare model: string

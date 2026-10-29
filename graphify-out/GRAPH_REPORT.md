@@ -1,21 +1,21 @@
 # Graph Report - api-agent-inspector  (2026-10-29)
 
 ## Corpus Check
-- 344 files · ~192,227 words
+- 346 files · ~195,661 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3016 nodes · 4130 edges · 348 communities (220 shown, 128 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 49 edges (avg confidence: 0.71)
+- 3023 nodes · 4154 edges · 346 communities (220 shown, 126 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 51 edges (avg confidence: 0.72)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6a5650ba`
+- Built from commit: `40caa627`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- environment_materializer.test.ts
+- InMemoryExecutionEnvironment
 - Evaluation API Architecture Review
 - devDependencies
 - specification.ts
@@ -31,7 +31,7 @@
 - credential-crypto/package.json
 - compilerOptions
 - imports
-- app.tsx
+- dashboard.tsx
 - shared/src/index.ts
 - evaluation_credential_provisioning.ts
 - dev.mjs
@@ -50,7 +50,7 @@
 - shared/tsconfig.json
 - auth.ts
 - inertia.ts
-- dashboard.tsx
+- agents/index.tsx
 - api_provider.ts
 - worker/eslint.config.js
 - vite.ts
@@ -67,7 +67,7 @@
 - apps_api_adonisjs_server_controllers
 - better-sqlite3
 - SilentAuthMiddleware
-- repository.ts
+- builtin_catalog.integration.test.ts
 - shield.ts
 - static.ts
 - SandboxCredentialStore
@@ -81,7 +81,7 @@
 - run/index.ts
 - codex_harness.ts
 - execution/src/index.ts
-- worker_adapters.ts
+- credential_provider.ts
 - list_recent_evaluations_service.ts
 - Cloudflare Worker local development
 - SessionController
@@ -191,7 +191,7 @@
 - main.ts
 - orchestrator.ts
 - evaluation_task_definition.ts
-- PostgresEvaluationRunRepository
+- worker_adapters.ts
 - redaction.ts
 - 13. Responsive Behavior
 - 4. API Detail Screen
@@ -200,7 +200,7 @@
 - sandbox_startup_policy.ts
 - hello_world_sandbox_run.ts
 - dependencies
-- evaluation_run_executor.test.ts
+- CredentialSecretDestination
 - fixture.local/resource-api
 - evaluations_index.spec.ts
 - DESIGN.md — Dub Style Reference
@@ -274,24 +274,24 @@
 - wrangler
 - API Agent Inspector
 - log_capture.ts
-- postgres_evaluation_run_repository.integration.test.ts
+- PostgresEvaluationRunRepository
 - api_summary_service.ts
 - Logging
 - EvaluationSandboxDurableObject
 - credential-crypto/tsconfig.json
 - cf-api.mjs
 - CloudflareExecutionEnvironment
-- ref_vitest
+- sandbox_image.test.ts
 - evaluation_sandbox_durable_object.test.ts
 - api/package.json
 - AgentProfilesController
-- evaluation_sandbox_durable_object.ts
+- sandbox_egress_gateway.ts
 - Evaluations — list and API map
 - EvaluationRunExecutor
 - credential-crypto/src/index.ts
-- static_evaluation_fixture.integration.test.ts
+- ref_vitest
 - eslint-plugin-boundaries
-- AgentProfileForm
+- agent_profiles.ts
 - scripts
 - agent_profiles.spec.ts
 - packages_shared_dist_src_index
@@ -312,14 +312,11 @@
 - @tuyau/core
 - @vinejs/vine
 - validators/evaluation.ts
-- builtin_catalog.integration.test.ts
-- InMemoryExecutionEnvironment
 - EvaluationsController
 - create_evaluation_service.ts
 - agent_profile_catalog.ts
 - DispatchEvaluationService
 - transition_evaluation_run_status_service.ts
-- in_memory_execution_environment.ts
 
 ## God Nodes (most connected - your core abstractions)
 1. `API Agent Readiness Platform — Technical Design` - 28 edges
@@ -334,6 +331,8 @@
 10. `passThroughEnv` - 19 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `AgentsIndex()` --indirect_call--> `isRunnableProfile()`  [INFERRED]
+  apps/api/inertia/pages/dashboard/agents/index.tsx → apps/api/inertia/agent_profiles.ts
 - `BuiltinWorkerCatalog` --references--> `EvaluationCredentialProvider`  [EXTRACTED]
   apps/worker/src/catalog/index.ts → apps/worker/src/credential_provider.ts
 - `CredentialedApiFixture` --references--> `InMemoryExecutionEnvironment`  [EXTRACTED]
@@ -342,8 +341,6 @@
   apps/worker/src/run/recovery.test.ts → apps/worker/src/run/recovery.ts
 - `normalizeEvaluationConfigurationSnapshot()` --indirect_call--> `normalizeEvaluationCredentialProvisioning()`  [INFERRED]
   packages/shared/src/evaluation/configuration_snapshot.ts → packages/shared/src/credentials/evaluation_credential_provisioning.ts
-- `Configuration Snapshot (frozen versions per evaluation)` --conceptually_related_to--> `Recommendations Engine`  [AMBIGUOUS]
-  docs/evaluation-api-architecture-review.html → docs/api-agent-readiness-product-brief.md
 
 ## Import Cycles
 - 4-file cycle: `apps/worker/src/adapters/cloudflare/cloudflare_environment.ts -> apps/worker/src/adapters/cloudflare/evaluation_sandbox_durable_object.ts -> apps/worker/src/adapters/cloudflare/sandbox_egress.ts -> apps/worker/src/adapters/cloudflare/sandbox_egress_gateway.ts -> apps/worker/src/adapters/cloudflare/cloudflare_environment.ts`
@@ -353,11 +350,11 @@
 - **API → Environment → Tasks → Graders pipeline** — docs_api_agent_readiness_product_brief_md_four_core_primitives, docs_api_agent_readiness_product_brief_md_api_primitive, docs_api_agent_readiness_product_brief_md_environment_primitive, docs_api_agent_readiness_product_brief_md_task_primitive, docs_api_agent_readiness_product_brief_md_grader_primitive [EXTRACTED 1.00]
 - **Durable evaluation run protocol (Evaluation → Run → Attempt → GraderResult)** — docs_evaluation_api_architecture_review_html_evaluation, docs_evaluation_api_architecture_review_html_evaluation_run, docs_evaluation_api_architecture_review_html_execution_attempt, docs_evaluation_api_architecture_review_html_grader_result, docs_evaluation_api_architecture_review_html_outbox_pattern, docs_evaluation_api_architecture_review_html_configuration_snapshot [INFERRED 0.85]
 
-## Communities (348 total, 128 thin omitted)
+## Communities (346 total, 126 thin omitted)
 
-### Community 0 - "environment_materializer.test.ts"
-Cohesion: 0.16
-Nodes (14): defaultSetupCommandTimeoutMs, EnvironmentMaterialization, EnvironmentMaterializationError, EnvironmentMaterializationErrorCategory, firstLine(), invalidPathAsMaterializationError(), MaterializedSetupCommand, materializeEnvironment() (+6 more)
+### Community 0 - "InMemoryExecutionEnvironment"
+Cohesion: 0.06
+Nodes (26): defaultSetupCommandTimeoutMs, EnvironmentMaterialization, EnvironmentMaterializationError, EnvironmentMaterializationErrorCategory, firstLine(), invalidPathAsMaterializationError(), MaterializedSetupCommand, materializeEnvironment() (+18 more)
 
 ### Community 1 - "Evaluation API Architecture Review"
 Cohesion: 0.24
@@ -404,8 +401,8 @@ Cohesion: 0.08
 Nodes (25): @adonisjs/auth, @adonisjs/cors, @adonisjs/lucid, @adonisjs/session, @adonisjs/shield, @adonisjs/vite, dependencies, @adonisjs/auth (+17 more)
 
 ### Community 13 - "new.tsx"
-Cohesion: 0.11
-Nodes (20): apps_api_inertia_assets_claude_log, apps_api_inertia_assets_codex_logo, apps_api_inertia_assets_opencode_logo_light, apps_api_inertia_assets_writing, IconName, AgentOption, ApiSummary, AreaOption (+12 more)
+Cohesion: 0.12
+Nodes (20): isRunnableProfile(), apps_api_inertia_assets_claude_log, apps_api_inertia_assets_codex_logo, apps_api_inertia_assets_opencode_logo_light, apps_api_inertia_assets_writing, IconName, ApiSummary, AreaOption (+12 more)
 
 ### Community 14 - "credential-crypto/package.json"
 Cohesion: 0.07
@@ -419,9 +416,9 @@ Nodes (20): compilerOptions, composite, declaration, declarationMap, esModuleInt
 Cohesion: 0.10
 Nodes (20): imports, #abilities/*, #clients/*, #config/*, #controllers/*, #database/*, #events/*, #exceptions/* (+12 more)
 
-### Community 17 - "app.tsx"
-Cohesion: 0.27
-Nodes (6): apps_api_adonisjs_client_registry_index, apps_api_adonisjs_client_registry_index_registry, client, apps_api_inertia_css_app, Layout(), ref_generated_data
+### Community 17 - "dashboard.tsx"
+Cohesion: 0.18
+Nodes (11): apps_api_adonisjs_client_registry_index, apps_api_adonisjs_client_registry_index_registry, client, apps_api_inertia_css_app, apps_api_inertia_css_dashboard, activeNavItem(), DashboardLayout(), iconPaths (+3 more)
 
 ### Community 18 - "shared/src/index.ts"
 Cohesion: 0.40
@@ -479,9 +476,9 @@ Nodes (10): compilerOptions, outDir, tsBuildInfoFile, exclude, extends, include,
 Cohesion: 0.29
 Nodes (5): @adonisjs/auth/types, @adonisjs/core/types, authConfig, Authenticators, EventsList
 
-### Community 36 - "dashboard.tsx"
-Cohesion: 0.18
-Nodes (9): apps_api_inertia_css_dashboard, activeNavItem(), DashboardLayout(), Icon(), iconPaths, navItems, AgentProfile, AgentsIndex() (+1 more)
+### Community 36 - "agents/index.tsx"
+Cohesion: 0.33
+Nodes (3): Icon(), AgentsIndex(), lastUsedLabel()
 
 ### Community 37 - "api_provider.ts"
 Cohesion: 0.29
@@ -496,8 +493,8 @@ Cohesion: 0.08
 Nodes (25): Agent harness abstraction, API Agent Readiness Platform — Technical Design, Architectural boundary, Cloudflare Sandbox responsibilities, Core model, Dashboard MVP, Evaluation lifecycle, Evaluation Worker decision (+17 more)
 
 ### Community 41 - "configuration_snapshot.ts"
-Cohesion: 0.19
-Nodes (23): CreateEvaluationRequest, CreateEvaluationResponse, EvaluationRunSummary, AgentModelProviderId, agentModelProviderIds, EvaluationAgentId, evaluationAgentIds, EvaluationAreaId (+15 more)
+Cohesion: 0.13
+Nodes (32): CreateEvaluationRequest, CreateEvaluationResponse, EvaluationRunSummary, AgentModelProviderId, agentModelProviderIds, EvaluationAgentId, evaluationAgentIds, EvaluationAreaId (+24 more)
 
 ### Community 42 - "graphify.js"
 Cohesion: 0.40
@@ -519,9 +516,9 @@ Nodes (3): Inertia Dashboard Branding, Light Theme Logo Variant, OpenCode Brand 
 Cohesion: 0.14
 Nodes (12): TransitionEvaluationStatusService, activeRunStatuses, AttemptRow, OutboxRow, RecoveryRow, RunRow, terminalRunStatuses, deriveEvaluationStatus() (+4 more)
 
-### Community 53 - "repository.ts"
-Cohesion: 0.12
-Nodes (14): HelloWorldSandboxReport, retryMessage, runRecovery(), ClaimedEvaluationRun, ClaimedRetryDispatches, EvaluationRunClaimOutcome, EvaluationRunExecutionPhase, PendingRetryDispatch (+6 more)
+### Community 53 - "builtin_catalog.integration.test.ts"
+Cohesion: 0.08
+Nodes (24): buildClaim(), codexStdout, snapshotWithFreshCredential(), HelloWorldSandboxReport, claim, completedResult, message, RunOrchestrator (+16 more)
 
 ### Community 56 - "SandboxCredentialStore"
 Cohesion: 0.15
@@ -567,9 +564,9 @@ Nodes (31): asRecord(), buildCodexExecCommand(), CodexAgentHarness, codexApiKeyP
 Cohesion: 0.05
 Nodes (45): Artifact, cleanupTriggers, CreateEnvironmentInput, EnvironmentCleanup, EnvironmentCleanupTrigger, EnvironmentHandle, EnvironmentManifest, EnvironmentManifestValidationIssue (+37 more)
 
-### Community 70 - "worker_adapters.ts"
-Cohesion: 0.09
-Nodes (19): AgentProfileCredentialProvider, key, PostgresAgentProfileCredentialReader, BuiltinMockCredentialProvider, builtinMockCredentialValue, CredentialProvisioningError, CredentialProvisioningFailureCategory, CredentialSecretDestination (+11 more)
+### Community 70 - "credential_provider.ts"
+Cohesion: 0.17
+Nodes (10): CredentialProvisioningError, CredentialProvisioningFailureCategory, ProvisionAgentRunCredentialInput, provisionAgentRunCredentials(), ProvisionedCredentialSession, sameScope(), environment, plan (+2 more)
 
 ### Community 72 - "list_recent_evaluations_service.ts"
 Cohesion: 0.40
@@ -665,7 +662,7 @@ Nodes (5): AxiosOutboundHttpClient, OutboundHttpClient, OutboundHttpMethod, Outb
 
 ### Community 115 - "status/evaluation_status.ts"
 Cohesion: 0.10
-Nodes (27): ArtifactReference, JsonValue, EvaluationObservedEvidence, activeEvaluationStatuses, EvaluationRunAttemptOutcome, evaluationRunAttemptOutcomes, EvaluationRunAttemptResult, EvaluationRunAttemptResultValidationIssue (+19 more)
+Nodes (26): ArtifactReference, JsonValue, EvaluationObservedEvidence, activeEvaluationStatuses, EvaluationRunAttemptOutcome, evaluationRunAttemptOutcomes, EvaluationRunAttemptResult, EvaluationRunAttemptResultValidationIssue (+18 more)
 
 ### Community 118 - "22. MVP task design"
 Cohesion: 0.33
@@ -772,8 +769,8 @@ Cohesion: 0.40
 Nodes (5): 8. API Detail --- Failures Tab, Failure detail, Failure list, Failure overview, Goal
 
 ### Community 148 - "orchestrator.test.ts"
-Cohesion: 0.09
-Nodes (14): EvaluationRunOrchestrationError, EvaluationRunOrchestrator, BlockingHarness, build(), claimFor(), completedAgentResult, FakeGrader, FakeHarness (+6 more)
+Cohesion: 0.10
+Nodes (12): EvaluationRunOrchestrationError, BlockingHarness, build(), claimFor(), completedAgentResult, FakeGrader, FakeHarness, graderResult() (+4 more)
 
 ### Community 149 - "features/README.md"
 Cohesion: 0.50
@@ -888,16 +885,20 @@ Cohesion: 0.50
 Nodes (4): 18. Recommendations engine, Critical, High impact, Medium
 
 ### Community 186 - "main.ts"
-Cohesion: 0.26
-Nodes (8): createCloudflareWorkerAdapters(), EvaluationRunBatch, EvaluationRunQueueDelivery, handleBatch(), recoverRuns(), runQueueBatch(), runRecovery(), RunExecutor
+Cohesion: 0.24
+Nodes (9): createCloudflareWorkerAdapters(), createBuiltinWorkerCatalog(), EvaluationRunBatch, EvaluationRunQueueDelivery, handleBatch(), recoverRuns(), runQueueBatch(), runRecovery() (+1 more)
 
 ### Community 187 - "orchestrator.ts"
 Cohesion: 0.14
 Nodes (25): leaseRenewalIntervalMs(), maxAttemptBudgetMs, queueInvocationLimitMs, runLeaseDurationSeconds, EvaluationRunLeaseLost, renewLeaseUntilLost(), buildErrorResult(), buildGradedResult() (+17 more)
 
 ### Community 188 - "evaluation_task_definition.ts"
-Cohesion: 0.16
-Nodes (22): isRecord(), validCredentialProvisioning, validPin, validTargetConfiguration, validTaskDefinition, isImmutableVersionPin(), mutableReferenceAliases, normalizeImmutableVersionPin() (+14 more)
+Cohesion: 0.19
+Nodes (19): isRecord(), isImmutableVersionPin(), mutableReferenceAliases, normalizeImmutableVersionPin(), PinValidationIssue, serializeImmutableVersionPin(), validateImmutableVersionPin(), validateRequiredText() (+11 more)
+
+### Community 189 - "worker_adapters.ts"
+Cohesion: 0.27
+Nodes (4): AgentProfileCredentialProvider, key, PostgresAgentProfileCredentialReader, EvaluationCredentialProvider
 
 ### Community 191 - "redaction.ts"
 Cohesion: 0.33
@@ -924,24 +925,24 @@ Cohesion: 0.35
 Nodes (7): resolveSandboxInstanceType(), SANDBOX_CONTAINER_INSTANCE, SANDBOX_INSTANCE_CAPACITIES, SandboxInstanceCapacity, SandboxInstanceType, SandboxStartupPolicy, startupPolicyFrom()
 
 ### Community 199 - "hello_world_sandbox_run.ts"
-Cohesion: 0.15
-Nodes (17): claim, noopCredentialProvider, claim, message, helloWorldAgentCommand, helloWorldConfigurationSnapshot, HelloWorldGrader, helloWorldGraderId (+9 more)
+Cohesion: 0.10
+Nodes (21): claim, noopCredentialProvider, claim, message, EvaluationRunOrchestrator, Harness, FakeCredentialProvider, FakeCredentialProviderOptions (+13 more)
 
 ### Community 201 - "dependencies"
 Cohesion: 0.12
 Nodes (17): @api-agent-inspector/graders, dependencies, @api-agent-inspector/agents, @api-agent-inspector/credential-crypto, @api-agent-inspector/execution, @api-agent-inspector/graders, @api-agent-inspector/shared, @cloudflare/sandbox (+9 more)
 
-### Community 202 - "evaluation_run_executor.test.ts"
-Cohesion: 0.18
-Nodes (7): claim, completedResult, message, RunOrchestrator, EvaluationRunExecution, CapturedRunStep, captureRunSteps()
+### Community 202 - "CredentialSecretDestination"
+Cohesion: 0.29
+Nodes (3): BuiltinMockCredentialProvider, builtinMockCredentialValue, CredentialSecretDestination
 
 ### Community 206 - "evaluations_index.spec.ts"
 Cohesion: 0.20
 Nodes (3): SubmitEvaluationService, EvaluationsPage, packages_shared_dist_src_index_createevaluationrequest
 
 ### Community 213 - "immutable_pins.ts"
-Cohesion: 0.18
-Nodes (12): addPinIssues(), isEvaluationConfigurationSnapshot(), normalizeEvaluationConfigurationSnapshot(), prefixIssues(), serializeEvaluationConfigurationSnapshot(), validateEnumArray(), validateEvaluationConfigurationSnapshot(), validateText() (+4 more)
+Cohesion: 0.20
+Nodes (8): completeConfigurationSnapshot, completeTargetConfiguration, invalidConfigurationSnapshotFixtures, invalidTargetFixtures, validCredentialProvisioning, validPin, validTargetConfiguration, validTaskDefinition
 
 ### Community 225 - "credentialed_evaluation_fixture.integration.test.ts"
 Cohesion: 0.14
@@ -956,7 +957,7 @@ Cohesion: 0.25
 Nodes (7): engines, node, main, name, private, type, version
 
 ### Community 228 - "AgentProfilesService"
-Cohesion: 0.19
+Cohesion: 0.18
 Nodes (4): AgentCredentialEncryptionError, AgentProfileInUseError, AgentProfilesService, SaveAgentProfileInput
 
 ### Community 255 - "scripts"
@@ -964,24 +965,20 @@ Cohesion: 0.25
 Nodes (8): scripts, build, deploy, dev, dev:hello-world, lint, test, typecheck
 
 ### Community 292 - "catalog/index.ts"
-Cohesion: 0.29
-Nodes (8): BuiltinHelloWorldGrader, builtinGraderId, builtinGraderPin, builtinTaskCatalog, builtinTaskKeys, taskDefinition(), taskDefinitionKeyPin(), BuiltinWorkerCatalog
+Cohesion: 0.18
+Nodes (11): BuiltinHelloWorldGrader, builtinHelloWorldCommand, BuiltinHelloWorldHarness, builtinInstructionsPath, builtinGraderId, builtinGraderPin, builtinTaskCatalog, builtinTaskKeys (+3 more)
 
 ### Community 293 - "WebSocket Servers"
 Cohesion: 0.50
 Nodes (4): Client must reconnect, Heartbeat (keep the socket alive), Keeping clients in sync across isolates (do not skip this), WebSocket Servers
 
-### Community 297 - "postgres_evaluation_run_repository.integration.test.ts"
-Cohesion: 0.13
-Nodes (5): claimSeededRun(), runIntegrationTest, message, postgres, validConfigurationSnapshot
+### Community 297 - "PostgresEvaluationRunRepository"
+Cohesion: 0.11
+Nodes (6): claimSeededRun(), runIntegrationTest, PostgresEvaluationRunRepository, message, postgres, validConfigurationSnapshot
 
 ### Community 299 - "Logging"
 Cohesion: 0.14
 Nodes (13): 1. Tests (always), 2. A real trail (for any change that touches a flow), Adding a new step, API (`apps/api`, AdonisJS + Pino), Current event catalog, Evaluation Worker run steps, Gotchas, How to log in each runtime (+5 more)
-
-### Community 301 - "EvaluationSandboxDurableObject"
-Cohesion: 0.23
-Nodes (4): assertOutboundHeaderTarget(), EvaluationSandboxDurableObject, normalizeWorkspacePath(), WORKSPACE
 
 ### Community 302 - "credential-crypto/tsconfig.json"
 Cohesion: 0.14
@@ -991,9 +988,9 @@ Nodes (13): compilerOptions, lib, outDir, tsBuildInfoFile, exclude, extends, inc
 Cohesion: 0.38
 Nodes (11): cf(), fail(), main(), parseArgs(), printResult(), resolveAccount(), resolveToken(), tokenFromWranglerCli() (+3 more)
 
-### Community 305 - "ref_vitest"
-Cohesion: 0.17
-Nodes (8): gatewayTarget, credentialShapes, dockerfile, workspaceImage, WranglerConfig, WranglerContainer, WranglerImage, ref_vitest
+### Community 305 - "sandbox_image.test.ts"
+Cohesion: 0.25
+Nodes (6): credentialShapes, dockerfile, workspaceImage, WranglerConfig, WranglerContainer, WranglerImage
 
 ### Community 306 - "evaluation_sandbox_durable_object.test.ts"
 Cohesion: 0.22
@@ -1003,7 +1000,7 @@ Nodes (5): createContainer(), createContext(), createObject(), execCalls, gatewa
 Cohesion: 0.15
 Nodes (12): engines, node, hotHook, boundaries, license, name, prettier, private (+4 more)
 
-### Community 309 - "evaluation_sandbox_durable_object.ts"
+### Community 309 - "sandbox_egress_gateway.ts"
 Cohesion: 0.14
 Nodes (8): CloudflareEvaluationWorkerEnvironment, SandboxEgressCredential, SandboxEgressGateway, Cloudflare, GlobalProps, CloudflareHelloWorldSandboxEnvironment, runHelloWorldSandbox(), fetch()
 
@@ -1015,13 +1012,13 @@ Nodes (5): Driving it with self-verification, Evaluations — list and API map, 
 Cohesion: 0.31
 Nodes (9): decodeBase64(), decoder, decryptSecret(), encodeBase64(), encoder, EncryptedSecretEnvelope, encryptSecret(), importKey() (+1 more)
 
-### Community 314 - "static_evaluation_fixture.integration.test.ts"
-Cohesion: 0.15
-Nodes (8): environmentManifest, fixtureRepositoryPath, loadRepositoryFixture(), runStaticEvaluation(), StaticFixtureAgentHarness, StaticResourceCreationGrader, targetConfiguration, taskDefinition
+### Community 314 - "ref_vitest"
+Cohesion: 0.33
+Nodes (4): gatewayTarget, normalizeWorkspacePath(), WORKSPACE, ref_vitest
 
-### Community 316 - "AgentProfileForm"
-Cohesion: 0.22
-Nodes (4): AgentProfileForm(), AgentProfileOption, Props, SavedProfile
+### Community 316 - "agent_profiles.ts"
+Cohesion: 0.27
+Nodes (7): AgentProfileOption, AgentProfileView, AgentProfileForm(), changeAgent(), changeProvider(), profileName(), Props
 
 ### Community 317 - "scripts"
 Cohesion: 0.22
@@ -1051,17 +1048,13 @@ Nodes (3): AgentProfileCredential, column, dateTime
 Cohesion: 0.15
 Nodes (11): createAgentProfileValidator, profileFields, testAgentProfileConnectionValidator, updateAgentProfileValidator, createEvaluationValidator, immutableVersionPin, sharedPins, packages_shared_dist_src_index_evaluationagentids (+3 more)
 
-### Community 340 - "builtin_catalog.integration.test.ts"
-Cohesion: 0.24
-Nodes (7): buildClaim(), codexStdout, snapshotWithFreshCredential(), builtinHelloWorldCommand, BuiltinHelloWorldHarness, builtinInstructionsPath, createBuiltinWorkerCatalog()
-
 ### Community 343 - "create_evaluation_service.ts"
 Cohesion: 0.32
 Nodes (6): CreateEvaluationService, outboundHeaderByAuthMethod, outboundHeaderInjection(), pin(), taskKeysByArea, packages_shared_dist_src_index_evaluationareaid
 
-### Community 347 - "in_memory_execution_environment.ts"
-Cohesion: 0.50
-Nodes (3): defaultExecResult, ExecRecording, WriteRecording
+### Community 344 - "agent_profile_catalog.ts"
+Cohesion: 0.29
+Nodes (5): AgentProfileOption, agentProfileOptions, harnesses, ModelProvider, modelProviders
 
 ## Ambiguous Edges - Review These
 - `Recommendations Engine` → `Configuration Snapshot (frozen versions per evaluation)`  [AMBIGUOUS]
@@ -1070,9 +1063,9 @@ Nodes (3): defaultExecResult, ExecRecording, WriteRecording
   apps/api/inertia/assets/opencode-logo-dark.svg · relation: rationale_for
 
 ## Knowledge Gaps
-- **1284 isolated node(s):** `$schema`, `.opencode/plugins/graphify.js`, `type`, `url`, `BOOLEAN_FLAGS` (+1279 more)
+- **1283 isolated node(s):** `$schema`, `.opencode/plugins/graphify.js`, `type`, `url`, `BOOLEAN_FLAGS` (+1278 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **128 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **126 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
@@ -1081,13 +1074,13 @@ _Questions this graph is uniquely positioned to answer:_
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
 - **What is the exact relationship between `OpenCode Brand Logo` and `opencode-logo-dark.svg`?**
   _Edge tagged AMBIGUOUS (relation: rationale_for) - confidence is low._
-- **Why does `EvaluationSandboxDurableObject` connect `EvaluationSandboxDurableObject` to `SandboxStartupPolicyStore`, `sandbox_startup_policy.ts`, `hello_world_sandbox_run.ts`, `CloudflareExecutionEnvironment`, `ref_vitest`, `evaluation_sandbox_durable_object.test.ts`, `evaluation_sandbox_durable_object.ts`, `SandboxCredentialStore`?**
+- **Why does `EvaluationSandboxDurableObject` connect `EvaluationSandboxDurableObject` to `SandboxStartupPolicyStore`, `sandbox_startup_policy.ts`, `hello_world_sandbox_run.ts`, `CloudflareExecutionEnvironment`, `evaluation_sandbox_durable_object.test.ts`, `sandbox_egress_gateway.ts`, `SandboxCredentialStore`, `ref_vitest`?**
   _High betweenness centrality (0.005) - this node is a cross-community bridge._
-- **Why does `InMemoryExecutionEnvironment` connect `InMemoryExecutionEnvironment` to `environment_materializer.test.ts`, `credentialed_evaluation_fixture.integration.test.ts`, `worker_adapters.ts`, `hello_world_sandbox_run.ts`, `builtin_catalog.integration.test.ts`, `orchestrator.test.ts`, `static_evaluation_fixture.integration.test.ts`, `in_memory_execution_environment.ts`?**
+- **Why does `ClaimedEvaluationRun` connect `builtin_catalog.integration.test.ts` to `hello_world_sandbox_run.ts`, `PostgresEvaluationRunRepository`, `postgres_evaluation_run_repository.ts`, `orchestrator.test.ts`, `orchestrator.ts`?**
   _High betweenness centrality (0.004) - this node is a cross-community bridge._
 - **What connects `$schema`, `.opencode/plugins/graphify.js`, `type` to the rest of the system?**
-  _1284 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _1283 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `InMemoryExecutionEnvironment` be split into smaller, more focused modules?**
+  _Cohesion score 0.05550416281221091 - nodes in this community are weakly interconnected._
 - **Should `devDependencies` be split into smaller, more focused modules?**
   _Cohesion score 0.11764705882352941 - nodes in this community are weakly interconnected._
-- **Should `specification.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.08403361344537816 - nodes in this community are weakly interconnected._

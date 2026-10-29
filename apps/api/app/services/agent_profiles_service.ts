@@ -72,18 +72,14 @@ export default class AgentProfilesService {
       throw new TypeError('Only an available harness can be the default profile')
     }
     if (!input.apiKey) throw new TypeError('An API key is required')
-    await (this.connections ?? new AgentProfileConnectionService()).verify(
-      input.agentId,
-      input.provider,
-      input.apiKey
-    )
+    await this.connectionService.verify(input.agentId, input.provider, input.apiKey)
     const credentialRef = `agentcred_${nanoid(15)}`
+    const keySuffix = input.apiKey.slice(-4)
     const envelope = await encryptSecret(input.apiKey, this.encryptionKey())
-    const trx = await db.transaction()
 
-    try {
+    const profile = await db.transaction(async (trx) => {
       if (input.isDefault) await AgentProfile.query({ client: trx }).update({ isDefault: false })
-      const profile = await AgentProfile.create(
+      const created = await AgentProfile.create(
         {
           name: input.name.trim(),
           agentId: input.agentId,
@@ -91,7 +87,7 @@ export default class AgentProfilesService {
           model: input.model,
           reasoningEffort: input.reasoningEffort,
           credentialRef,
-          keySuffix: input.apiKey.slice(-4),
+          keySuffix,
           isDefault: input.isDefault,
           connectionVerifiedAt: DateTime.now(),
           lastUsedAt: null,
@@ -100,18 +96,15 @@ export default class AgentProfilesService {
       )
       await AgentProfileCredential.create(
         {
-          agentProfileId: profile.id,
+          agentProfileId: created.id,
           credentialRef,
           encryptedSecret: JSON.stringify(envelope),
         },
         { client: trx }
       )
-      await trx.commit()
-      return this.toView(profile, this.isCredentialStorageReady())
-    } catch (error) {
-      await trx.rollback()
-      throw error
-    }
+      return created
+    })
+    return this.toView(profile, this.isCredentialStorageReady())
   }
 
   async update(publicId: string, input: SaveAgentProfileInput) {
@@ -131,16 +124,11 @@ export default class AgentProfilesService {
     let envelope: string | undefined
 
     if (input.apiKey) {
-      await (this.connections ?? new AgentProfileConnectionService()).verify(
-        input.agentId,
-        input.provider,
-        input.apiKey
-      )
+      await this.connectionService.verify(input.agentId, input.provider, input.apiKey)
       envelope = JSON.stringify(await encryptSecret(input.apiKey, this.encryptionKey()))
     }
 
-    const trx = await db.transaction()
-    try {
+    await db.transaction(async (trx) => {
       if (input.isDefault) await AgentProfile.query({ client: trx }).update({ isDefault: false })
       await profile
         .useTransaction(trx)
@@ -163,12 +151,8 @@ export default class AgentProfilesService {
         credential.encryptedSecret = envelope
         await credential.useTransaction(trx).save()
       }
-      await trx.commit()
-      return this.toView(profile, this.isCredentialStorageReady())
-    } catch (error) {
-      await trx.rollback()
-      throw error
-    }
+    })
+    return this.toView(profile, this.isCredentialStorageReady())
   }
 
   async setDefault(publicId: string) {
@@ -176,16 +160,11 @@ export default class AgentProfilesService {
     const option = findAgentProfileOption(profile.agentId, profile.provider)
     if (!option?.runnable)
       throw new TypeError('Only an available harness can be the default profile')
-    const trx = await db.transaction()
-    try {
+    await db.transaction(async (trx) => {
       await AgentProfile.query({ client: trx }).update({ isDefault: false })
       profile.isDefault = true
       await profile.useTransaction(trx).save()
-      await trx.commit()
-    } catch (error) {
-      await trx.rollback()
-      throw error
-    }
+    })
   }
 
   async verifySavedConnection(publicId: string) {
@@ -196,17 +175,17 @@ export default class AgentProfilesService {
       .firstOrFail()
     const envelope = JSON.parse(credential.encryptedSecret) as EncryptedSecretEnvelope
     const apiKey = await decryptSecret(envelope, this.encryptionKey())
-    await (this.connections ?? new AgentProfileConnectionService()).verify(
-      profile.agentId,
-      profile.provider,
-      apiKey
-    )
+    await this.connectionService.verify(profile.agentId, profile.provider, apiKey)
   }
 
   async remove(publicId: string) {
     const profile = await AgentProfile.query().where('publicId', publicId).firstOrFail()
     if (await this.isProfileInUse(profile)) throw new AgentProfileInUseError()
     await profile.delete()
+  }
+
+  private get connectionService() {
+    return this.connections ?? new AgentProfileConnectionService()
   }
 
   private async isProfileInUse(profile: AgentProfile) {

@@ -4,7 +4,7 @@ import {
   validateEvaluationTargetConfiguration,
 } from "@api-agent-inspector/shared";
 import type {
-  AgentModelProviderId,
+  AgentProfileRunSettings,
   CredentialInjectionTarget,
   EvaluationAgentId,
   EvaluationTargetConfiguration,
@@ -46,12 +46,7 @@ export interface EnvironmentCleanup {
 export interface EnvironmentManifest {
   target: EvaluationTargetConfiguration;
   agentId: EvaluationAgentId;
-  agentProfile?: {
-    profileId: string;
-    provider: AgentModelProviderId;
-    model: string;
-    reasoningEffort: string;
-  };
+  agentProfile?: AgentProfileRunSettings;
   repository: EnvironmentRepository;
   task: EnvironmentTask;
   nonSecretEnvironmentVariableNames: string[];

@@ -50,12 +50,15 @@ export interface EvaluationTaskSnapshot {
   grader: GraderTargetPin;
 }
 
-export interface AgentProfileSnapshot {
+export interface AgentProfileRunSettings {
   profileId: string;
-  agentId: EvaluationAgentId;
   provider: AgentModelProviderId;
   model: string;
   reasoningEffort: string;
+}
+
+export interface AgentProfileSnapshot extends AgentProfileRunSettings {
+  agentId: EvaluationAgentId;
   credentialRef: string;
 }
 
@@ -203,11 +206,7 @@ export function validateEvaluationConfigurationSnapshot(
 
   if (!isRecord(value.authentication)) {
     issues.push({ field: "authentication", message: "must be an object" });
-  } else if (
-    !evaluationAuthMethods.includes(
-      value.authentication.method as EvaluationAuthMethod,
-    )
-  ) {
+  } else if (!evaluationAuthMethods.includes(value.authentication.method as EvaluationAuthMethod)) {
     issues.push({
       field: "authentication.method",
       message: "must be a supported auth method",
@@ -243,14 +242,9 @@ export function validateEvaluationConfigurationSnapshot(
   } else {
     addPinIssues(issues, "shared.api", value.shared.api);
     addPinIssues(issues, "shared.documentation", value.shared.documentation);
+    issues.push(...prefixIssues(validateSdkTargetPin(value.shared.sdk), "shared"));
     issues.push(
-      ...prefixIssues(validateSdkTargetPin(value.shared.sdk), "shared"),
-    );
-    issues.push(
-      ...prefixIssues(
-        validateExecutionPolicyTarget(value.shared.execution),
-        "shared",
-      ),
+      ...prefixIssues(validateExecutionPolicyTarget(value.shared.execution), "shared"),
     );
   }
 
@@ -273,17 +267,12 @@ export function validateEvaluationConfigurationSnapshot(
         seenKeys.add(task.key.trim());
       }
       addPinIssues(issues, `${prefix}.definition`, task.definition);
-      issues.push(
-        ...prefixIssues(validateGraderTargetPin(task.grader), prefix),
-      );
+      issues.push(...prefixIssues(validateGraderTargetPin(task.grader), prefix));
     });
   }
 
   if (!Array.isArray(value.credentialProvisioning)) {
-    issues.push({
-      field: "credentialProvisioning",
-      message: "must be an array",
-    });
+    issues.push({ field: "credentialProvisioning", message: "must be an array" });
   } else {
     value.credentialProvisioning.forEach((entry, index) => {
       for (const issue of validateEvaluationCredentialProvisioning(entry)) {

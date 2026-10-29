@@ -4,9 +4,7 @@ import logger from '@adonisjs/core/services/logger'
 import type {
   CreateEvaluationRequest,
   CredentialInjectionTarget,
-  AgentModelProviderId,
   AgentProfileSnapshot,
-  EvaluationAgentId,
   EvaluationAreaId,
   EvaluationAuthMethod,
   EvaluationConfigurationSnapshot,
@@ -35,6 +33,7 @@ const taskKeysByArea: Record<EvaluationAreaId, string[]> = {
 
 const defaultGraderId = 'builtin.api-readiness'
 const credentialLifetimeMs = 15 * 60 * 1000
+const agentProfileCredentialLifetimeMs = 365 * 24 * 60 * 60 * 1000
 
 const outboundHeaderByAuthMethod: Record<
   EvaluationAuthMethod,
@@ -83,14 +82,11 @@ export default class CreateEvaluationService {
     if (
       agentProfiles.length > 0 &&
       (configuredAgentIds.length !== payload.agentIds.length ||
-        configuredAgentIds.some(
-          (agentId) => !payload.agentIds.includes(agentId as EvaluationAgentId)
-        ))
+        configuredAgentIds.some((agentId) => !payload.agentIds.includes(agentId)))
     ) {
       throw new Error('Selected agent profiles do not match the requested agents')
     }
-    const effectiveAgentIds =
-      agentProfiles.length > 0 ? (configuredAgentIds as EvaluationAgentId[]) : payload.agentIds
+    const effectiveAgentIds = agentProfiles.length > 0 ? configuredAgentIds : payload.agentIds
     const taskKeys = [...new Set(payload.areaIds.flatMap((areaId) => taskKeysByArea[areaId]))]
 
     const tasks: EvaluationTaskSnapshot[] = taskKeys.map((key) => ({
@@ -131,9 +127,9 @@ export default class CreateEvaluationService {
           const option = findAgentProfileOption(profile.agentId, profile.provider)
           if (!option?.runnable)
             throw new Error('Selected agent harness is not available for evaluation')
-          const profileExpiresAt = new Date(issuedAt.getTime() + 365 * 24 * 60 * 60 * 1000)
+          const profileExpiresAt = new Date(issuedAt.getTime() + agentProfileCredentialLifetimeMs)
           entries.push({
-            authMethod: profile.provider === 'openai' ? 'bearer_token' : 'api_key',
+            authMethod: option.authMethod,
             source: 'agent_profile',
             credentialRef: profile.credentialRef,
             scope: { tenantId, evaluationId: evaluationPublicId, runId: run.publicId },
@@ -164,8 +160,8 @@ export default class CreateEvaluationService {
           : {
               agentProfiles: agentProfiles.map((profile): AgentProfileSnapshot => ({
                 profileId: profile.publicId,
-                agentId: profile.agentId as EvaluationAgentId,
-                provider: profile.provider as AgentModelProviderId,
+                agentId: profile.agentId,
+                provider: profile.provider,
                 model: profile.model,
                 reasoningEffort: profile.reasoningEffort ?? 'medium',
                 credentialRef: profile.credentialRef,
