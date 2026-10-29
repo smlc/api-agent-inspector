@@ -1,16 +1,16 @@
 # Graph Report - api-agent-inspector  (2026-10-29)
 
 ## Corpus Check
-- 346 files · ~195,661 words
+- 349 files · ~195,708 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3023 nodes · 4154 edges · 346 communities (220 shown, 126 thin omitted)
+- 3026 nodes · 4154 edges · 349 communities (223 shown, 126 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 51 edges (avg confidence: 0.72)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `40caa627`
+- Built from commit: `9a616271`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -350,7 +350,7 @@
 - **API → Environment → Tasks → Graders pipeline** — docs_api_agent_readiness_product_brief_md_four_core_primitives, docs_api_agent_readiness_product_brief_md_api_primitive, docs_api_agent_readiness_product_brief_md_environment_primitive, docs_api_agent_readiness_product_brief_md_task_primitive, docs_api_agent_readiness_product_brief_md_grader_primitive [EXTRACTED 1.00]
 - **Durable evaluation run protocol (Evaluation → Run → Attempt → GraderResult)** — docs_evaluation_api_architecture_review_html_evaluation, docs_evaluation_api_architecture_review_html_evaluation_run, docs_evaluation_api_architecture_review_html_execution_attempt, docs_evaluation_api_architecture_review_html_grader_result, docs_evaluation_api_architecture_review_html_outbox_pattern, docs_evaluation_api_architecture_review_html_configuration_snapshot [INFERRED 0.85]
 
-## Communities (346 total, 126 thin omitted)
+## Communities (349 total, 126 thin omitted)
 
 ### Community 0 - "InMemoryExecutionEnvironment"
 Cohesion: 0.06

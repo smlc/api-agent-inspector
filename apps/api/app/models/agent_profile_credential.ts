@@ -12,9 +12,6 @@ export default class AgentProfileCredential extends compose(BaseModel, withTenan
   @column()
   declare agentProfileId: number
 
-  @column()
-  declare credentialRef: string
-
   @column({ serializeAs: null })
   declare encryptedSecret: string
 

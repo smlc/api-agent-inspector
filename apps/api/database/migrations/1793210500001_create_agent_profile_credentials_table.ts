@@ -15,13 +15,11 @@ export default class extends BaseSchema {
         .references('id')
         .inTable('agent_profiles')
         .onDelete('CASCADE')
-      table.string('credential_ref', 40).notNullable().unique()
       table.text('encrypted_secret').notNullable()
       table.timestamp('created_at').notNullable()
       table.timestamp('updated_at').nullable()
 
       table.index('tenant_id')
-      table.index(['tenant_id', 'credential_ref'])
     })
   }
 

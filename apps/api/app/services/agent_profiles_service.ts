@@ -97,7 +97,6 @@ export default class AgentProfilesService {
       await AgentProfileCredential.create(
         {
           agentProfileId: created.id,
-          credentialRef,
           encryptedSecret: JSON.stringify(envelope),
         },
         { client: trx }
@@ -171,7 +170,6 @@ export default class AgentProfilesService {
     const profile = await AgentProfile.query().where('publicId', publicId).firstOrFail()
     const credential = await AgentProfileCredential.query()
       .where('agentProfileId', profile.id)
-      .where('credentialRef', profile.credentialRef)
       .firstOrFail()
     const envelope = JSON.parse(credential.encryptedSecret) as EncryptedSecretEnvelope
     const apiKey = await decryptSecret(envelope, this.encryptionKey())

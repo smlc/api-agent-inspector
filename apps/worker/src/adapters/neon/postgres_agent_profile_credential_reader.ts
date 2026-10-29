@@ -8,9 +8,10 @@ export class PostgresAgentProfileCredentialReader {
     await client.connect();
     try {
       const result = await client.query<{ encrypted_secret: string }>(
-        `select encrypted_secret
-         from agent_profile_credentials
-         where tenant_id = $1 and credential_ref = $2
+        `select c.encrypted_secret
+         from agent_profile_credentials c
+         join agent_profiles p on p.id = c.agent_profile_id
+         where p.tenant_id = $1 and p.credential_ref = $2
          limit 1`,
         [tenantId, credentialRef],
       );

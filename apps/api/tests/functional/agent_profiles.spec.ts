@@ -95,6 +95,7 @@ test.group('Agent profiles', (group) => {
     )
 
     const profile = await run(() => service.create(profileInput))
+    const stored = await run(() => AgentProfile.query().where('publicId', profile.id).firstOrFail())
     const credential = await run(() => AgentProfileCredential.query().firstOrFail())
     const envelope = JSON.parse(credential.encryptedSecret)
 
@@ -102,7 +103,8 @@ test.group('Agent profiles', (group) => {
     assert.equal(profile.keySuffix, '1234')
     assert.notInclude(JSON.stringify(profile), profileInput.apiKey)
     assert.notInclude(credential.encryptedSecret, profileInput.apiKey)
-    assert.isTrue(credential.credentialRef.startsWith('agentcred_'))
+    assert.equal(credential.agentProfileId, stored.id)
+    assert.isTrue(stored.credentialRef.startsWith('agentcred_'))
     assert.equal(
       await decryptSecret(envelope, env.get('AGENT_CREDENTIAL_ENCRYPTION_KEY')!),
       profileInput.apiKey

@@ -11,7 +11,6 @@ export class AgentProfileCredentialSchema extends BaseModel {
   static $columns = [
     'agentProfileId',
     'createdAt',
-    'credentialRef',
     'encryptedSecret',
     'id',
     'tenantId',
@@ -22,8 +21,6 @@ export class AgentProfileCredentialSchema extends BaseModel {
   declare agentProfileId: number
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
-  @column()
-  declare credentialRef: string
   @column()
   declare encryptedSecret: string
   @column({ isPrimary: true })
