@@ -222,6 +222,64 @@ test.group('Agent profiles', (group) => {
     })
   })
 
+  test('blocks evaluations until a failed saved connection is verified again', async ({
+    assert,
+    db,
+  }) => {
+    const { user, run } = await createTenantWithUser()
+    const healthy = new AgentProfilesService(
+      new AgentProfileConnectionService(new FakeOutboundHttpClient())
+    )
+    const failing = new AgentProfilesService(
+      new AgentProfileConnectionService(new FakeOutboundHttpClient(401))
+    )
+    const { api, profile } = await run(async () => {
+      const createdApi = await Api.create({
+        name: 'Acme Payments',
+        docsUrl: 'https://docs.acme.com',
+      })
+      const view = await healthy.create(profileInput)
+      return { api: createdApi, profile: view }
+    })
+
+    await assert.rejects(
+      () => run(() => failing.verifySavedConnection(profile.id)),
+      AgentProfileConnectionError
+    )
+    const stored = await run(() => AgentProfile.query().where('publicId', profile.id).firstOrFail())
+    assert.equal(stored.connectionStatus, 'failed')
+    const failedView = await run(() => healthy.find(profile.id))
+    assert.equal(failedView.status, 'needs_setup')
+
+    await assert.rejects(
+      () => run(() => healthy.setDefault(profile.id)),
+      /Verify the provider connection/
+    )
+    await assert.rejects(
+      () =>
+        run(() =>
+          new CreateEvaluationService().handle(
+            {
+              apiId: api.publicId,
+              agentIds: ['codex'],
+              agentProfileIds: [profile.id],
+              areaIds: ['core'],
+              shared: validSharedPins,
+              authentication: { method: 'bearer_token' },
+              sandbox: { url: 'https://sandbox.acme.com' },
+            },
+            user.id
+          )
+        ),
+      /Verify the provider connection/
+    )
+    await db.assertCount('evaluations', 0)
+
+    await run(() => healthy.verifySavedConnection(profile.id))
+    const recoveredView = await run(() => healthy.find(profile.id))
+    assert.equal(recoveredView.status, 'ready')
+  })
+
   test('keeps configured profiles out of evaluation selection until their harness is implemented', async ({
     assert,
     db,

@@ -38,8 +38,11 @@ export default class AgentProfile extends compose(BaseModel, withTenantScope()) 
   @column()
   declare isDefault: boolean
 
+  @column()
+  declare connectionStatus: 'verified' | 'failed'
+
   @column.dateTime()
-  declare connectionVerifiedAt: import('luxon').DateTime
+  declare connectionVerifiedAt: import('luxon').DateTime | null
 
   @column.dateTime()
   declare lastUsedAt: import('luxon').DateTime | null

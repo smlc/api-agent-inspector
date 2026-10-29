@@ -92,6 +92,12 @@ export default class CreateEvaluationService {
         'agentProfileIds'
       )
     }
+    if (agentProfiles.some((profile) => profile.connectionStatus !== 'verified')) {
+      throw new EvaluationSelectionError(
+        'Verify the provider connection for the selected agent profile before starting an evaluation',
+        'agentProfileIds'
+      )
+    }
     const configuredAgentIds = agentProfiles.map((profile) => profile.agentId)
     if (new Set(configuredAgentIds).size !== configuredAgentIds.length) {
       throw new EvaluationSelectionError(

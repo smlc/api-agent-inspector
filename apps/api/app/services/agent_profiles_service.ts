@@ -11,7 +11,9 @@ import { activeEvaluationStatuses } from '@api-agent-inspector/shared'
 import AgentProfile from '#models/agent_profile'
 import AgentProfileCredential from '#models/agent_profile_credential'
 import Evaluation from '#models/evaluation'
-import AgentProfileConnectionService from '#services/agent_profile_connection_service'
+import AgentProfileConnectionService, {
+  AgentProfileConnectionError,
+} from '#services/agent_profile_connection_service'
 import { findAgentProfileOption } from '#services/agent_profile_catalog'
 import type { AgentModelProviderId, EvaluationAgentId } from '@api-agent-inspector/shared'
 
@@ -89,6 +91,7 @@ export default class AgentProfilesService {
           credentialRef,
           keySuffix,
           isDefault: input.isDefault,
+          connectionStatus: 'verified',
           connectionVerifiedAt: DateTime.now(),
           lastUsedAt: null,
         },
@@ -138,7 +141,9 @@ export default class AgentProfilesService {
           model: input.model,
           reasoningEffort: input.reasoningEffort,
           isDefault: input.isDefault,
-          connectionVerifiedAt: input.apiKey ? DateTime.now() : profile.connectionVerifiedAt,
+          ...(input.apiKey
+            ? { connectionStatus: 'verified' as const, connectionVerifiedAt: DateTime.now() }
+            : {}),
           ...(input.apiKey ? { keySuffix: input.apiKey.slice(-4) } : {}),
         })
         .save()
@@ -159,6 +164,8 @@ export default class AgentProfilesService {
     const option = findAgentProfileOption(profile.agentId, profile.provider)
     if (!option?.runnable)
       throw new TypeError('Only an available harness can be the default profile')
+    if (profile.connectionStatus !== 'verified')
+      throw new TypeError('Verify the provider connection before making this profile the default')
     await db.transaction(async (trx) => {
       await AgentProfile.query({ client: trx }).update({ isDefault: false })
       profile.isDefault = true
@@ -172,8 +179,22 @@ export default class AgentProfilesService {
       .where('agentProfileId', profile.id)
       .firstOrFail()
     const envelope = JSON.parse(credential.encryptedSecret) as EncryptedSecretEnvelope
-    const apiKey = await decryptSecret(envelope, this.encryptionKey())
-    await this.connectionService.verify(profile.agentId, profile.provider, apiKey)
+    const key = this.encryptionKey()
+
+    let apiKey: string
+    try {
+      apiKey = await decryptSecret(envelope, key)
+    } catch {
+      await this.recordConnection(profile, false)
+      throw new AgentProfileConnectionError()
+    }
+    try {
+      await this.connectionService.verify(profile.agentId, profile.provider, apiKey)
+    } catch (error) {
+      if (error instanceof AgentProfileConnectionError) await this.recordConnection(profile, false)
+      throw error
+    }
+    await this.recordConnection(profile, true)
   }
 
   async remove(publicId: string) {
@@ -184,6 +205,12 @@ export default class AgentProfilesService {
 
   private get connectionService() {
     return this.connections ?? new AgentProfileConnectionService()
+  }
+
+  private async recordConnection(profile: AgentProfile, verified: boolean) {
+    profile.connectionStatus = verified ? 'verified' : 'failed'
+    if (verified) profile.connectionVerifiedAt = DateTime.now()
+    await profile.save()
   }
 
   private async isProfileInUse(profile: AgentProfile) {
@@ -240,7 +267,7 @@ export default class AgentProfilesService {
       keySuffix: profile.keySuffix,
       isDefault: profile.isDefault,
       status:
-        profile.connectionVerifiedAt && credentialStorageReady
+        profile.connectionStatus === 'verified' && credentialStorageReady
           ? ('ready' as const)
           : ('needs_setup' as const),
       lastUsedAt: profile.lastUsedAt?.toISO() ?? null,

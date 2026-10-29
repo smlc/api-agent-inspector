@@ -34,6 +34,7 @@ export class AgentProfileCredentialSchema extends BaseModel {
 export class AgentProfileSchema extends BaseModel {
   static $columns = [
     'agentId',
+    'connectionStatus',
     'connectionVerifiedAt',
     'createdAt',
     'credentialRef',
@@ -52,8 +53,10 @@ export class AgentProfileSchema extends BaseModel {
   $columns = AgentProfileSchema.$columns
   @column()
   declare agentId: string
+  @column()
+  declare connectionStatus: string
   @column.dateTime()
-  declare connectionVerifiedAt: DateTime
+  declare connectionVerifiedAt: DateTime | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()

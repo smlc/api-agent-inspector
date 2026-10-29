@@ -43,7 +43,7 @@ const AgentProfileForm: FC<Props> = ({
   const [isDefault, setIsDefault] = useState(profile?.isDefault ?? false)
   const [connectionState, setConnectionState] = useState<
     'idle' | 'checking' | 'verified' | 'failed'
-  >(profile ? 'verified' : 'idle')
+  >(profile?.status === 'ready' ? 'verified' : 'idle')
 
   const providers = [
     ...new Map(
