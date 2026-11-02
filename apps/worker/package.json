@@ -20,19 +20,19 @@
     "@api-agent-inspector/graders": "workspace:*",
     "@api-agent-inspector/shared": "workspace:*",
     "@cloudflare/sandbox": "1.0.3",
-    "effect": "4.0.6",
+    "effect": "4.1.0",
     "pg": "^8.23.1"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261023.1",
+    "@cloudflare/workers-types": "^5.20261030.1",
     "@eslint/js": "^10.0.1",
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.6",
     "@types/pg": "^8.15.5",
     "eslint": "^10.13.0",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.72.0",
+    "typescript-eslint": "^8.72.1",
     "vitest": "^5.0.5",
-    "wrangler": "^4.152.0"
+    "wrangler": "^4.156.0"
   },
   "engines": {
     "node": ">=24.0.0"
