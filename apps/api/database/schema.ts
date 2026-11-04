@@ -85,6 +85,36 @@ export class AgentProfileSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class ApiConnectionSchema extends BaseModel {
+  static $columns = [
+    'apiId',
+    'createdAt',
+    'encryptedHeaders',
+    'headerNames',
+    'id',
+    'sandboxUrl',
+    'tenantId',
+    'updatedAt',
+  ] as const
+  $columns = ApiConnectionSchema.$columns
+  @column()
+  declare apiId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare encryptedHeaders: string
+  @column()
+  declare headerNames: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare sandboxUrl: string
+  @column()
+  declare tenantId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class ApiSchema extends BaseModel {
   static $columns = [
     'createdAt',

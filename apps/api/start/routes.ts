@@ -29,6 +29,14 @@ router
   .group(() => {
     router.post('logout', [controllers.Session, 'destroy'])
     router.post('dashboard/apis', [controllers.Apis, 'store']).as('dashboard.apis.store')
+    router.get('dashboard/apis', [controllers.Apis, 'index']).as('dashboard.apis.index')
+    router.get('dashboard/apis/:id', [controllers.Apis, 'show']).as('dashboard.apis.show')
+    router
+      .get('dashboard/apis/:id/connection', [controllers.ApiConnections, 'show'])
+      .as('dashboard.apis.connection')
+    router
+      .put('dashboard/apis/:id/connection', [controllers.ApiConnections, 'update'])
+      .as('dashboard.apis.connection.update')
     router
       .get('dashboard/agents', [controllers.AgentProfiles, 'index'])
       .as('dashboard.agents.index')
