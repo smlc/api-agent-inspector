@@ -2,11 +2,8 @@ import { DateTime } from 'luxon'
 import { nanoid } from 'nanoid'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import env from '#start/env'
 import {
-  createSecretKeyring,
   decryptSecret,
-  defaultEncryptionKeyId,
   encryptSecret,
   type EncryptedSecretEnvelope,
 } from '@api-agent-inspector/credential-crypto'
@@ -18,6 +15,7 @@ import AgentProfileConnectionService, {
   AgentProfileConnectionError,
 } from '#services/agent_profile_connection_service'
 import { findAgentProfileOption } from '#services/agent_profile_catalog'
+import { loadCredentialKeyring } from '#services/credential_keyring'
 import { TenantContext } from '#services/tenant_context'
 import type { AgentModelProviderId, EvaluationAgentId } from '@api-agent-inspector/shared'
 
@@ -58,12 +56,7 @@ export default class AgentProfilesService {
   constructor(private connections?: AgentProfileConnectionService) {}
 
   isCredentialStorageReady() {
-    try {
-      this.keyring()
-      return true
-    } catch {
-      return false
-    }
+    return loadCredentialKeyring() !== null
   }
 
   async list() {
@@ -305,16 +298,9 @@ export default class AgentProfilesService {
   }
 
   private keyring() {
-    const key = env.get('AGENT_CREDENTIAL_ENCRYPTION_KEY')
-    if (!key) throw new AgentCredentialEncryptionError()
-    try {
-      return createSecretKeyring(
-        key,
-        env.get('AGENT_CREDENTIAL_ENCRYPTION_KEY_ID') || defaultEncryptionKeyId
-      )
-    } catch {
-      throw new AgentCredentialEncryptionError()
-    }
+    const keyring = loadCredentialKeyring()
+    if (!keyring) throw new AgentCredentialEncryptionError()
+    return keyring
   }
 
   private toView(profile: AgentProfile, credentialStorageReady: boolean) {

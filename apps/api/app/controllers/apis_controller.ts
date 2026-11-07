@@ -1,16 +1,16 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import Api from '#models/api'
-import ApiConnectionService from '#services/api_connection_service'
+import ApiCatalogService from '#services/api_catalog_service'
 import { createApiValidator } from '#validators/api'
 
 export default class ApisController {
   async index({ inertia }: HttpContext) {
-    const apis = await new ApiConnectionService().listApis()
+    const apis = await new ApiCatalogService().list()
     return inertia.render('dashboard/apis/index', { apis })
   }
 
   async show({ inertia, params }: HttpContext) {
-    const { api, connection } = await new ApiConnectionService().find(params.id)
+    const { api, connection } = await new ApiCatalogService().find(params.id)
     return inertia.render('dashboard/apis/show', { api, connection })
   }
 

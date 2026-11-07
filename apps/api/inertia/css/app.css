@@ -65,6 +65,9 @@
   --spacing-96: 96px;
   --spacing-112: 112px;
   --page-max-width: 1200px;
+  --width-prose: 680px;
+  --width-definition-label: 140px;
+  --width-aside: 280px;
   --section-gap: 64px;
   --card-padding: 16px;
   --element-gap: 8px;

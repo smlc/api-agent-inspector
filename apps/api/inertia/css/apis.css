@@ -34,7 +34,7 @@
 
 .apis-page .apis-heading p,
 .apis-page .apis-muted {
-  max-width: 680px;
+  max-width: var(--width-prose);
   color: var(--color-fog);
   font-size: var(--text-body);
   line-height: var(--leading-body);
@@ -196,7 +196,7 @@
 
 .apis-page .apis-definition {
   display: grid;
-  grid-template-columns: 140px minmax(0, 1fr);
+  grid-template-columns: var(--width-definition-label) minmax(0, 1fr);
   gap: var(--spacing-12);
   margin-top: var(--spacing-16);
   padding-top: var(--spacing-16);
@@ -216,7 +216,7 @@
 
 .apis-page .apis-connection-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) var(--width-aside);
   gap: var(--spacing-24);
   align-items: start;
 }

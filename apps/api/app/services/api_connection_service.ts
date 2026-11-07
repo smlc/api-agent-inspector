@@ -1,17 +1,15 @@
 import db from '@adonisjs/lucid/services/db'
-import env from '#start/env'
+import { DateTime } from 'luxon'
+import { encryptSecret } from '@api-agent-inspector/credential-crypto'
 import {
-  createSecretKeyring,
-  defaultEncryptionKeyId,
-  encryptSecret,
-} from '@api-agent-inspector/credential-crypto'
+  checkApiConnectionHeader,
+  parseApiConnectionSandboxUrl,
+  type ApiConnectionHeaderInput,
+} from '@api-agent-inspector/shared'
 import Api from '#models/api'
 import ApiConnection from '#models/api_connection'
-
-export interface ApiConnectionHeaderInput {
-  name: string
-  value: string
-}
+import { toConnectionView } from '#services/api_connection_view'
+import { loadCredentialKeyring } from '#services/credential_keyring'
 
 export interface SaveApiConnectionInput {
   sandboxUrl: string
@@ -32,42 +30,21 @@ export class ApiConnectionStorageError extends Error {
   }
 }
 
-const headerNamePattern = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/
-const reservedHeaderNames = new Set([
-  'host',
-  'connection',
-  'content-length',
-  'transfer-encoding',
-  'trailer',
-  'te',
-  'upgrade',
-  'keep-alive',
-  'proxy-authenticate',
-  'proxy-authorization',
-])
-const maxHeaderValueLength = 2000
-
-function isReservedHeaderName(name: string) {
-  const lower = name.toLowerCase()
-  return reservedHeaderNames.has(lower) || lower.startsWith('proxy-') || lower.startsWith('sec-')
+export function apiConnectionCredentialRef(apiPublicId: string) {
+  return `apiconn:${apiPublicId}`
 }
 
 function validateSandboxUrl(value: string) {
-  const sandboxUrl = value.trim()
-  let url: URL
-  try {
-    url = new URL(sandboxUrl)
-  } catch {
+  const result = parseApiConnectionSandboxUrl(value)
+  if (!result.ok) {
     throw new ApiConnectionValidationError({
-      sandboxUrl: 'Enter a full sandbox URL, starting with https://',
+      sandboxUrl:
+        result.reason === 'malformed'
+          ? 'Enter a full sandbox URL, starting with https://'
+          : 'Use an http or https URL without a username or password',
     })
   }
-  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
-    throw new ApiConnectionValidationError({
-      sandboxUrl: 'Use an http or https URL without a username or password',
-    })
-  }
-  return sandboxUrl
+  return value.trim()
 }
 
 function validateHeaders(connectionHeaders: ApiConnectionHeaderInput[]) {
@@ -77,25 +54,11 @@ function validateHeaders(connectionHeaders: ApiConnectionHeaderInput[]) {
   const normalized = connectionHeaders.map((header, index) => {
     const name = header.name.trim()
     const value = header.value.trim()
-    const nameField = `connectionHeaders.${index}.name`
-    const valueField = `connectionHeaders.${index}.value`
+    const fieldErrors = checkApiConnectionHeader(name, value, seen)
+    if (!value) fieldErrors.value = 'Enter a value for this header.'
 
-    if (!headerNamePattern.test(name)) {
-      errors[nameField] = 'Use a valid HTTP header name, without spaces.'
-    } else if (isReservedHeaderName(name)) {
-      errors[nameField] = 'This header is reserved for the gateway.'
-    } else if (seen.has(name.toLowerCase())) {
-      errors[nameField] = 'Header names must be unique, regardless of casing.'
-    } else {
-      seen.add(name.toLowerCase())
-    }
-
-    if (!value) {
-      errors[valueField] = 'Enter a value for this header.'
-    } else if (/[\r\n\0]/.test(value) || value.length > maxHeaderValueLength) {
-      errors[valueField] = 'Header values must be one line of up to 2000 characters.'
-    }
-
+    if (fieldErrors.name) errors[`connectionHeaders.${index}.name`] = fieldErrors.name
+    if (fieldErrors.value) errors[`connectionHeaders.${index}.value`] = fieldErrors.value
     return { name, value }
   })
 
@@ -103,40 +66,9 @@ function validateHeaders(connectionHeaders: ApiConnectionHeaderInput[]) {
   return normalized
 }
 
-function credentialRefFor(apiPublicId: string) {
-  return `apiconn:${apiPublicId}`
-}
-
 export default class ApiConnectionService {
   isStorageReady() {
-    try {
-      this.keyring()
-      return true
-    } catch {
-      return false
-    }
-  }
-
-  async listApis() {
-    const [apis, connections] = await Promise.all([
-      Api.query().orderBy('name', 'asc'),
-      ApiConnection.query(),
-    ])
-    const connectionByApi = new Map(connections.map((connection) => [connection.apiId, connection]))
-
-    return apis.map((api) => ({
-      ...this.toApiView(api),
-      connection: this.toConnectionView(connectionByApi.get(api.id)),
-    }))
-  }
-
-  async find(publicId: string) {
-    const api = await Api.query().where('publicId', publicId).firstOrFail()
-    const connection = await ApiConnection.query().where('apiId', api.id).first()
-    return {
-      api: this.toApiView(api),
-      connection: this.toConnectionView(connection ?? undefined),
-    }
+    return loadCredentialKeyring() !== null
   }
 
   async save(publicId: string, input: SaveApiConnectionInput) {
@@ -145,53 +77,31 @@ export default class ApiConnectionService {
     const headers = validateHeaders(input.connectionHeaders)
     const envelope = await encryptSecret(JSON.stringify(headers), this.keyring(), {
       tenantId: api.tenantId,
-      credentialRef: credentialRefFor(api.publicId),
+      credentialRef: apiConnectionCredentialRef(api.publicId),
     })
-    const values = {
-      sandboxUrl,
-      headerNames: JSON.stringify(headers.map((header) => header.name)),
-      encryptedHeaders: JSON.stringify(envelope),
-    }
+    const now = DateTime.now().toFormat(ApiConnection.query().client.dialect.dateTimeFormat)
+    await db
+      .knexQuery()
+      .table('api_connections')
+      .insert({
+        tenant_id: api.tenantId,
+        api_id: api.id,
+        sandbox_url: sandboxUrl,
+        header_names: JSON.stringify(headers.map((header) => header.name)),
+        encrypted_headers: JSON.stringify(envelope),
+        created_at: now,
+        updated_at: now,
+      })
+      .onConflict('api_id')
+      .merge(['sandbox_url', 'header_names', 'encrypted_headers', 'updated_at'])
 
-    const saved = await db.transaction(async (trx) => {
-      const existing = await ApiConnection.query({ client: trx }).where('apiId', api.id).first()
-      if (existing) return existing.useTransaction(trx).merge(values).save()
-      return ApiConnection.create({ apiId: api.id, ...values }, { client: trx })
-    })
-
-    return this.toConnectionView(saved)!
-  }
-
-  private toApiView(api: Api) {
-    return {
-      id: api.publicId,
-      name: api.name,
-      description: api.description,
-      docsUrl: api.docsUrl,
-      createdAt: api.createdAt.toISO()!,
-    }
-  }
-
-  private toConnectionView(connection: ApiConnection | undefined) {
-    if (!connection) return null
-    return {
-      sandboxUrl: connection.sandboxUrl,
-      sandboxHost: new URL(connection.sandboxUrl).host,
-      headerNames: JSON.parse(connection.headerNames) as string[],
-      updatedAt: (connection.updatedAt ?? connection.createdAt).toISO()!,
-    }
+    const saved = await ApiConnection.query().where('apiId', api.id).firstOrFail()
+    return toConnectionView(saved)!
   }
 
   private keyring() {
-    const key = env.get('AGENT_CREDENTIAL_ENCRYPTION_KEY')
-    if (!key) throw new ApiConnectionStorageError()
-    try {
-      return createSecretKeyring(
-        key,
-        env.get('AGENT_CREDENTIAL_ENCRYPTION_KEY_ID') || defaultEncryptionKeyId
-      )
-    } catch {
-      throw new ApiConnectionStorageError()
-    }
+    const keyring = loadCredentialKeyring()
+    if (!keyring) throw new ApiConnectionStorageError()
+    return keyring
   }
 }

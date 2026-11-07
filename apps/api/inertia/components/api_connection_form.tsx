@@ -1,18 +1,19 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import { type Data } from '@generated/data'
-import { Icon } from '~/layouts/dashboard'
 import {
-  headerNamePattern,
-  httpSandboxHost,
-  isReservedHeaderName,
-  type ApiConnectionView,
-  type ApiSummary,
-} from '~/api_connections'
+  checkApiConnectionHeader,
+  parseApiConnectionSandboxUrl,
+  type ApiConnectionHeaderFieldErrors,
+  type ApiConnectionHeaderInput,
+} from '@api-agent-inspector/shared'
+import { Icon } from '~/layouts/dashboard'
+import { type ApiConnectionView, type ApiSummary } from '~/api_connections'
+import { ApiConnectionRoute } from '~/components/api_connection_route'
+import { SecretInput } from '~/components/secret_input'
 
-type Row = { id: number; name: string; value: string }
+type Row = ApiConnectionHeaderInput & { id: number }
 type Preset = 'bearer' | 'api-key' | 'basic' | 'custom'
-type RowErrors = { name?: string; value?: string }
 
 const presetHeaderName: Record<Preset, string> = {
   'bearer': 'Authorization',
@@ -23,76 +24,23 @@ const presetHeaderName: Record<Preset, string> = {
 
 function clientRowErrors(rows: Row[]) {
   const seen = new Set<string>()
-  const errors: Record<number, RowErrors> = {}
+  const errors: Record<number, ApiConnectionHeaderFieldErrors> = {}
 
   for (const row of rows) {
     const name = row.name.trim()
     const value = row.value.trim()
     if (!name && !value) continue
 
-    const entry: RowErrors = {}
-    if (!headerNamePattern.test(name)) {
-      entry.name = 'Use a valid HTTP header name, without spaces.'
-    } else if (isReservedHeaderName(name)) {
-      entry.name = 'This header is reserved for the gateway.'
-    } else if (seen.has(name.toLowerCase())) {
-      entry.name = 'Header names must be unique, regardless of casing.'
-    } else {
-      seen.add(name.toLowerCase())
-    }
-
-    if (value && (/[\r\n\0]/.test(value) || value.length > 2000)) {
-      entry.value = 'Header values must be one line of up to 2000 characters.'
-    }
-
+    const entry = checkApiConnectionHeader(name, value, seen)
     if (entry.name || entry.value) errors[row.id] = entry
   }
 
   return errors
 }
 
-function SecretInput({
-  id,
-  label,
-  value,
-  placeholder,
-  invalid,
-  describedBy,
-  onChange,
-}: {
-  id: string
-  label: string
-  value: string
-  placeholder?: string
-  invalid: boolean
-  describedBy?: string
-  onChange: (value: string) => void
-}) {
-  const [revealed, setRevealed] = useState(false)
-  return (
-    <div className="apis-secret">
-      <input
-        id={id}
-        aria-label={label}
-        aria-invalid={invalid}
-        aria-describedby={describedBy}
-        type={revealed ? 'text' : 'password'}
-        autoComplete="off"
-        spellCheck={false}
-        value={value}
-        placeholder={placeholder}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      <button
-        type="button"
-        aria-label={`${revealed ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
-        aria-pressed={revealed}
-        onClick={() => setRevealed(!revealed)}
-      >
-        {revealed ? 'Hide' : 'Show'}
-      </button>
-    </div>
-  )
+function sandboxHost(value: string) {
+  const result = parseApiConnectionSandboxUrl(value)
+  return result.ok ? result.url.host : ''
 }
 
 export default function ApiConnectionForm({
@@ -121,7 +69,7 @@ export default function ApiConnectionForm({
   const [password, setPassword] = useState('')
   const [processing, setProcessing] = useState(false)
 
-  const host = httpSandboxHost(sandboxUrl)
+  const host = sandboxHost(sandboxUrl)
   const clientErrors = clientRowErrors(rows)
   const rowsComplete = rows.every((row) => row.name.trim() && row.value.trim())
   const hasErrors = Object.keys(clientErrors).length > 0
@@ -348,34 +296,7 @@ export default function ApiConnectionForm({
         </div>
       </div>
 
-      <aside className="apis-route" aria-label="How requests reach this API">
-        <span className="apis-eyebrow">A private path to this API</span>
-        <div className="apis-route-stop">
-          <Icon name="agents" size={18} />
-          <div>
-            <strong>Coding agent</strong>
-            <p>Makes a normal API request</p>
-          </div>
-        </div>
-        <div className="apis-route-stop">
-          <Icon name="link" size={18} />
-          <div>
-            <strong>Secure gateway</strong>
-            <p>Adds these headers. Agent code never sees the values.</p>
-          </div>
-        </div>
-        <div className="apis-route-stop">
-          <Icon name="apis" size={18} />
-          <div>
-            <strong>{host || 'Sandbox host'}</strong>
-            <p>The API receives the request</p>
-          </div>
-        </div>
-        <p className="apis-route-footnote">
-          Only sent to {host || 'the sandbox host'}. Not stored in agent files, not included in task
-          instructions, and not shared with other APIs.
-        </p>
-      </aside>
+      <ApiConnectionRoute host={host} />
     </form>
   )
 }

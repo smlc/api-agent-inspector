@@ -247,7 +247,7 @@ Canonical map: `feature-map.json` · routes: 22 · features: 11
 | `header-value-0` | `#api-header-value-0` | `apps/api/inertia/components/api_connection_form.tsx` | yes | First header value (masked by default). |
 | `add-header` | role=button name=Add header | `apps/api/inertia/components/api_connection_form.tsx` | yes | Add a header row. |
 | `save` | role=button name=Save connection | `apps/api/inertia/components/api_connection_form.tsx` | yes | Save the API connection. Disabled until storage is ready and every row and URL is valid. |
-| `route-summary` | `.apis-route` | `apps/api/inertia/components/api_connection_form.tsx` | yes | Route explanation aside showing the derived host. |
+| `route-summary` | `.apis-route` | `apps/api/inertia/components/api_connection_route.tsx` | yes | Route explanation aside showing the derived host. |
 | `connection-page` | `.apis-connection-layout` | `apps/api/inertia/components/api_connection_form.tsx` | yes | Connection form container. |
 
 **Flows**

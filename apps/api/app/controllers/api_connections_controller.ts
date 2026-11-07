@@ -1,25 +1,26 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { errors as vineErrors } from '@vinejs/vine'
+import ApiCatalogService from '#services/api_catalog_service'
 import ApiConnectionService, {
   ApiConnectionStorageError,
   ApiConnectionValidationError,
+  type SaveApiConnectionInput,
 } from '#services/api_connection_service'
 import { updateApiConnectionValidator } from '#validators/api_connection'
 
 export default class ApiConnectionsController {
   async show({ inertia, params, request }: HttpContext) {
-    const service = new ApiConnectionService()
-    const { api, connection } = await service.find(params.id)
+    const { api, connection } = await new ApiCatalogService().find(params.id)
     return inertia.render('dashboard/apis/connection', {
       api,
       connection,
       csrfToken: request.csrfToken,
-      credentialStorageReady: service.isStorageReady(),
+      credentialStorageReady: new ApiConnectionService().isStorageReady(),
     })
   }
 
   async update({ params, request, response, session }: HttpContext) {
-    let payload: { sandboxUrl: string; connectionHeaders: { name: string; value: string }[] }
+    let payload: SaveApiConnectionInput
     try {
       payload = await request.validateUsing(updateApiConnectionValidator)
     } catch (error) {

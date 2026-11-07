@@ -1,10 +1,14 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Tokens from 'csrf'
-import { createSecretKeyring, decryptSecret } from '@api-agent-inspector/credential-crypto'
+import {
+  createSecretKeyring,
+  decryptSecret,
+  defaultEncryptionKeyId,
+} from '@api-agent-inspector/credential-crypto'
 import Api from '#models/api'
 import ApiConnection from '#models/api_connection'
-import ApiConnectionService from '#services/api_connection_service'
+import ApiConnectionService, { apiConnectionCredentialRef } from '#services/api_connection_service'
 import env from '#start/env'
 import { createTenantWithUser } from '#tests/helpers/tenancy'
 
@@ -111,14 +115,18 @@ test.group('API connection', (group) => {
     const row = await run(() => ApiConnection.query().firstOrFail())
     assert.equal(row.tenantId, tenant.id)
     assert.equal(row.sandboxUrl, 'https://sandbox.acme.example.com')
-    assert.equal(row.headerNames, JSON.stringify(['Authorization', 'X-Workspace-Id']))
-    assert.notInclude(row.encryptedHeaders, rawSecret)
-    assert.notInclude(row.encryptedHeaders, rawWorkspaceValue)
+    assert.deepEqual(row.headerNames, ['Authorization', 'X-Workspace-Id'])
+    const storedEnvelope = JSON.stringify(row.encryptedHeaders)
+    assert.notInclude(storedEnvelope, rawSecret)
+    assert.notInclude(storedEnvelope, rawWorkspaceValue)
 
-    const keyring = createSecretKeyring(env.get('AGENT_CREDENTIAL_ENCRYPTION_KEY')!)
-    const decrypted = await decryptSecret(JSON.parse(row.encryptedHeaders), keyring, {
+    const keyring = createSecretKeyring(
+      env.get('AGENT_CREDENTIAL_ENCRYPTION_KEY')!,
+      env.get('AGENT_CREDENTIAL_ENCRYPTION_KEY_ID') || defaultEncryptionKeyId
+    )
+    const decrypted = await decryptSecret(row.encryptedHeaders, keyring, {
       tenantId: tenant.id,
-      credentialRef: `apiconn:${api.publicId}`,
+      credentialRef: apiConnectionCredentialRef(api.publicId),
     })
     assert.deepEqual(JSON.parse(decrypted), validHeaders)
 
