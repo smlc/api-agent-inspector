@@ -11,14 +11,50 @@ import {
 import { describe, expect, it } from "vitest";
 
 describe("evaluation credential provisioning", () => {
-  it("keys each injection target by its kind and identifier", () => {
+  it("keys each injection target by its kind, host, and header", () => {
     expect(
+      credentialInjectionTargetKey({
+        kind: "outbound_header",
+        host: "api.example.test",
+        header: "Authorization",
+      }),
+    ).toBe("outbound_header:api.example.test:authorization");
+    expect(
+      credentialInjectionTargetKey({
+        kind: "outbound_header",
+        host: "api.example.test",
+        header: "x-workspace-id",
+      }),
+    ).not.toBe(
       credentialInjectionTargetKey({
         kind: "outbound_header",
         host: "api.example.test",
         header: "authorization",
       }),
-    ).toBe("outbound_header:api.example.test");
+    );
+  });
+
+  it("accepts an api_connection plan without a fixed expiry", () => {
+    const provisioning = {
+      ...validCredentialProvisioning,
+      source: "api_connection" as const,
+      lifetime: { issuedAt: "2026-01-01T00:00:00.000Z" },
+    };
+
+    expect(validateEvaluationCredentialProvisioning(provisioning)).toEqual([]);
+    expect(normalizeEvaluationCredentialProvisioning(provisioning).lifetime).toEqual({
+      issuedAt: "2026-01-01T00:00:00.000Z",
+    });
+  });
+
+  it("still requires an expiry for other credential sources", () => {
+    expect(
+      validateEvaluationCredentialProvisioning({
+        ...validCredentialProvisioning,
+        source: "agent_profile",
+        lifetime: { issuedAt: "2026-01-01T00:00:00.000Z" },
+      }),
+    ).toEqual([{ field: "lifetime.expiresAt", message: "must be a non-empty string" }]);
   });
 
   it("validates secret-free credential provisioning metadata", () => {

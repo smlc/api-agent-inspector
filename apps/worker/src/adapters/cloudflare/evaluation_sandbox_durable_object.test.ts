@@ -1,4 +1,5 @@
 import { SandboxResourceLimitsError } from "@api-agent-inspector/execution";
+import { maxAttemptBudgetMs } from "../../run/execution_budget.js";
 import { EvaluationSandboxDurableObject } from "./evaluation_sandbox_durable_object.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -32,10 +33,23 @@ const gatewayTarget = {
   prefix: "Bearer ",
 };
 
+function outboundCredentialKey(host: string, header: string): string {
+  return `outbound-credential:${JSON.stringify([host, header])}`;
+}
+
 function createStorage() {
   const entries = new Map<string, unknown>();
   return {
     entries,
+    alarms: [] as number[],
+    deleteAlarmCalls: 0,
+    async setAlarm(time: number) {
+      this.alarms.push(time);
+    },
+    async deleteAlarm() {
+      this.deleteAlarmCalls += 1;
+      this.alarms.length = 0;
+    },
     async get<T>(key: string): Promise<T | undefined> {
       return entries.get(key) as T | undefined;
     },
@@ -308,9 +322,11 @@ describe("EvaluationSandboxDurableObject", () => {
       "synthetic-secret",
     );
 
-    expect(storage.entries.has("outbound-credential:api.example.test")).toBe(
-      true,
-    );
+    expect(
+      storage.entries.has(
+        outboundCredentialKey("api.example.test", "authorization"),
+      ),
+    ).toBe(true);
     expect(container.interceptOutboundHttps).toHaveBeenCalledWith(
       "api.example.test",
       gateway,
@@ -351,6 +367,53 @@ describe("EvaluationSandboxDurableObject", () => {
     expect(ctx.exports.SandboxEgressGateway).toHaveBeenLastCalledWith({
       props: { allowInternet: true, allowedHosts: [], credentials: [] },
     });
+  });
+
+  it("keeps one rule per header when a host carries several credentials", async () => {
+    const { object, storage } = createObject(false);
+    await object.create({ allowInternet: true, allowedHosts: [] } as never);
+
+    await object.injectSecret(gatewayTarget, "bearer-value");
+    await object.injectSecret(
+      { kind: "outbound_header", host: "api.example.test", header: "x-workspace-id" },
+      "workspace-value",
+    );
+
+    expect(
+      [...storage.entries.keys()].filter((key) =>
+        key.startsWith("outbound-credential:"),
+      ),
+    ).toEqual([
+      outboundCredentialKey("api.example.test", "authorization"),
+      outboundCredentialKey("api.example.test", "x-workspace-id"),
+    ]);
+  });
+
+  it("schedules a cleanup alarm at create and cancels it on destroy", async () => {
+    const { object, storage } = createObject(false);
+    const before = Date.now();
+
+    await object.create({ allowInternet: false } as never);
+
+    expect(storage.alarms).toHaveLength(1);
+    expect(storage.alarms[0]).toBeGreaterThanOrEqual(before + maxAttemptBudgetMs);
+    await object.destroy();
+    expect(storage.alarms).toEqual([]);
+    expect(storage.deleteAlarmCalls).toBe(1);
+  });
+
+  it("clears rules and destroys the container when the alarm fires", async () => {
+    const { object, storage, container } = createObject();
+    await object.injectSecret(gatewayTarget, "secret-value");
+
+    await object.alarm();
+
+    expect(
+      [...storage.entries.keys()].filter((key) =>
+        key.startsWith("outbound-credential:"),
+      ),
+    ).toEqual([]);
+    expect(container.destroy).toHaveBeenCalledTimes(1);
   });
 
   it("removes credentials and startup policy from storage on clear and destroy", async () => {

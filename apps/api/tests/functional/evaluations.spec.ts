@@ -8,6 +8,7 @@ import EvaluationOutbox from '#models/evaluation_outbox'
 import EvaluationRun from '#models/evaluation_run'
 import EvaluationRunStatusHistory from '#models/evaluation_run_status_history'
 import EvaluationStatusHistory from '#models/evaluation_status_history'
+import ApiConnectionService from '#services/api_connection_service'
 import CreateEvaluationService from '#services/create_evaluation_service'
 import DispatchEvaluationService from '#services/dispatch_evaluation_service'
 import TransitionEvaluationRunStatusService from '#services/transition_evaluation_run_status_service'
@@ -16,6 +17,7 @@ import { createTenantWithUser } from '#tests/helpers/tenancy'
 import { validSharedPins } from '#tests/helpers/evaluation_payload'
 import { fakeDispatchWorker } from '#tests/helpers/fake_dispatch_worker'
 import { captureLogEntries } from '#tests/helpers/log_capture'
+import { connectApi } from '#tests/helpers/api_connection'
 
 const tokens = new Tokens()
 
@@ -87,6 +89,7 @@ test.group('Create evaluation', (group) => {
     const api = await run(() =>
       Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
     )
+    await run(() => connectApi(api))
     const csrfSecret = tokens.secretSync()
 
     const response = await client
@@ -100,7 +103,6 @@ test.group('Create evaluation', (group) => {
         areaIds: ['core', 'webhooks'],
         shared: validSharedPins,
         authentication: { method: 'bearer_token' },
-        sandbox: { url: 'https://sandbox.acme.com' },
         webhook: { event: 'payment.succeeded', trigger: 'sandbox_transaction' },
         scenario: 'Build a checkout flow',
       })
@@ -140,7 +142,7 @@ test.group('Create evaluation', (group) => {
     })
   })
 
-  test('rejects a webhook area without webhook configuration', async ({ client, db }) => {
+  test('refuses an evaluation for an API without a saved connection', async ({ client, db }) => {
     const { user, run } = await createTenantWithUser()
     const api = await run(() =>
       Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
@@ -155,10 +157,105 @@ test.group('Create evaluation', (group) => {
         _csrf: tokens.create(csrfSecret),
         apiId: api.publicId,
         agentIds: ['codex'],
+        areaIds: ['core'],
+        shared: validSharedPins,
+        authentication: { method: 'bearer_token' },
+      })
+      .loginAs(user)
+
+    response.assertStatus(302)
+    response.assertFlashMessage('error', 'Connect this API before starting an evaluation')
+    await db.assertCount('evaluations', 0)
+    await db.assertCount('evaluation_runs', 0)
+  })
+
+  test('refuses an evaluation over the JSON API once the connection is revoked', async ({
+    client,
+    db,
+  }) => {
+    const { user, run } = await createTenantWithUser()
+    const api = await run(() =>
+      Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    )
+    await run(() => connectApi(api))
+    await run(() => new ApiConnectionService().revoke(api.publicId))
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .post('/api/v1/evaluations')
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .header('x-csrf-token', tokens.create(csrfSecret))
+      .json({
+        apiId: api.publicId,
+        agentIds: ['codex'],
+        areaIds: ['core'],
+        shared: validSharedPins,
+        authentication: { method: 'bearer_token' },
+      })
+      .loginAs(user)
+
+    response.assertStatus(422)
+    response.assertBodyContains({
+      errors: [{ field: 'apiId', message: 'Connect this API before starting an evaluation' }],
+    })
+    await db.assertCount('evaluations', 0)
+    await db.assertCount('evaluation_runs', 0)
+  })
+
+  test('takes the sandbox URL from the connection, not the request', async ({ client, assert }) => {
+    const { user, run } = await createTenantWithUser()
+    const api = await run(() =>
+      Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    )
+    await run(() => connectApi(api))
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .post('/api/v1/evaluations')
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .header('x-csrf-token', tokens.create(csrfSecret))
+      .json({
+        apiId: api.publicId,
+        agentIds: ['codex'],
+        areaIds: ['core'],
+        shared: validSharedPins,
+        authentication: { method: 'bearer_token' },
+        sandbox: { url: 'https://attacker.example.test' },
+      })
+      .loginAs(user)
+
+    response.assertStatus(202)
+    const evaluation = await run(() => Evaluation.query().firstOrFail())
+    const snapshot =
+      typeof evaluation.configurationSnapshot === 'string'
+        ? JSON.parse(evaluation.configurationSnapshot)
+        : evaluation.configurationSnapshot
+    assert.equal(snapshot.sandbox.url, 'https://sandbox.acme.com')
+    assert.equal(evaluation.apiConnectionRef, `apiconn:${api.publicId}:v1`)
+    assert.notInclude(JSON.stringify(snapshot), 'attacker.example.test')
+  })
+
+  test('rejects a webhook area without webhook configuration', async ({ client, db }) => {
+    const { user, run } = await createTenantWithUser()
+    const api = await run(() =>
+      Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    )
+    await run(() => connectApi(api))
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .post('/dashboard/evaluations')
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .form({
+        _csrf: tokens.create(csrfSecret),
+        apiId: api.publicId,
+        agentIds: ['codex'],
         areaIds: ['webhooks'],
         shared: validSharedPins,
         authentication: { method: 'bearer_token' },
-        sandbox: { url: 'https://sandbox.acme.com' },
       })
       .loginAs(user)
 
@@ -177,6 +274,7 @@ test.group('Create evaluation', (group) => {
     const api = await run(() =>
       Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
     )
+    await run(() => connectApi(api))
     const csrfSecret = tokens.secretSync()
 
     const response = await client
@@ -190,7 +288,6 @@ test.group('Create evaluation', (group) => {
         areaIds: ['webhooks'],
         shared: validSharedPins,
         authentication: { method: 'bearer_token' },
-        sandbox: { url: 'https://sandbox.acme.com' },
       })
       .loginAs(user)
 
@@ -206,6 +303,7 @@ test.group('Create evaluation', (group) => {
     const api = await run(() =>
       Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
     )
+    await run(() => connectApi(api))
     const csrfSecret = tokens.secretSync()
 
     const response = await client
@@ -223,7 +321,6 @@ test.group('Create evaluation', (group) => {
           documentation: { ...validSharedPins.documentation, digest: 'sha256:not-a-digest' },
         },
         authentication: { method: 'bearer_token' },
-        sandbox: { url: 'https://sandbox.acme.com' },
       })
       .loginAs(user)
 
@@ -239,6 +336,7 @@ test.group('Create evaluation', (group) => {
     const api = await run(() =>
       Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
     )
+    await run(() => connectApi(api))
     const csrfSecret = tokens.secretSync()
 
     const response = await client
@@ -252,7 +350,6 @@ test.group('Create evaluation', (group) => {
         areaIds: ['core'],
         shared: validSharedPins,
         authentication: { method: 'bearer_token' },
-        sandbox: { url: 'https://sandbox.acme.com' },
       })
       .loginAs(user)
 
@@ -287,6 +384,7 @@ test.group('Create evaluation', (group) => {
     const api = await run(() =>
       Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
     )
+    await run(() => connectApi(api))
     const csrfSecret = tokens.secretSync()
 
     const response = await client
@@ -300,7 +398,6 @@ test.group('Create evaluation', (group) => {
         areaIds: ['core'],
         shared: validSharedPins,
         authentication: { method: 'bearer_token' },
-        sandbox: { url: 'https://sandbox.acme.com' },
       })
       .loginAs(user)
 
@@ -317,13 +414,20 @@ test.group('Create evaluation', (group) => {
     assert.lengthOf(snapshot.tasks, 1)
     assert.equal(snapshot.tasks[0].key, 'core.create-resource')
     assert.equal(snapshot.tasks[0].definition.displayValue, 'core.create-resource-v1')
+    assert.deepEqual(snapshot.apiConnection, {
+      credentialRef: `apiconn:${api.publicId}:v1`,
+      version: 1,
+    })
+    assert.equal(snapshot.sandbox.url, 'https://sandbox.acme.com')
     assert.lengthOf(snapshot.credentialProvisioning, 1)
     assert.equal(snapshot.credentialProvisioning[0].scope.evaluationId, evaluation.publicId)
+    assert.equal(snapshot.credentialProvisioning[0].source, 'api_connection')
+    assert.equal(snapshot.credentialProvisioning[0].credentialRef, `apiconn:${api.publicId}:v1`)
+    assert.notProperty(snapshot.credentialProvisioning[0].lifetime, 'expiresAt')
     assert.deepEqual(snapshot.credentialProvisioning[0].injection, {
       kind: 'outbound_header',
       host: 'sandbox.acme.com',
       header: 'authorization',
-      prefix: 'Bearer ',
     })
 
     const runRecord = await run(() => EvaluationRun.query().firstOrFail())
@@ -341,6 +445,7 @@ test.group('Create evaluation', (group) => {
 
     await run(async () => {
       const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+      await connectApi(api)
       const { evaluation, runs } = await new CreateEvaluationService().handle(
         {
           apiId: api.publicId,
@@ -348,7 +453,6 @@ test.group('Create evaluation', (group) => {
           areaIds: ['core'],
           shared: validSharedPins,
           authentication: { method: 'bearer_token' },
-          sandbox: { url: 'https://sandbox.acme.com' },
         },
         user.id
       )
@@ -382,8 +486,13 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
   group.each.setup(() => testUtils.db().migrate())
   group.each.setup(() => fakeDispatchWorker.reset())
 
-  const createApi = (run: <T>(callback: () => T) => T) =>
-    run(() => Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' }))
+  const createApi = async (run: <T>(callback: () => T) => T) => {
+    const api = await run(() =>
+      Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    )
+    await run(() => connectApi(api))
+    return api
+  }
 
   test('rejects an agent harness that is not available without a profile', async ({
     client,
@@ -393,6 +502,7 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
     const api = await run(() =>
       Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
     )
+    await run(() => connectApi(api))
     const csrfSecret = tokens.secretSync()
 
     const response = await client
@@ -406,7 +516,6 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
         areaIds: ['core'],
         shared: validSharedPins,
         authentication: { method: 'bearer_token' },
-        sandbox: { url: 'https://sandbox.acme.com' },
       })
       .loginAs(user)
 
@@ -437,7 +546,6 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
         areaIds: ['core', 'sdk'],
         shared: validSharedPins,
         authentication: { method: 'bearer_token' },
-        sandbox: { url: 'https://sandbox.acme.com' },
       })
       .loginAs(user)
 
@@ -493,7 +601,6 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
         areaIds: ['core'],
         shared: validSharedPins,
         authentication: { method: 'bearer_token' },
-        sandbox: { url: 'https://sandbox.acme.com' },
       })
       .loginAs(user)
 
@@ -521,7 +628,6 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
           areaIds: ['core', 'sdk'],
           shared: validSharedPins,
           authentication: { method: 'bearer_token' },
-          sandbox: { url: 'https://sandbox.acme.com' },
         })
         .loginAs(user)
 
@@ -566,7 +672,6 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
           areaIds: ['core'],
           shared: validSharedPins,
           authentication: { method: 'bearer_token' },
-          sandbox: { url: 'https://sandbox.acme.com' },
         })
         .loginAs(user)
 
@@ -611,7 +716,6 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
         areaIds: ['core'],
         shared: validSharedPins,
         authentication: { method: 'bearer_token' },
-        sandbox: { url: 'https://sandbox.acme.com' },
       })
       .loginAs(user)
 
@@ -648,7 +752,6 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
         areaIds: ['core'],
         shared: validSharedPins,
         authentication: { method: 'bearer_token' },
-        sandbox: { url: 'https://sandbox.acme.com' },
       })
       .loginAs(user)
 
@@ -666,6 +769,7 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
 
     await run(async () => {
       const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+      await connectApi(api)
 
       const first = await new CreateEvaluationService().handle(
         {
@@ -674,7 +778,6 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
           areaIds: ['core'],
           shared: validSharedPins,
           authentication: { method: 'bearer_token' },
-          sandbox: { url: 'https://sandbox.acme.com' },
         },
         user.id
       )
@@ -685,7 +788,6 @@ test.group('Dispatch evaluation to the dispatch worker', (group) => {
           areaIds: ['sdk'],
           shared: validSharedPins,
           authentication: { method: 'bearer_token' },
-          sandbox: { url: 'https://sandbox.acme.com' },
         },
         user.id
       )

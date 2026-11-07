@@ -3,10 +3,8 @@ import { DateTime } from 'luxon'
 import logger from '@adonisjs/core/services/logger'
 import type {
   CreateEvaluationRequest,
-  CredentialInjectionTarget,
   AgentProfileSnapshot,
   EvaluationAreaId,
-  EvaluationAuthMethod,
   EvaluationConfigurationSnapshot,
   EvaluationCredentialProvisioning,
   EvaluationTaskSnapshot,
@@ -23,6 +21,7 @@ import EvaluationStatusHistory from '#models/evaluation_status_history'
 import AgentProfile from '#models/agent_profile'
 import { TenantContext } from '#services/tenant_context'
 import { findAgentProfileOption, isRunnableHarness } from '#services/agent_profile_catalog'
+import ApiConnectionService, { ApiConnectionRequiredError } from '#services/api_connection_service'
 
 export class EvaluationSelectionError extends Error {
   constructor(
@@ -42,30 +41,7 @@ const taskKeysByArea: Record<EvaluationAreaId, string[]> = {
 }
 
 const defaultGraderId = 'builtin.api-readiness'
-const credentialLifetimeMs = 15 * 60 * 1000
 const agentProfileCredentialLifetimeMs = 365 * 24 * 60 * 60 * 1000
-
-const outboundHeaderByAuthMethod: Record<
-  EvaluationAuthMethod,
-  { header: string; prefix?: string }
-> = {
-  bearer_token: { header: 'authorization', prefix: 'Bearer ' },
-  api_key: { header: 'x-api-key' },
-  basic_auth: { header: 'authorization', prefix: 'Basic ' },
-}
-
-function outboundHeaderInjection(
-  authMethod: EvaluationAuthMethod,
-  sandboxUrl: string
-): CredentialInjectionTarget {
-  const { header, prefix } = outboundHeaderByAuthMethod[authMethod]
-  return {
-    kind: 'outbound_header',
-    host: new URL(sandboxUrl).host.toLowerCase(),
-    header,
-    ...(prefix === undefined ? {} : { prefix }),
-  }
-}
 
 function pin(displayValue: string): ImmutableVersionPin {
   return {
@@ -85,6 +61,10 @@ export default class CreateEvaluationService {
     const api = await Api.findByOrFail('publicId', payload.apiId)
     const committed = await db.transaction(async (trx) => {
       await AgentProfile.lockTenantForProfileWrites(trx)
+      const connection = await new ApiConnectionService().current(api, trx)
+      if (!connection) {
+        throw new ApiConnectionRequiredError()
+      }
       const agentProfiles = payload.agentProfileIds
         ? await AgentProfile.query({ client: trx }).whereIn('publicId', payload.agentProfileIds)
         : []
@@ -146,25 +126,25 @@ export default class CreateEvaluationService {
       )
 
       const issuedAt = new Date()
-      const expiresAt = new Date(issuedAt.getTime() + credentialLifetimeMs)
       const profileByAgentId = new Map(agentProfiles.map((profile) => [profile.agentId, profile]))
       const credentialProvisioning: EvaluationCredentialProvisioning[] = plannedRuns.flatMap(
         (run) => {
-          const entries: EvaluationCredentialProvisioning[] = [
-            {
+          const entries: EvaluationCredentialProvisioning[] = connection.headerNames.map(
+            (headerName) => ({
               authMethod: payload.authentication.method,
-              source: 'mock',
-              credentialRef: `credref_${run.publicId}`,
+              source: 'api_connection',
+              credentialRef: connection.reference.credentialRef,
               scope: { tenantId, evaluationId: evaluationPublicId, runId: run.publicId },
-              lifetime: { issuedAt: issuedAt.toISOString(), expiresAt: expiresAt.toISOString() },
-              revocation: { revocable: true, revocationRef: `revoke_${run.publicId}` },
-              audit: { auditId: `audit_${run.publicId}` },
-              injection: outboundHeaderInjection(
-                payload.authentication.method,
-                payload.sandbox.url
-              ),
-            },
-          ]
+              lifetime: { issuedAt: issuedAt.toISOString() },
+              revocation: { revocable: false },
+              audit: { auditId: `api_connection_${run.publicId}_${headerName.toLowerCase()}` },
+              injection: {
+                kind: 'outbound_header',
+                host: connection.sandboxHost.toLowerCase(),
+                header: headerName,
+              },
+            })
+          )
           const profile = profileByAgentId.get(run.agentId)
           if (profile) {
             const option = findAgentProfileOption(profile.agentId, profile.provider)
@@ -211,7 +191,8 @@ export default class CreateEvaluationService {
               }),
           areaIds: payload.areaIds,
           authentication: { method: payload.authentication.method },
-          sandbox: { url: payload.sandbox.url },
+          apiConnection: connection.reference,
+          sandbox: { url: connection.sandboxUrl },
           webhook: payload.webhook ?? null,
           scenario: payload.scenario ?? null,
           shared: payload.shared,
@@ -226,6 +207,7 @@ export default class CreateEvaluationService {
           createdByUserId: userId,
           status: 'queued',
           configurationSnapshot,
+          apiConnectionRef: connection.reference.credentialRef,
           runCount: plannedRuns.length,
         },
         { client: trx }

@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PRO-65 · Evaluations use the saved API connection: implementation plan</title>
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose', sequence: { useMaxWidth: true, mirrorActors: false, wrap: true } });
+</script>
+<style>
+  :root {
+    --ink: #1d1b18;
+    --muted: #6b655c;
+    --paper: #faf7f1;
+    --card: #ffffff;
+    --line: #e4ddd0;
+    --accent: #2f5d50;
+    --met: #2f6b3f;
+    --partial: #9a6b00;
+    --notmet: #a4322b;
+    --soft: #f3efe6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  main { max-width: 1120px; margin: 0 auto; padding: 48px 28px 96px; }
+  header.hero { border-bottom: 1px solid var(--line); padding-bottom: 28px; margin-bottom: 36px; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: 12px; color: var(--accent); font-weight: 600; }
+  h1 { font-size: 34px; line-height: 1.2; margin: 8px 0 12px; font-weight: 650; }
+  h2 { font-size: 22px; margin: 52px 0 14px; padding-top: 6px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 24px 0 8px; }
+  p { margin: 8px 0; }
+  .lede { font-size: 17px; color: #3b3832; max-width: 820px; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  pre.code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.55; background: #201e1b; color: #f1ece1; border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 10px 0 18px; }
+  pre.code .c { color: #9c9585; }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 18px; font-size: 14px; }
+  nav.toc a { color: var(--accent); text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+  .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 22px; }
+  .meta div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .meta b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+  .verdict { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--met); border-radius: 10px; padding: 18px 22px; margin-top: 24px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .card h3 { margin-top: 0; }
+  .card p { font-size: 14px; color: #3b3832; }
+  .step { display: inline-block; min-width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 600; margin-right: 8px; }
+  .diagram { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 16px 0 6px; overflow-x: auto; }
+  .diagram-caption { font-size: 13px; color: var(--muted); margin: 0 0 22px; }
+  .note { font-size: 14px; color: #3b3832; background: var(--soft); border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+  .warn { border-left: 5px solid var(--notmet); }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 14px; margin: 10px 0 18px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--soft); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+  td.path { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: nowrap; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 650; padding: 2px 9px; border-radius: 999px; color: #fff; white-space: nowrap; }
+  .high { background: var(--notmet); }
+  .med { background: var(--partial); }
+  .low { background: #6b7280; }
+  .verify { background: #5b6b8a; }
+  .rec { background: var(--met); }
+  .open { background: var(--partial); }
+  ul { padding-left: 20px; }
+  li { margin: 4px 0; }
+  footer { margin-top: 64px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
+  .fine { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <div class="eyebrow">PRO-65 · Implementation plan · decisions recorded · no code changed yet</div>
+  <h1>Evaluations use the API's saved connection at run time</h1>
+  <p class="lede">
+    Today an evaluation injects a literal placeholder, not the connection a customer saved in the APIs area.
+    This plan covers the sequence, the contracts, and the decisions. Seven of eight decisions are settled
+    (D8 applies the recommended default). The plan is ready to build after two short spikes that confirm the
+    redirect and crash-cleanup behaviour.
+  </p>
+  <nav class="toc">
+    <a href="#verdict">Summary</a>
+    <a href="#today">Today</a>
+    <a href="#flow">Target flow</a>
+    <a href="#sequences">Sequences</a>
+    <a href="#contracts">Contracts</a>
+    <a href="#decisions">Decisions</a>
+    <a href="#changes">Change map</a>
+    <a href="#risks">Risks</a>
+    <a href="#tests">Test plan</a>
+    <a href="#next">Next steps</a>
+  </nav>
+  <div class="meta">
+    <div><b>Issue</b>PRO-65 · Backlog</div>
+    <div><b>Branch</b>main (PRO-64 merged as 7f96454)</div>
+    <div><b>Decisions</b>7 settled · 1 default</div>
+    <div><b>Date</b>2026-11-07</div>
+  </div>
+</header>
+
+<section id="verdict">
+  <h2>Summary</h2>
+  <div class="verdict">
+    <strong>Ready to build after two spikes.</strong> The decisions are recorded below. The code findings are confirmed,
+    except the two marked for verification.
+    <ul>
+      <li><strong>Ordering.</strong> The orchestrator creates the sandbox before it resolves any credential. A missing secret fails after the sandbox exists. The fix is a preflight before <code>create</code>.</li>
+      <li><strong>Multi-header.</strong> A connection holds several headers. Per D5, every header is injected on any request to the sandbox host.</li>
+      <li><strong>Queued runs expire.</strong> Credential plans get a fixed 15-minute lifetime and provisioning rejects them after that. Any run queued longer than that fails with <code>credential_expired</code>. D8 removes the fixed lifetime for connection plans.</li>
+      <li><strong>Redirect leak (to verify).</strong> The gateway's <code>fetch</code> may follow a redirect with the injected headers attached. Spike 1 confirms or rules it out.</li>
+      <li><strong>Plaintext after a crash (to verify).</strong> Values sit in Durable Object storage until <code>destroy()</code> runs. D7 adds a cleanup alarm. Spike 2 confirms the alarm behaves as needed.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="today">
+  <h2>1 · Current state</h2>
+  <p>The table lists each place the evaluation path touches the connection today, with the gap PRO-65 must close.</p>
+  <table>
+    <tr><th>Step</th><th>File</th><th>What happens today</th><th>Gap for PRO-65</th></tr>
+    <tr><td>Create</td><td class="path">apps/api/app/services/create_evaluation_service.ts</td><td>Plans every run as <code>source: 'mock'</code> with <code>credref_&lt;run&gt;</code>. Reads the host from the request's <code>sandbox.url</code>.</td><td>Ignores the saved connection. Credential planning is per run, not per API.</td></tr>
+    <tr><td>Request</td><td class="path">apps/api/inertia/pages/dashboard/evaluations/new.tsx</td><td>Form has a free sandbox URL field and sends <code>sandbox.url</code>.</td><td>A second source of the sandbox URL. The connection also stores one.</td></tr>
+    <tr><td>Worker secret</td><td class="path">apps/worker/src/catalog/builtin_mock_credential_provider.ts</td><td>Injects the literal <code>placeholder-mock-credential</code>.</td><td>Replace with a provider that decrypts the connection.</td></tr>
+    <tr><td>Save</td><td class="path">apps/api/app/services/api_connection_service.ts</td><td>Upserts one row per API (<code>onConflict('api_id').merge</code>). Encrypts the header set with AAD of tenant and <code>apiconn:&lt;id&gt;</code>.</td><td>No version, so a run cannot pin the values it started with. No revoke.</td></tr>
+    <tr><td>Routes</td><td class="path">apps/api/start/routes.ts</td><td><code>GET</code> and <code>PUT</code> on <code>dashboard/apis/:id/connection</code>.</td><td>No <code>DELETE</code>, so there is no revocation path.</td></tr>
+    <tr><td>Reader pattern</td><td class="path">apps/worker/src/adapters/neon/postgres_agent_profile_credential_reader.ts</td><td>Reads encrypted secret by tenant and reference through a join.</td><td>Mirror this for <code>api_connections</code>.</td></tr>
+    <tr><td>Provider pattern</td><td class="path">apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.ts</td><td>Decrypts with AAD of tenant and reference, then injects one secret.</td><td>Mirror this, but one connection yields several injections.</td></tr>
+    <tr><td>Ordering</td><td class="path">apps/worker/src/run/orchestrator.ts</td><td>Sandbox <code>create</code> runs first; then materialize; then <code>provisionAgentRunCredentials</code>.</td><td>Resolve the connection before the sandbox is created.</td></tr>
+    <tr><td>Target key</td><td class="path">packages/shared/src/credentials/evaluation_credential_provisioning.ts</td><td><code>credentialInjectionTargetKey</code> returns <code>outbound_header:&lt;host&gt;</code>.</td><td>Must include the header name (D5).</td></tr>
+    <tr><td>Duplicate check</td><td class="path">apps/worker/src/credential_provider.ts</td><td>Rejects two plans with the same target key as <code>invalid_credential_plan</code>.</td><td>Follows from the key change above.</td></tr>
+    <tr><td>Startup policy</td><td class="path">apps/worker/src/adapters/cloudflare/sandbox_startup_policy.ts</td><td><code>trackOutboundCredential</code> returns early when the host is already tracked.</td><td>Same host-only limit.</td></tr>
+    <tr><td>Storage</td><td class="path">apps/worker/src/adapters/cloudflare/sandbox_credential_store.ts</td><td>Stores rules under <code>outbound-credential:&lt;host&gt;</code>. A second header for the same host overwrites the first.</td><td>Key by host and header.</td></tr>
+    <tr><td>Gateway</td><td class="path">apps/worker/src/adapters/cloudflare/sandbox_egress_gateway.ts</td><td><code>.find()</code> applies one credential per host. <code>fetch(request, { headers })</code> sets no redirect option.</td><td>Apply every matching header; stop following redirects on credentialed requests.</td></tr>
+  </table>
+  <div class="note">
+    The issue body points at branch commit <code>5eebedd</code>. The same change is on main as <code>7f96454</code> (#50). The file references above are from main.
+  </div>
+</section>
+
+<section id="flow">
+  <h2>2 · Target flow</h2>
+  <p>The intended flow in six steps. Each step names the module that owns it.</p>
+  <div class="cards">
+    <div class="card"><h3><span class="step">1</span>Save</h3><p>The API connection service writes an immutable version row. The reference is <code>apiconn:&lt;apiId&gt;:v&lt;n&gt;</code>. The connection's current pointer moves to the new version. Older versions stay for runs that pinned them.</p></div>
+    <div class="card"><h3><span class="step">2</span>Create</h3><p>Evaluation creation reads the current connection. If there is none, or it is revoked, the request is rejected with a message and no run row is written. Otherwise the snapshot records the reference and version. The request takes no sandbox URL or credentials.</p></div>
+    <div class="card"><h3><span class="step">3</span>Preflight</h3><p>The run reads its pinned version and checks revocation. It decrypts the headers in memory. Missing, revoked, or unreadable fails here, before any sandbox exists.</p></div>
+    <div class="card"><h3><span class="step">4</span>Sandbox</h3><p>The sandbox is created with one outbound target per header, keyed by host and header name.</p></div>
+    <div class="card"><h3><span class="step">5</span>Inject and run</h3><p>Every header goes to the Durable Object. For any request to the sandbox URL host, the egress gateway adds all of them. The harness runs with no values in its environment or files.</p></div>
+    <div class="card"><h3><span class="step">6</span>Clean up</h3><p>Rules are cleared in <code>finally</code>. The Durable Object is destroyed. A cleanup alarm, set at create time, clears anything a crash left behind.</p></div>
+  </div>
+</section>
+
+<section id="sequences">
+  <h2>3 · Sequence diagrams</h2>
+  <p>Five sequences cover the lifecycle. Figures 1 to 3 cover the main path and its failures. Figure 4 covers rotation during queued runs. Figure 5 covers the egress decision.</p>
+
+  <h3>Figure 1 · Save, then create an evaluation</h3>
+  <div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  actor C as Customer
+  participant API as AdonisJS API
+  participant DB as Neon
+  C->>API: PUT connection with sandbox URL and headers
+  API->>API: Encrypt header set with AAD of tenant and version ref
+  API->>DB: Insert api_connection_versions row for v2
+  API->>DB: Move api_connections current pointer to v2
+  API-->>C: Saved, shown as v2 with names only
+  C->>API: POST evaluation for this API, no sandbox URL or credentials
+  API->>DB: Read current connection by tenant and API
+  alt No connection, or connection revoked
+    API-->>C: 422 Connect this API before starting an evaluation
+  else Connection present
+    API->>DB: Write evaluation, runs, outbox, snapshot with ref and version
+    API-->>C: 202 queued
+  end
+</pre>
+  </div>
+  <p class="diagram-caption">Figure 1. The snapshot stores a reference and a version, never a value. The create request no longer carries a sandbox URL (D4). A missing connection is refused before any run row exists (D6).</p>
+
+  <h3>Figure 2 · Run preflight, then sandbox, then injection</h3>
+  <div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant Q as Dispatch queue
+  participant O as Orchestrator
+  participant R as Api connection reader
+  participant P as Connection provider
+  participant E as Sandbox Durable Object
+  participant G as Egress gateway
+  participant T as Target API host
+  Q->>O: Claim run message
+  O->>O: Resolve specification from snapshot
+  O->>R: Read pinned version by tenant and ref
+  R-->>O: Sandbox URL, revoked flag, encrypted headers
+  O->>P: Decrypt headers in memory
+  P-->>O: Resolved connection, one value per header
+  O->>E: Create sandbox with a target per host and header
+  O->>E: Materialize workspace
+  O->>E: Inject each header value and schedule cleanup alarm
+  E->>G: Register rules for the sandbox URL host only
+  Note over E,G: Agent code and sandbox files never see values
+  G->>T: Request with all connection headers, to that host only
+  T-->>G: Response
+  G-->>O: Response to the agent
+  O->>E: Clear each rule, then destroy in finally and cancel alarm
+</pre>
+  </div>
+  <p class="diagram-caption">Figure 2. Preflight comes before <code>create</code>, so a failed resolution never reaches the sandbox. The decrypt step holds values in worker memory for one run only.</p>
+
+  <h3>Figure 3 · Failure before the sandbox</h3>
+  <div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant O as Orchestrator
+  participant R as Api connection reader
+  participant E as Sandbox Durable Object
+  participant D as Attempt store
+  O->>R: Read pinned version
+  alt No row for the run's reference
+    R-->>O: Not found
+    O->>D: Persist attempt, configuration, connection_missing
+  else Row revoked
+    R-->>O: Row with revoked flag set
+    O->>D: Persist attempt, configuration, connection_revoked
+  else Read or decrypt fails
+    R-->>O: Error
+    O->>D: Persist attempt, infrastructure, connection_unreadable
+  else Resolved
+    R-->>O: Version and headers
+    O->>E: Create sandbox
+  end
+</pre>
+  </div>
+  <p class="diagram-caption">Figure 3. The first three branches never call <code>create</code>. Missing and revoked are configuration problems the customer can fix. Unreadable is an infrastructure problem and is retried. The create-time check (Figure 1) makes "missing" rare here; this path covers a connection deleted between create and run.</p>
+
+  <h3>Figure 4 · Rotation and revocation while runs are queued</h3>
+  <div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  actor C as Customer
+  participant API as AdonisJS API
+  participant DB as Neon
+  participant W as Evaluation worker
+  C->>API: Create evaluation A, pins v1
+  API->>DB: Queue runs A1 and A2 with ref v1
+  C->>API: Save connection with new header value
+  API->>DB: Insert v2 and move current pointer to v2
+  W->>DB: Claim A1, read ref v1
+  DB-->>W: v1 row, still stored
+  W->>W: Run A1 with v1 values
+  C->>API: Create evaluation B, pins v2
+  API->>DB: Queue runs B1 with ref v2
+  C->>API: Revoke connection
+  API->>DB: Set revoked flag on connection
+  W->>DB: Claim A2, read ref v1 and revoked flag
+  DB-->>W: Revoked
+  W->>W: Fail A2 with connection_revoked, no sandbox
+  Note over W,DB: Evaluation A stays on v1 for every run it started. Revocation stops all runs that have not started.
+</pre>
+  </div>
+  <p class="diagram-caption">Figure 4. Every run in an evaluation uses the same version, so runs compare fairly (D2). Revocation is checked at claim time, so queued runs fail fast (D3). Version rows are kept until no non-terminal run refers to them.</p>
+
+  <h3>Figure 5 · Egress decision for each sandbox request</h3>
+  <div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant A as Agent in sandbox
+  participant G as Egress gateway
+  participant T as Target host
+  participant X as Other host
+  A->>G: Outbound HTTPS request
+  alt Host matches the sandbox URL host
+    G->>G: Set every connection header on the request
+    G->>T: Forward with redirect set to manual
+    T-->>G: Response, possibly 3xx
+    G-->>A: Response, redirect not followed
+  else No match and internet allowed or host allowlisted
+    G->>X: Forward without credentials
+    X-->>G: Response
+    G-->>A: Response
+  else No match and host blocked
+    G-->>A: 403 blocked by the egress policy
+  end
+</pre>
+  </div>
+  <p class="diagram-caption">Figure 5. All headers are added on the matched host only (D5). A redirect is returned to the agent, never followed with credentials attached.</p>
+</section>
+
+<section id="contracts">
+  <h2>4 · Contract interfaces</h2>
+  <p>The interfaces below follow the existing patterns they extend. Names of new files are provisional.</p>
+
+  <h3>4.1 · Shared: reference and target identity</h3>
+  <pre class="code"><span class="c">// packages/shared/src/credentials/api_connection_reference.ts (new)</span>
+export interface ApiConnectionReference {
+  credentialRef: string; <span class="c">// "apiconn:&lt;apiPublicId&gt;:v&lt;version&gt;", immutable per version (D1)</span>
+  version: number;       <span class="c">// positive integer, increments on every save</span>
+}
+
+export function apiConnectionCredentialRef(apiPublicId: string, version: number): string;
+export function isApiConnectionReference(value: unknown): value is ApiConnectionReference;
+
+<span class="c">// packages/shared/src/credentials/evaluation_credential_provisioning.ts (extend)</span>
+export const credentialProvisioningSources = [
+  "provider_issued", "credential_broker", "mock", "agent_profile",
+  "api_connection",                                  <span class="c">// new</span>
+] as const;
+
+export function credentialInjectionTargetKey(target: CredentialInjectionTarget): string {
+  <span class="c">// was: `outbound_header:${target.host}`</span>
+  return `outbound_header:${target.host}:${target.header.toLowerCase()}`;
+}</pre>
+
+  <h3>4.2 · Shared: configuration snapshot</h3>
+  <pre class="code"><span class="c">// packages/shared/src/evaluation/configuration_snapshot.ts (extend)</span>
+export interface EvaluationConfigurationSnapshot {
+  apiId: string;
+  <span class="c">// ...existing fields...</span>
+  apiConnection: ApiConnectionReference;   <span class="c">// new, required; holds no values</span>
+  sandbox: { url: string };                <span class="c">// copied from the connection, not the request (D4)</span>
+  credentialProvisioning: EvaluationCredentialProvisioning[];
+}
+
+<span class="c">// Validator rejects any key named headers, encryptedHeaders, value, or secret anywhere in the snapshot.</span></pre>
+
+  <h3>4.3 · API: create-time check and connection lookup</h3>
+  <pre class="code"><span class="c">// apps/api/app/services/api_connection_service.ts (extend)</span>
+export class ApiConnectionRequiredError extends Error {
+  constructor() {
+    super("Connect this API before starting an evaluation");   <span class="c">// shown to the customer (D6)</span>
+    this.name = "ApiConnectionRequiredError";
+  }
+}
+
+<span class="c">// Returns the current, non-revoked connection for the tenant's API, or null.</span>
+current(tenantId: string, apiId: number): Promise&lt;{ reference: ApiConnectionReference; sandboxUrl: string } | null&gt;;
+
+<span class="c">// Sets revoked_at on the connection (D3). Versions are kept for runs that already pinned them.</span>
+revoke(publicId: string): Promise&lt;void&gt;;</pre>
+  <p>
+    <code>CreateEvaluationService</code> calls <code>current</code> inside its transaction. If it returns <code>null</code>, it throws
+    <code>ApiConnectionRequiredError</code> before any row is written. The controller maps that error to a 422 with the message.
+  </p>
+
+  <h3>4.4 · Worker: connection reader port and resolver</h3>
+  <pre class="code"><span class="c">// apps/worker/src/api_connection/api_connection_resolver.ts (new)</span>
+export interface StoredApiConnectionVersion {
+  tenantId: string;
+  credentialRef: string;
+  version: number;
+  sandboxUrl: string;
+  revokedAt: Date | null;
+  encryptedHeaders: EncryptedSecretEnvelope;
+}
+
+export abstract class ApiConnectionReader {   <span class="c">// abstract, so it can double as a DI key later</span>
+  abstract read(tenantId: string, credentialRef: string): Promise&lt;StoredApiConnectionVersion | null&gt;;
+}
+
+export interface ResolvedApiConnection {
+  sandboxUrl: string;
+  headers: ReadonlyArray&lt;{ name: string; value: string }&gt;;   <span class="c">// in memory, one run only</span>
+}
+
+export type ApiConnectionFailureReason =
+  | "connection_missing"
+  | "connection_revoked"
+  | "connection_unreadable";
+
+export class ApiConnectionResolutionError extends Error {
+  constructor(readonly reason: ApiConnectionFailureReason) {
+    super(`API connection resolution failed: ${reason}`);
+  }
+  get failureCategory(): "configuration" | "infrastructure" {
+    return this.reason === "connection_unreadable" ? "infrastructure" : "configuration";
+  }
+}
+
+export interface ApiConnectionResolver {
+  resolve(scope: AgentRunCredentialScope, reference: ApiConnectionReference): Promise&lt;ResolvedApiConnection&gt;;
+}</pre>
+
+  <h3>4.5 · Worker: provider that fills one injection per header</h3>
+  <pre class="code"><span class="c">// apps/worker/src/adapters/cloudflare/api_connection_credential_provider.ts (new)</span>
+export class ApiConnectionCredentialProvider implements EvaluationCredentialProvider {
+  <span class="c">// Built per run from the preflight result, so no value lives in a shared singleton.</span>
+  constructor(private readonly resolved: ResolvedApiConnection) {}
+
+  async provision(plan: CredentialInjectionPlan, destination: CredentialSecretDestination): Promise&lt;void&gt; {
+    if (plan.source !== "api_connection") throw new CredentialProvisioningError("credential_provider_failed");
+    const header = this.resolved.headers.find(
+      (entry) =&gt; entry.name.toLowerCase() === plan.injection.header.toLowerCase(),
+    );
+    if (!header) throw new CredentialProvisioningError("credential_provider_failed");
+    await destination.injectSecret(header.value);
+  }
+
+  async revoke(): Promise&lt;void&gt; {}   <span class="c">// nothing to revoke upstream</span>
+}</pre>
+
+  <h3>4.6 · Egress gateway: every connection header on the sandbox host</h3>
+  <pre class="code"><span class="c">// apps/worker/src/adapters/cloudflare/sandbox_egress_gateway.ts (change)</span>
+export interface SandboxEgressCredential {
+  host: string;
+  header: string;
+  prefix?: string;
+  value: string;
+}
+
+async fetch(request: Request): Promise&lt;Response&gt; {
+  const url = new URL(request.url);
+  const hostnames = new Set([url.hostname, url.host]);
+  const matches = this.ctx.props.credentials.filter((entry) =&gt; hostnames.has(entry.host));
+
+  if (matches.length &gt; 0) {
+    const headers = new Headers(request.headers);
+    for (const credential of matches) {                          <span class="c">// D5: all headers, not the first</span>
+      headers.set(credential.header, `${credential.prefix ?? ""}${credential.value}`);
+    }
+    return fetch(request, { headers, redirect: "manual" });       <span class="c">// never follow with credentials</span>
+  }
+  <span class="c">// ...existing policy check, unchanged...</span>
+}</pre>
+
+  <h3>4.7 · Injection contract and cleanup</h3>
+  <p>
+    <code>SecureCredentialInjector</code> keeps its signature. Each call names one host and one header, and the Durable Object stores the value under that pair.
+    <code>clearSecret</code> clears the pair. At create time the Durable Object also schedules an alarm for the attempt budget (D7). The alarm clears all rules and destroys the container.
+    <code>destroy()</code> cancels the alarm once cleanup has run.
+  </p>
+
+  <h3>4.8 · Orchestrator order (preflight added)</h3>
+  <table>
+    <tr><th>#</th><th>Stage</th><th>Change</th></tr>
+    <tr><td>1</td><td>Resolve specification</td><td>Unchanged.</td></tr>
+    <tr><td>2</td><td><strong>Resolve API connection</strong></td><td><strong>New.</strong> Reads the pinned version, checks revocation, decrypts. On failure, persist the attempt with category and reason, and stop.</td></tr>
+    <tr><td>3</td><td>Transition to provisioning</td><td>Unchanged, now after the preflight.</td></tr>
+    <tr><td>4</td><td>Create sandbox</td><td>Takes one outbound target per header from the resolved connection. Schedules the cleanup alarm.</td></tr>
+    <tr><td>5</td><td>Materialize, map harness run</td><td>Unchanged.</td></tr>
+    <tr><td>6</td><td>Inject credentials</td><td>Uses the per-run provider from step 2.</td></tr>
+    <tr><td>7</td><td>Harness, evidence, grader</td><td>Unchanged.</td></tr>
+    <tr><td>8</td><td>Cleanup in <code>finally</code></td><td>Clear each rule. Destroy the sandbox. Cancel the cleanup alarm.</td></tr>
+  </table>
+</section>
+
+<section id="decisions">
+  <h2>5 · Decisions</h2>
+  <p>Decisions D1 to D7 were made by you. D8 was not answered, so the recommended default is applied. Please confirm it.</p>
+  <table>
+    <tr><th>#</th><th>Question</th><th>Decision</th><th>What it means for the build</th></tr>
+    <tr>
+      <td>D1</td>
+      <td>Reference and version scheme</td>
+      <td><span class="tag rec">Option a</span></td>
+      <td>Reference is <code>apiconn:&lt;apiPublicId&gt;:v&lt;n&gt;</code>, one per version. The encryption AAD covers the reference, so the version is bound with no crypto change.</td>
+    </tr>
+    <tr>
+      <td>D2</td>
+      <td>Saves during queued or active evaluations</td>
+      <td><span class="tag rec">Option a</span></td>
+      <td>Every version is kept in <code>api_connection_versions</code>. Each run reads its pinned version. A version row is deleted only when no non-terminal run refers to it.</td>
+    </tr>
+    <tr>
+      <td>D3</td>
+      <td>Revocation</td>
+      <td><span class="tag rec">Option a</span></td>
+      <td>Add <code>DELETE dashboard/apis/:id/connection</code>. It sets <code>revoked_at</code> on the connection. Runs that have not started fail with <code>connection_revoked</code>. Create refuses a revoked connection.</td>
+    </tr>
+    <tr>
+      <td>D4</td>
+      <td>Source of the sandbox URL</td>
+      <td><span class="tag rec">Option a</span></td>
+      <td>The connection is the only source. <code>sandbox.url</code> is removed from the create request, the validator, and the form.</td>
+    </tr>
+    <tr>
+      <td>D5</td>
+      <td>Injection for several headers</td>
+      <td><span class="tag rec">Decided</span></td>
+      <td>When a request is going to the sandbox URL host, the gateway adds every connection header. Storage stays per header, so each value can be cleared and tested on its own. <em>This is my reading of your answer. Confirm it.</em></td>
+    </tr>
+    <tr>
+      <td>D6</td>
+      <td>Create without a connection</td>
+      <td><span class="tag rec">Decided</span></td>
+      <td>Create returns a 422 with the message "Connect this API before starting an evaluation." No run row is written. The worker preflight stays, because the connection can be revoked or deleted after create.</td>
+    </tr>
+    <tr>
+      <td>D7</td>
+      <td>Plaintext left after a crash</td>
+      <td><span class="tag rec">Option a</span></td>
+      <td>At create time, the Durable Object schedules an alarm for the attempt budget. The alarm clears rules and destroys the container. <code>destroy()</code> cancels it.</td>
+    </tr>
+    <tr>
+      <td>D8</td>
+      <td>Expiry of connection plans</td>
+      <td><span class="tag open">Default applied</span></td>
+      <td>No fixed expiry for connection plans. Validity is checked at claim time (version and revocation). This stops queued runs failing with <code>credential_expired</code>. Say so if you want the 15-minute lifetime kept.</td>
+    </tr>
+  </table>
+</section>
+
+<section id="changes">
+  <h2>6 · Change map</h2>
+  <p>Grouped by layer. Each row names the acceptance criterion it serves.</p>
+  <table>
+    <tr><th>Layer</th><th>File</th><th>Change</th><th>Serves</th></tr>
+    <tr><td class="path">apps/api/database/migrations</td><td class="path">create_api_connections_table</td><td>Add <code>version</code> (integer, not null) and <code>revoked_at</code> (nullable). Fold into the existing create migration, since the project is pre-production.</td><td>Rotation, revocation</td></tr>
+    <tr><td class="path">apps/api/database/migrations</td><td class="path">create_api_connection_versions_table (new)</td><td>Immutable rows: connection, version, sandbox URL, encrypted headers, created at. Unique on connection and version. Tenant index.</td><td>Rotation, in-flight behaviour</td></tr>
+    <tr><td class="path">apps/api/app/services/api_connection_service.ts</td><td class="path">save, revoke, current</td><td>Insert a version and move the pointer in one transaction. Add <code>revoke</code> and <code>current</code>. Add <code>ApiConnectionRequiredError</code>.</td><td>Create, revocation, rotation</td></tr>
+    <tr><td class="path">apps/api/app/services/create_evaluation_service.ts</td><td class="path">handle</td><td>Read the current connection inside the transaction and throw if none. Plan one <code>api_connection</code> entry per header. Remove <code>source: 'mock'</code> and the 15-minute lifetime for these entries. Record the reference in the snapshot.</td><td>Create, no credential fields</td></tr>
+    <tr><td class="path">apps/api/app/validators/evaluation.ts</td><td class="path">createEvaluationValidator</td><td>Remove <code>sandbox.url</code> (D4).</td><td>No credential fields</td></tr>
+    <tr><td class="path">apps/api/start/routes.ts, controllers</td><td class="path">ApiConnections.destroy</td><td>Add the <code>DELETE</code> route and handler (D3). Map <code>ApiConnectionRequiredError</code> to a 422 with the message (D6).</td><td>Revocation, create-time check</td></tr>
+    <tr><td class="path">apps/api/inertia/pages/dashboard/evaluations/new.tsx</td><td class="path">form</td><td>Remove the sandbox URL field. Show the connection state and version, with a link to the APIs tab when none exists.</td><td>D4, D6</td></tr>
+    <tr><td class="path">packages/shared/src/credentials</td><td class="path">evaluation_credential_provisioning.ts</td><td>Add the source. Change the target key to host plus header (D5).</td><td>Multi-header, snapshot</td></tr>
+    <tr><td class="path">packages/shared/src/evaluation</td><td class="path">configuration_snapshot.ts</td><td>Add <code>apiConnection</code>. Reject value-bearing keys in the validator.</td><td>Snapshot holds no values</td></tr>
+    <tr><td class="path">apps/worker/src/api_connection</td><td class="path">api_connection_resolver.ts (new)</td><td>Reader port, resolution error with failure category, resolver.</td><td>Missing, revoked, unreadable</td></tr>
+    <tr><td class="path">apps/worker/src/adapters/neon</td><td class="path">postgres_api_connection_reader.ts (new)</td><td>Read by tenant and reference. Mirror the agent profile reader, adding the revoked flag and version.</td><td>Decrypt, pinning, revocation</td></tr>
+    <tr><td class="path">apps/worker/src/adapters/cloudflare</td><td class="path">api_connection_credential_provider.ts (new)</td><td>Per-run provider that injects one header per plan.</td><td>Injection to host only</td></tr>
+    <tr><td class="path">apps/worker/src/run/orchestrator.ts</td><td class="path">executeClaim, runAttempt</td><td>Add the preflight before provisioning and before <code>create</code>. Map resolution errors in <code>summarizeStageError</code>.</td><td>Fails before sandbox</td></tr>
+    <tr><td class="path">apps/worker/src/catalog</td><td class="path">builtin_mock_credential_provider.ts</td><td>Stop using the placeholder for evaluations. Keep it only if other tests still depend on it.</td><td>No placeholder</td></tr>
+    <tr><td class="path">apps/worker/src/adapters/cloudflare</td><td class="path">sandbox_egress_gateway.ts, sandbox_credential_store.ts, sandbox_startup_policy.ts</td><td>Host plus header keys. Apply every match. <code>redirect: "manual"</code>.</td><td>Multi-header, redirect</td></tr>
+    <tr><td class="path">apps/worker/src/adapters/cloudflare</td><td class="path">evaluation_sandbox_durable_object.ts</td><td>Create-time cleanup alarm that clears rules and destroys the container (D7). Cancel it in <code>destroy</code>.</td><td>No plaintext after crash</td></tr>
+    <tr><td class="path">.opencode/skill/self-verification</td><td class="path">features/apis-connection.md, feature-map.json</td><td>Remove the gotcha that says headers are not injected. Add an evaluation flow. Re-render the feature page.</td><td>Verification</td></tr>
+  </table>
+</section>
+
+<section id="risks">
+  <h2>7 · Risks</h2>
+  <table>
+    <tr><th>Sev</th><th>Risk</th><th>Evidence</th><th>Mitigation</th></tr>
+    <tr><td><span class="tag high">High</span></td><td>Injected headers follow a redirect to another host.</td><td>The gateway passes no redirect option to <code>fetch</code>. Standard fetch may keep custom headers such as <code>x-api-key</code> across a cross-origin redirect. <span class="tag verify">Spike 1</span></td><td><code>redirect: "manual"</code> on credentialed requests. Test that a redirect returns the 3xx and that no header reaches the second host.</td></tr>
+    <tr><td><span class="tag high">High</span></td><td>Values stay in Durable Object storage after a crash.</td><td>Rules are cleared only in <code>destroy()</code>. A retry uses a new object. <span class="tag verify">Spike 2</span></td><td>Cleanup alarm (D7). Test by killing the orchestrator mid-run, then checking storage after the alarm.</td></tr>
+    <tr><td><span class="tag med">Medium</span></td><td>Queued runs fail with <code>credential_expired</code>.</td><td>The 15-minute lifetime is set at creation, and provisioning rejects an expired plan. Confirmed in code.</td><td>D8 default: no fixed expiry for connection plans.</td></tr>
+    <tr><td><span class="tag med">Medium</span></td><td>Concurrent saves produce duplicate versions.</td><td>Two saves can read the same current version. <span class="tag verify">To verify</span></td><td>Unique constraint on connection and version, one transaction per save. Extend the PRO-64 race spec to cover versions.</td></tr>
+    <tr><td><span class="tag med">Medium</span></td><td>Header values appear in logs or errors.</td><td>Preflight errors carry a category and reason only, but any <code>detail</code> string from a decrypt error must be checked.</td><td>Log header names only. Test that no value appears in persisted attempts or log output.</td></tr>
+    <tr><td><span class="tag med">Medium</span></td><td>Every header goes to the sandbox host on every request.</td><td>This is the intended behaviour under D5. It widens exposure if the sandbox URL host is wrong.</td><td>D4 makes the connection the only source of the host. Reject non-http(s) and credentialed URLs (already in place).</td></tr>
+    <tr><td><span class="tag low">Low</span></td><td>Case mismatch between stored and planned header names.</td><td>Plans lower-case the header name. Stored names keep their case.</td><td>Compare case-insensitively in the provider and the storage key.</td></tr>
+    <tr><td><span class="tag low">Low</span></td><td>Shared AAD label.</td><td>Connections reuse the <code>agent-profile-credential</code> label (PRO-64 review). D1 changes the reference, but the label stays.</td><td>Out of scope for this ticket; note for PRO-64 follow-up.</td></tr>
+  </table>
+</section>
+
+<section id="tests">
+  <h2>8 · Test plan</h2>
+  <p>Each acceptance criterion from the issue maps to a test. Depth follows risk: the orchestrator ordering and the egress behaviour get the most coverage.</p>
+  <table>
+    <tr><th>Acceptance criterion</th><th>Test</th><th>Layer</th><th>File</th></tr>
+    <tr><td>Create resolves the current connection; no credential fields</td><td>No connection: 422 with the message, no run row. With connection: snapshot holds the reference; body has no credentials. Revoked connection: 422.</td><td>Japa functional</td><td class="path">apps/api/tests/functional/evaluations.spec.ts</td></tr>
+    <tr><td>Snapshot records reference and version, never values</td><td>Validator rejects <code>headers</code>, <code>encryptedHeaders</code>, <code>value</code>. DB read-back shows no value in the snapshot JSON.</td><td>Vitest and <code>expectDb</code></td><td class="path">packages/shared/src/evaluation/configuration_snapshot.test.ts</td></tr>
+    <tr><td>Missing, revoked, unreadable fail before the sandbox</td><td><code>execution.create</code> is never called. Category is configuration or infrastructure as specified.</td><td>Vitest, fake environment</td><td class="path">apps/worker/src/run/orchestrator.test.ts</td></tr>
+    <tr><td>Every header reaches the sandbox host, and only that host</td><td>Fake target records requests. Expect the full header set at the sandbox host, and none at other hosts.</td><td>Vitest integration</td><td class="path">apps/worker/src/adapters/cloudflare/sandbox_egress_gateway.test.ts</td></tr>
+    <tr><td>Redirect does not forward credentials</td><td>Target returns 302 to a second host. Expect 302 to the agent and no injected header at the second host.</td><td>Vitest</td><td class="path">apps/worker/src/adapters/cloudflare/sandbox_egress_gateway.test.ts</td></tr>
+    <tr><td>Values never reach the sandbox</td><td>After a run, read sandbox files and environment. Expect no value.</td><td>Vitest integration</td><td class="path">apps/worker/src/static_evaluation_fixture.integration.test.ts</td></tr>
+    <tr><td>Rotation and in-flight behaviour (D2)</td><td>Save v2 while a v1 run is queued. The run uses v1. A new evaluation uses v2. Retention keeps v1 while the run is non-terminal.</td><td>Vitest integration and Postgres integration</td><td class="path">apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts</td></tr>
+    <tr><td>Revocation fails queued runs fast (D3)</td><td>Revoke, then claim a queued run. Expect <code>connection_revoked</code> and no sandbox.</td><td>Vitest and Japa functional</td><td class="path">apps/api/tests/functional/apis.spec.ts</td></tr>
+    <tr><td>Crash leaves no plaintext (D7)</td><td>Kill mid-run. After the alarm, storage holds no outbound rule. A clean run cancels the alarm.</td><td>Vitest with Durable Object fake</td><td class="path">apps/worker/src/adapters/cloudflare/evaluation_sandbox_durable_object.test.ts</td></tr>
+  </table>
+  <div class="note">
+    <strong>Verification bundle.</strong> Per AGENTS.md, a flow change ends on a self-verification bundle. Plan: run the <code>apis.connection.save</code> flow, add an evaluation flow that creates a run and reads the snapshot back with <code>expectDb</code>, and add a flow for the create-time refusal. Attach the bundle to PRO-65. Check the failure categories in the run attempts table. Run <code>pnpm lint</code>, <code>pnpm typecheck</code>, and the touched suites. Use <code>verify.mjs app start --port 3334</code>, not 3333.
+  </div>
+  <div class="note">
+    <strong>Build order (TDD).</strong> Write the failing tests first: the ordering test, the redirect test, and the all-headers gateway test. Then implement shared contracts, then the API, then the worker, then the UI. Shared changes come first because the worker and API both import them.
+  </div>
+</section>
+
+<section id="next">
+  <h2>9 · Next steps</h2>
+  <div class="cards">
+    <div class="card">
+      <h3><span class="step">1</span>Confirm two readings</h3>
+      <p>D5 (all headers to the sandbox host) and D8 (no fixed expiry for connection plans). Change either and I update the report.</p>
+    </div>
+    <div class="card">
+      <h3><span class="step">2</span>Spike 1: redirect</h3>
+      <p>Check whether a cross-origin redirect in the gateway forwards custom headers in workerd. Decides how strict the redirect test is.</p>
+    </div>
+    <div class="card">
+      <h3><span class="step">3</span>Spike 2: crash cleanup</h3>
+      <p>Check that a Durable Object alarm is available and clears rules after the orchestrator dies. Confirm in the Wrangler config.</p>
+    </div>
+    <div class="card">
+      <h3><span class="step">4</span>Build, then record</h3>
+      <p>Tests first, then shared, API, worker, UI, and the self-verification bundle. Then record the outcome on PRO-65.</p>
+    </div>
+  </div>
+  <div class="note">
+    <strong>Not done in this pass.</strong> No code changed. I did not write to Linear, so the decisions are not on PRO-65 yet. I did not run tests or the two spikes.
+  </div>
+</section>
+
+<footer>
+  Sources: PRO-65 issue body; apps/api/app/services/create_evaluation_service.ts; apps/api/app/services/api_connection_service.ts;
+  apps/worker/src/run/orchestrator.ts; apps/worker/src/credential_provider.ts; apps/worker/src/adapters/cloudflare/sandbox_egress_gateway.ts;
+  apps/worker/src/adapters/cloudflare/sandbox_credential_store.ts; apps/worker/src/adapters/cloudflare/sandbox_startup_policy.ts;
+  packages/shared/src/credentials/evaluation_credential_provisioning.ts; docs/pro-64-api-connection-report.html.
+</footer>
+
+</main>
+</body>
+</html>

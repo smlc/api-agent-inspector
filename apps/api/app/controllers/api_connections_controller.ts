@@ -47,4 +47,10 @@ export default class ApiConnectionsController {
     session.flash('success', 'API connection saved. Its previous headers were replaced.')
     return response.redirect().toRoute('dashboard.apis.connection', { id: params.id })
   }
+
+  async destroy({ params, response, session }: HttpContext) {
+    await new ApiConnectionService().revoke(params.id)
+    session.flash('success', 'API connection revoked. New evaluations need a new connection.')
+    return response.redirect().toRoute('dashboard.apis.connection', { id: params.id })
+  }
 }

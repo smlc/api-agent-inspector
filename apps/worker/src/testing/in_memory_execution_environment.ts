@@ -47,6 +47,7 @@ export class InMemoryExecutionEnvironment
   readonly execs: ExecRecording[] = [];
   readonly reads: string[] = [];
   destroyed = false;
+  createCount = 0;
   allowInternet: boolean | undefined;
   allowedHosts: string[] | undefined;
   resourceLimits: SandboxResourceRequest | undefined;
@@ -83,6 +84,7 @@ export class InMemoryExecutionEnvironment
   }
 
   async create(input: CreateEnvironmentInput): Promise<EnvironmentHandle> {
+    this.createCount += 1;
     this.allowInternet = input.allowInternet;
     this.allowedHosts = input.allowedHosts;
     this.resourceLimits = input.resourceLimits;
@@ -146,21 +148,23 @@ export class InMemoryExecutionEnvironment
     target: CredentialInjectionTarget,
     secretValue: string,
   ): Promise<void> {
-    this.outboundCredentials.set(target.host, {
+    const key = credentialInjectionTargetKey(target);
+    this.outboundCredentials.set(key, {
       host: target.host,
       header: target.header,
       ...(target.prefix === undefined ? {} : { prefix: target.prefix }),
       value: secretValue,
     });
-    this.secrets.set(credentialInjectionTargetKey(target), secretValue);
-    this.outboundInjections.set(target.host, secretValue);
+    this.secrets.set(key, secretValue);
+    this.outboundInjections.set(key, secretValue);
   }
 
   async clearSecret(
     _environment: EnvironmentHandle,
     target: CredentialInjectionTarget,
   ): Promise<void> {
-    this.outboundCredentials.delete(target.host);
-    this.secrets.delete(credentialInjectionTargetKey(target));
+    const key = credentialInjectionTargetKey(target);
+    this.outboundCredentials.delete(key);
+    this.secrets.delete(key);
   }
 }

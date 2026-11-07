@@ -53,6 +53,7 @@ export const completeConfigurationSnapshot: EvaluationConfigurationSnapshot = {
   agentIds: ["codex", "claude-code"],
   areaIds: ["core", "sdk"],
   authentication: { method: "bearer_token" },
+  apiConnection: { credentialRef: "apiconn:api_123456789012345:v1", version: 1 },
   sandbox: { url: "https://sandbox.acme.test" },
   webhook: { event: "resource.created", trigger: "sandbox_transaction" },
   scenario: "Create a resource",
@@ -124,6 +125,31 @@ export const invalidConfigurationSnapshotFixtures: ReadonlyArray<{
       credentialProvisioning: [{ ...validCredentialProvisioning, value: "super-secret" }],
     },
     expectedField: "credentialProvisioning[0].value",
+  },
+  {
+    name: "missing API connection reference",
+    value: { ...completeConfigurationSnapshot, apiConnection: undefined },
+    expectedField: "apiConnection",
+  },
+  {
+    name: "API connection reference with a mismatched version",
+    value: {
+      ...completeConfigurationSnapshot,
+      apiConnection: { credentialRef: "apiconn:api_123456789012345:v2", version: 1 },
+    },
+    expectedField: "apiConnection",
+  },
+  {
+    name: "API connection headers inside the snapshot",
+    value: {
+      ...completeConfigurationSnapshot,
+      apiConnection: {
+        credentialRef: "apiconn:api_123456789012345:v1",
+        version: 1,
+        encryptedHeaders: "ciphertext",
+      },
+    },
+    expectedField: "apiConnection.encryptedHeaders",
   },
 ];
 

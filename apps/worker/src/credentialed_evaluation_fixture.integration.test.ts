@@ -117,7 +117,7 @@ const credentialProvisioning: EvaluationCredentialProvisioning = {
 };
 
 const expectedScope = { tenantId, evaluationId, runId };
-const injectedTokenKey = "outbound_header:fake-api.example.test";
+const injectedTokenKey = "outbound_header:fake-api.example.test:authorization";
 
 interface CredentialedApiFixture {
   execution: InMemoryExecutionEnvironment;

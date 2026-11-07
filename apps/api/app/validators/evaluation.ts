@@ -59,9 +59,6 @@ export const createEvaluationValidator = vine.create({
   authentication: vine.object({
     method: vine.enum(evaluationAuthMethods),
   }),
-  sandbox: vine.object({
-    url: vine.string().trim().url().maxLength(500),
-  }),
   webhook: vine
     .object({
       event: vine.string().trim().minLength(1).maxLength(120),

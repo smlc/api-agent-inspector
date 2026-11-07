@@ -20,9 +20,6 @@ export interface CreateEvaluationRequest {
   authentication: {
     method: EvaluationAuthMethod;
   };
-  sandbox: {
-    url: string;
-  };
   webhook?: {
     event: string;
     trigger: WebhookTrigger;

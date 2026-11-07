@@ -69,7 +69,11 @@ export class SandboxStartupPolicyStore {
   ): Promise<SandboxStartupPolicy> {
     const policy = await this.load();
     if (
-      policy.outboundCredentials.some((entry) => entry.host === target.host)
+      policy.outboundCredentials.some(
+        (entry) =>
+          entry.host === target.host &&
+          entry.header.toLowerCase() === target.header.toLowerCase(),
+      )
     ) {
       return policy;
     }

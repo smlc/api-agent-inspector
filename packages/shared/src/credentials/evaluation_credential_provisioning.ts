@@ -7,6 +7,7 @@ export const credentialProvisioningSources = [
   "credential_broker",
   "mock",
   "agent_profile",
+  "api_connection",
 ] as const;
 export type CredentialProvisioningSource =
   (typeof credentialProvisioningSources)[number];
@@ -21,7 +22,7 @@ export type CredentialInjectionTarget = {
 export function credentialInjectionTargetKey(
   target: CredentialInjectionTarget,
 ): string {
-  return `outbound_header:${target.host}`;
+  return `outbound_header:${target.host}:${target.header.toLowerCase()}`;
 }
 
 export interface EvaluationCredentialProvisioning {
@@ -35,7 +36,7 @@ export interface EvaluationCredentialProvisioning {
   };
   lifetime: {
     issuedAt: string;
-    expiresAt: string;
+    expiresAt?: string;
   };
   revocation: {
     revocable: boolean;
@@ -135,7 +136,11 @@ export function validateEvaluationCredentialProvisioning(
     issues.push({ field: "lifetime", message: "must be an object" });
   } else {
     validateIsoTimestamp(value.lifetime.issuedAt, "lifetime.issuedAt", issues);
-    validateIsoTimestamp(value.lifetime.expiresAt, "lifetime.expiresAt", issues);
+    const hasNoFixedExpiry =
+      value.source === "api_connection" && value.lifetime.expiresAt === undefined;
+    if (!hasNoFixedExpiry) {
+      validateIsoTimestamp(value.lifetime.expiresAt, "lifetime.expiresAt", issues);
+    }
     if (
       typeof value.lifetime.issuedAt === "string" &&
       typeof value.lifetime.expiresAt === "string" &&
@@ -236,7 +241,9 @@ export function normalizeEvaluationCredentialProvisioning(
     },
     lifetime: {
       issuedAt: new Date(value.lifetime.issuedAt).toISOString(),
-      expiresAt: new Date(value.lifetime.expiresAt).toISOString(),
+      ...(value.lifetime.expiresAt === undefined
+        ? {}
+        : { expiresAt: new Date(value.lifetime.expiresAt).toISOString() }),
     },
     revocation: {
       revocable: value.revocation.revocable,

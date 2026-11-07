@@ -7,6 +7,7 @@ import Api from '#models/api'
 import CreateEvaluationService from '#services/create_evaluation_service'
 import { createTenantWithUser } from '#tests/helpers/tenancy'
 import { validSharedPins } from '#tests/helpers/evaluation_payload'
+import { connectApi } from '#tests/helpers/api_connection'
 
 const tokens = new Tokens()
 
@@ -56,6 +57,7 @@ test.group('Tenancy', (group) => {
 
     await tenantA.run(async () => {
       const api = await Api.create({ name: 'A API', docsUrl: 'https://a.example.com' })
+      await connectApi(api)
       await new CreateEvaluationService().handle(
         {
           apiId: api.publicId,
@@ -63,7 +65,6 @@ test.group('Tenancy', (group) => {
           areaIds: ['core'],
           shared: validSharedPins,
           authentication: { method: 'bearer_token' },
-          sandbox: { url: 'https://sandbox.acme.com' },
         },
         tenantA.user.id
       )
@@ -91,6 +92,7 @@ test.group('Tenancy', (group) => {
     const aApi = await tenantA.run(() =>
       Api.create({ name: 'A API', docsUrl: 'https://a.example.com' })
     )
+    await tenantA.run(() => connectApi(aApi))
     const csrfSecret = tokens.secretSync()
 
     const response = await client
@@ -104,7 +106,6 @@ test.group('Tenancy', (group) => {
         areaIds: ['core'],
         shared: validSharedPins,
         authentication: { method: 'bearer_token' },
-        sandbox: { url: 'https://sandbox.a.example.com' },
       })
       .loginAs(tenantB.user)
 

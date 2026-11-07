@@ -1,6 +1,6 @@
 # API connection (sandbox URL and authentication headers)
 
-APIs list and per-API workspace. The API connection tab stores an encrypted header set per API and shows names and the derived host only. Saving replaces the whole header set.
+APIs list and per-API workspace. The API connection tab stores an encrypted header set per API and shows names and the derived host only. Saving replaces the whole header set and creates a new immutable version; evaluations pin the version they were created with. Evaluations inject each header only toward the sandbox host, through the egress gateway.
 
 > Generated from `feature-map.json` by `node .opencode/skill/self-verification/scripts/feature-map.mjs render`. Do not edit by hand; edit the JSON and re-render.
 
@@ -42,7 +42,8 @@ Preconditions:
 
 - Saving replaces every header; values are never shown after saving, so re-enter each one.
 - Requires AGENT_CREDENTIAL_ENCRYPTION_KEY in the API environment; without it saving is disabled and the page shows a warning.
-- Stored headers are not yet injected into evaluation runs. Evaluations still use the placeholder target credential until worker injection lands.
+- Evaluations take the sandbox URL and headers from this connection at run time. A run is refused before its sandbox exists when the connection is missing or revoked.
+- Revocation has no button yet. DELETE /dashboard/apis/:id/connection revokes it; saving again restores access with a new version, while evaluations created before the revoke stay refused.
 - Adonis merges request headers into validator input as `headers`, so the body field is named `connectionHeaders`.
 - Use fake credentials when driving this flow; the sandbox URL must be http(s) without a username or password.
 - The save flow targets an API without a connection, so it can only run once per API; re-run create-api to get a fresh one.

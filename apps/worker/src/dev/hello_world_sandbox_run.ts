@@ -15,6 +15,7 @@ import type {
   ClaimedEvaluationRun,
   EvaluationRunExecutionPhase,
 } from "../run/repository.js";
+import { FakeApiConnectionResolver } from "../testing/fake_api_connection_resolver.js";
 import { FakeCredentialProvider } from "../testing/fake_credential_provider.js";
 import { InMemoryEvaluationRunRepository } from "../testing/in_memory_evaluation_run_repository.js";
 import {
@@ -92,6 +93,7 @@ export async function runHelloWorldSandbox(
     execution,
     credentialInjector: execution,
     credentials: noopCredentialProvider,
+    apiConnections: new FakeApiConnectionResolver(),
     artifacts: new R2ArtifactStore(env.EVIDENCE_BUCKET),
     harnesses,
     graders,

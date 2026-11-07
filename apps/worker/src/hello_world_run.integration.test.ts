@@ -6,6 +6,7 @@ import { EvaluationRunOrchestrator } from "./run/orchestrator.js";
 import { StaticEvaluationExecutionSpecificationResolver } from "./run/specification.js";
 import type { ClaimedEvaluationRun } from "./run/repository.js";
 import { FakeCredentialProvider } from "./testing/fake_credential_provider.js";
+import { FakeApiConnectionResolver } from "./testing/fake_api_connection_resolver.js";
 import { InMemoryEvaluationRunRepository } from "./testing/in_memory_evaluation_run_repository.js";
 import { InMemoryExecutionEnvironment } from "./testing/in_memory_execution_environment.js";
 import { RecordingArtifactStore } from "./testing/recording_artifact_store.js";
@@ -63,6 +64,7 @@ async function runHelloWorld() {
     execution,
     credentialInjector: execution,
     credentials,
+    apiConnections: new FakeApiConnectionResolver(),
     artifacts: new RecordingArtifactStore(),
     harnesses,
     graders: new Map([[helloWorldGraderId, new HelloWorldGrader()]]),

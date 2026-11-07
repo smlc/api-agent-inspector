@@ -38,6 +38,12 @@ import {
   provisionAgentRunCredentials,
 } from "../credential_provider.js";
 import {
+  ApiConnectionResolutionError,
+  type ApiConnectionResolver,
+  type ResolvedApiConnection,
+} from "../api_connection/api_connection_resolver.js";
+import { ApiConnectionCredentialProvider } from "../api_connection/api_connection_credential_provider.js";
+import {
   EnvironmentMaterializationError,
   materializeEnvironment,
 } from "../environment_materializer.js";
@@ -64,6 +70,7 @@ export interface EvaluationRunOrchestratorDeps {
   execution: ExecutionEnvironment;
   credentialInjector: SecureCredentialInjector;
   credentials: EvaluationCredentialProvider;
+  apiConnections: Pick<ApiConnectionResolver, "resolve">;
   artifacts: ArtifactStore;
   harnesses: ReadonlyMap<EvaluationAgentId, AgentHarness>;
   graders: ReadonlyMap<string, Grader>;
@@ -159,6 +166,19 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
     );
   }
 
+  const apiConnection = yield* resolveApiConnection(deps, persistedRun);
+  if (apiConnection.kind === "rejected") {
+    yield* Effect.logWarning("run.connection.rejected", {
+      ...runLogFields(claim.message),
+      reason: apiConnection.reason,
+    });
+    return yield* persistAttempt(
+      deps,
+      claim,
+      failureResult(apiConnection.category, apiConnection.reason),
+    );
+  }
+
   yield* Effect.tryPromise({
     try: () => deps.repository.transitionRunPhase(claim, "provisioning"),
     catch: (cause) => new EvaluationRunOrchestrationError({ cause }),
@@ -175,6 +195,7 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
         { target, taskDefinition, manifest },
         harness,
         grader,
+        apiConnection.connection,
         cleanupFailures,
       ).pipe(
         Effect.timeoutOrElse({
@@ -257,6 +278,34 @@ const persistCancelledAttempt = (
     catch: (cause) => cause,
   }).pipe(Effect.ignore);
 
+const resolveApiConnection = (
+  deps: EvaluationRunOrchestratorDeps,
+  persistedRun: PersistedEvaluationRun,
+) =>
+  Effect.promise(async () => {
+    try {
+      return {
+        kind: "resolved" as const,
+        connection: await deps.apiConnections.resolve(
+          persistedRun.runTenantId,
+          persistedRun.configurationSnapshot.apiConnection,
+        ),
+      };
+    } catch (cause) {
+      return cause instanceof ApiConnectionResolutionError
+        ? {
+            kind: "rejected" as const,
+            reason: cause.reason,
+            category: cause.failureCategory,
+          }
+        : {
+            kind: "rejected" as const,
+            reason: "connection_unreadable",
+            category: "infrastructure" as const,
+          };
+    }
+  });
+
 const resolveSpecification = Effect.fnUntraced(function* (
   deps: EvaluationRunOrchestratorDeps,
   persistedRun: PersistedEvaluationRun,
@@ -289,6 +338,7 @@ const runAttempt = Effect.fnUntraced(function* (
   >,
   harness: AgentHarness,
   grader: Grader,
+  apiConnection: ResolvedApiConnection,
   cleanupFailures: string[],
 ) {
   const { persistedRun } = claim;
@@ -301,6 +351,10 @@ const runAttempt = Effect.fnUntraced(function* (
   const credentialProvisionings = findRunCredentialProvisionings(
     persistedRun.configurationSnapshot,
     persistedRun.runId,
+  );
+  const credentials = new ApiConnectionCredentialProvider(
+    apiConnection,
+    deps.credentials,
   );
 
   const environment = yield* Effect.acquireRelease(
@@ -349,7 +403,7 @@ const runAttempt = Effect.fnUntraced(function* (
         preparedRun,
         environment,
         expectedScope: scope,
-        provider: deps.credentials,
+        provider: credentials,
         injector: deps.credentialInjector,
       }),
     ),

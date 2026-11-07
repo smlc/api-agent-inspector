@@ -6,6 +6,7 @@ import EvaluationRun from '#models/evaluation_run'
 import CreateEvaluationService from '#services/create_evaluation_service'
 import { createTenantWithUser } from '#tests/helpers/tenancy'
 import { validSharedPins } from '#tests/helpers/evaluation_payload'
+import { connectApi } from '#tests/helpers/api_connection'
 
 test.group('CreateEvaluationService', (group) => {
   group.each.setup(() => testUtils.db().migrate())
@@ -15,6 +16,7 @@ test.group('CreateEvaluationService', (group) => {
 
     await run(async () => {
       const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+      await connectApi(api)
 
       const { evaluation, runs } = await new CreateEvaluationService(() => true).handle(
         {
@@ -23,7 +25,6 @@ test.group('CreateEvaluationService', (group) => {
           areaIds: ['core'],
           shared: validSharedPins,
           authentication: { method: 'bearer_token' },
-          sandbox: { url: 'https://sandbox.acme.com' },
         },
         user.id
       )
@@ -61,6 +62,7 @@ test.group('CreateEvaluationService', (group) => {
     const api = await run(() =>
       Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
     )
+    await run(() => connectApi(api))
 
     await assert.rejects(
       () =>
@@ -72,7 +74,6 @@ test.group('CreateEvaluationService', (group) => {
               areaIds: ['core'],
               shared: validSharedPins,
               authentication: { method: 'bearer_token' },
-              sandbox: { url: 'https://sandbox.acme.com' },
             },
             user.id
           )
@@ -88,6 +89,7 @@ test.group('CreateEvaluationService', (group) => {
     const api = await run(() =>
       Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
     )
+    await run(() => connectApi(api))
     let failed = false
 
     try {
@@ -99,7 +101,6 @@ test.group('CreateEvaluationService', (group) => {
             areaIds: ['core'],
             shared: validSharedPins,
             authentication: { method: 'bearer_token' },
-            sandbox: { url: 'https://sandbox.acme.com' },
           },
           user.id
         )

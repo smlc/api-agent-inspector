@@ -57,6 +57,7 @@ export const helloWorldConfigurationSnapshot: EvaluationConfigurationSnapshot =
     agentIds: ["codex"],
     areaIds: ["core"],
     authentication: { method: "api_key" },
+    apiConnection: { credentialRef: "apiconn:api_hello_world_00000001:v1", version: 1 },
     sandbox: { url: "https://hello.example.test" },
     webhook: null,
     scenario: helloWorldScenario,

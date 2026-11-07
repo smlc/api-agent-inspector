@@ -11,6 +11,7 @@ import ListEvaluationsService from '#services/list_evaluations_service'
 import ListRecentEvaluationsService from '#services/list_recent_evaluations_service'
 import SubmitEvaluationService from '#services/submit_evaluation_service'
 import { EvaluationSelectionError } from '#services/create_evaluation_service'
+import ApiConnectionService, { ApiConnectionRequiredError } from '#services/api_connection_service'
 import AgentProfilesService from '#services/agent_profiles_service'
 
 function asArray(value: unknown) {
@@ -30,8 +31,13 @@ export default class EvaluationsController {
       return response.redirect().toRoute('dashboard.overview')
     }
 
+    const connection = await new ApiConnectionService().current(api)
+
     return inertia.render('dashboard/evaluations/new', {
       api: { id: api.publicId, name: api.name, docsUrl: api.docsUrl },
+      connection: connection
+        ? { sandboxHost: connection.sandboxHost, headerNames: connection.headerNames }
+        : null,
       profiles,
       csrfToken: request.csrfToken,
     })
@@ -70,7 +76,11 @@ export default class EvaluationsController {
     try {
       submission = await new SubmitEvaluationService().handle(payload, auth.user!.id)
     } catch (error) {
-      if (!(error instanceof EvaluationSelectionError)) throw error
+      if (!(
+        error instanceof EvaluationSelectionError || error instanceof ApiConnectionRequiredError
+      )) {
+        throw error
+      }
       session.flash('error', error.message)
       return response.redirect().back()
     }
@@ -103,6 +113,11 @@ export default class EvaluationsController {
     try {
       submission = await new SubmitEvaluationService().handle(payload, auth.user!.id)
     } catch (error) {
+      if (error instanceof ApiConnectionRequiredError) {
+        return response.unprocessableEntity({
+          errors: [{ field: 'apiId', message: error.message }],
+        })
+      }
       if (!(error instanceof EvaluationSelectionError)) throw error
       return response.unprocessableEntity({
         errors: [{ field: error.field, message: error.message }],

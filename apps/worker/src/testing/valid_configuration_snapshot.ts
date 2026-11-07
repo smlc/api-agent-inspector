@@ -14,6 +14,7 @@ export const validConfigurationSnapshot: EvaluationConfigurationSnapshot = {
   agentIds: ["codex"],
   areaIds: ["core"],
   authentication: { method: "api_key" },
+  apiConnection: { credentialRef: "apiconn:api_123456789012345:v1", version: 1 },
   sandbox: { url: "https://api.example.test" },
   webhook: null,
   scenario: null,

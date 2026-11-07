@@ -93,4 +93,49 @@ describe("SandboxEgressGateway", () => {
     const headers = new Headers(init?.headers);
     expect(headers.get("authorization")).toBe("Bearer synthetic-secret");
   });
+
+  it("attaches every connection header to requests for its host", async () => {
+    const fetchMock = vi.fn<
+      (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+    >(async () => new Response("ok"));
+    vi.stubGlobal("fetch", fetchMock);
+    const gateway = createGateway({
+      credentials: [
+        { host: "api.example.test", header: "authorization", value: "Bearer token-a" },
+        { host: "api.example.test", header: "x-workspace-id", value: "workspace-b" },
+        { host: "other.example.test", header: "x-other", value: "other-c" },
+      ],
+    });
+
+    await gateway.fetch(
+      new Request("https://api.example.test/v1/items", {
+        headers: { accept: "application/json" },
+      }),
+    );
+
+    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(headers.get("authorization")).toBe("Bearer token-a");
+    expect(headers.get("x-workspace-id")).toBe("workspace-b");
+    expect(headers.get("x-other")).toBeNull();
+    expect(headers.get("accept")).toBe("application/json");
+  });
+
+  it("returns redirects to the agent instead of following them with credentials", async () => {
+    const fetchMock = vi.fn<
+      (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+    >(async () => new Response(null, { status: 302, headers: { location: "https://elsewhere.example.test/" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const gateway = createGateway({
+      credentials: [
+        { host: "api.example.test", header: "x-api-key", value: "key-value" },
+      ],
+    });
+
+    const response = await gateway.fetch(
+      new Request("https://api.example.test/v1/items"),
+    );
+
+    expect(response.status).toBe(302);
+    expect(fetchMock.mock.calls[0]?.[1]?.redirect).toBe("manual");
+  });
 });

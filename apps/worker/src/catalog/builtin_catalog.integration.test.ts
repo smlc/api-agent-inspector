@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { EvaluationRunOrchestrator } from "../run/orchestrator.js";
 import type { ClaimedEvaluationRun } from "../run/repository.js";
 import { StaticEvaluationExecutionSpecificationResolver } from "../run/specification.js";
+import { FakeApiConnectionResolver } from "../testing/fake_api_connection_resolver.js";
 import { captureRunSteps } from "../testing/effect_log_capture.js";
 import { InMemoryEvaluationRunRepository } from "../testing/in_memory_evaluation_run_repository.js";
 import { InMemoryExecutionEnvironment } from "../testing/in_memory_execution_environment.js";
@@ -84,6 +85,7 @@ describe("builtin worker catalog (control-plane snapshot -> fake sandbox)", () =
       execution,
       credentialInjector: execution,
       credentials: catalog.credentials,
+      apiConnections: new FakeApiConnectionResolver(),
       artifacts: new RecordingArtifactStore(),
       harnesses: catalog.harnesses,
       graders: catalog.graders,
@@ -144,6 +146,7 @@ describe("builtin worker catalog (control-plane snapshot -> fake sandbox)", () =
       execution,
       credentialInjector: execution,
       credentials: catalog.credentials,
+      apiConnections: new FakeApiConnectionResolver(),
       artifacts: new RecordingArtifactStore(),
       harnesses: catalog.harnesses,
       graders: catalog.graders,

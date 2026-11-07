@@ -8,12 +8,14 @@ import TransitionEvaluationRunStatusService from '#services/transition_evaluatio
 import TransitionEvaluationStatusService from '#services/transition_evaluation_status_service'
 import { createTenantWithUser } from '#tests/helpers/tenancy'
 import { validSharedPins } from '#tests/helpers/evaluation_payload'
+import { connectApi } from '#tests/helpers/api_connection'
 
 async function createEvaluation() {
   const { user, run } = await createTenantWithUser()
 
   const { evaluation, runs } = await run(async () => {
     const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    await connectApi(api)
 
     return new CreateEvaluationService().handle(
       {
@@ -22,7 +24,6 @@ async function createEvaluation() {
         areaIds: ['core'],
         shared: validSharedPins,
         authentication: { method: 'bearer_token' },
-        sandbox: { url: 'https://sandbox.acme.com' },
       },
       user.id
     )

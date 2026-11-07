@@ -8,6 +8,7 @@ import type { CredentialInjectionTarget } from "@api-agent-inspector/shared";
 import { Files } from "@cloudflare/sandbox";
 import { DurableObject } from "cloudflare:workers";
 import type { CloudflareEvaluationWorkerEnvironment } from "./cloudflare_environment.js";
+import { maxAttemptBudgetMs } from "../../run/execution_budget.js";
 import { SandboxCredentialStore } from "./sandbox_credential_store.js";
 import { SandboxEgress } from "./sandbox_egress.js";
 import {
@@ -56,6 +57,7 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
   }
 
   async create(input: CreateEnvironmentInput): Promise<void> {
+    await this.ctx.storage.setAlarm(Date.now() + maxAttemptBudgetMs);
     const policy = startupPolicyFrom(input);
     await this.policies.save(policy);
     await this.ensureRunning(policy);
@@ -119,6 +121,15 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
   }
 
   async destroy(): Promise<void> {
+    await this.teardown();
+    await this.ctx.storage.deleteAlarm();
+  }
+
+  async alarm(): Promise<void> {
+    await this.teardown();
+  }
+
+  private async teardown(): Promise<void> {
     await this.credentials.clear();
     await this.policies.clear();
     this.egress.forgetCertificate();
@@ -150,7 +161,7 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
 
   async clearSecret(target: CredentialInjectionTarget): Promise<void> {
     assertOutboundHeaderTarget(target);
-    await this.credentials.deleteOutboundRule(target.host);
+    await this.credentials.deleteOutboundRule(target.host, target.header);
     await this.egress.register(await this.policies.load());
   }
 
