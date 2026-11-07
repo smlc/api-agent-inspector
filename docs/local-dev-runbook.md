@@ -24,6 +24,24 @@ cd apps/dispatch-worker && npx wrangler deploy --dry-run  # validate the bundle 
 - If Wrangler cannot find Docker while Docker Desktop is running on macOS, add `/Applications/Docker.app/Contents/Resources/bin` to `PATH` and set `WRANGLER_DOCKER_BIN` to `/Applications/Docker.app/Contents/Resources/bin/docker` for the Wrangler command.
 - Root `pnpm dev` starts Compose PostgreSQL, runs API migrations, binds the user API to `http://localhost:3333`, and opens Turbo TUI tiles for PostgreSQL, API, and the combined Dispatch/Evaluation Wrangler session. Keep both Workers in one Wrangler process so the local Queue is shared. Code-agent UI runs use `pnpm --filter api dev:portless` so Portless assigns a worktree-prefixed URL and avoids colliding with the user API.
 
+### Local database migrations and schema drift
+
+Migrations are folded into the original `createTable` files while pre-production (see `AGENTS.md` → _Migrations_). That makes an edited migration invisible to an already-migrated database: `adonis_schema` still records it as run, so root `pnpm dev` logs `migration:run` success and starts the API against the old table shape. The usual symptom is a runtime error such as `column "revoked_at" of relation "api_connections" does not exist` from an `INSERT`/`SELECT` that names a newly folded column.
+
+Recover one of two ways, then regenerate the schema:
+
+```sh
+# 1. Clean slate (drops all local data):
+docker compose down -v && pnpm dev
+
+# 2. Preserve data: apply the missing DDL by hand, matching the folded migration.
+docker compose up --detach --wait postgres
+docker compose exec -T postgres psql -U local -d api_agent_inspector
+# ...then ALTER TABLE / CREATE INDEX for the newly folded columns.
+```
+
+`apps/api/database/schema.ts` is generated from the live database, so an edit to a folded migration must be followed by `node ace schema:generate` (or a `migration:run`, which regenerates it) plus `pnpm exec prettier --write apps/api/database/schema.ts`. Committing the migration without regenerating leaves the schema classes missing the new fields — the same drift that caused the local error.
+
 ### Port traps
 
 - `pnpm dev` preflights the API port before touching Docker: if `LOCAL_API_PORT` (default 3333) is busy it exits with the holding pid(s) rather than starting. AdonisJS's `serve` resolves its port through `get-port`, which probes every local interface address and silently falls back to a random port on `EADDRINUSE` — so "the app is not on 3333" is nearly always a stale listener, not a config problem. Inspect with `lsof -nP -iTCP:3333 -sTCP:LISTEN`. Probing only `localhost`/`0.0.0.0` is not enough on macOS: Node sets `SO_REUSEADDR`, so a listener bound to `127.0.0.1` does not block a wildcard bind. Probe each interface address, which is what `dev.mjs` does.

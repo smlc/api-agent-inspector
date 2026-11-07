@@ -20,6 +20,7 @@ import {
   type OutboundHttpResponse,
 } from '#clients/outbound_http_client'
 import env from '#start/env'
+import { connectApi } from '#tests/helpers/api_connection'
 
 class FakeOutboundHttpClient extends OutboundHttpClient {
   constructor(private readonly status = 200) {
@@ -257,6 +258,7 @@ test.group('Agent profiles', (group) => {
     const intruderApi = await intruder.run(() =>
       Api.create({ name: 'Other Api', docsUrl: 'https://other.acme.com' })
     )
+    await intruder.run(() => connectApi(intruderApi))
     const secretBefore = await owner.run(() =>
       AgentProfileCredential.query()
         .firstOrFail()
@@ -301,7 +303,6 @@ test.group('Agent profiles', (group) => {
               areaIds: ['core'],
               shared: validSharedPins,
               authentication: { method: 'bearer_token' },
-              sandbox: { url: 'https://sandbox.acme.com' },
             },
             intruder.user.id
           )
@@ -373,6 +374,7 @@ test.group('Agent profiles', (group) => {
         name: 'Acme Payments',
         docsUrl: 'https://docs.acme.com',
       })
+      await connectApi(createdApi)
       const view = await service.create(profileInput)
       const createdProfile = await AgentProfile.query().where('publicId', view.id).firstOrFail()
       return { api: createdApi, profile: createdProfile }
@@ -387,7 +389,6 @@ test.group('Agent profiles', (group) => {
           areaIds: ['core'],
           shared: validSharedPins,
           authentication: { method: 'bearer_token' },
-          sandbox: { url: 'https://sandbox.acme.com' },
         },
         user.id
       )
@@ -437,6 +438,7 @@ test.group('Agent profiles', (group) => {
         name: 'Acme Payments',
         docsUrl: 'https://docs.acme.com',
       })
+      await connectApi(createdApi)
       const view = await healthy.create(profileInput)
       return { api: createdApi, profile: view }
     })
@@ -465,7 +467,6 @@ test.group('Agent profiles', (group) => {
               areaIds: ['core'],
               shared: validSharedPins,
               authentication: { method: 'bearer_token' },
-              sandbox: { url: 'https://sandbox.acme.com' },
             },
             user.id
           )
@@ -492,6 +493,7 @@ test.group('Agent profiles', (group) => {
         name: 'Acme Payments',
         docsUrl: 'https://docs.acme.com',
       })
+      await connectApi(createdApi)
       const createdProfile = await service.create({
         ...profileInput,
         name: 'Claude Code · Sonnet 4',
@@ -515,7 +517,6 @@ test.group('Agent profiles', (group) => {
               areaIds: ['core'],
               shared: validSharedPins,
               authentication: { method: 'bearer_token' },
-              sandbox: { url: 'https://sandbox.acme.com' },
             },
             user.id
           )

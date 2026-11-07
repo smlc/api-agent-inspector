@@ -27,17 +27,19 @@ export class SandboxEgressGateway extends WorkerEntrypoint<
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const hostnames = new Set([url.hostname, url.host]);
-    const credential = this.ctx.props.credentials.find((entry) =>
+    const credentials = this.ctx.props.credentials.filter((entry) =>
       hostnames.has(entry.host),
     );
 
-    if (credential !== undefined) {
+    if (credentials.length > 0) {
       const headers = new Headers(request.headers);
-      headers.set(
-        credential.header,
-        `${credential.prefix ?? ""}${credential.value}`,
-      );
-      return fetch(request, { headers });
+      for (const credential of credentials) {
+        headers.set(
+          credential.header,
+          `${credential.prefix ?? ""}${credential.value}`,
+        );
+      }
+      return fetch(request, { headers, redirect: "manual" });
     }
 
     const allowed =

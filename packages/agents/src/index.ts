@@ -93,7 +93,7 @@ export interface CredentialInjectionPlan {
   source: CredentialProvisioningSource;
   credentialRef: string;
   scope: AgentRunCredentialScope;
-  expiresAt: string;
+  expiresAt?: string;
   revocable: boolean;
   revocationRef?: string;
   injection: CredentialInjectionTarget;
@@ -190,7 +190,8 @@ export function mapEnvironmentManifestToAgentRun(
     }
 
     const now = mapping.now ?? new Date();
-    if (Date.parse(credential.lifetime.expiresAt) <= now.getTime()) {
+    const expiresAt = credential.lifetime.expiresAt;
+    if (expiresAt !== undefined && Date.parse(expiresAt) <= now.getTime()) {
       throw new AgentRunMappingError(
         "credential_expired",
         "Credential provisioning metadata is expired",
@@ -202,7 +203,7 @@ export function mapEnvironmentManifestToAgentRun(
       source: credential.source,
       credentialRef: credential.credentialRef,
       scope: { ...credential.scope },
-      expiresAt: credential.lifetime.expiresAt,
+      ...(expiresAt === undefined ? {} : { expiresAt }),
       revocable: credential.revocation.revocable,
       ...(credential.revocation.revocationRef === undefined
         ? {}

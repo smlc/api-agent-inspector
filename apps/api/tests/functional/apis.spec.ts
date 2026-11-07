@@ -6,10 +6,18 @@ import {
   decryptSecret,
   defaultEncryptionKeyId,
 } from '@api-agent-inspector/credential-crypto'
+import {
+  apiConnectionCredentialRef,
+  type CreateEvaluationRequest,
+} from '@api-agent-inspector/shared'
 import Api from '#models/api'
 import ApiConnection from '#models/api_connection'
-import ApiConnectionService, { apiConnectionCredentialRef } from '#services/api_connection_service'
+import ApiConnectionVersion from '#models/api_connection_version'
+import EvaluationRun from '#models/evaluation_run'
+import ApiConnectionService from '#services/api_connection_service'
+import CreateEvaluationService from '#services/create_evaluation_service'
 import env from '#start/env'
+import { validSharedPins } from '#tests/helpers/evaluation_payload'
 import { createTenantWithUser } from '#tests/helpers/tenancy'
 
 const tokens = new Tokens()
@@ -126,7 +134,7 @@ test.group('API connection', (group) => {
     )
     const decrypted = await decryptSecret(row.encryptedHeaders, keyring, {
       tenantId: tenant.id,
-      credentialRef: apiConnectionCredentialRef(api.publicId),
+      credentialRef: apiConnectionCredentialRef(api.publicId, 1),
     })
     assert.deepEqual(JSON.parse(decrypted), validHeaders)
 
@@ -251,6 +259,89 @@ test.group('API connection', (group) => {
 
     response.assertStatus(404)
     await db.assertCount('api_connections', 0)
+  })
+
+  test('revokes the connection and blocks new evaluations until it is saved again', async ({
+    client,
+    assert,
+  }) => {
+    const { user, run } = await createTenantWithUser('connection-revoke@example.com')
+    const api = await run(() => Api.create({ name: 'Acme', docsUrl: 'https://acme.example.com' }))
+    const service = new ApiConnectionService()
+    await run(() =>
+      service.save(api.publicId, {
+        sandboxUrl: 'https://sandbox.acme.example.com',
+        connectionHeaders: validHeaders,
+      })
+    )
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .delete(`/dashboard/apis/${api.publicId}/connection`)
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .header('x-csrf-token', tokens.create(csrfSecret))
+      .loginAs(user)
+
+    response.assertStatus(302)
+    response.assertHeader('location', `/dashboard/apis/${api.publicId}/connection`)
+    response.assertFlashMessage(
+      'success',
+      'API connection revoked. New evaluations need a new connection.'
+    )
+    const row = await run(() => ApiConnection.query().firstOrFail())
+    assert.isNotNull(row.revokedAt)
+    assert.isNull(await run(() => service.current(api)))
+
+    await run(() =>
+      service.save(api.publicId, {
+        sandboxUrl: 'https://sandbox.acme.example.com',
+        connectionHeaders: [{ name: 'x-api-key', value: 'key-after-revoke' }],
+      })
+    )
+    const restored = await run(() => service.current(api))
+    assert.equal(restored?.reference.credentialRef, `apiconn:${api.publicId}:v2`)
+  })
+
+  test('keeps a version that an unfinished run pins, and drops it once the run finishes', async ({
+    assert,
+  }) => {
+    const { user, run } = await createTenantWithUser('connection-pins@example.com')
+    const api = await run(() => Api.create({ name: 'Acme', docsUrl: 'https://acme.example.com' }))
+    const service = new ApiConnectionService()
+    const save = (value: string) =>
+      run(() =>
+        service.save(api.publicId, {
+          sandboxUrl: 'https://sandbox.acme.example.com',
+          connectionHeaders: [{ name: 'x-api-key', value }],
+        })
+      )
+    const request: CreateEvaluationRequest = {
+      apiId: api.publicId,
+      agentIds: ['codex'],
+      areaIds: ['core'],
+      shared: validSharedPins,
+      authentication: { method: 'bearer_token' },
+    }
+
+    await save('key-version-one')
+    await run(() => new CreateEvaluationService(() => true).handle(request, user.id))
+    await save('key-version-two')
+
+    const pinned = await run(() => ApiConnectionVersion.query().orderBy('version'))
+    assert.deepEqual(
+      pinned.map((version) => version.version),
+      [1, 2]
+    )
+
+    await run(() => EvaluationRun.query().update({ status: 'completed' }))
+    await save('key-version-three')
+
+    const remaining = await run(() => ApiConnectionVersion.query().orderBy('version'))
+    assert.deepEqual(
+      remaining.map((version) => version.credentialRef),
+      [`apiconn:${api.publicId}:v3`]
+    )
   })
 })
 

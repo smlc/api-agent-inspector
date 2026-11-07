@@ -20,6 +20,7 @@ import {
   type EvaluationRunExecution,
 } from "./orchestrator.js";
 import type { ClaimedEvaluationRun } from "./repository.js";
+import { FakeApiConnectionResolver } from "../testing/fake_api_connection_resolver.js";
 import { FakeCredentialProvider } from "../testing/fake_credential_provider.js";
 import { InMemoryEvaluationRunRepository } from "../testing/in_memory_evaluation_run_repository.js";
 import { captureRunSteps } from "../testing/effect_log_capture.js";
@@ -47,6 +48,7 @@ const snapshot: EvaluationConfigurationSnapshot = {
   agentIds: ["codex"],
   areaIds: ["core"],
   authentication: { method: "api_key" },
+  apiConnection: { credentialRef: "apiconn:api_123456789012345:v1", version: 1 },
   sandbox: { url: "https://api.example.test" },
   webhook: null,
   scenario: "create a resource",
@@ -189,6 +191,7 @@ interface Harness {
   repository: InMemoryEvaluationRunRepository;
   execution: InMemoryExecutionEnvironment;
   credentials: FakeCredentialProvider;
+  apiConnections: FakeApiConnectionResolver;
   artifacts: RecordingArtifactStore;
   orchestrator: EvaluationRunOrchestrator;
 }
@@ -241,6 +244,7 @@ function build(
     taskDefinition?: EvaluationTaskDefinition;
     renewLeaseOutcomes?: boolean[];
     leaseDurationSeconds?: number;
+    apiConnections?: FakeApiConnectionResolver;
   } = {},
 ): Harness {
   const repository = new InMemoryEvaluationRunRepository({
@@ -253,6 +257,7 @@ function build(
     { failAfterInjection: options.failProvision ?? false },
   );
   const artifacts = new RecordingArtifactStore();
+  const apiConnections = options.apiConnections ?? new FakeApiConnectionResolver();
 
   const harnesses =
     options.harnesses ??
@@ -265,6 +270,7 @@ function build(
     execution,
     credentialInjector: execution,
     credentials,
+    apiConnections,
     artifacts,
     harnesses,
     graders: new Map<string, Grader>([
@@ -282,7 +288,14 @@ function build(
     leaseDurationSeconds: options.leaseDurationSeconds,
   });
 
-  return { repository, execution, credentials, artifacts, orchestrator };
+  return {
+    repository,
+    execution,
+    credentials,
+    apiConnections,
+    artifacts,
+    orchestrator,
+  };
 }
 
 const execute = (
@@ -778,7 +791,7 @@ describe("EvaluationRunOrchestrator", () => {
       },
     ]);
     expect(execution.outboundInjections).toEqual(
-      new Map([["api.example.test", "synthetic-secret"]]),
+      new Map([["outbound_header:api.example.test:authorization", "synthetic-secret"]]),
     );
     expect(execution.secrets.size).toBe(0);
     expect(execution.outboundCredentials.size).toBe(0);
@@ -838,8 +851,8 @@ describe("EvaluationRunOrchestrator", () => {
     ]);
     expect(execution.outboundInjections).toEqual(
       new Map([
-        ["api.example.test", "synthetic-secret"],
-        ["api.openai.example.test", "openai-secret"],
+        ["outbound_header:api.example.test:authorization", "synthetic-secret"],
+        ["outbound_header:api.openai.example.test:authorization", "openai-secret"],
       ]),
     );
     expect(execution.secrets.size).toBe(0);
@@ -848,5 +861,75 @@ describe("EvaluationRunOrchestrator", () => {
       credentialRef,
       "credref-openai",
     ]);
+  });
+
+  it.each([
+    ["connection_missing", "configuration"],
+    ["connection_revoked", "configuration"],
+    ["connection_unreadable", "infrastructure"],
+  ] as const)(
+    "fails %s before the sandbox is created",
+    async (reason, failureCategory) => {
+      const { repository, execution, credentials, apiConnections, orchestrator } =
+        build({ apiConnections: new FakeApiConnectionResolver(reason) });
+
+      const executionOutcome = await execute(orchestrator, claimFor());
+
+      expect(executionOutcome.persisted).toBe(true);
+      expect(executionOutcome.result).toMatchObject({
+        outcome: "failed",
+        reason,
+        failureCategory,
+      });
+      expect(apiConnections.calls).toEqual([
+        { tenantId, credentialRef: "apiconn:api_123456789012345:v1" },
+      ]);
+      expect(execution.createCount).toBe(0);
+      expect(credentials.provisionedCredentialRefs).toEqual([]);
+      expect(repository.phases).toEqual([]);
+    },
+  );
+
+  it("injects each connection header toward the sandbox host only", async () => {
+    const { execution, credentials, orchestrator } = build();
+    const claim = claimFor();
+    const [template] = snapshot.credentialProvisioning;
+    claim.persistedRun.configurationSnapshot = {
+      ...snapshot,
+      credentialProvisioning: ["authorization", "x-workspace-id"].map((header) => ({
+        ...template,
+        source: "api_connection" as const,
+        credentialRef: "apiconn:api_123456789012345:v1",
+        lifetime: { issuedAt: "2026-01-01T00:00:00.000Z" },
+        revocation: { revocable: false },
+        audit: { auditId: `api_connection_${runId}_${header}` },
+        injection: {
+          kind: "outbound_header" as const,
+          host: "api.example.test",
+          header,
+        },
+      })),
+    };
+
+    const executionOutcome = await execute(orchestrator, claim);
+
+    expect(executionOutcome.result).toMatchObject({ outcome: "completed" });
+    expect(execution.outboundCredentialTargets).toEqual([
+      { host: "api.example.test", header: "authorization" },
+      { host: "api.example.test", header: "x-workspace-id" },
+    ]);
+    expect(execution.outboundInjections).toEqual(
+      new Map([
+        ["outbound_header:api.example.test:authorization", "Bearer synthetic-connection-token"],
+        ["outbound_header:api.example.test:x-workspace-id", "synthetic-workspace"],
+      ]),
+    );
+    expect(credentials.provisionedCredentialRefs).toEqual([]);
+    expect(execution.secrets.size).toBe(0);
+    expect(execution.outboundCredentials.size).toBe(0);
+    for (const content of execution.files.values()) {
+      expect(content).not.toContain("synthetic-connection-token");
+      expect(content).not.toContain("synthetic-workspace");
+    }
   });
 });

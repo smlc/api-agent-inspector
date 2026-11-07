@@ -8,6 +8,7 @@ import Evaluation from '#models/evaluation'
 import CreateEvaluationService from '#services/create_evaluation_service'
 import { createTenantWithUser } from '#tests/helpers/tenancy'
 import { validSharedPins } from '#tests/helpers/evaluation_payload'
+import { connectApi } from '#tests/helpers/api_connection'
 
 function pagePayload(html: string) {
   const match = html.match(/<script[^>]*data-page="app"[^>]*>([\s\S]*?)<\/script>/)
@@ -53,13 +54,15 @@ test.group('Overview evaluations', (group) => {
         areaIds: ['core'],
         shared: validSharedPins,
         authentication: { method: 'bearer_token' },
-        sandbox: { url: 'https://sandbox.acme.com' },
       })
       const format = Evaluation.query().client!.dialect.dateTimeFormat
 
       const recent = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+      await connectApi(recent)
       const stale = await Api.create({ name: 'Acme Search', docsUrl: 'https://search.acme.com' })
+      await connectApi(stale)
       const legacy = await Api.create({ name: 'Acme Legacy', docsUrl: 'https://legacy.acme.com' })
+      await connectApi(legacy)
       await Api.create({ name: 'Acme Identity', docsUrl: 'https://id.acme.com' })
 
       await new CreateEvaluationService().handle(input(recent.publicId), user.id)
@@ -96,13 +99,13 @@ test.group('Overview evaluations', (group) => {
 
     await run(async () => {
       const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+      await connectApi(api)
       const input: CreateEvaluationRequest = {
         apiId: api.publicId,
         agentIds: ['codex'],
         areaIds: ['core'],
         shared: validSharedPins,
         authentication: { method: 'bearer_token' },
-        sandbox: { url: 'https://sandbox.acme.com' },
       }
 
       const finished = await new CreateEvaluationService().handle(input, user.id)
@@ -141,6 +144,7 @@ test.group('Overview evaluations', (group) => {
 
     await run(async () => {
       const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+      await connectApi(api)
 
       await new CreateEvaluationService().handle(
         {
@@ -149,7 +153,6 @@ test.group('Overview evaluations', (group) => {
           areaIds: ['core'],
           shared: validSharedPins,
           authentication: { method: 'bearer_token' },
-          sandbox: { url: 'https://sandbox.acme.com' },
         },
         user.id
       )

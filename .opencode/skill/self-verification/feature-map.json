@@ -134,6 +134,15 @@
       "intent": "Replace the API connection (sandbox URL and every header). Values are encrypted with AGENT_CREDENTIAL_ENCRYPTION_KEY; flashes success or inputErrorsBag keyed by connectionHeaders.N.name/value."
     },
     {
+      "id": "dashboard.apis.connection.destroy",
+      "methods": ["DELETE"],
+      "path": "/dashboard/apis/:id/connection",
+      "page": null,
+      "layout": null,
+      "auth": true,
+      "intent": "Revoke the API connection. Evaluations that have not started, or that pin a version saved before the revoke, fail or are refused. Flashes success and redirects to the connection tab."
+    },
+    {
       "id": "dashboard.evaluations.store",
       "methods": ["POST"],
       "path": "/dashboard/evaluations",
@@ -1162,7 +1171,7 @@
       "name": "API connection (sandbox URL and authentication headers)",
       "route": "dashboard.apis.connection",
       "intent": "Configure each API once: a sandbox URL and the auth headers evaluations of that API will use. Values are encrypted and never displayed again.",
-      "description": "APIs list and per-API workspace. The API connection tab stores an encrypted header set per API and shows names and the derived host only. Saving replaces the whole header set.",
+      "description": "APIs list and per-API workspace. The API connection tab stores an encrypted header set per API and shows names and the derived host only. Saving replaces the whole header set and creates a new immutable version; evaluations pin the version they were created with. Evaluations inject each header only toward the sandbox host, through the egress gateway.",
       "userPov": [
         "Open APIs in the sidebar, then choose an API.",
         "Choose the API connection tab, enter the sandbox URL and each header name and value, then choose Save connection.",
@@ -1189,7 +1198,8 @@
       "gotchas": [
         "Saving replaces every header; values are never shown after saving, so re-enter each one.",
         "Requires AGENT_CREDENTIAL_ENCRYPTION_KEY in the API environment; without it saving is disabled and the page shows a warning.",
-        "Stored headers are not yet injected into evaluation runs. Evaluations still use the placeholder target credential until worker injection lands.",
+        "Evaluations take the sandbox URL and headers from this connection at run time. A run is refused before its sandbox exists when the connection is missing or revoked.",
+        "Revocation has no button yet. DELETE /dashboard/apis/:id/connection revokes it; saving again restores access with a new version, while evaluations created before the revoke stay refused.",
         "Adonis merges request headers into validator input as `headers`, so the body field is named `connectionHeaders`.",
         "Use fake credentials when driving this flow; the sandbox URL must be http(s) without a username or password.",
         "The save flow targets an API without a connection, so it can only run once per API; re-run create-api to get a fresh one."
@@ -1452,7 +1462,7 @@
         },
         {
           "id": "pinning-config",
-          "description": "API version, SDK name/version, auth method, and sandbox URL."
+          "description": "API version, SDK name/version, auth method, and the read-only sandbox host from the API's saved connection."
         },
         {
           "id": "scenario",
@@ -1471,6 +1481,7 @@
         "Redirects to /dashboard/overview when the tenant has no API; create an API first.",
         "Webhooks is selected by default, so the first click hides the webhook block; click again to restore it.",
         "Start evaluation stays disabled until at least one ready profile and one area are selected, plus a webhook event when Webhooks is on.",
+        "Start evaluation also stays disabled until the API has a saved connection. The sandbox field is read-only and shows the connection's host; the request no longer sends a sandbox URL.",
         "A tenant without a ready agent profile can open evaluation setup but cannot start a run; connect a profile from Agents first.",
         "start is mutating and dispatches runs to the Dispatch Worker; with `wrangler dev` down the rows still commit but the page surfaces a dispatch error.",
         "The scenario field has no label; address it by its `#eval-scenario` id.",
@@ -1574,7 +1585,7 @@
           "marker": "id=\"eval-sandbox-url\"",
           "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:338",
           "stable": true,
-          "description": "Base URL for testing."
+          "description": "Read-only sandbox host from the API's saved connection."
         },
         {
           "id": "webhook-toggle",
@@ -1702,11 +1713,39 @@
           ]
         },
         {
+          "id": "refuse-without-connection",
+          "name": "Setup page reports an API without a saved connection and blocks Start",
+          "mutating": false,
+          "preconditions": ["tenant has >= 1 API without a saved connection"],
+          "steps": [
+            {
+              "do": "goto",
+              "path": "/dashboard/evaluations/new"
+            },
+            {
+              "do": "assertVisible",
+              "target": "@sandbox-url"
+            },
+            {
+              "do": "assertText",
+              "text": "This API is not connected."
+            },
+            {
+              "do": "screenshot",
+              "name": "evaluation-setup-not-connected"
+            },
+            {
+              "do": "expectNoConsoleErrors"
+            }
+          ]
+        },
+        {
           "id": "start",
           "name": "Start an evaluation and verify it is queued",
           "mutating": true,
           "preconditions": [
             "tenant has >= 1 API",
+            "the most recent API has a saved connection",
             "tenant has >= 1 ready agent profile",
             "requires an authentication-recording session"
           ],

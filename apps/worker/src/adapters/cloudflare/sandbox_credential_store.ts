@@ -7,18 +7,19 @@ export interface OutboundCredentialRule {
   value: string;
 }
 
+function outboundRuleKey(host: string, header: string): string {
+  return `${OUTBOUND_CREDENTIAL_KEY_PREFIX}${JSON.stringify([host, header.toLowerCase()])}`;
+}
+
 export class SandboxCredentialStore {
   constructor(private readonly storage: DurableObjectStorage) {}
 
   async putOutboundRule(rule: OutboundCredentialRule): Promise<void> {
-    await this.storage.put(
-      `${OUTBOUND_CREDENTIAL_KEY_PREFIX}${rule.host}`,
-      rule,
-    );
+    await this.storage.put(outboundRuleKey(rule.host, rule.header), rule);
   }
 
-  async deleteOutboundRule(host: string): Promise<void> {
-    await this.storage.delete(`${OUTBOUND_CREDENTIAL_KEY_PREFIX}${host}`);
+  async deleteOutboundRule(host: string, header: string): Promise<void> {
+    await this.storage.delete(outboundRuleKey(host, header));
   }
 
   async outboundRules(): Promise<OutboundCredentialRule[]> {

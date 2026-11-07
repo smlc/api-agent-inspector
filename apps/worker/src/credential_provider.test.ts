@@ -75,7 +75,7 @@ describe("worker credential provider boundary", () => {
       now: new Date("2026-01-01T00:01:00.000Z"),
     });
 
-    expect(injector.secrets.get("outbound_header:api.example.test")).toBe(
+    expect(injector.secrets.get("outbound_header:api.example.test:authorization")).toBe(
       "provider-secret-value",
     );
     expect(JSON.stringify(session)).not.toContain("provider-secret-value");

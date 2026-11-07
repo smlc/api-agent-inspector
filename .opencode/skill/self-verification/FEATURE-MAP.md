@@ -2,7 +2,7 @@
 
 > AUTO-GENERATED from `feature-map.json` by `node .opencode/skill/self-verification/scripts/feature-map.mjs render`. Do not edit by hand.
 
-Canonical map: `feature-map.json` · routes: 22 · features: 11
+Canonical map: `feature-map.json` · routes: 23 · features: 11
 
 ## Routes
 
@@ -19,6 +19,7 @@ Canonical map: `feature-map.json` · routes: 22 · features: 11
 | `dashboard.apis.show` | GET | `/dashboard/apis/:id` | `apps/api/inertia/pages/dashboard/apis/show.tsx` | yes | API overview tab: details, docs URL, and connection summary. 404 for another tenant API. |
 | `dashboard.apis.connection` | GET | `/dashboard/apis/:id/connection` | `apps/api/inertia/pages/dashboard/apis/connection.tsx` | yes | API connection tab: sandbox URL and authentication headers. Saved values are never rendered back; only header names and host are shown. |
 | `dashboard.apis.connection.update` | PUT | `/dashboard/apis/:id/connection` | — | yes | Replace the API connection (sandbox URL and every header). Values are encrypted with AGENT_CREDENTIAL_ENCRYPTION_KEY; flashes success or inputErrorsBag keyed by connectionHeaders.N.name/value. |
+| `dashboard.apis.connection.destroy` | DELETE | `/dashboard/apis/:id/connection` | — | yes | Revoke the API connection. Evaluations that have not started, or that pin a version saved before the revoke, fail or are refused. Flashes success and redirects to the connection tab. |
 | `dashboard.evaluations.store` | POST | `/dashboard/evaluations` | — | yes | Create an evaluation from the setup form. Flashes `success` = 'Evaluation queued' and redirects to /dashboard/overview. |
 | `dashboard.evaluations.index` | GET | `/dashboard/evaluations` | `apps/api/inertia/pages/dashboard/evaluations/index.tsx` | yes | Evaluations list and API map: API filter (hash state), status tabs, evaluation table with run strip. Polls while runs are active. |
 | `dashboard.evaluations.new` | GET | `/dashboard/evaluations/new` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx` | yes | Evaluation setup form: choose agents, test areas, configuration, and scenario. Redirects to overview if the tenant has no API. |
@@ -298,7 +299,7 @@ Canonical map: `feature-map.json` · routes: 22 · features: 11
 | `sdk-name` | `#eval-sdk-name` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:288` | yes | SDK package name. |
 | `sdk-version` | `#eval-sdk-version` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:300` | yes | SDK version. |
 | `auth-method` | `#eval-auth` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:316` | yes | Authentication method select. |
-| `sandbox-url` | `#eval-sandbox-url` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:338` | yes | Base URL for testing. |
+| `sandbox-url` | `#eval-sandbox-url` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:338` | yes | Read-only sandbox host from the API's saved connection. |
 | `webhook-toggle` | `.eval-webhook-head` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:349` | yes | Collapse/expand webhook config. Visible only when Webhooks area is selected. |
 | `webhook-event` | `#eval-webhook-event` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:377` | yes | Webhook event name. |
 | `webhook-trigger` | `#eval-webhook-trigger` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:390` | yes | Webhook trigger select. |
@@ -322,6 +323,12 @@ Canonical map: `feature-map.json` · routes: 22 · features: 11
   10. `assertText` text="Custom scenario provided"
   11. `screenshot`
   12. `expectNoConsoleErrors`
+- `evaluations.new.refuse-without-connection` — Setup page reports an API without a saved connection and blocks Start (read-only)
+  1. `goto` path=/dashboard/evaluations/new
+  2. `assertVisible` target=@sandbox-url
+  3. `assertText` text="This API is not connected."
+  4. `screenshot`
+  5. `expectNoConsoleErrors`
 - `evaluations.new.start` — Start an evaluation and verify it is queued (mutating)
   1. `goto` path=/dashboard/evaluations/new
   2. `assertVisible` target=@start

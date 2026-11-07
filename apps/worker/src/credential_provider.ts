@@ -73,14 +73,18 @@ export async function provisionAgentRunCredentials(
       plan.scope.tenantId.trim() === "" ||
       plan.scope.evaluationId.trim() === "" ||
       plan.scope.runId.trim() === "" ||
-      !Number.isFinite(Date.parse(plan.expiresAt))
+      (plan.expiresAt !== undefined &&
+        !Number.isFinite(Date.parse(plan.expiresAt)))
     ) {
       throw new CredentialProvisioningError("invalid_credential_plan");
     }
     if (!sameScope(plan.scope, input.expectedScope)) {
       throw new CredentialProvisioningError("credential_scope_mismatch");
     }
-    if (Date.parse(plan.expiresAt) <= now.getTime()) {
+    if (
+      plan.expiresAt !== undefined &&
+      Date.parse(plan.expiresAt) <= now.getTime()
+    ) {
       throw new CredentialProvisioningError("credential_expired");
     }
     const key = credentialInjectionTargetKey(plan.injection);

@@ -85,6 +85,39 @@ export class AgentProfileSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class ApiConnectionVersionSchema extends BaseModel {
+  static $columns = [
+    'apiConnectionId',
+    'createdAt',
+    'credentialRef',
+    'encryptedHeaders',
+    'headerNames',
+    'id',
+    'sandboxUrl',
+    'tenantId',
+    'version',
+  ] as const
+  $columns = ApiConnectionVersionSchema.$columns
+  @column()
+  declare apiConnectionId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare credentialRef: string
+  @column()
+  declare encryptedHeaders: string
+  @column()
+  declare headerNames: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare sandboxUrl: string
+  @column()
+  declare tenantId: string
+  @column()
+  declare version: number
+}
+
 export class ApiConnectionSchema extends BaseModel {
   static $columns = [
     'apiId',
@@ -92,9 +125,11 @@ export class ApiConnectionSchema extends BaseModel {
     'encryptedHeaders',
     'headerNames',
     'id',
+    'revokedAt',
     'sandboxUrl',
     'tenantId',
     'updatedAt',
+    'version',
   ] as const
   $columns = ApiConnectionSchema.$columns
   @column()
@@ -107,12 +142,16 @@ export class ApiConnectionSchema extends BaseModel {
   declare headerNames: string
   @column({ isPrimary: true })
   declare id: number
+  @column.dateTime()
+  declare revokedAt: DateTime | null
   @column()
   declare sandboxUrl: string
   @column()
   declare tenantId: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare version: number
 }
 
 export class ApiSchema extends BaseModel {
@@ -357,6 +396,7 @@ export class EvaluationStatusHistorySchema extends BaseModel {
 
 export class EvaluationSchema extends BaseModel {
   static $columns = [
+    'apiConnectionRef',
     'apiId',
     'configurationSnapshot',
     'createdAt',
@@ -369,6 +409,8 @@ export class EvaluationSchema extends BaseModel {
     'updatedAt',
   ] as const
   $columns = EvaluationSchema.$columns
+  @column()
+  declare apiConnectionRef: string | null
   @column()
   declare apiId: number
   @column()

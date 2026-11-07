@@ -10,6 +10,7 @@ import CreateEvaluationService from '#services/create_evaluation_service'
 import type { EvaluationListRow } from '#services/list_evaluations_service'
 import { createTenantWithUser } from '#tests/helpers/tenancy'
 import { validSharedPins } from '#tests/helpers/evaluation_payload'
+import { connectApi } from '#tests/helpers/api_connection'
 
 type EvaluationsPage = {
   props: {
@@ -36,7 +37,6 @@ function input(
     areaIds: ['core'],
     shared: validSharedPins,
     authentication: { method: 'bearer_token' },
-    sandbox: { url: 'https://sandbox.acme.com' },
     ...overrides,
   }
 }
@@ -49,6 +49,7 @@ test.group('Evaluations index', (group) => {
 
     await run(async () => {
       const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+      await connectApi(api)
       await new CreateEvaluationService().handle(input(api.publicId), user.id)
     })
 
@@ -79,6 +80,7 @@ test.group('Evaluations index', (group) => {
 
     await run(async () => {
       const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+      await connectApi(api)
       const { evaluation } = await new CreateEvaluationService(() => true).handle(
         input(api.publicId, { agentIds: ['codex', 'claude-code'], areaIds: ['core', 'sdk'] }),
         user.id
@@ -154,10 +156,12 @@ test.group('Evaluations index', (group) => {
 
     await run(async () => {
       const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+      await connectApi(api)
       await new CreateEvaluationService().handle(input(api.publicId), user.id)
     })
     await other.run(async () => {
       const api = await Api.create({ name: 'Other Api', docsUrl: 'https://other.acme.com' })
+      await connectApi(api)
       await new CreateEvaluationService().handle(input(api.publicId), other.user.id)
     })
 

@@ -36,6 +36,10 @@ import {
   validateEvaluationCredentialProvisioning,
 } from "../credentials/evaluation_credential_provisioning.js";
 import type { EvaluationCredentialProvisioning } from "../credentials/evaluation_credential_provisioning.js";
+import {
+  isApiConnectionReference,
+  type ApiConnectionReference,
+} from "../credentials/api_connection_reference.js";
 
 export interface EvaluationSharedPins {
   api: ImmutableVersionPin;
@@ -68,6 +72,7 @@ export interface EvaluationConfigurationSnapshot {
   agentProfiles?: AgentProfileSnapshot[];
   areaIds: EvaluationAreaId[];
   authentication: { method: EvaluationAuthMethod };
+  apiConnection: ApiConnectionReference;
   sandbox: { url: string };
   webhook: { event: string; trigger: WebhookTrigger } | null;
   scenario: string | null;
@@ -132,6 +137,25 @@ function prefixIssues(
   }));
 }
 
+const connectionHeaderKeys = /^(headers|encryptedHeaders|connectionHeaders)$/i;
+
+function findConnectionHeaderKeys(value: unknown, path = ""): string[] {
+  if (Array.isArray(value)) {
+    return value.flatMap((item, index) =>
+      findConnectionHeaderKeys(item, `${path}[${index}]`),
+    );
+  }
+  if (!isRecord(value)) {
+    return [];
+  }
+  return Object.entries(value).flatMap(([key, child]) => {
+    const childPath = path === "" ? key : `${path}.${key}`;
+    return connectionHeaderKeys.test(key)
+      ? [childPath]
+      : findConnectionHeaderKeys(child, childPath);
+  });
+}
+
 export function validateEvaluationConfigurationSnapshot(
   value: unknown,
 ): ConfigurationSnapshotValidationIssue[] {
@@ -139,7 +163,9 @@ export function validateEvaluationConfigurationSnapshot(
     return [{ field: "snapshot", message: "must be an object" }];
   }
 
-  const issues: ConfigurationSnapshotValidationIssue[] = [];
+  const issues: ConfigurationSnapshotValidationIssue[] = findConnectionHeaderKeys(
+    value,
+  ).map((field) => ({ field, message: "must not contain API connection headers" }));
 
   validateText(value.apiId, "apiId", issues);
   validateEnumArray(value.agentIds, "agentIds", evaluationAgentIds, issues);
@@ -210,6 +236,13 @@ export function validateEvaluationConfigurationSnapshot(
     issues.push({
       field: "authentication.method",
       message: "must be a supported auth method",
+    });
+  }
+
+  if (!isApiConnectionReference(value.apiConnection)) {
+    issues.push({
+      field: "apiConnection",
+      message: "must be a reference with credentialRef and version",
     });
   }
 
@@ -315,6 +348,10 @@ export function normalizeEvaluationConfigurationSnapshot(
         }),
     areaIds: [...value.areaIds],
     authentication: { method: value.authentication.method },
+    apiConnection: {
+      credentialRef: value.apiConnection.credentialRef.trim(),
+      version: value.apiConnection.version,
+    },
     sandbox: { url: value.sandbox.url.trim() },
     webhook:
       value.webhook === null

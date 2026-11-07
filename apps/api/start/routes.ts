@@ -38,6 +38,9 @@ router
       .put('dashboard/apis/:id/connection', [controllers.ApiConnections, 'update'])
       .as('dashboard.apis.connection.update')
     router
+      .delete('dashboard/apis/:id/connection', [controllers.ApiConnections, 'destroy'])
+      .as('dashboard.apis.connection.destroy')
+    router
       .get('dashboard/agents', [controllers.AgentProfiles, 'index'])
       .as('dashboard.agents.index')
     router

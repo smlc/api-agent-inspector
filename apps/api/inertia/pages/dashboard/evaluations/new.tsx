@@ -114,12 +114,19 @@ interface ConfigRow {
   mono?: boolean
 }
 
+type ConnectionSummary = {
+  sandboxHost: string
+  headerNames: string[]
+}
+
 export default function EvaluationNew({
   api,
+  connection,
   csrfToken,
   profiles,
 }: {
   api: ApiSummary
+  connection: ConnectionSummary | null
   csrfToken: string
   profiles: AgentProfileView[]
 }) {
@@ -134,7 +141,6 @@ export default function EvaluationNew({
   const [sdkName, setSdkName] = useState('@acme/payments')
   const [sdkVersion, setSdkVersion] = useState('4.2.0')
   const [authMethod, setAuthMethod] = useState(authMethods[0])
-  const [sandboxUrl, setSandboxUrl] = useState('https://sandbox.acme.com')
   const [webhookEvent, setWebhookEvent] = useState('payment.succeeded')
   const [webhookTrigger, setWebhookTrigger] = useState(webhookTriggers[0])
   const [webhookOpen, setWebhookOpen] = useState(true)
@@ -143,6 +149,7 @@ export default function EvaluationNew({
   const webhooksSelected = selectedAreas.includes('webhooks')
 
   const canStart =
+    connection !== null &&
     selectedAgents.length > 0 &&
     selectedAgents.every((id) =>
       profiles.some((profile) => profile.id === id && isRunnableProfile(profile))
@@ -164,9 +171,6 @@ export default function EvaluationNew({
         authentication: {
           method: authMethodValues[authMethod as keyof typeof authMethodValues],
         },
-        sandbox: {
-          url: sandboxUrl,
-        },
         webhook: webhooksSelected
           ? {
               event: webhookEvent,
@@ -187,7 +191,7 @@ export default function EvaluationNew({
     { label: 'API version', value: apiVersion },
     { label: 'SDK', value: `${sdkName} (${sdkVersion})`, mono: true },
     { label: 'Authentication', value: authMethod },
-    { label: 'Sandbox URL', value: sandboxUrl, mono: true },
+    { label: 'Sandbox URL', value: connection?.sandboxHost ?? 'Not connected', mono: true },
   ]
 
   const webhookRows: ConfigRow[] = [
@@ -393,13 +397,22 @@ export default function EvaluationNew({
                 <input
                   className="eval-input"
                   id="eval-sandbox-url"
-                  type="url"
-                  value={sandboxUrl}
-                  onChange={(event) => setSandboxUrl(event.target.value)}
+                  value={connection?.sandboxHost ?? ''}
+                  readOnly
                 />
-                <p className="eval-hint">
-                  Base URL for testing. This will be used for all API calls.
-                </p>
+                {connection ? (
+                  <p className="eval-hint">
+                    From the saved API connection. Headers sent: {connection.headerNames.join(', ')}
+                    .
+                  </p>
+                ) : (
+                  <p className="eval-hint">
+                    This API is not connected.{' '}
+                    <Link route="dashboard.apis.connection" routeParams={{ id: api.id }}>
+                      Set up the API connection
+                    </Link>
+                  </p>
+                )}
               </div>
             </div>
 
@@ -528,10 +541,17 @@ export default function EvaluationNew({
               <div className="eval-summary-api-meta">
                 <div className="eval-summary-api-row">
                   <span className="eval-summary-api-name">{api.name}</span>
-                  <span className="badge badge--completed">
-                    <span className="badge-dot" />
-                    Connected
-                  </span>
+                  {connection ? (
+                    <span className="badge badge--completed">
+                      <span className="badge-dot" />
+                      Connected
+                    </span>
+                  ) : (
+                    <span className="badge badge--warning">
+                      <span className="badge-dot" />
+                      Not connected
+                    </span>
+                  )}
                 </div>
                 <a
                   href={api.docsUrl}
