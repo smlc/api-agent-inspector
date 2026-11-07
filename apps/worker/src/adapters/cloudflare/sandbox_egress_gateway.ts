@@ -27,8 +27,9 @@ export class SandboxEgressGateway extends WorkerEntrypoint<
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const hostnames = new Set([url.hostname, url.host]);
-    const credentials = this.ctx.props.credentials.filter((entry) =>
-      hostnames.has(entry.host),
+    const requestHost = url.host.toLowerCase();
+    const credentials = this.ctx.props.credentials.filter(
+      (entry) => entry.host.toLowerCase() === requestHost,
     );
 
     if (credentials.length > 0) {

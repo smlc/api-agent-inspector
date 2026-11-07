@@ -35,9 +35,16 @@ export class ApiConnectionStorageError extends Error {
 }
 
 export class ApiConnectionRequiredError extends Error {
-  constructor() {
-    super('Connect this API before starting an evaluation')
+  constructor(message = 'Connect this API before starting an evaluation') {
+    super(message)
     this.name = 'ApiConnectionRequiredError'
+  }
+}
+
+export class ApiConnectionInsecureError extends ApiConnectionRequiredError {
+  constructor() {
+    super('Save this API connection again using an https sandbox URL')
+    this.name = 'ApiConnectionInsecureError'
   }
 }
 
@@ -57,7 +64,7 @@ function validateSandboxUrl(value: string) {
       sandboxUrl:
         result.reason === 'malformed'
           ? 'Enter a full sandbox URL, starting with https://'
-          : 'Use an http or https URL without a username or password',
+          : 'Use an https URL without a username or password',
     })
   }
   return value.trim()
@@ -167,13 +174,16 @@ export default class ApiConnectionService {
       .first()
     if (!connection || connection.revokedAt) return null
 
+    const sandbox = parseApiConnectionSandboxUrl(connection.sandboxUrl)
+    if (!sandbox.ok) throw new ApiConnectionInsecureError()
+
     return {
       reference: {
         credentialRef: apiConnectionCredentialRef(api.publicId, connection.version),
         version: connection.version,
       },
       sandboxUrl: connection.sandboxUrl,
-      sandboxHost: new URL(connection.sandboxUrl).host,
+      sandboxHost: sandbox.url.host,
       headerNames: connection.headerNames,
     }
   }

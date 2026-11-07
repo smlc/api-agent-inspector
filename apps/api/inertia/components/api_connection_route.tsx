@@ -26,8 +26,8 @@ export function ApiConnectionRoute({ host }: { host: string }) {
         </div>
       </div>
       <p className="apis-route-footnote">
-        Only sent to {host || 'the sandbox host'}. Not stored in agent files, not included in task
-        instructions, and not shared with other APIs.
+        Only sent to {host || 'the sandbox host'} over HTTPS. Not stored in agent files, not
+        included in task instructions, and not shared with other APIs.
       </p>
     </aside>
   )

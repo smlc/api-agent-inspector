@@ -216,6 +216,20 @@ test.group('API connection', (group) => {
       },
       {
         body: {
+          sandboxUrl: 'http://sandbox.acme.example.com',
+          connectionHeaders: [{ name: 'Authorization', value: 'token' }],
+        },
+        field: 'sandboxUrl',
+      },
+      {
+        body: {
+          sandboxUrl: 'http://localhost:8080',
+          connectionHeaders: [{ name: 'Authorization', value: 'token' }],
+        },
+        field: 'sandboxUrl',
+      },
+      {
+        body: {
           sandboxUrl: 'https://sandbox.acme.example.com',
           connectionHeaders: [{ name: 'Bad Name', value: 'token' }],
         },

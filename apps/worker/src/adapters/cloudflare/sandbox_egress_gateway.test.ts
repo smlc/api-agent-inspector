@@ -101,8 +101,16 @@ describe("SandboxEgressGateway", () => {
     vi.stubGlobal("fetch", fetchMock);
     const gateway = createGateway({
       credentials: [
-        { host: "api.example.test", header: "authorization", value: "Bearer token-a" },
-        { host: "api.example.test", header: "x-workspace-id", value: "workspace-b" },
+        {
+          host: "api.example.test",
+          header: "authorization",
+          value: "Bearer token-a",
+        },
+        {
+          host: "api.example.test",
+          header: "x-workspace-id",
+          value: "workspace-b",
+        },
         { host: "other.example.test", header: "x-other", value: "other-c" },
       ],
     });
@@ -120,10 +128,85 @@ describe("SandboxEgressGateway", () => {
     expect(headers.get("accept")).toBe("application/json");
   });
 
+  it("matches the registered host exactly, including the port", async () => {
+    const fetchMock = vi.fn<
+      (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+    >(async () => new Response("ok"));
+    vi.stubGlobal("fetch", fetchMock);
+    const gateway = createGateway({
+      credentials: [
+        {
+          host: "api.example.test",
+          header: "x-api-key",
+          value: "default-port",
+        },
+        {
+          host: "api.example.test:8443",
+          header: "x-api-key",
+          value: "alternate-port",
+        },
+      ],
+    });
+
+    await gateway.fetch(new Request("https://api.example.test:8443/v1/items"));
+    await gateway.fetch(new Request("https://api.example.test/v1/items"));
+
+    const alternatePortHeaders = new Headers(
+      fetchMock.mock.calls[0]?.[1]?.headers,
+    );
+    const defaultPortHeaders = new Headers(
+      fetchMock.mock.calls[1]?.[1]?.headers,
+    );
+    expect(alternatePortHeaders.get("x-api-key")).toBe("alternate-port");
+    expect(defaultPortHeaders.get("x-api-key")).toBe("default-port");
+  });
+
+  it("does not attach a header registered without a port to another port", async () => {
+    const fetchMock = vi.fn<
+      (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+    >(async () => new Response("ok"));
+    vi.stubGlobal("fetch", fetchMock);
+    const gateway = createGateway({
+      allowInternet: true,
+      credentials: [
+        { host: "api.example.test", header: "x-api-key", value: "key-value" },
+      ],
+    });
+
+    await gateway.fetch(new Request("https://api.example.test:8443/v1/items"));
+
+    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(headers.get("x-api-key")).toBeNull();
+  });
+
+  it("attaches nothing to an unrelated host", async () => {
+    const fetchMock = vi.fn<
+      (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+    >(async () => new Response("ok"));
+    vi.stubGlobal("fetch", fetchMock);
+    const gateway = createGateway({
+      allowInternet: true,
+      credentials: [
+        { host: "api.example.test", header: "x-api-key", value: "key-value" },
+      ],
+    });
+
+    await gateway.fetch(new Request("https://other.example.test/v1/items"));
+
+    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(headers.get("x-api-key")).toBeNull();
+  });
+
   it("returns redirects to the agent instead of following them with credentials", async () => {
     const fetchMock = vi.fn<
       (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
-    >(async () => new Response(null, { status: 302, headers: { location: "https://elsewhere.example.test/" } }));
+    >(
+      async () =>
+        new Response(null, {
+          status: 302,
+          headers: { location: "https://elsewhere.example.test/" },
+        }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const gateway = createGateway({
       credentials: [
@@ -136,6 +219,7 @@ describe("SandboxEgressGateway", () => {
     );
 
     expect(response.status).toBe(302);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]?.[1]?.redirect).toBe("manual");
   });
 });

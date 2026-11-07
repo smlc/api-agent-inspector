@@ -72,11 +72,7 @@ export function parseApiConnectionSandboxUrl(
   } catch {
     return { ok: false, reason: "malformed" };
   }
-  if (
-    !["https:", "http:"].includes(url.protocol) ||
-    url.username ||
-    url.password
-  ) {
+  if (url.protocol !== "https:" || url.username || url.password) {
     return { ok: false, reason: "unsupported" };
   }
   return { ok: true, url };

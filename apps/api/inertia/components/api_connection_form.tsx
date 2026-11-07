@@ -70,6 +70,10 @@ export default function ApiConnectionForm({
   const [processing, setProcessing] = useState(false)
 
   const host = sandboxHost(sandboxUrl)
+  const urlError =
+    sandboxUrl.includes('://') && host === ''
+      ? 'Enter a full https URL without a username or password.'
+      : undefined
   const clientErrors = clientRowErrors(rows)
   const rowsComplete = rows.every((row) => row.name.trim() && row.value.trim())
   const hasErrors = Object.keys(clientErrors).length > 0
@@ -134,14 +138,16 @@ export default function ApiConnectionForm({
             placeholder="https://sandbox.your-api.com"
             value={sandboxUrl}
             disabled={!credentialStorageReady}
-            aria-invalid={Boolean(serverErrors.sandboxUrl)}
+            aria-invalid={Boolean(serverErrors.sandboxUrl || urlError)}
             aria-describedby="api-sandbox-url-hint"
             onChange={(event) => setSandboxUrl(event.target.value)}
           />
           <p className="apis-hint" id="api-sandbox-url-hint">
-            Headers are only sent to this URL&rsquo;s host.
+            Headers are only sent to this URL&rsquo;s host over HTTPS.
           </p>
-          {serverErrors.sandboxUrl && <p className="apis-error">{serverErrors.sandboxUrl}</p>}
+          {(serverErrors.sandboxUrl || urlError) && (
+            <p className="apis-error">{serverErrors.sandboxUrl ?? urlError}</p>
+          )}
         </div>
 
         <div className="apis-section-label">Authentication headers</div>

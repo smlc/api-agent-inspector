@@ -39,7 +39,9 @@ async function storedVersion(
   };
 }
 
-function readerReturning(version: StoredApiConnectionVersion | null): ApiConnectionReader {
+function readerReturning(
+  version: StoredApiConnectionVersion | null,
+): ApiConnectionReader {
   return { read: async () => version };
 }
 
@@ -68,7 +70,10 @@ describe("ApiConnectionResolver", () => {
   });
 
   it("fails a missing version as a configuration problem", async () => {
-    const resolver = new ApiConnectionResolver(readerReturning(null), encryption);
+    const resolver = new ApiConnectionResolver(
+      readerReturning(null),
+      encryption,
+    );
 
     const error = await failureOf(
       resolver.resolve(tenantId, { credentialRef, version: 1 }),
@@ -97,6 +102,24 @@ describe("ApiConnectionResolver", () => {
     });
   });
 
+  it("fails a plain-http connection as a configuration problem", async () => {
+    const resolver = new ApiConnectionResolver(
+      readerReturning(
+        await storedVersion({ sandboxUrl: "http://sandbox.example.test" }),
+      ),
+      encryption,
+    );
+
+    const error = await failureOf(
+      resolver.resolve(tenantId, { credentialRef, version: 1 }),
+    );
+
+    expect(error).toMatchObject({
+      reason: "connection_insecure",
+      failureCategory: "configuration",
+    });
+  });
+
   it("fails a read error as an infrastructure problem", async () => {
     const resolver = new ApiConnectionResolver(
       {
@@ -118,8 +141,15 @@ describe("ApiConnectionResolver", () => {
   });
 
   it("refuses headers encrypted for another tenant or reference", async () => {
-    const otherTenant = await storedVersion({}, credentialRef, "00000000-0000-4000-8000-000000000002");
-    const resolver = new ApiConnectionResolver(readerReturning(otherTenant), encryption);
+    const otherTenant = await storedVersion(
+      {},
+      credentialRef,
+      "00000000-0000-4000-8000-000000000002",
+    );
+    const resolver = new ApiConnectionResolver(
+      readerReturning(otherTenant),
+      encryption,
+    );
 
     const error = await failureOf(
       resolver.resolve(tenantId, { credentialRef, version: 1 }),
@@ -136,7 +166,11 @@ describe("ApiConnectionResolver", () => {
       credentialRef,
     });
     const resolver = new ApiConnectionResolver(
-      readerReturning({ sandboxUrl: "https://sandbox.example.test", revokedAt: null, encryptedHeaders: malformed }),
+      readerReturning({
+        sandboxUrl: "https://sandbox.example.test",
+        revokedAt: null,
+        encryptedHeaders: malformed,
+      }),
       encryption,
     );
 

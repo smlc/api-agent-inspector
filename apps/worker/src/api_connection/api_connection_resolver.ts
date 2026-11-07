@@ -4,6 +4,7 @@ import {
   type EncryptedSecretEnvelope,
 } from "@api-agent-inspector/credential-crypto";
 import type { ApiConnectionReference } from "@api-agent-inspector/shared";
+import { parseApiConnectionSandboxUrl } from "@api-agent-inspector/shared";
 
 export interface StoredApiConnectionVersion {
   sandboxUrl: string;
@@ -36,6 +37,7 @@ export interface ResolvedApiConnection {
 export type ApiConnectionFailureReason =
   | "connection_missing"
   | "connection_revoked"
+  | "connection_insecure"
   | "connection_unreadable";
 
 export class ApiConnectionResolutionError extends Error {
@@ -72,6 +74,9 @@ export class ApiConnectionResolver {
     }
     if (stored.revokedAt !== null) {
       throw new ApiConnectionResolutionError("connection_revoked");
+    }
+    if (!parseApiConnectionSandboxUrl(stored.sandboxUrl).ok) {
+      throw new ApiConnectionResolutionError("connection_insecure");
     }
 
     try {

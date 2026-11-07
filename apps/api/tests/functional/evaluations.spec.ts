@@ -3,6 +3,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import config from '@adonisjs/core/services/config'
 import Tokens from 'csrf'
 import Api from '#models/api'
+import ApiConnection from '#models/api_connection'
 import Evaluation from '#models/evaluation'
 import EvaluationOutbox from '#models/evaluation_outbox'
 import EvaluationRun from '#models/evaluation_run'
@@ -165,6 +166,42 @@ test.group('Create evaluation', (group) => {
 
     response.assertStatus(302)
     response.assertFlashMessage('error', 'Connect this API before starting an evaluation')
+    await db.assertCount('evaluations', 0)
+    await db.assertCount('evaluation_runs', 0)
+  })
+
+  test('refuses an evaluation when the saved connection uses http', async ({ client, db }) => {
+    const { user, run } = await createTenantWithUser()
+    const api = await run(() =>
+      Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    )
+    await run(() => connectApi(api))
+    await run(async () => {
+      const connection = await ApiConnection.query().firstOrFail()
+      connection.sandboxUrl = 'http://sandbox.acme.com'
+      await connection.save()
+    })
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .post('/dashboard/evaluations')
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .form({
+        _csrf: tokens.create(csrfSecret),
+        apiId: api.publicId,
+        agentIds: ['codex'],
+        areaIds: ['core'],
+        shared: validSharedPins,
+        authentication: { method: 'bearer_token' },
+      })
+      .loginAs(user)
+
+    response.assertStatus(302)
+    response.assertFlashMessage(
+      'error',
+      'Save this API connection again using an https sandbox URL'
+    )
     await db.assertCount('evaluations', 0)
     await db.assertCount('evaluation_runs', 0)
   })

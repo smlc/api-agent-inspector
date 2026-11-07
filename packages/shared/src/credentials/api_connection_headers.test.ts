@@ -73,7 +73,7 @@ describe("isReservedApiConnectionHeaderName", () => {
 });
 
 describe("parseApiConnectionSandboxUrl", () => {
-  it("accepts http and https URLs and trims whitespace", () => {
+  it("accepts https URLs and trims whitespace", () => {
     const result = parseApiConnectionSandboxUrl(
       "  https://sandbox.example.test/v1  ",
     );
@@ -87,6 +87,16 @@ describe("parseApiConnectionSandboxUrl", () => {
       reason: "malformed",
     });
     expect(parseApiConnectionSandboxUrl("ftp://sandbox.example.test")).toEqual({
+      ok: false,
+      reason: "unsupported",
+    });
+    expect(parseApiConnectionSandboxUrl("http://sandbox.example.test")).toEqual(
+      {
+        ok: false,
+        reason: "unsupported",
+      },
+    );
+    expect(parseApiConnectionSandboxUrl("http://localhost:8080")).toEqual({
       ok: false,
       reason: "unsupported",
     });
