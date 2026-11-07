@@ -2,7 +2,7 @@
 
 > AUTO-GENERATED from `feature-map.json` by `node .opencode/skill/self-verification/scripts/feature-map.mjs render`. Do not edit by hand.
 
-Canonical map: `feature-map.json` · routes: 18 · features: 10
+Canonical map: `feature-map.json` · routes: 22 · features: 11
 
 ## Routes
 
@@ -15,6 +15,10 @@ Canonical map: `feature-map.json` · routes: 18 · features: 10
 | `logout` | POST | `/logout` | — | yes | Log out the web session. No UI trigger exists yet (sidebar user button is inert). |
 | `dashboard.overview` | GET | `/dashboard/overview` | `apps/api/inertia/pages/dashboard/overview.tsx` | yes | Primary dashboard. Renders one of three states: Get started (no API), First evaluation (API, no evaluations), or the full overview (evaluations exist). |
 | `dashboard.apis.store` | POST | `/dashboard/apis` | — | yes | Create an API for the current tenant. Flashes `apiCreated` and redirects to /dashboard/overview. |
+| `dashboard.apis.index` | GET | `/dashboard/apis` | `apps/api/inertia/pages/dashboard/apis/index.tsx` | yes | APIs list: every tenant API with its sandbox connection status. Links to each API overview. |
+| `dashboard.apis.show` | GET | `/dashboard/apis/:id` | `apps/api/inertia/pages/dashboard/apis/show.tsx` | yes | API overview tab: details, docs URL, and connection summary. 404 for another tenant API. |
+| `dashboard.apis.connection` | GET | `/dashboard/apis/:id/connection` | `apps/api/inertia/pages/dashboard/apis/connection.tsx` | yes | API connection tab: sandbox URL and authentication headers. Saved values are never rendered back; only header names and host are shown. |
+| `dashboard.apis.connection.update` | PUT | `/dashboard/apis/:id/connection` | — | yes | Replace the API connection (sandbox URL and every header). Values are encrypted with AGENT_CREDENTIAL_ENCRYPTION_KEY; flashes success or inputErrorsBag keyed by connectionHeaders.N.name/value. |
 | `dashboard.evaluations.store` | POST | `/dashboard/evaluations` | — | yes | Create an evaluation from the setup form. Flashes `success` = 'Evaluation queued' and redirects to /dashboard/overview. |
 | `dashboard.evaluations.index` | GET | `/dashboard/evaluations` | `apps/api/inertia/pages/dashboard/evaluations/index.tsx` | yes | Evaluations list and API map: API filter (hash state), status tabs, evaluation table with run strip. Polls while runs are active. |
 | `dashboard.evaluations.new` | GET | `/dashboard/evaluations/new` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx` | yes | Evaluation setup form: choose agents, test areas, configuration, and scenario. Redirects to overview if the tenant has no API. |
@@ -222,6 +226,58 @@ Canonical map: `feature-map.json` · routes: 18 · features: 10
   4. `expectDb`
   5. `screenshot`
   6. `expectNoConsoleErrors`
+
+### API connection (sandbox URL and authentication headers) (`apis.connection`)
+
+- Route: `dashboard.apis.connection`
+- Intent: Configure each API once: a sandbox URL and the auth headers evaluations of that API will use. Values are encrypted and never displayed again.
+- Verification page: `features/apis-connection.md`
+- Preconditions: authenticated; tenant has >= 1 API without a saved connection (run overview.get-started create-api first); AGENT_CREDENTIAL_ENCRYPTION_KEY set for the server under test
+- Entry: `.apis-page`
+
+| Element | Selector | Source | Stable | Description |
+| --- | --- | --- | --- | --- |
+| `page` | `.apis-page` | `apps/api/inertia/pages/dashboard/apis/index.tsx` | yes | APIs page root. |
+| `api-item` | `.apis-list-item` | `apps/api/inertia/pages/dashboard/apis/index.tsx` | yes | An API row in the APIs list. |
+| `unconnected-item` | `.apis-list-item:has-text("Not connected")` | `apps/api/inertia/pages/dashboard/apis/index.tsx` | yes | First APIs list row that has no saved connection. |
+| `connection-tab` | role=link name=API connection | `apps/api/inertia/components/api_workspace_header.tsx` | yes | API connection tab link. |
+| `sandbox-url` | `#api-sandbox-url` | `apps/api/inertia/components/api_connection_form.tsx` | yes | Sandbox URL input. |
+| `preset` | `#api-preset` | `apps/api/inertia/components/api_connection_form.tsx` | yes | Header preset selector. |
+| `header-name-0` | `#api-header-name-0` | `apps/api/inertia/components/api_connection_form.tsx` | yes | First header name. |
+| `header-value-0` | `#api-header-value-0` | `apps/api/inertia/components/api_connection_form.tsx` | yes | First header value (masked by default). |
+| `add-header` | role=button name=Add header | `apps/api/inertia/components/api_connection_form.tsx` | yes | Add a header row. |
+| `save` | role=button name=Save connection | `apps/api/inertia/components/api_connection_form.tsx` | yes | Save the API connection. Disabled until storage is ready and every row and URL is valid. |
+| `route-summary` | `.apis-route` | `apps/api/inertia/components/api_connection_route.tsx` | yes | Route explanation aside showing the derived host. |
+| `connection-page` | `.apis-connection-layout` | `apps/api/inertia/components/api_connection_form.tsx` | yes | Connection form container. |
+
+**Flows**
+
+- `apis.connection.save` — Save a connection and verify the row and the rendered state (mutating)
+  1. `goto` path=/dashboard/apis
+  2. `assertVisible` target=@page
+  3. `click` target=@unconnected-item
+  4. `click` target=@connection-tab
+  5. `fill` target=@sandbox-url value="https://sandbox.example.test"
+  6. `fill` target=@header-name-0 value="Authorization"
+  7. `fill` target=@header-value-0 value="Bearer demo_only_not_a_real_key"
+  8. `click` target=@add-header
+  9. `fill` target=#api-header-name-1 value="X-Workspace-Id"
+  10. `fill` target=#api-header-value-1 value="demo-workspace"
+  11. `click` target=@save
+  12. `assertText` text="API connection saved"
+  13. `expectDb`
+  14. `screenshot`
+  15. `expectNoConsoleErrors`
+- `apis.connection.validation` — Reject reserved and duplicate header names without saving (read-only)
+  1. `goto` path=/dashboard/apis
+  2. `click` target=@api-item
+  3. `click` target=@connection-tab
+  4. `fill` target=@header-name-0 value="Host"
+  5. `fill` target=@header-value-0 value="demo"
+  6. `assertText` text="This header is reserved for the gateway."
+  7. `assertVisible` target=@save
+  8. `screenshot`
+  9. `expectNoConsoleErrors`
 
 ### Evaluation setup form (`evaluations.new`)
 

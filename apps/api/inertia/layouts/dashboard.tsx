@@ -195,10 +195,14 @@ const navItems: {
   label: string
   icon: IconName
   count?: number
-  route?: 'dashboard.overview' | 'dashboard.evaluations.index' | 'dashboard.agents.index'
+  route?:
+    | 'dashboard.overview'
+    | 'dashboard.apis.index'
+    | 'dashboard.evaluations.index'
+    | 'dashboard.agents.index'
 }[] = [
   { label: 'Overview', icon: 'overview', route: 'dashboard.overview' },
-  { label: 'APIs', icon: 'apis', count: 4 },
+  { label: 'APIs', icon: 'apis', count: 4, route: 'dashboard.apis.index' },
   { label: 'Evaluations', icon: 'evaluations', count: 2, route: 'dashboard.evaluations.index' },
   { label: 'Tasks', icon: 'tasks' },
   { label: 'Agents', icon: 'agents', route: 'dashboard.agents.index' },

@@ -16,6 +16,7 @@ export default defineConfig({
     alias: {
       '~/': `${import.meta.dirname}/inertia/`,
       '@generated': `${import.meta.dirname}/.adonisjs/client/`,
+      '@api-agent-inspector/shared': `${import.meta.dirname}/../../packages/shared/src/index.ts`,
     },
   },
 

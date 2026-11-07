@@ -1,10 +1,258 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import Tokens from 'csrf'
+import {
+  createSecretKeyring,
+  decryptSecret,
+  defaultEncryptionKeyId,
+} from '@api-agent-inspector/credential-crypto'
 import Api from '#models/api'
+import ApiConnection from '#models/api_connection'
+import ApiConnectionService, { apiConnectionCredentialRef } from '#services/api_connection_service'
+import env from '#start/env'
 import { createTenantWithUser } from '#tests/helpers/tenancy'
 
 const tokens = new Tokens()
+const rawSecret = 'Bearer sk_test_never_return_this_value'
+const rawWorkspaceValue = 'workspace-value-never-return'
+
+function pagePayload(html: string) {
+  const match = html.match(/<script[^>]*data-page="app"[^>]*>([\s\S]*?)<\/script>/)
+  if (!match) throw new Error('Inertia page payload not found')
+  return JSON.parse(match[1]) as {
+    component: string
+    props: Record<string, any>
+  }
+}
+
+const validHeaders = [
+  { name: 'Authorization', value: rawSecret },
+  { name: 'X-Workspace-Id', value: rawWorkspaceValue },
+]
+
+test.group('API workspace', (group) => {
+  group.each.setup(() => testUtils.db().migrate())
+
+  test('redirects guests away from the APIs screen', async ({ client }) => {
+    const response = await client.get('/dashboard/apis').redirects(0)
+
+    response.assertStatus(302)
+    response.assertHeader('location', '/login')
+  })
+
+  test('lists only the current tenant APIs with their connection state', async ({
+    client,
+    assert,
+  }) => {
+    const tenantA = await createTenantWithUser('apis-a@example.com')
+    const tenantB = await createTenantWithUser('apis-b@example.com')
+    const own = await tenantA.run(() =>
+      Api.create({ name: 'Own API', docsUrl: 'https://own.example.com' })
+    )
+    await tenantB.run(() =>
+      Api.create({ name: 'Other tenant API', docsUrl: 'https://other.example.com' })
+    )
+    await tenantA.run(() =>
+      new ApiConnectionService().save(own.publicId, {
+        sandboxUrl: 'https://sandbox.own.example.com',
+        connectionHeaders: validHeaders,
+      })
+    )
+
+    const response = await client.get('/dashboard/apis').loginAs(tenantA.user)
+
+    response.assertStatus(200)
+    const page = pagePayload(response.text())
+    assert.equal(page.component, 'dashboard/apis/index')
+    assert.lengthOf(page.props.apis, 1)
+    assert.equal(page.props.apis[0].id, own.publicId)
+    assert.deepEqual(page.props.apis[0].connection.headerNames, ['Authorization', 'X-Workspace-Id'])
+    assert.equal(page.props.apis[0].connection.sandboxHost, 'sandbox.own.example.com')
+    assert.notInclude(response.text(), 'Other tenant API')
+    assert.notInclude(response.text(), rawSecret)
+  })
+
+  test('returns 404 for another tenant API overview and connection', async ({ client }) => {
+    const tenantA = await createTenantWithUser('apis-owner@example.com')
+    const tenantB = await createTenantWithUser('apis-intruder@example.com')
+    const otherApi = await tenantA.run(() =>
+      Api.create({ name: 'Private API', docsUrl: 'https://private.example.com' })
+    )
+
+    const overview = await client.get(`/dashboard/apis/${otherApi.publicId}`).loginAs(tenantB.user)
+    overview.assertStatus(404)
+
+    const connection = await client
+      .get(`/dashboard/apis/${otherApi.publicId}/connection`)
+      .loginAs(tenantB.user)
+    connection.assertStatus(404)
+  })
+})
+
+test.group('API connection', (group) => {
+  group.each.setup(() => testUtils.db().migrate())
+
+  test('saves encrypted headers and shows only header names afterwards', async ({
+    client,
+    assert,
+    db,
+  }) => {
+    const { user, run, tenant } = await createTenantWithUser('connection-save@example.com')
+    const api = await run(() => Api.create({ name: 'Acme', docsUrl: 'https://acme.example.com' }))
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .put(`/dashboard/apis/${api.publicId}/connection`)
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .header('x-csrf-token', tokens.create(csrfSecret))
+      .json({ sandboxUrl: 'https://sandbox.acme.example.com', connectionHeaders: validHeaders })
+      .loginAs(user)
+
+    response.assertStatus(302)
+    response.assertHeader('location', `/dashboard/apis/${api.publicId}/connection`)
+
+    const row = await run(() => ApiConnection.query().firstOrFail())
+    assert.equal(row.tenantId, tenant.id)
+    assert.equal(row.sandboxUrl, 'https://sandbox.acme.example.com')
+    assert.deepEqual(row.headerNames, ['Authorization', 'X-Workspace-Id'])
+    const storedEnvelope = JSON.stringify(row.encryptedHeaders)
+    assert.notInclude(storedEnvelope, rawSecret)
+    assert.notInclude(storedEnvelope, rawWorkspaceValue)
+
+    const keyring = createSecretKeyring(
+      env.get('AGENT_CREDENTIAL_ENCRYPTION_KEY')!,
+      env.get('AGENT_CREDENTIAL_ENCRYPTION_KEY_ID') || defaultEncryptionKeyId
+    )
+    const decrypted = await decryptSecret(row.encryptedHeaders, keyring, {
+      tenantId: tenant.id,
+      credentialRef: apiConnectionCredentialRef(api.publicId),
+    })
+    assert.deepEqual(JSON.parse(decrypted), validHeaders)
+
+    await db.assertHas('api_connections', { sandbox_url: 'https://sandbox.acme.example.com' })
+
+    const page = await client.get(`/dashboard/apis/${api.publicId}/connection`).loginAs(user)
+    page.assertStatus(200)
+    const payload = pagePayload(page.text())
+    assert.equal(payload.component, 'dashboard/apis/connection')
+    assert.deepEqual(payload.props.connection.headerNames, ['Authorization', 'X-Workspace-Id'])
+    assert.notInclude(page.text(), rawSecret)
+    assert.notInclude(page.text(), rawWorkspaceValue)
+  })
+
+  test('replaces the whole header set on a second save', async ({ assert }) => {
+    const { run } = await createTenantWithUser('connection-replace@example.com')
+    const api = await run(() => Api.create({ name: 'Acme', docsUrl: 'https://acme.example.com' }))
+    const service = new ApiConnectionService()
+
+    await run(() =>
+      service.save(api.publicId, {
+        sandboxUrl: 'https://sandbox.acme.example.com',
+        connectionHeaders: validHeaders,
+      })
+    )
+    const updated = await run(() =>
+      service.save(api.publicId, {
+        sandboxUrl: 'https://sandbox2.acme.example.com',
+        connectionHeaders: [{ name: 'x-api-key', value: 'key-replacement-value' }],
+      })
+    )
+
+    assert.deepEqual(updated.headerNames, ['x-api-key'])
+    assert.equal(updated.sandboxHost, 'sandbox2.acme.example.com')
+    const count = await run(() => ApiConnection.query().count('* as total'))
+    assert.equal(Number(count[0].$extras.total), 1)
+  })
+
+  test('rejects reserved, duplicate, empty, and malformed headers without saving', async ({
+    client,
+    assert,
+    db,
+  }) => {
+    const { user, run } = await createTenantWithUser('connection-invalid@example.com')
+    const api = await run(() => Api.create({ name: 'Acme', docsUrl: 'https://acme.example.com' }))
+    const csrfSecret = tokens.secretSync()
+
+    const cases: { body: unknown; field: string }[] = [
+      {
+        body: {
+          sandboxUrl: 'https://sandbox.acme.example.com',
+          connectionHeaders: [{ name: 'Host', value: 'evil.example.com' }],
+        },
+        field: 'connectionHeaders.0.name',
+      },
+      {
+        body: {
+          sandboxUrl: 'https://sandbox.acme.example.com',
+          connectionHeaders: [
+            { name: 'Authorization', value: 'one' },
+            { name: 'authorization', value: 'two' },
+          ],
+        },
+        field: 'connectionHeaders.1.name',
+      },
+      {
+        body: {
+          sandboxUrl: 'https://sandbox.acme.example.com',
+          connectionHeaders: [{ name: 'X-Empty', value: '   ' }],
+        },
+        field: 'connectionHeaders.0.value',
+      },
+      {
+        body: {
+          sandboxUrl: 'ftp://sandbox.acme.example.com',
+          connectionHeaders: [{ name: 'Authorization', value: 'token' }],
+        },
+        field: 'sandboxUrl',
+      },
+      {
+        body: {
+          sandboxUrl: 'https://sandbox.acme.example.com',
+          connectionHeaders: [{ name: 'Bad Name', value: 'token' }],
+        },
+        field: 'connectionHeaders.0.name',
+      },
+    ]
+
+    for (const { body, field } of cases) {
+      const response = await client
+        .put(`/dashboard/apis/${api.publicId}/connection`)
+        .redirects(0)
+        .withSession({ 'csrf-secret': csrfSecret })
+        .header('x-csrf-token', tokens.create(csrfSecret))
+        .json(body)
+        .loginAs(user)
+
+      response.assertStatus(302)
+      const errors = response.flashMessage('inputErrorsBag') as Record<string, string[]>
+      assert.isDefined(errors[field])
+      assert.notInclude(response.text(), 'evil.example.com')
+    }
+
+    await db.assertCount('api_connections', 0)
+  })
+
+  test('returns 404 when saving a connection for another tenant API', async ({ client, db }) => {
+    const tenantA = await createTenantWithUser('connection-owner@example.com')
+    const tenantB = await createTenantWithUser('connection-intruder@example.com')
+    const api = await tenantA.run(() =>
+      Api.create({ name: 'Owned API', docsUrl: 'https://owned.example.com' })
+    )
+    const csrfSecret = tokens.secretSync()
+
+    const response = await client
+      .put(`/dashboard/apis/${api.publicId}/connection`)
+      .redirects(0)
+      .withSession({ 'csrf-secret': csrfSecret })
+      .header('x-csrf-token', tokens.create(csrfSecret))
+      .json({ sandboxUrl: 'https://sandbox.owned.example.com', connectionHeaders: validHeaders })
+      .loginAs(tenantB.user)
+
+    response.assertStatus(404)
+    await db.assertCount('api_connections', 0)
+  })
+})
 
 test.group('Add API', (group) => {
   group.each.setup(() => testUtils.db().migrate())

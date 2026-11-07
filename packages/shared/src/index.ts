@@ -3,6 +3,7 @@ export * from "./common/json.js";
 export * from "./pins/immutable_version_pin.js";
 export * from "./target/evaluation_target_configuration.js";
 export * from "./task/evaluation_task_definition.js";
+export * from "./credentials/api_connection_headers.js";
 export * from "./credentials/evaluation_credential_provisioning.js";
 export * from "./evidence/evaluation_observed_evidence.js";
 export * from "./artifacts/artifact_reference.js";
