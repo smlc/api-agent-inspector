@@ -1171,7 +1171,7 @@
       "name": "API connection (sandbox URL and authentication headers)",
       "route": "dashboard.apis.connection",
       "intent": "Configure each API once: a sandbox URL and the auth headers evaluations of that API will use. Values are encrypted and never displayed again.",
-      "description": "APIs list and per-API workspace. The API connection tab stores an encrypted header set per API and shows names and the derived host only. Saving replaces the whole header set and creates a new immutable version; evaluations pin the version they were created with. Evaluations inject each header only toward the sandbox host, through the egress gateway.",
+      "description": "APIs list and per-API workspace. The API connection tab stores an encrypted header set per API and shows names and the derived host only. Saving replaces the whole header set and creates a new immutable version; evaluations pin the version they were created with. Evaluations inject each header only toward the sandbox host over HTTPS, through the egress gateway.",
       "userPov": [
         "Open APIs in the sidebar, then choose an API.",
         "Choose the API connection tab, enter the sandbox URL and each header name and value, then choose Save connection.",
@@ -1188,7 +1188,7 @@
         },
         {
           "id": "validation",
-          "description": "Blocks save for reserved, duplicate, empty, or malformed header names and values, and for non-http(s) sandbox URLs."
+          "description": "Blocks save for reserved, duplicate, empty, or malformed header names and values, and for non-HTTPS sandbox URLs."
         },
         {
           "id": "storage",
@@ -1201,7 +1201,7 @@
         "Evaluations take the sandbox URL and headers from this connection at run time. A run is refused before its sandbox exists when the connection is missing or revoked.",
         "Revocation has no button yet. DELETE /dashboard/apis/:id/connection revokes it; saving again restores access with a new version, while evaluations created before the revoke stay refused.",
         "Adonis merges request headers into validator input as `headers`, so the body field is named `connectionHeaders`.",
-        "Use fake credentials when driving this flow; the sandbox URL must be http(s) without a username or password.",
+        "Use fake credentials when driving this flow; the sandbox URL must be HTTPS without a username or password.",
         "The save flow targets an API without a connection, so it can only run once per API; re-run create-api to get a fresh one."
       ],
       "preconditions": [
@@ -1316,6 +1316,52 @@
       ],
       "shortcuts": [],
       "flows": [
+        {
+          "id": "insecure-url",
+          "name": "Reject a plain-http sandbox URL without saving",
+          "mutating": false,
+          "steps": [
+            {
+              "do": "goto",
+              "path": "/dashboard/apis"
+            },
+            {
+              "do": "click",
+              "target": "@unconnected-item"
+            },
+            {
+              "do": "click",
+              "target": "@connection-tab"
+            },
+            {
+              "do": "fill",
+              "target": "@sandbox-url",
+              "value": "http://sandbox.example.test"
+            },
+            {
+              "do": "assertText",
+              "text": "Enter a full https URL without a username or password."
+            },
+            {
+              "do": "assertVisible",
+              "target": "@save"
+            },
+            {
+              "do": "expectDb",
+              "query": "select count(*) as n from api_connections c join apis a on a.id = c.api_id where c.sandbox_url like 'http://%' and a.public_id = '{{inertia:props.api.id}}'",
+              "row": {
+                "n": 0
+              }
+            },
+            {
+              "do": "screenshot",
+              "name": "connection-insecure-url"
+            },
+            {
+              "do": "expectNoConsoleErrors"
+            }
+          ]
+        },
         {
           "id": "save",
           "name": "Save a connection and verify the row and the rendered state",

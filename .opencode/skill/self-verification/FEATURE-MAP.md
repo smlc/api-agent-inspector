@@ -253,6 +253,16 @@ Canonical map: `feature-map.json` · routes: 23 · features: 11
 
 **Flows**
 
+- `apis.connection.insecure-url` — Reject a plain-http sandbox URL without saving (read-only)
+  1. `goto` path=/dashboard/apis
+  2. `click` target=@unconnected-item
+  3. `click` target=@connection-tab
+  4. `fill` target=@sandbox-url value="http://sandbox.example.test"
+  5. `assertText` text="Enter a full https URL without a username or password."
+  6. `assertVisible` target=@save
+  7. `expectDb`
+  8. `screenshot`
+  9. `expectNoConsoleErrors`
 - `apis.connection.save` — Save a connection and verify the row and the rendered state (mutating)
   1. `goto` path=/dashboard/apis
   2. `assertVisible` target=@page

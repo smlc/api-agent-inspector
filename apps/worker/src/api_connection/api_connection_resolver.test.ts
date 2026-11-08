@@ -97,6 +97,20 @@ describe("ApiConnectionResolver", () => {
     });
   });
 
+  it("fails a plain-http connection as a configuration problem", async () => {
+    const resolver = new ApiConnectionResolver(
+      readerReturning(await storedVersion({ sandboxUrl: "http://sandbox.example.test" })),
+      encryption,
+    );
+
+    const error = await failureOf(resolver.resolve(tenantId, { credentialRef, version: 1 }));
+
+    expect(error).toMatchObject({
+      reason: "connection_insecure",
+      failureCategory: "configuration",
+    });
+  });
+
   it("fails a read error as an infrastructure problem", async () => {
     const resolver = new ApiConnectionResolver(
       {

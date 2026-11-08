@@ -9,6 +9,7 @@ export type ApiSummary = {
 export type ApiConnectionView = {
   sandboxUrl: string
   sandboxHost: string
+  usable: boolean
   headerNames: string[]
   updatedAt: string
 }

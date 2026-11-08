@@ -20,7 +20,10 @@ import {
   type EvaluationRunExecution,
 } from "./orchestrator.js";
 import type { ClaimedEvaluationRun } from "./repository.js";
-import { FakeApiConnectionResolver } from "../testing/fake_api_connection_resolver.js";
+import {
+  FakeApiConnectionResolver,
+  fakeApiConnection,
+} from "../testing/fake_api_connection_resolver.js";
 import { FakeCredentialProvider } from "../testing/fake_credential_provider.js";
 import { InMemoryEvaluationRunRepository } from "../testing/in_memory_evaluation_run_repository.js";
 import { captureRunSteps } from "../testing/effect_log_capture.js";
@@ -866,6 +869,8 @@ describe("EvaluationRunOrchestrator", () => {
   it.each([
     ["connection_missing", "configuration"],
     ["connection_revoked", "configuration"],
+    ["connection_insecure", "configuration"],
+    ["connection_host_mismatch", "configuration"],
     ["connection_unreadable", "infrastructure"],
   ] as const)(
     "fails %s before the sandbox is created",
@@ -889,6 +894,45 @@ describe("EvaluationRunOrchestrator", () => {
       expect(repository.phases).toEqual([]);
     },
   );
+
+  it("refuses connection headers when the saved host differs from the injection host", async () => {
+    const { execution, credentials, orchestrator } = build({
+      apiConnections: new FakeApiConnectionResolver({
+        ...fakeApiConnection,
+        sandboxUrl: "https://other.example.test",
+      }),
+    });
+    const claim = claimFor();
+    const [template] = snapshot.credentialProvisioning;
+    claim.persistedRun.configurationSnapshot = {
+      ...snapshot,
+      credentialProvisioning: [
+        {
+          ...template,
+          source: "api_connection" as const,
+          credentialRef: "apiconn:api_123456789012345:v1",
+          lifetime: { issuedAt: "2026-01-01T00:00:00.000Z" },
+          revocation: { revocable: false },
+          audit: { auditId: `api_connection_${runId}_authorization` },
+          injection: {
+            kind: "outbound_header" as const,
+            host: "api.example.test",
+            header: "authorization",
+          },
+        },
+      ],
+    };
+
+    const executionOutcome = await execute(orchestrator, claim);
+
+    expect(executionOutcome.result).toMatchObject({
+      outcome: "failed",
+      reason: "connection_host_mismatch",
+      failureCategory: "configuration",
+    });
+    expect(execution.createCount).toBe(0);
+    expect(credentials.provisionedCredentialRefs).toEqual([]);
+  });
 
   it("injects each connection header toward the sandbox host only", async () => {
     const { execution, credentials, orchestrator } = build();

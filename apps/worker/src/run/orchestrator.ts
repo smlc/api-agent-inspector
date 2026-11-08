@@ -30,6 +30,7 @@ import type {
   EvaluationRunFailureCategory,
   EvaluationTargetConfiguration,
 } from "@api-agent-inspector/shared";
+import { parseApiConnectionSandboxUrl } from "@api-agent-inspector/shared";
 import { Data, Effect, Schema } from "effect";
 import type { ArtifactStore } from "../artifact_store.js";
 import type { EvaluationCredentialProvider } from "../credential_provider.js";
@@ -284,13 +285,12 @@ const resolveApiConnection = (
 ) =>
   Effect.promise(async () => {
     try {
-      return {
-        kind: "resolved" as const,
-        connection: await deps.apiConnections.resolve(
-          persistedRun.runTenantId,
-          persistedRun.configurationSnapshot.apiConnection,
-        ),
-      };
+      const connection = await deps.apiConnections.resolve(
+        persistedRun.runTenantId,
+        persistedRun.configurationSnapshot.apiConnection,
+      );
+      assertInjectionHostsMatchConnection(connection, persistedRun);
+      return { kind: "resolved" as const, connection };
     } catch (cause) {
       return cause instanceof ApiConnectionResolutionError
         ? {
@@ -578,6 +578,25 @@ function findRunCredentialProvisionings(
   return snapshot.credentialProvisioning.filter(
     (entry) => entry.scope.runId === runId,
   );
+}
+
+function assertInjectionHostsMatchConnection(
+  connection: ResolvedApiConnection,
+  persistedRun: PersistedEvaluationRun,
+) {
+  const sandbox = parseApiConnectionSandboxUrl(connection.sandboxUrl);
+  if (!sandbox.ok) {
+    throw new ApiConnectionResolutionError("connection_insecure");
+  }
+  const injectionHosts = findRunCredentialProvisionings(
+    persistedRun.configurationSnapshot,
+    persistedRun.runId,
+  )
+    .filter((entry) => entry.source === "api_connection")
+    .map((entry) => entry.injection.host.toLowerCase());
+  if (injectionHosts.some((host) => host !== sandbox.url.host)) {
+    throw new ApiConnectionResolutionError("connection_host_mismatch");
+  }
 }
 
 function buildGradedResult(

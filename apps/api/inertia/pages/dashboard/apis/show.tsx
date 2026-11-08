@@ -32,11 +32,18 @@ export default function ApiOverview({
           <h2>API connection</h2>
           {connection ? (
             <>
-              <p className="apis-muted">
-                Connected to <strong>{connection.sandboxHost}</strong> with{' '}
-                {connection.headerNames.length}{' '}
-                {connection.headerNames.length === 1 ? 'header' : 'headers'}.
-              </p>
+              {connection.usable ? (
+                <p className="apis-muted">
+                  Connected to <strong>{connection.sandboxHost}</strong> with{' '}
+                  {connection.headerNames.length}{' '}
+                  {connection.headerNames.length === 1 ? 'header' : 'headers'}.
+                </p>
+              ) : (
+                <p className="apis-error">
+                  Saved connection uses http and cannot be used. Save it again with an https sandbox
+                  URL.
+                </p>
+              )}
               <dl className="apis-definition">
                 <dt>Headers</dt>
                 <dd>{connection.headerNames.join(', ')}</dd>
