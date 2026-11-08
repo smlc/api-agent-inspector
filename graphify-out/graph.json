@@ -61,7 +61,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credentialed_evaluation_fixture_integration_test_credentialedapifixture",
       "community": 0,
-      "community_name": "credentialed_evaluation_fixture.integration.test.ts",
+      "community_name": "InMemoryExecutionEnvironment",
       "norm_label": "credentialedapifixture"
     },
     {
@@ -74,7 +74,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credentialed_evaluation_fixture_integration_test_fakeauthenticatedagentharness",
       "community": 0,
-      "community_name": "credentialed_evaluation_fixture.integration.test.ts",
+      "community_name": "InMemoryExecutionEnvironment",
       "norm_label": "fakeauthenticatedagentharness"
     },
     {
@@ -87,8 +87,73 @@
       "_origin": "ast",
       "id": "apps_worker_src_credentialed_evaluation_fixture_integration_test_fakeauthenticatedresourcegrader",
       "community": 0,
-      "community_name": "credentialed_evaluation_fixture.integration.test.ts",
+      "community_name": "InMemoryExecutionEnvironment",
       "norm_label": "fakeauthenticatedresourcegrader"
+    },
+    {
+      "label": "StaticFixtureAgentHarness",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L90",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureagentharness",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "staticfixtureagentharness"
+    },
+    {
+      "label": "StaticResourceCreationGrader",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L130",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticresourcecreationgrader",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "staticresourcecreationgrader"
+    },
+    {
+      "label": "ExecRecording",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
+      "source_location": "L23",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_in_memory_execution_environment_execrecording",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "execrecording"
+    },
+    {
+      "label": "InMemoryExecutionEnvironment",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
+      "source_location": "L35",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "inmemoryexecutionenvironment"
+    },
+    {
+      "label": "WriteRecording",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
+      "source_location": "L18",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_in_memory_execution_environment_writerecording",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "writerecording"
     },
     {
       "label": "QueueBinding",
@@ -767,17 +832,30 @@
       "norm_label": "recordingartifactstore"
     },
     {
-      "label": "EvaluationRunOrchestrationError",
+      "label": "ApiConnectionFailureReason",
       "file_type": "code",
-      "source_file": "apps/worker/src/run/orchestrator.ts",
-      "source_location": "L82",
+      "source_file": "apps/worker/src/api_connection/api_connection_resolver.ts",
+      "source_location": "L37",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
-      "id": "apps_worker_src_run_orchestrator_evaluationrunorchestrationerror",
+      "id": "apps_worker_src_api_connection_api_connection_resolver_apiconnectionfailurereason",
       "community": 148,
       "community_name": "orchestrator.test.ts",
-      "norm_label": "evaluationrunorchestrationerror"
+      "norm_label": "apiconnectionfailurereason"
+    },
+    {
+      "label": "EvaluationRunOrchestrator",
+      "file_type": "code",
+      "source_file": "apps/worker/src/run/orchestrator.ts",
+      "source_location": "L103",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_run_orchestrator_evaluationrunorchestrator",
+      "community": 148,
+      "community_name": "orchestrator.test.ts",
+      "norm_label": "evaluationrunorchestrator"
     },
     {
       "label": "BlockingHarness",
@@ -819,6 +897,19 @@
       "norm_label": "fakeharness"
     },
     {
+      "label": "Harness",
+      "file_type": "code",
+      "source_file": "apps/worker/src/run/orchestrator.test.ts",
+      "source_location": "L193",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_run_orchestrator_test_harness",
+      "community": 148,
+      "community_name": "orchestrator.test.ts",
+      "norm_label": "harness"
+    },
+    {
       "label": "RenewalGatedHarness",
       "file_type": "code",
       "source_file": "apps/worker/src/run/orchestrator.test.ts",
@@ -832,30 +923,17 @@
       "norm_label": "renewalgatedharness"
     },
     {
-      "label": "ExecRecording",
+      "label": "FakeApiConnectionResolver",
       "file_type": "code",
-      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
-      "source_location": "L23",
+      "source_file": "apps/worker/src/testing/fake_api_connection_resolver.ts",
+      "source_location": "L16",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
-      "id": "apps_worker_src_testing_in_memory_execution_environment_execrecording",
+      "id": "apps_worker_src_testing_fake_api_connection_resolver_fakeapiconnectionresolver",
       "community": 148,
       "community_name": "orchestrator.test.ts",
-      "norm_label": "execrecording"
-    },
-    {
-      "label": "WriteRecording",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
-      "source_location": "L18",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_in_memory_execution_environment_writerecording",
-      "community": 148,
-      "community_name": "orchestrator.test.ts",
-      "norm_label": "writerecording"
+      "norm_label": "fakeapiconnectionresolver"
     },
     {
       "label": "FailureCategory",
@@ -1157,19 +1235,6 @@
       "norm_label": "evaluationrunqueuedelivery"
     },
     {
-      "label": "EvaluationRunExecutor",
-      "file_type": "code",
-      "source_file": "apps/worker/src/run/index.ts",
-      "source_location": "L102",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_run_index_evaluationrunexecutor",
-      "community": 186,
-      "community_name": "main.ts",
-      "norm_label": "evaluationrunexecutor"
-    },
-    {
       "label": "RunExecutor",
       "file_type": "code",
       "source_file": "apps/worker/src/run/index.ts",
@@ -1196,19 +1261,6 @@
       "norm_label": "evaluationrunleaselost"
     },
     {
-      "label": "RunLogIdentity",
-      "file_type": "code",
-      "source_file": "apps/worker/src/run/log_fields.ts",
-      "source_location": "L1",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_run_log_fields_runlogidentity",
-      "community": 187,
-      "community_name": "orchestrator.ts",
-      "norm_label": "runlogidentity"
-    },
-    {
       "label": "CleanupResource",
       "file_type": "code",
       "source_file": "apps/worker/src/run/orchestrator.ts",
@@ -1222,6 +1274,19 @@
       "norm_label": "cleanupresource"
     },
     {
+      "label": "EvaluationRunOrchestrationError",
+      "file_type": "code",
+      "source_file": "apps/worker/src/run/orchestrator.ts",
+      "source_location": "L82",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_run_orchestrator_evaluationrunorchestrationerror",
+      "community": 187,
+      "community_name": "orchestrator.ts",
+      "norm_label": "evaluationrunorchestrationerror"
+    },
+    {
       "label": "RunStageFailure",
       "file_type": "code",
       "source_file": "apps/worker/src/run/orchestrator.ts",
@@ -1233,6 +1298,19 @@
       "community": 187,
       "community_name": "orchestrator.ts",
       "norm_label": "runstagefailure"
+    },
+    {
+      "label": "EvaluationExecutionSpecification",
+      "file_type": "code",
+      "source_file": "apps/worker/src/run/specification.ts",
+      "source_location": "L38",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_run_specification_evaluationexecutionspecification",
+      "community": 187,
+      "community_name": "orchestrator.ts",
+      "norm_label": "evaluationexecutionspecification"
     },
     {
       "label": "PinValidationIssue",
@@ -1586,45 +1664,6 @@
       "norm_label": "sandboxstartuppolicy"
     },
     {
-      "label": "ApiConnectionFailureReason",
-      "file_type": "code",
-      "source_file": "apps/worker/src/api_connection/api_connection_resolver.ts",
-      "source_location": "L37",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_api_connection_api_connection_resolver_apiconnectionfailurereason",
-      "community": 199,
-      "community_name": "hello_world_sandbox_run.ts",
-      "norm_label": "apiconnectionfailurereason"
-    },
-    {
-      "label": "EvaluationRunOrchestrator",
-      "file_type": "code",
-      "source_file": "apps/worker/src/run/orchestrator.ts",
-      "source_location": "L103",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_run_orchestrator_evaluationrunorchestrator",
-      "community": 199,
-      "community_name": "hello_world_sandbox_run.ts",
-      "norm_label": "evaluationrunorchestrator"
-    },
-    {
-      "label": "Harness",
-      "file_type": "code",
-      "source_file": "apps/worker/src/run/orchestrator.test.ts",
-      "source_location": "L193",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_run_orchestrator_test_harness",
-      "community": 199,
-      "community_name": "hello_world_sandbox_run.ts",
-      "norm_label": "harness"
-    },
-    {
       "label": "StaticEvaluationExecutionSpecificationResolver",
       "file_type": "code",
       "source_file": "apps/worker/src/run/specification.ts",
@@ -1636,19 +1675,6 @@
       "community": 199,
       "community_name": "hello_world_sandbox_run.ts",
       "norm_label": "staticevaluationexecutionspecificationresolver"
-    },
-    {
-      "label": "FakeApiConnectionResolver",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/fake_api_connection_resolver.ts",
-      "source_location": "L16",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_fake_api_connection_resolver_fakeapiconnectionresolver",
-      "community": 199,
-      "community_name": "hello_world_sandbox_run.ts",
-      "norm_label": "fakeapiconnectionresolver"
     },
     {
       "label": "FakeCredentialProvider",
@@ -2050,7 +2076,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_run_index_runorchestrator",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "runorchestrator"
     },
     {
@@ -2063,7 +2089,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_run_orchestrator_evaluationrunexecution",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "evaluationrunexecution"
     },
     {
@@ -2076,7 +2102,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_testing_effect_log_capture_capturedrunstep",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "capturedrunstep"
     },
     {
@@ -2128,8 +2154,34 @@
       "_origin": "ast",
       "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_agentprofilecredentialprovider",
       "community": 277,
-      "community_name": "EvaluationCredentialProvider",
+      "community_name": "worker_adapters.ts",
       "norm_label": "agentprofilecredentialprovider"
+    },
+    {
+      "label": "AgentProfileEncryption",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.ts",
+      "source_location": "L14",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_agentprofileencryption",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "agentprofileencryption"
+    },
+    {
+      "label": "PostgresAgentProfileCredentialReader",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/neon/postgres_agent_profile_credential_reader.ts",
+      "source_location": "L3",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_neon_postgres_agent_profile_credential_reader_postgresagentprofilecredentialreader",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "postgresagentprofilecredentialreader"
     },
     {
       "label": "ApiConnectionCredentialProvider",
@@ -2141,7 +2193,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_api_connection_api_connection_credential_provider_apiconnectioncredentialprovider",
       "community": 277,
-      "community_name": "EvaluationCredentialProvider",
+      "community_name": "worker_adapters.ts",
       "norm_label": "apiconnectioncredentialprovider"
     },
     {
@@ -2154,8 +2206,73 @@
       "_origin": "ast",
       "id": "apps_worker_src_api_connection_api_connection_resolver_resolvedapiconnection",
       "community": 277,
-      "community_name": "EvaluationCredentialProvider",
+      "community_name": "worker_adapters.ts",
       "norm_label": "resolvedapiconnection"
+    },
+    {
+      "label": "BuiltinMockCredentialProvider",
+      "file_type": "code",
+      "source_file": "apps/worker/src/catalog/builtin_mock_credential_provider.ts",
+      "source_location": "L10",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_catalog_builtin_mock_credential_provider_builtinmockcredentialprovider",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "builtinmockcredentialprovider"
+    },
+    {
+      "label": "BuiltinWorkerCatalog",
+      "file_type": "code",
+      "source_file": "apps/worker/src/catalog/index.ts",
+      "source_location": "L20",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_catalog_index_builtinworkercatalog",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "builtinworkercatalog"
+    },
+    {
+      "label": "CredentialProvisioningError",
+      "file_type": "code",
+      "source_file": "apps/worker/src/credential_provider.ts",
+      "source_location": "L32",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_credential_provider_credentialprovisioningerror",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "credentialprovisioningerror"
+    },
+    {
+      "label": "CredentialProvisioningFailureCategory",
+      "file_type": "code",
+      "source_file": "apps/worker/src/credential_provider.ts",
+      "source_location": "L24",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_credential_provider_credentialprovisioningfailurecategory",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "credentialprovisioningfailurecategory"
+    },
+    {
+      "label": "CredentialSecretDestination",
+      "file_type": "code",
+      "source_file": "apps/worker/src/credential_provider.ts",
+      "source_location": "L12",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_credential_provider_credentialsecretdestination",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "credentialsecretdestination"
     },
     {
       "label": "EvaluationCredentialProvider",
@@ -2167,8 +2284,34 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_evaluationcredentialprovider",
       "community": 277,
-      "community_name": "EvaluationCredentialProvider",
+      "community_name": "worker_adapters.ts",
       "norm_label": "evaluationcredentialprovider"
+    },
+    {
+      "label": "ProvisionAgentRunCredentialInput",
+      "file_type": "code",
+      "source_file": "apps/worker/src/credential_provider.ts",
+      "source_location": "L39",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_credential_provider_provisionagentruncredentialinput",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "provisionagentruncredentialinput"
+    },
+    {
+      "label": "ProvisionedCredentialSession",
+      "file_type": "code",
+      "source_file": "apps/worker/src/credential_provider.ts",
+      "source_location": "L48",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_credential_provider_provisionedcredentialsession",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "provisionedcredentialsession"
     },
     {
       "label": "SandboxStartupPolicyStore",
@@ -2184,56 +2327,17 @@
       "norm_label": "sandboxstartuppolicystore"
     },
     {
-      "label": "CredentialProvisioningError",
+      "label": "ApiConnectionReference",
       "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.ts",
-      "source_location": "L32",
+      "source_file": "packages/shared/src/credentials/api_connection_reference.ts",
+      "source_location": "L1",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
-      "id": "apps_worker_src_credential_provider_credentialprovisioningerror",
+      "id": "packages_shared_src_credentials_api_connection_reference_apiconnectionreference",
       "community": 292,
-      "community_name": "credential_provider.ts",
-      "norm_label": "credentialprovisioningerror"
-    },
-    {
-      "label": "CredentialProvisioningFailureCategory",
-      "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.ts",
-      "source_location": "L24",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_credential_provider_credentialprovisioningfailurecategory",
-      "community": 292,
-      "community_name": "credential_provider.ts",
-      "norm_label": "credentialprovisioningfailurecategory"
-    },
-    {
-      "label": "ProvisionAgentRunCredentialInput",
-      "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.ts",
-      "source_location": "L39",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_credential_provider_provisionagentruncredentialinput",
-      "community": 292,
-      "community_name": "credential_provider.ts",
-      "norm_label": "provisionagentruncredentialinput"
-    },
-    {
-      "label": "ProvisionedCredentialSession",
-      "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.ts",
-      "source_location": "L48",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_credential_provider_provisionedcredentialsession",
-      "community": 292,
-      "community_name": "credential_provider.ts",
-      "norm_label": "provisionedcredentialsession"
+      "community_name": "api_connection_reference.ts",
+      "norm_label": "apiconnectionreference"
     },
     {
       "label": "CapturedLogEntry",
@@ -2299,19 +2403,6 @@
       "community": 3,
       "community_name": "specification.ts",
       "norm_label": "agentavailability"
-    },
-    {
-      "label": "EvaluationExecutionSpecification",
-      "file_type": "code",
-      "source_file": "apps/worker/src/run/specification.ts",
-      "source_location": "L38",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_run_specification_evaluationexecutionspecification",
-      "community": 3,
-      "community_name": "specification.ts",
-      "norm_label": "evaluationexecutionspecification"
     },
     {
       "label": "EvaluationExecutionSpecificationInput",
@@ -2405,32 +2496,6 @@
       "norm_label": "agentprofilescontroller"
     },
     {
-      "label": "StaticResourceCreationGrader",
-      "file_type": "code",
-      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
-      "source_location": "L130",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticresourcecreationgrader",
-      "community": 309,
-      "community_name": "static_evaluation_fixture.integration.test.ts",
-      "norm_label": "staticresourcecreationgrader"
-    },
-    {
-      "label": "InMemoryExecutionEnvironment",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
-      "source_location": "L35",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment",
-      "community": 312,
-      "community_name": "InMemoryExecutionEnvironment",
-      "norm_label": "inmemoryexecutionenvironment"
-    },
-    {
       "label": "EncryptedSecretEnvelope",
       "file_type": "code",
       "source_file": "packages/credential-crypto/src/index.ts",
@@ -2496,19 +2561,6 @@
       "norm_label": "builtinhelloworldharness"
     },
     {
-      "label": "BuiltinWorkerCatalog",
-      "file_type": "code",
-      "source_file": "apps/worker/src/catalog/index.ts",
-      "source_location": "L20",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_catalog_index_builtinworkercatalog",
-      "community": 314,
-      "community_name": "catalog/index.ts",
-      "norm_label": "builtinworkercatalog"
-    },
-    {
       "label": "AgentProfileOption",
       "file_type": "code",
       "source_file": "apps/api/inertia/agent_profiles.ts",
@@ -2561,32 +2613,6 @@
       "norm_label": "fakeoutboundhttpclient"
     },
     {
-      "label": "AgentProfileEncryption",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.ts",
-      "source_location": "L14",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_agentprofileencryption",
-      "community": 319,
-      "community_name": "worker_adapters.ts",
-      "norm_label": "agentprofileencryption"
-    },
-    {
-      "label": "PostgresAgentProfileCredentialReader",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/neon/postgres_agent_profile_credential_reader.ts",
-      "source_location": "L3",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_neon_postgres_agent_profile_credential_reader_postgresagentprofilecredentialreader",
-      "community": 319,
-      "community_name": "worker_adapters.ts",
-      "norm_label": "postgresagentprofilecredentialreader"
-    },
-    {
       "label": "AgentProfile",
       "file_type": "code",
       "source_file": "apps/api/app/models/agent_profile.ts",
@@ -2637,32 +2663,6 @@
       "community": 323,
       "community_name": "AgentProfileCredential",
       "norm_label": "agentprofilecredential"
-    },
-    {
-      "label": "BuiltinMockCredentialProvider",
-      "file_type": "code",
-      "source_file": "apps/worker/src/catalog/builtin_mock_credential_provider.ts",
-      "source_location": "L10",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_catalog_builtin_mock_credential_provider_builtinmockcredentialprovider",
-      "community": 331,
-      "community_name": "CredentialSecretDestination",
-      "norm_label": "builtinmockcredentialprovider"
-    },
-    {
-      "label": "CredentialSecretDestination",
-      "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.ts",
-      "source_location": "L12",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_credential_provider_credentialsecretdestination",
-      "community": 331,
-      "community_name": "CredentialSecretDestination",
-      "norm_label": "credentialsecretdestination"
     },
     {
       "label": "AgentProfileOption",
@@ -2819,19 +2819,6 @@
       "community": 350,
       "community_name": "ApiCatalogService",
       "norm_label": "apicatalogservice"
-    },
-    {
-      "label": "StaticFixtureAgentHarness",
-      "file_type": "code",
-      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
-      "source_location": "L90",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureagentharness",
-      "community": 352,
-      "community_name": "StaticFixtureAgentHarness",
-      "norm_label": "staticfixtureagentharness"
     },
     {
       "label": "CloudflareEvaluationWorkerEnvironment",
@@ -3406,19 +3393,6 @@
       "norm_label": "webhooktrigger"
     },
     {
-      "label": "ApiConnectionReference",
-      "file_type": "code",
-      "source_file": "packages/shared/src/credentials/api_connection_reference.ts",
-      "source_location": "L1",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_credentials_api_connection_reference_apiconnectionreference",
-      "community": 41,
-      "community_name": "configuration_snapshot.ts",
-      "norm_label": "apiconnectionreference"
-    },
-    {
       "label": "EvaluationCredentialProvisioning",
       "file_type": "code",
       "source_file": "packages/shared/src/credentials/evaluation_credential_provisioning.ts",
@@ -3952,6 +3926,19 @@
       "norm_label": "evaluationrunexecutordeps"
     },
     {
+      "label": "RunLogIdentity",
+      "file_type": "code",
+      "source_file": "apps/worker/src/run/log_fields.ts",
+      "source_location": "L1",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_run_log_fields_runlogidentity",
+      "community": 67,
+      "community_name": "run/index.ts",
+      "norm_label": "runlogidentity"
+    },
+    {
       "label": "EvaluationRunRepository",
       "file_type": "code",
       "source_file": "apps/worker/src/run/repository.ts",
@@ -4433,6 +4420,19 @@
       "norm_label": "apisummary"
     },
     {
+      "label": "EvaluationRunExecutor",
+      "file_type": "code",
+      "source_file": "apps/worker/src/run/index.ts",
+      "source_location": "L102",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_run_index_evaluationrunexecutor",
+      "community": 72,
+      "community_name": "EvaluationRunExecutor",
+      "norm_label": "evaluationrunexecutor"
+    },
+    {
       "label": "SessionController",
       "file_type": "code",
       "source_file": "apps/api/app/controllers/session_controller.ts",
@@ -4610,7 +4610,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credentialed_evaluation_fixture_integration_test_createcredentialedapi",
       "community": 0,
-      "community_name": "credentialed_evaluation_fixture.integration.test.ts",
+      "community_name": "InMemoryExecutionEnvironment",
       "norm_label": "createcredentialedapi()"
     },
     {
@@ -4622,7 +4622,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credentialed_evaluation_fixture_integration_test_fakeauthenticatedagentharness_run",
       "community": 0,
-      "community_name": "credentialed_evaluation_fixture.integration.test.ts",
+      "community_name": "InMemoryExecutionEnvironment",
       "norm_label": ".run()"
     },
     {
@@ -4634,7 +4634,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credentialed_evaluation_fixture_integration_test_fakeauthenticatedresourcegrader_run",
       "community": 0,
-      "community_name": "credentialed_evaluation_fixture.integration.test.ts",
+      "community_name": "InMemoryExecutionEnvironment",
       "norm_label": ".run()"
     },
     {
@@ -4646,8 +4646,212 @@
       "_origin": "ast",
       "id": "apps_worker_src_credentialed_evaluation_fixture_integration_test_pin",
       "community": 0,
-      "community_name": "credentialed_evaluation_fixture.integration.test.ts",
+      "community_name": "InMemoryExecutionEnvironment",
       "norm_label": "pin()"
+    },
+    {
+      "label": "loadRepositoryFixture()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L186",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_loadrepositoryfixture",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "loadrepositoryfixture()"
+    },
+    {
+      "label": "pin()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L30",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_pin",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "pin()"
+    },
+    {
+      "label": "runStaticEvaluation()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L200",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_runstaticevaluation",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "runstaticevaluation()"
+    },
+    {
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L91",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureagentharness_constructor",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": ".constructor()"
+    },
+    {
+      "label": ".run()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L96",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureagentharness_run",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": ".run()"
+    },
+    {
+      "label": ".run()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L131",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticresourcecreationgrader_run",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": ".run()"
+    },
+    {
+      "label": ".assertResourceLimitsSupported()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
+      "source_location": "L72",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_assertresourcelimitssupported",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": ".assertresourcelimitssupported()"
+    },
+    {
+      "label": ".clearSecret()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
+      "source_location": "L162",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_clearsecret",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": ".clearsecret()"
+    },
+    {
+      "label": ".collectArtifacts()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
+      "source_location": "L130",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_collectartifacts",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": ".collectartifacts()"
+    },
+    {
+      "label": ".commands()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
+      "source_location": "L68",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_commands",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": ".commands()"
+    },
+    {
+      "label": ".create()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
+      "source_location": "L86",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_create",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": ".create()"
+    },
+    {
+      "label": ".destroy()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
+      "source_location": "L137",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_destroy",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": ".destroy()"
+    },
+    {
+      "label": ".exec()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
+      "source_location": "L121",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_exec",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": ".exec()"
+    },
+    {
+      "label": ".execOutcome()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
+      "source_location": "L63",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_execoutcome",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": ".execoutcome()"
+    },
+    {
+      "label": ".injectSecret()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
+      "source_location": "L146",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_injectsecret",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": ".injectsecret()"
+    },
+    {
+      "label": ".readFile()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
+      "source_location": "L109",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_readfile",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": ".readfile()"
+    },
+    {
+      "label": ".writeFile()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
+      "source_location": "L95",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_writefile",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": ".writefile()"
     },
     {
       "label": "Signup()",
@@ -5850,6 +6054,30 @@
       "norm_label": ".store()"
     },
     {
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/run/orchestrator.ts",
+      "source_location": "L104",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_run_orchestrator_evaluationrunorchestrator_constructor",
+      "community": 148,
+      "community_name": "orchestrator.test.ts",
+      "norm_label": ".constructor()"
+    },
+    {
+      "label": ".execute()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/run/orchestrator.ts",
+      "source_location": "L106",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_run_orchestrator_evaluationrunorchestrator_execute",
+      "community": 148,
+      "community_name": "orchestrator.test.ts",
+      "norm_label": ".execute()"
+    },
+    {
       "label": ".run()",
       "file_type": "code",
       "source_file": "apps/worker/src/run/orchestrator.test.ts",
@@ -6004,6 +6232,18 @@
       "community": 148,
       "community_name": "orchestrator.test.ts",
       "norm_label": "withexecutiontimeout()"
+    },
+    {
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/fake_api_connection_resolver.ts",
+      "source_location": "L19",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_fake_api_connection_resolver_fakeapiconnectionresolver_constructor",
+      "community": 148,
+      "community_name": "orchestrator.test.ts",
+      "norm_label": ".constructor()"
     },
     {
       "label": "classifyAgentRunFailure()",
@@ -6258,18 +6498,6 @@
       "norm_label": "createcloudflareworkeradapters()"
     },
     {
-      "label": "runHelloWorld()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/hello_world_run.integration.test.ts",
-      "source_location": "L52",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_hello_world_run_integration_test_runhelloworld",
-      "community": 186,
-      "community_name": "main.ts",
-      "norm_label": "runhelloworld()"
-    },
-    {
       "label": "handleBatch()",
       "file_type": "code",
       "source_file": "apps/worker/src/main.ts",
@@ -6333,54 +6561,6 @@
       "label": ".close()",
       "file_type": "code",
       "source_file": "apps/worker/src/run/index.ts",
-      "source_location": "L117",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_run_index_evaluationrunexecutor_close",
-      "community": 186,
-      "community_name": "main.ts",
-      "norm_label": ".close()"
-    },
-    {
-      "label": ".constructor()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/run/index.ts",
-      "source_location": "L103",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_run_index_evaluationrunexecutor_constructor",
-      "community": 186,
-      "community_name": "main.ts",
-      "norm_label": ".constructor()"
-    },
-    {
-      "label": ".consume()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/run/index.ts",
-      "source_location": "L105",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_run_index_evaluationrunexecutor_consume",
-      "community": 186,
-      "community_name": "main.ts",
-      "norm_label": ".consume()"
-    },
-    {
-      "label": ".recover()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/run/index.ts",
-      "source_location": "L111",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_run_index_evaluationrunexecutor_recover",
-      "community": 186,
-      "community_name": "main.ts",
-      "norm_label": ".recover()"
-    },
-    {
-      "label": ".close()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/run/index.ts",
       "source_location": "L41",
       "_callable": true,
       "_origin": "ast",
@@ -6438,18 +6618,6 @@
       "norm_label": "renewleaseuntillost()"
     },
     {
-      "label": "runLogFields()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/run/log_fields.ts",
-      "source_location": "L7",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_run_log_fields_runlogfields",
-      "community": 187,
-      "community_name": "orchestrator.ts",
-      "norm_label": "runlogfields()"
-    },
-    {
       "label": "assertInjectionHostsMatchConnection()",
       "file_type": "code",
       "source_file": "apps/worker/src/run/orchestrator.ts",
@@ -6496,18 +6664,6 @@
       "community": 187,
       "community_name": "orchestrator.ts",
       "norm_label": "describefailurecause()"
-    },
-    {
-      "label": ".execute()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/run/orchestrator.ts",
-      "source_location": "L106",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_run_orchestrator_evaluationrunorchestrator_execute",
-      "community": 187,
-      "community_name": "orchestrator.ts",
-      "norm_label": ".execute()"
     },
     {
       "label": "failureResult()",
@@ -7242,18 +7398,6 @@
       "norm_label": "up()"
     },
     {
-      "label": ".ensureTrusted()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/sandbox_egress.ts",
-      "source_location": "L51",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_sandbox_egress_sandboxegress_ensuretrusted",
-      "community": 198,
-      "community_name": "sandbox_startup_policy.ts",
-      "norm_label": ".ensuretrusted()"
-    },
-    {
       "label": "resolveSandboxInstanceType()",
       "file_type": "code",
       "source_file": "apps/worker/src/adapters/cloudflare/sandbox_instance.ts",
@@ -7264,18 +7408,6 @@
       "community": 198,
       "community_name": "sandbox_startup_policy.ts",
       "norm_label": "resolvesandboxinstancetype()"
-    },
-    {
-      "label": "needsTrustedEgressCertificate()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/sandbox_startup_policy.ts",
-      "source_location": "L34",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_sandbox_startup_policy_needstrustedegresscertificate",
-      "community": 198,
-      "community_name": "sandbox_startup_policy.ts",
-      "norm_label": "needstrustedegresscertificate()"
     },
     {
       "label": "startupPolicyFrom()",
@@ -7292,35 +7424,11 @@
     {
       "label": ".constructor()",
       "file_type": "code",
-      "source_file": "apps/worker/src/run/orchestrator.ts",
-      "source_location": "L104",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_run_orchestrator_evaluationrunorchestrator_constructor",
-      "community": 199,
-      "community_name": "hello_world_sandbox_run.ts",
-      "norm_label": ".constructor()"
-    },
-    {
-      "label": ".constructor()",
-      "file_type": "code",
       "source_file": "apps/worker/src/run/specification.ts",
       "source_location": "L62",
       "_callable": true,
       "_origin": "ast",
       "id": "apps_worker_src_run_specification_staticevaluationexecutionspecificationresolver_constructor",
-      "community": 199,
-      "community_name": "hello_world_sandbox_run.ts",
-      "norm_label": ".constructor()"
-    },
-    {
-      "label": ".constructor()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/fake_api_connection_resolver.ts",
-      "source_location": "L19",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_fake_api_connection_resolver_fakeapiconnectionresolver_constructor",
       "community": 199,
       "community_name": "hello_world_sandbox_run.ts",
       "norm_label": ".constructor()"
@@ -8382,6 +8490,114 @@
       "norm_label": "withtenantscope()"
     },
     {
+      "label": "attemptResult()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
+      "source_location": "L1121",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_attemptresult",
+      "community": 258,
+      "community_name": "ref_vitest",
+      "norm_label": "attemptresult()"
+    },
+    {
+      "label": "claimSeededRun()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
+      "source_location": "L949",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_claimseededrun",
+      "community": 258,
+      "community_name": "ref_vitest",
+      "norm_label": "claimseededrun()"
+    },
+    {
+      "label": "readEvaluationHistory()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
+      "source_location": "L1145",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_readevaluationhistory",
+      "community": 258,
+      "community_name": "ref_vitest",
+      "norm_label": "readevaluationhistory()"
+    },
+    {
+      "label": "readEvaluationStatus()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
+      "source_location": "L1136",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_readevaluationstatus",
+      "community": 258,
+      "community_name": "ref_vitest",
+      "norm_label": "readevaluationstatus()"
+    },
+    {
+      "label": "readLeaseExpiry()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
+      "source_location": "L983",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_readleaseexpiry",
+      "community": 258,
+      "community_name": "ref_vitest",
+      "norm_label": "readleaseexpiry()"
+    },
+    {
+      "label": "readLeaseExtendedPastOneMinute()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
+      "source_location": "L971",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_readleaseextendedpastoneminute",
+      "community": 258,
+      "community_name": "ref_vitest",
+      "norm_label": "readleaseextendedpastoneminute()"
+    },
+    {
+      "label": "readRunStatus()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
+      "source_location": "L1159",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_readrunstatus",
+      "community": 258,
+      "community_name": "ref_vitest",
+      "norm_label": "readrunstatus()"
+    },
+    {
+      "label": "seedQueuedRun()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
+      "source_location": "L1027",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_seedqueuedrun",
+      "community": 258,
+      "community_name": "ref_vitest",
+      "norm_label": "seedqueuedrun()"
+    },
+    {
+      "label": "seedRetryOutboxRow()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
+      "source_location": "L996",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_seedretryoutboxrow",
+      "community": 258,
+      "community_name": "ref_vitest",
+      "norm_label": "seedretryoutboxrow()"
+    },
+    {
       "label": "buildClaim()",
       "file_type": "code",
       "source_file": "apps/worker/src/catalog/builtin_catalog.integration.test.ts",
@@ -8390,7 +8606,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_catalog_builtin_catalog_integration_test_buildclaim",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "buildclaim()"
     },
     {
@@ -8402,7 +8618,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_catalog_builtin_catalog_integration_test_snapshotwithfreshcredential",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "snapshotwithfreshcredential()"
     },
     {
@@ -8414,7 +8630,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_run_evaluation_run_executor_test_claimedrepository",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "claimedrepository()"
     },
     {
@@ -8426,7 +8642,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_run_evaluation_run_executor_test_executorfor",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "executorfor()"
     },
     {
@@ -8438,7 +8654,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_run_evaluation_run_executor_test_orchestratorreturning",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "orchestratorreturning()"
     },
     {
@@ -8450,7 +8666,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_testing_effect_log_capture_capturerunsteps",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "capturerunsteps()"
     },
     {
@@ -8462,7 +8678,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_testing_valid_configuration_snapshot_pin",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "pin()"
     },
     {
@@ -8666,8 +8882,20 @@
       "_origin": "ast",
       "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_agentprofilecredentialprovider_constructor",
       "community": 277,
-      "community_name": "EvaluationCredentialProvider",
+      "community_name": "worker_adapters.ts",
       "norm_label": ".constructor()"
+    },
+    {
+      "label": ".provision()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.ts",
+      "source_location": "L26",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_agentprofilecredentialprovider_provision",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": ".provision()"
     },
     {
       "label": ".revoke()",
@@ -8678,8 +8906,68 @@
       "_origin": "ast",
       "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_agentprofilecredentialprovider_revoke",
       "community": 277,
-      "community_name": "EvaluationCredentialProvider",
+      "community_name": "worker_adapters.ts",
       "norm_label": ".revoke()"
+    },
+    {
+      "label": "fallbackProvider()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.test.ts",
+      "source_location": "L37",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_test_fallbackprovider",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "fallbackprovider()"
+    },
+    {
+      "label": "plan()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.test.ts",
+      "source_location": "L18",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_test_plan",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "plan()"
+    },
+    {
+      "label": "sealedFor()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.test.ts",
+      "source_location": "L47",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_test_sealedfor",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "sealedfor()"
+    },
+    {
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/neon/postgres_agent_profile_credential_reader.ts",
+      "source_location": "L4",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_neon_postgres_agent_profile_credential_reader_postgresagentprofilecredentialreader_constructor",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": ".constructor()"
+    },
+    {
+      "label": ".read()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/neon/postgres_agent_profile_credential_reader.ts",
+      "source_location": "L6",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_neon_postgres_agent_profile_credential_reader_postgresagentprofilecredentialreader_read",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": ".read()"
     },
     {
       "label": ".constructor()",
@@ -8690,8 +8978,20 @@
       "_origin": "ast",
       "id": "apps_worker_src_api_connection_api_connection_credential_provider_apiconnectioncredentialprovider_constructor",
       "community": 277,
-      "community_name": "EvaluationCredentialProvider",
+      "community_name": "worker_adapters.ts",
       "norm_label": ".constructor()"
+    },
+    {
+      "label": ".provision()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/api_connection/api_connection_credential_provider.ts",
+      "source_location": "L15",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_api_connection_api_connection_credential_provider_apiconnectioncredentialprovider_provision",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": ".provision()"
     },
     {
       "label": ".revoke()",
@@ -8702,7 +9002,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_api_connection_api_connection_credential_provider_apiconnectioncredentialprovider_revoke",
       "community": 277,
-      "community_name": "EvaluationCredentialProvider",
+      "community_name": "worker_adapters.ts",
       "norm_label": ".revoke()"
     },
     {
@@ -8714,7 +9014,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_api_connection_api_connection_credential_provider_test_fallbackprovider",
       "community": 277,
-      "community_name": "EvaluationCredentialProvider",
+      "community_name": "worker_adapters.ts",
       "norm_label": "fallbackprovider()"
     },
     {
@@ -8726,8 +9026,68 @@
       "_origin": "ast",
       "id": "apps_worker_src_api_connection_api_connection_credential_provider_test_planfor",
       "community": 277,
-      "community_name": "EvaluationCredentialProvider",
+      "community_name": "worker_adapters.ts",
       "norm_label": "planfor()"
+    },
+    {
+      "label": ".provision()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/catalog/builtin_mock_credential_provider.ts",
+      "source_location": "L11",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_catalog_builtin_mock_credential_provider_builtinmockcredentialprovider_provision",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": ".provision()"
+    },
+    {
+      "label": ".revoke()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/catalog/builtin_mock_credential_provider.ts",
+      "source_location": "L21",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_catalog_builtin_mock_credential_provider_builtinmockcredentialprovider_revoke",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": ".revoke()"
+    },
+    {
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/credential_provider.ts",
+      "source_location": "L33",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_credential_provider_credentialprovisioningerror_constructor",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": ".constructor()"
+    },
+    {
+      "label": ".injectSecret()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/credential_provider.ts",
+      "source_location": "L13",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_credential_provider_credentialsecretdestination_injectsecret",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": ".injectsecret()"
+    },
+    {
+      "label": ".provision()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/credential_provider.ts",
+      "source_location": "L17",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_credential_provider_evaluationcredentialprovider_provision",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": ".provision()"
     },
     {
       "label": ".revoke()",
@@ -8738,8 +9098,44 @@
       "_origin": "ast",
       "id": "apps_worker_src_credential_provider_evaluationcredentialprovider_revoke",
       "community": 277,
-      "community_name": "EvaluationCredentialProvider",
+      "community_name": "worker_adapters.ts",
       "norm_label": ".revoke()"
+    },
+    {
+      "label": "provisionAgentRunCredentials()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/credential_provider.ts",
+      "source_location": "L63",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_credential_provider_provisionagentruncredentials",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "provisionagentruncredentials()"
+    },
+    {
+      "label": ".cleanup()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/credential_provider.ts",
+      "source_location": "L49",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_credential_provider_provisionedcredentialsession_cleanup",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": ".cleanup()"
+    },
+    {
+      "label": "sameScope()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/credential_provider.ts",
+      "source_location": "L52",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_credential_provider_samescope",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "samescope()"
     },
     {
       "label": ".resolve()",
@@ -8750,8 +9146,20 @@
       "_origin": "ast",
       "id": "apps_worker_src_testing_fake_api_connection_resolver_fakeapiconnectionresolver_resolve",
       "community": 277,
-      "community_name": "EvaluationCredentialProvider",
+      "community_name": "worker_adapters.ts",
       "norm_label": ".resolve()"
+    },
+    {
+      "label": ".provision()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
+      "source_location": "L23",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovider_provision",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": ".provision()"
     },
     {
       "label": "createTenantWithUser()",
@@ -8850,52 +9258,28 @@
       "norm_label": ".trackoutboundcredential()"
     },
     {
-      "label": ".constructor()",
+      "label": "apiConnectionCredentialRef()",
       "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.ts",
-      "source_location": "L33",
+      "source_file": "packages/shared/src/credentials/api_connection_reference.ts",
+      "source_location": "L8",
       "_callable": true,
       "_origin": "ast",
-      "id": "apps_worker_src_credential_provider_credentialprovisioningerror_constructor",
+      "id": "packages_shared_src_credentials_api_connection_reference_apiconnectioncredentialref",
       "community": 292,
-      "community_name": "credential_provider.ts",
-      "norm_label": ".constructor()"
+      "community_name": "api_connection_reference.ts",
+      "norm_label": "apiconnectioncredentialref()"
     },
     {
-      "label": "provisionAgentRunCredentials()",
+      "label": "isApiConnectionReference()",
       "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.ts",
-      "source_location": "L63",
+      "source_file": "packages/shared/src/credentials/api_connection_reference.ts",
+      "source_location": "L15",
       "_callable": true,
       "_origin": "ast",
-      "id": "apps_worker_src_credential_provider_provisionagentruncredentials",
+      "id": "packages_shared_src_credentials_api_connection_reference_isapiconnectionreference",
       "community": 292,
-      "community_name": "credential_provider.ts",
-      "norm_label": "provisionagentruncredentials()"
-    },
-    {
-      "label": ".cleanup()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.ts",
-      "source_location": "L49",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_credential_provider_provisionedcredentialsession_cleanup",
-      "community": 292,
-      "community_name": "credential_provider.ts",
-      "norm_label": ".cleanup()"
-    },
-    {
-      "label": "sameScope()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.ts",
-      "source_location": "L52",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_credential_provider_samescope",
-      "community": 292,
-      "community_name": "credential_provider.ts",
-      "norm_label": "samescope()"
+      "community_name": "api_connection_reference.ts",
+      "norm_label": "isapiconnectionreference()"
     },
     {
       "label": "captureLogEntries()",
@@ -8910,114 +9294,6 @@
       "norm_label": "capturelogentries()"
     },
     {
-      "label": "attemptResult()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
-      "source_location": "L1121",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_attemptresult",
-      "community": 297,
-      "community_name": "PostgresEvaluationRunRepository",
-      "norm_label": "attemptresult()"
-    },
-    {
-      "label": "claimSeededRun()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
-      "source_location": "L949",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_claimseededrun",
-      "community": 297,
-      "community_name": "PostgresEvaluationRunRepository",
-      "norm_label": "claimseededrun()"
-    },
-    {
-      "label": "readEvaluationHistory()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
-      "source_location": "L1145",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_readevaluationhistory",
-      "community": 297,
-      "community_name": "PostgresEvaluationRunRepository",
-      "norm_label": "readevaluationhistory()"
-    },
-    {
-      "label": "readEvaluationStatus()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
-      "source_location": "L1136",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_readevaluationstatus",
-      "community": 297,
-      "community_name": "PostgresEvaluationRunRepository",
-      "norm_label": "readevaluationstatus()"
-    },
-    {
-      "label": "readLeaseExpiry()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
-      "source_location": "L983",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_readleaseexpiry",
-      "community": 297,
-      "community_name": "PostgresEvaluationRunRepository",
-      "norm_label": "readleaseexpiry()"
-    },
-    {
-      "label": "readLeaseExtendedPastOneMinute()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
-      "source_location": "L971",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_readleaseextendedpastoneminute",
-      "community": 297,
-      "community_name": "PostgresEvaluationRunRepository",
-      "norm_label": "readleaseextendedpastoneminute()"
-    },
-    {
-      "label": "readRunStatus()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
-      "source_location": "L1159",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_readrunstatus",
-      "community": 297,
-      "community_name": "PostgresEvaluationRunRepository",
-      "norm_label": "readrunstatus()"
-    },
-    {
-      "label": "seedQueuedRun()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
-      "source_location": "L1027",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_seedqueuedrun",
-      "community": 297,
-      "community_name": "PostgresEvaluationRunRepository",
-      "norm_label": "seedqueuedrun()"
-    },
-    {
-      "label": "seedRetryOutboxRow()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
-      "source_location": "L996",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_seedretryoutboxrow",
-      "community": 297,
-      "community_name": "PostgresEvaluationRunRepository",
-      "norm_label": "seedretryoutboxrow()"
-    },
-    {
       "label": ".claim()",
       "file_type": "code",
       "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.ts",
@@ -9028,6 +9304,18 @@
       "community": 297,
       "community_name": "PostgresEvaluationRunRepository",
       "norm_label": ".claim()"
+    },
+    {
+      "label": ".claimPendingRetryDispatches()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.ts",
+      "source_location": "L772",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_postgresevaluationrunrepository_claimpendingretrydispatches",
+      "community": 297,
+      "community_name": "PostgresEvaluationRunRepository",
+      "norm_label": ".claimpendingretrydispatches()"
     },
     {
       "label": ".close()",
@@ -10074,184 +10362,28 @@
       "norm_label": "profilefailuremessage()"
     },
     {
-      "label": "loadRepositoryFixture()",
+      "label": "down()",
       "file_type": "code",
-      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
-      "source_location": "L186",
+      "source_file": "apps/api/database/migrations/1794000000003_add_api_connection_ref_to_evaluations.ts",
+      "source_location": "L20",
       "_callable": true,
       "_origin": "ast",
-      "id": "apps_worker_src_static_evaluation_fixture_integration_test_loadrepositoryfixture",
+      "id": "apps_api_database_migrations_1794000000003_add_api_connection_ref_to_evaluations_down",
       "community": 309,
-      "community_name": "static_evaluation_fixture.integration.test.ts",
-      "norm_label": "loadrepositoryfixture()"
+      "community_name": "1794000000003_add_api_connection_ref_to_evaluations.ts",
+      "norm_label": "down()"
     },
     {
-      "label": "pin()",
+      "label": "up()",
       "file_type": "code",
-      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
-      "source_location": "L30",
+      "source_file": "apps/api/database/migrations/1794000000003_add_api_connection_ref_to_evaluations.ts",
+      "source_location": "L6",
       "_callable": true,
       "_origin": "ast",
-      "id": "apps_worker_src_static_evaluation_fixture_integration_test_pin",
+      "id": "apps_api_database_migrations_1794000000003_add_api_connection_ref_to_evaluations_up",
       "community": 309,
-      "community_name": "static_evaluation_fixture.integration.test.ts",
-      "norm_label": "pin()"
-    },
-    {
-      "label": "runStaticEvaluation()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
-      "source_location": "L200",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_static_evaluation_fixture_integration_test_runstaticevaluation",
-      "community": 309,
-      "community_name": "static_evaluation_fixture.integration.test.ts",
-      "norm_label": "runstaticevaluation()"
-    },
-    {
-      "label": ".run()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
-      "source_location": "L131",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticresourcecreationgrader_run",
-      "community": 309,
-      "community_name": "static_evaluation_fixture.integration.test.ts",
-      "norm_label": ".run()"
-    },
-    {
-      "label": ".create()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
-      "source_location": "L86",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_create",
-      "community": 309,
-      "community_name": "static_evaluation_fixture.integration.test.ts",
-      "norm_label": ".create()"
-    },
-    {
-      "label": ".readFile()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
-      "source_location": "L109",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_readfile",
-      "community": 309,
-      "community_name": "static_evaluation_fixture.integration.test.ts",
-      "norm_label": ".readfile()"
-    },
-    {
-      "label": ".assertResourceLimitsSupported()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
-      "source_location": "L72",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_assertresourcelimitssupported",
-      "community": 312,
-      "community_name": "InMemoryExecutionEnvironment",
-      "norm_label": ".assertresourcelimitssupported()"
-    },
-    {
-      "label": ".clearSecret()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
-      "source_location": "L162",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_clearsecret",
-      "community": 312,
-      "community_name": "InMemoryExecutionEnvironment",
-      "norm_label": ".clearsecret()"
-    },
-    {
-      "label": ".collectArtifacts()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
-      "source_location": "L130",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_collectartifacts",
-      "community": 312,
-      "community_name": "InMemoryExecutionEnvironment",
-      "norm_label": ".collectartifacts()"
-    },
-    {
-      "label": ".commands()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
-      "source_location": "L68",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_commands",
-      "community": 312,
-      "community_name": "InMemoryExecutionEnvironment",
-      "norm_label": ".commands()"
-    },
-    {
-      "label": ".destroy()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
-      "source_location": "L137",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_destroy",
-      "community": 312,
-      "community_name": "InMemoryExecutionEnvironment",
-      "norm_label": ".destroy()"
-    },
-    {
-      "label": ".exec()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
-      "source_location": "L121",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_exec",
-      "community": 312,
-      "community_name": "InMemoryExecutionEnvironment",
-      "norm_label": ".exec()"
-    },
-    {
-      "label": ".execOutcome()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
-      "source_location": "L63",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_execoutcome",
-      "community": 312,
-      "community_name": "InMemoryExecutionEnvironment",
-      "norm_label": ".execoutcome()"
-    },
-    {
-      "label": ".injectSecret()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
-      "source_location": "L146",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_injectsecret",
-      "community": 312,
-      "community_name": "InMemoryExecutionEnvironment",
-      "norm_label": ".injectsecret()"
-    },
-    {
-      "label": ".writeFile()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
-      "source_location": "L95",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_in_memory_execution_environment_inmemoryexecutionenvironment_writefile",
-      "community": 312,
-      "community_name": "InMemoryExecutionEnvironment",
-      "norm_label": ".writefile()"
+      "community_name": "1794000000003_add_api_connection_ref_to_evaluations.ts",
+      "norm_label": "up()"
     },
     {
       "label": "associatedData()",
@@ -10396,6 +10528,18 @@
       "community": 314,
       "community_name": "catalog/index.ts",
       "norm_label": "taskdefinitionkeypin()"
+    },
+    {
+      "label": "createBuiltinWorkerCatalog()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/catalog/index.ts",
+      "source_location": "L30",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_catalog_index_createbuiltinworkercatalog",
+      "community": 314,
+      "community_name": "catalog/index.ts",
+      "norm_label": "createbuiltinworkercatalog()"
     },
     {
       "label": "isRunnableProfile()",
@@ -10578,66 +10722,6 @@
       "norm_label": "pagepayload()"
     },
     {
-      "label": "fallbackProvider()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.test.ts",
-      "source_location": "L37",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_test_fallbackprovider",
-      "community": 319,
-      "community_name": "worker_adapters.ts",
-      "norm_label": "fallbackprovider()"
-    },
-    {
-      "label": "plan()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.test.ts",
-      "source_location": "L18",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_test_plan",
-      "community": 319,
-      "community_name": "worker_adapters.ts",
-      "norm_label": "plan()"
-    },
-    {
-      "label": "sealedFor()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.test.ts",
-      "source_location": "L47",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_test_sealedfor",
-      "community": 319,
-      "community_name": "worker_adapters.ts",
-      "norm_label": "sealedfor()"
-    },
-    {
-      "label": ".constructor()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/neon/postgres_agent_profile_credential_reader.ts",
-      "source_location": "L4",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_neon_postgres_agent_profile_credential_reader_postgresagentprofilecredentialreader_constructor",
-      "community": 319,
-      "community_name": "worker_adapters.ts",
-      "norm_label": ".constructor()"
-    },
-    {
-      "label": "createBuiltinWorkerCatalog()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/catalog/index.ts",
-      "source_location": "L30",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_catalog_index_createbuiltinworkercatalog",
-      "community": 319,
-      "community_name": "worker_adapters.ts",
-      "norm_label": "createbuiltinworkercatalog()"
-    },
-    {
       "label": ".assignPublicId()",
       "file_type": "code",
       "source_file": "apps/api/app/models/agent_profile.ts",
@@ -10744,102 +10828,6 @@
       "community": 325,
       "community_name": "1793210500001_create_agent_profile_credentials_table.ts",
       "norm_label": "up()"
-    },
-    {
-      "label": ".provision()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.ts",
-      "source_location": "L26",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_agentprofilecredentialprovider_provision",
-      "community": 331,
-      "community_name": "CredentialSecretDestination",
-      "norm_label": ".provision()"
-    },
-    {
-      "label": ".read()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/neon/postgres_agent_profile_credential_reader.ts",
-      "source_location": "L6",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_neon_postgres_agent_profile_credential_reader_postgresagentprofilecredentialreader_read",
-      "community": 331,
-      "community_name": "CredentialSecretDestination",
-      "norm_label": ".read()"
-    },
-    {
-      "label": ".provision()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/api_connection/api_connection_credential_provider.ts",
-      "source_location": "L15",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_api_connection_api_connection_credential_provider_apiconnectioncredentialprovider_provision",
-      "community": 331,
-      "community_name": "CredentialSecretDestination",
-      "norm_label": ".provision()"
-    },
-    {
-      "label": ".provision()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/catalog/builtin_mock_credential_provider.ts",
-      "source_location": "L11",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_catalog_builtin_mock_credential_provider_builtinmockcredentialprovider_provision",
-      "community": 331,
-      "community_name": "CredentialSecretDestination",
-      "norm_label": ".provision()"
-    },
-    {
-      "label": ".revoke()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/catalog/builtin_mock_credential_provider.ts",
-      "source_location": "L21",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_catalog_builtin_mock_credential_provider_builtinmockcredentialprovider_revoke",
-      "community": 331,
-      "community_name": "CredentialSecretDestination",
-      "norm_label": ".revoke()"
-    },
-    {
-      "label": ".injectSecret()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.ts",
-      "source_location": "L13",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_credential_provider_credentialsecretdestination_injectsecret",
-      "community": 331,
-      "community_name": "CredentialSecretDestination",
-      "norm_label": ".injectsecret()"
-    },
-    {
-      "label": ".provision()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.ts",
-      "source_location": "L17",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_credential_provider_evaluationcredentialprovider_provision",
-      "community": 331,
-      "community_name": "CredentialSecretDestination",
-      "norm_label": ".provision()"
-    },
-    {
-      "label": ".provision()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/fake_credential_provider.ts",
-      "source_location": "L23",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_fake_credential_provider_fakecredentialprovider_provision",
-      "community": 331,
-      "community_name": "CredentialSecretDestination",
-      "norm_label": ".provision()"
     },
     {
       "label": "findAgentProfileOption()",
@@ -10986,30 +10974,6 @@
       "norm_label": ".list()"
     },
     {
-      "label": ".constructor()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
-      "source_location": "L91",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureagentharness_constructor",
-      "community": 352,
-      "community_name": "StaticFixtureAgentHarness",
-      "norm_label": ".constructor()"
-    },
-    {
-      "label": ".run()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
-      "source_location": "L96",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_static_evaluation_fixture_integration_test_staticfixtureagentharness_run",
-      "community": 352,
-      "community_name": "StaticFixtureAgentHarness",
-      "norm_label": ".run()"
-    },
-    {
       "label": "loadCredentialKeyring()",
       "file_type": "code",
       "source_file": "apps/api/app/services/credential_keyring.ts",
@@ -11104,18 +11068,6 @@
       "community": 356,
       "community_name": "sandbox_egress_gateway.ts",
       "norm_label": "fetch()"
-    },
-    {
-      "label": ".claimPendingRetryDispatches()",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.ts",
-      "source_location": "L772",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_postgresevaluationrunrepository_claimpendingretrydispatches",
-      "community": 36,
-      "community_name": "postgres_evaluation_run_repository.ts",
-      "norm_label": ".claimpendingretrydispatches()"
     },
     {
       "label": "pendingDispatch()",
@@ -11258,7 +11210,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_adapters_cloudflare_sandbox_workspace_path_normalizeworkspacepath",
       "community": 361,
-      "community_name": "ref_vitest",
+      "community_name": "evaluation_sandbox_durable_object.ts",
       "norm_label": "normalizeworkspacepath()"
     },
     {
@@ -11272,138 +11224,6 @@
       "community": 37,
       "community_name": "api_provider.ts",
       "norm_label": ".definepaginationmetadata()"
-    },
-    {
-      "label": "apiConnectionCredentialRef()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/credentials/api_connection_reference.ts",
-      "source_location": "L8",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_credentials_api_connection_reference_apiconnectioncredentialref",
-      "community": 41,
-      "community_name": "configuration_snapshot.ts",
-      "norm_label": "apiconnectioncredentialref()"
-    },
-    {
-      "label": "isApiConnectionReference()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/credentials/api_connection_reference.ts",
-      "source_location": "L15",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_credentials_api_connection_reference_isapiconnectionreference",
-      "community": 41,
-      "community_name": "configuration_snapshot.ts",
-      "norm_label": "isapiconnectionreference()"
-    },
-    {
-      "label": "addPinIssues()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
-      "source_location": "L120",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_evaluation_configuration_snapshot_addpinissues",
-      "community": 41,
-      "community_name": "configuration_snapshot.ts",
-      "norm_label": "addpinissues()"
-    },
-    {
-      "label": "findConnectionHeaderKeys()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
-      "source_location": "L142",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_evaluation_configuration_snapshot_findconnectionheaderkeys",
-      "community": 41,
-      "community_name": "configuration_snapshot.ts",
-      "norm_label": "findconnectionheaderkeys()"
-    },
-    {
-      "label": "isEvaluationConfigurationSnapshot()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
-      "source_location": "L323",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_evaluation_configuration_snapshot_isevaluationconfigurationsnapshot",
-      "community": 41,
-      "community_name": "configuration_snapshot.ts",
-      "norm_label": "isevaluationconfigurationsnapshot()"
-    },
-    {
-      "label": "normalizeEvaluationConfigurationSnapshot()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
-      "source_location": "L329",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_evaluation_configuration_snapshot_normalizeevaluationconfigurationsnapshot",
-      "community": 41,
-      "community_name": "configuration_snapshot.ts",
-      "norm_label": "normalizeevaluationconfigurationsnapshot()"
-    },
-    {
-      "label": "prefixIssues()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
-      "source_location": "L130",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_evaluation_configuration_snapshot_prefixissues",
-      "community": 41,
-      "community_name": "configuration_snapshot.ts",
-      "norm_label": "prefixissues()"
-    },
-    {
-      "label": "serializeEvaluationConfigurationSnapshot()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
-      "source_location": "L381",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_evaluation_configuration_snapshot_serializeevaluationconfigurationsnapshot",
-      "community": 41,
-      "community_name": "configuration_snapshot.ts",
-      "norm_label": "serializeevaluationconfigurationsnapshot()"
-    },
-    {
-      "label": "validateEnumArray()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
-      "source_location": "L99",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_evaluation_configuration_snapshot_validateenumarray",
-      "community": 41,
-      "community_name": "configuration_snapshot.ts",
-      "norm_label": "validateenumarray()"
-    },
-    {
-      "label": "validateEvaluationConfigurationSnapshot()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
-      "source_location": "L159",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_evaluation_configuration_snapshot_validateevaluationconfigurationsnapshot",
-      "community": 41,
-      "community_name": "configuration_snapshot.ts",
-      "norm_label": "validateevaluationconfigurationsnapshot()"
-    },
-    {
-      "label": "validateText()",
-      "file_type": "code",
-      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
-      "source_location": "L89",
-      "_callable": true,
-      "_origin": "ast",
-      "id": "packages_shared_src_evaluation_configuration_snapshot_validatetext",
-      "community": 41,
-      "community_name": "configuration_snapshot.ts",
-      "norm_label": "validatetext()"
     },
     {
       "label": "GraphifyPlugin()",
@@ -11706,6 +11526,114 @@
       "norm_label": ".handle()"
     },
     {
+      "label": "addPinIssues()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
+      "source_location": "L120",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_evaluation_configuration_snapshot_addpinissues",
+      "community": 53,
+      "community_name": "immutable_pins.ts",
+      "norm_label": "addpinissues()"
+    },
+    {
+      "label": "findConnectionHeaderKeys()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
+      "source_location": "L142",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_evaluation_configuration_snapshot_findconnectionheaderkeys",
+      "community": 53,
+      "community_name": "immutable_pins.ts",
+      "norm_label": "findconnectionheaderkeys()"
+    },
+    {
+      "label": "isEvaluationConfigurationSnapshot()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
+      "source_location": "L323",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_evaluation_configuration_snapshot_isevaluationconfigurationsnapshot",
+      "community": 53,
+      "community_name": "immutable_pins.ts",
+      "norm_label": "isevaluationconfigurationsnapshot()"
+    },
+    {
+      "label": "normalizeEvaluationConfigurationSnapshot()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
+      "source_location": "L329",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_evaluation_configuration_snapshot_normalizeevaluationconfigurationsnapshot",
+      "community": 53,
+      "community_name": "immutable_pins.ts",
+      "norm_label": "normalizeevaluationconfigurationsnapshot()"
+    },
+    {
+      "label": "prefixIssues()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
+      "source_location": "L130",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_evaluation_configuration_snapshot_prefixissues",
+      "community": 53,
+      "community_name": "immutable_pins.ts",
+      "norm_label": "prefixissues()"
+    },
+    {
+      "label": "serializeEvaluationConfigurationSnapshot()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
+      "source_location": "L381",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_evaluation_configuration_snapshot_serializeevaluationconfigurationsnapshot",
+      "community": 53,
+      "community_name": "immutable_pins.ts",
+      "norm_label": "serializeevaluationconfigurationsnapshot()"
+    },
+    {
+      "label": "validateEnumArray()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
+      "source_location": "L99",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_evaluation_configuration_snapshot_validateenumarray",
+      "community": 53,
+      "community_name": "immutable_pins.ts",
+      "norm_label": "validateenumarray()"
+    },
+    {
+      "label": "validateEvaluationConfigurationSnapshot()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
+      "source_location": "L159",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_evaluation_configuration_snapshot_validateevaluationconfigurationsnapshot",
+      "community": 53,
+      "community_name": "immutable_pins.ts",
+      "norm_label": "validateevaluationconfigurationsnapshot()"
+    },
+    {
+      "label": "validateText()",
+      "file_type": "code",
+      "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
+      "source_location": "L89",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "packages_shared_src_evaluation_configuration_snapshot_validatetext",
+      "community": 53,
+      "community_name": "immutable_pins.ts",
+      "norm_label": "validatetext()"
+    },
+    {
       "label": "pin()",
       "file_type": "code",
       "source_file": "packages/shared/src/fixtures/immutable_pins.ts",
@@ -11802,6 +11730,18 @@
       "norm_label": ".constructor()"
     },
     {
+      "label": ".ensureTrusted()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/sandbox_egress.ts",
+      "source_location": "L51",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_sandbox_egress_sandboxegress_ensuretrusted",
+      "community": 56,
+      "community_name": "SandboxCredentialStore",
+      "norm_label": ".ensuretrusted()"
+    },
+    {
       "label": ".forgetCertificate()",
       "file_type": "code",
       "source_file": "apps/worker/src/adapters/cloudflare/sandbox_egress.ts",
@@ -11824,6 +11764,18 @@
       "community": 56,
       "community_name": "SandboxCredentialStore",
       "norm_label": ".register()"
+    },
+    {
+      "label": "needsTrustedEgressCertificate()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/sandbox_startup_policy.ts",
+      "source_location": "L34",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_sandbox_startup_policy_needstrustedegresscertificate",
+      "community": 56,
+      "community_name": "SandboxCredentialStore",
+      "norm_label": "needstrustedegresscertificate()"
     },
     {
       "label": "NotFound()",
@@ -11884,6 +11836,18 @@
       "community": 67,
       "community_name": "run/index.ts",
       "norm_label": ".dispatch()"
+    },
+    {
+      "label": "runLogFields()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/run/log_fields.ts",
+      "source_location": "L7",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_run_log_fields_runlogfields",
+      "community": 67,
+      "community_name": "run/index.ts",
+      "norm_label": "runlogfields()"
     },
     {
       "label": "parseEvaluationRunQueueMessage()",
@@ -12760,6 +12724,66 @@
       "community": 70,
       "community_name": "connection.tsx",
       "norm_label": "apioverview()"
+    },
+    {
+      "label": "runHelloWorld()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/hello_world_run.integration.test.ts",
+      "source_location": "L52",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_hello_world_run_integration_test_runhelloworld",
+      "community": 72,
+      "community_name": "EvaluationRunExecutor",
+      "norm_label": "runhelloworld()"
+    },
+    {
+      "label": ".close()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/run/index.ts",
+      "source_location": "L117",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_run_index_evaluationrunexecutor_close",
+      "community": 72,
+      "community_name": "EvaluationRunExecutor",
+      "norm_label": ".close()"
+    },
+    {
+      "label": ".constructor()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/run/index.ts",
+      "source_location": "L103",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_run_index_evaluationrunexecutor_constructor",
+      "community": 72,
+      "community_name": "EvaluationRunExecutor",
+      "norm_label": ".constructor()"
+    },
+    {
+      "label": ".consume()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/run/index.ts",
+      "source_location": "L105",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_run_index_evaluationrunexecutor_consume",
+      "community": 72,
+      "community_name": "EvaluationRunExecutor",
+      "norm_label": ".consume()"
+    },
+    {
+      "label": ".recover()",
+      "file_type": "code",
+      "source_file": "apps/worker/src/run/index.ts",
+      "source_location": "L111",
+      "_callable": true,
+      "_origin": "ast",
+      "id": "apps_worker_src_run_index_evaluationrunexecutor_recover",
+      "community": 72,
+      "community_name": "EvaluationRunExecutor",
+      "norm_label": ".recover()"
     },
     {
       "label": ".create()",
@@ -13962,6 +13986,61 @@
       "norm_label": "login()"
     },
     {
+      "label": "credential_provider.test.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/credential_provider.test.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_credential_provider_test",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "credential_provider.test.ts"
+    },
+    {
+      "label": "environment",
+      "file_type": "code",
+      "source_file": "apps/worker/src/credential_provider.test.ts",
+      "source_location": "L17",
+      "_origin": "ast",
+      "id": "apps_worker_src_credential_provider_test_environment",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "environment"
+    },
+    {
+      "label": "plan",
+      "file_type": "code",
+      "source_file": "apps/worker/src/credential_provider.test.ts",
+      "source_location": "L19",
+      "_origin": "ast",
+      "id": "apps_worker_src_credential_provider_test_plan",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "plan"
+    },
+    {
+      "label": "preparedRun",
+      "file_type": "code",
+      "source_file": "apps/worker/src/credential_provider.test.ts",
+      "source_location": "L34",
+      "_origin": "ast",
+      "id": "apps_worker_src_credential_provider_test_preparedrun",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "preparedrun"
+    },
+    {
+      "label": "scope",
+      "file_type": "code",
+      "source_file": "apps/worker/src/credential_provider.test.ts",
+      "source_location": "L18",
+      "_origin": "ast",
+      "id": "apps_worker_src_credential_provider_test_scope",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "scope"
+    },
+    {
       "label": "credentialed_evaluation_fixture.integration.test.ts",
       "file_type": "code",
       "source_file": "apps/worker/src/credentialed_evaluation_fixture.integration.test.ts",
@@ -13969,7 +14048,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credentialed_evaluation_fixture_integration_test",
       "community": 0,
-      "community_name": "credentialed_evaluation_fixture.integration.test.ts",
+      "community_name": "InMemoryExecutionEnvironment",
       "norm_label": "credentialed_evaluation_fixture.integration.test.ts"
     },
     {
@@ -13980,7 +14059,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credentialed_evaluation_fixture_integration_test_credentialprovisioning",
       "community": 0,
-      "community_name": "credentialed_evaluation_fixture.integration.test.ts",
+      "community_name": "InMemoryExecutionEnvironment",
       "norm_label": "credentialprovisioning"
     },
     {
@@ -13991,7 +14070,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credentialed_evaluation_fixture_integration_test_environmentmanifest",
       "community": 0,
-      "community_name": "credentialed_evaluation_fixture.integration.test.ts",
+      "community_name": "InMemoryExecutionEnvironment",
       "norm_label": "environmentmanifest"
     },
     {
@@ -14002,7 +14081,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credentialed_evaluation_fixture_integration_test_expectedscope",
       "community": 0,
-      "community_name": "credentialed_evaluation_fixture.integration.test.ts",
+      "community_name": "InMemoryExecutionEnvironment",
       "norm_label": "expectedscope"
     },
     {
@@ -14013,7 +14092,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credentialed_evaluation_fixture_integration_test_fixturetime",
       "community": 0,
-      "community_name": "credentialed_evaluation_fixture.integration.test.ts",
+      "community_name": "InMemoryExecutionEnvironment",
       "norm_label": "fixturetime"
     },
     {
@@ -14024,7 +14103,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_credentialed_evaluation_fixture_integration_test_targetconfiguration",
       "community": 0,
-      "community_name": "credentialed_evaluation_fixture.integration.test.ts",
+      "community_name": "InMemoryExecutionEnvironment",
       "norm_label": "targetconfiguration"
     },
     {
@@ -14035,8 +14114,85 @@
       "_origin": "ast",
       "id": "apps_worker_src_credentialed_evaluation_fixture_integration_test_taskdefinition",
       "community": 0,
-      "community_name": "credentialed_evaluation_fixture.integration.test.ts",
+      "community_name": "InMemoryExecutionEnvironment",
       "norm_label": "taskdefinition"
+    },
+    {
+      "label": "static_evaluation_fixture.integration.test.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "static_evaluation_fixture.integration.test.ts"
+    },
+    {
+      "label": "environmentManifest",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L73",
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_environmentmanifest",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "environmentmanifest"
+    },
+    {
+      "label": "fixtureRepositoryPath",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L23",
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_fixturerepositorypath",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "fixturerepositorypath"
+    },
+    {
+      "label": "targetConfiguration",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L40",
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_targetconfiguration",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "targetconfiguration"
+    },
+    {
+      "label": "taskDefinition",
+      "file_type": "code",
+      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_location": "L57",
+      "_origin": "ast",
+      "id": "apps_worker_src_static_evaluation_fixture_integration_test_taskdefinition",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "taskdefinition"
+    },
+    {
+      "label": "in_memory_execution_environment.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_in_memory_execution_environment",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "in_memory_execution_environment.ts"
+    },
+    {
+      "label": "defaultExecResult",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
+      "source_location": "L28",
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_in_memory_execution_environment_defaultexecresult",
+      "community": 0,
+      "community_name": "InMemoryExecutionEnvironment",
+      "norm_label": "defaultexecresult"
     },
     {
       "label": "1. What we are building",
@@ -14556,15 +14712,15 @@
       "norm_label": "devdependencies"
     },
     {
-      "label": "@adonisjs/assembler",
+      "label": "@adonisjs/prettier-config",
       "file_type": "code",
       "source_file": "apps/api/package.json",
-      "source_location": "L42",
+      "source_location": "L44",
       "_origin": "ast",
-      "id": "apps_api_package_devdependencies_adonisjs_assembler",
+      "id": "apps_api_package_devdependencies_adonisjs_prettier_config",
       "community": 103,
       "community_name": "devDependencies",
-      "norm_label": "@adonisjs/assembler"
+      "norm_label": "@adonisjs/prettier-config"
     },
     {
       "label": "@adonisjs/tsconfig",
@@ -14589,15 +14745,15 @@
       "norm_label": "@types/react"
     },
     {
-      "label": "@adonisjs/assembler",
+      "label": "@adonisjs/prettier-config",
       "file_type": "concept",
       "source_file": "apps/api/package.json",
-      "source_location": "L42",
+      "source_location": "L44",
       "_origin": "ast",
-      "id": "adonisjs_assembler",
+      "id": "adonisjs_prettier_config",
       "community": 103,
       "community_name": "devDependencies",
-      "norm_label": "@adonisjs/assembler"
+      "norm_label": "@adonisjs/prettier-config"
     },
     {
       "label": "@adonisjs/tsconfig",
@@ -15489,17 +15645,6 @@
       "community": 115,
       "community_name": "status/evaluation_status.ts",
       "norm_label": "artifact_reference.ts"
-    },
-    {
-      "label": "guards.ts",
-      "file_type": "code",
-      "source_file": "packages/shared/src/common/guards.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "packages_shared_src_common_guards",
-      "community": 115,
-      "community_name": "status/evaluation_status.ts",
-      "norm_label": "guards.ts"
     },
     {
       "label": "json.ts",
@@ -18406,6 +18551,17 @@
       "norm_label": "taskdefinition"
     },
     {
+      "label": "fake_api_connection_resolver.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/testing/fake_api_connection_resolver.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_testing_fake_api_connection_resolver",
+      "community": 148,
+      "community_name": "orchestrator.test.ts",
+      "norm_label": "fake_api_connection_resolver.ts"
+    },
+    {
       "label": "fakeApiConnection",
       "file_type": "code",
       "source_file": "apps/worker/src/testing/fake_api_connection_resolver.ts",
@@ -18415,28 +18571,6 @@
       "community": 148,
       "community_name": "orchestrator.test.ts",
       "norm_label": "fakeapiconnection"
-    },
-    {
-      "label": "in_memory_execution_environment.ts",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_in_memory_execution_environment",
-      "community": 148,
-      "community_name": "orchestrator.test.ts",
-      "norm_label": "in_memory_execution_environment.ts"
-    },
-    {
-      "label": "defaultExecResult",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/in_memory_execution_environment.ts",
-      "source_location": "L28",
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_in_memory_execution_environment_defaultexecresult",
-      "community": 148,
-      "community_name": "orchestrator.test.ts",
-      "norm_label": "defaultexecresult"
     },
     {
       "label": "features/README.md",
@@ -22861,17 +22995,6 @@
       "norm_label": "lease_renewal.test.ts"
     },
     {
-      "label": "log_fields.ts",
-      "file_type": "code",
-      "source_file": "apps/worker/src/run/log_fields.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_worker_src_run_log_fields",
-      "community": 187,
-      "community_name": "orchestrator.ts",
-      "norm_label": "log_fields.ts"
-    },
-    {
       "label": "orchestrator.ts",
       "file_type": "code",
       "source_file": "apps/worker/src/run/orchestrator.ts",
@@ -22936,6 +23059,72 @@
       "community": 187,
       "community_name": "orchestrator.ts",
       "norm_label": "runattempt"
+    },
+    {
+      "label": "valid_contracts.ts",
+      "file_type": "code",
+      "source_file": "packages/shared/src/fixtures/valid_contracts.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "packages_shared_src_fixtures_valid_contracts",
+      "community": 188,
+      "community_name": "evaluation_task_definition.ts",
+      "norm_label": "valid_contracts.ts"
+    },
+    {
+      "label": "validCredentialProvisioning",
+      "file_type": "code",
+      "source_file": "packages/shared/src/fixtures/valid_contracts.ts",
+      "source_location": "L71",
+      "_origin": "ast",
+      "id": "packages_shared_src_fixtures_valid_contracts_validcredentialprovisioning",
+      "community": 188,
+      "community_name": "evaluation_task_definition.ts",
+      "norm_label": "validcredentialprovisioning"
+    },
+    {
+      "label": "validObservedEvidence",
+      "file_type": "code",
+      "source_file": "packages/shared/src/fixtures/valid_contracts.ts",
+      "source_location": "L35",
+      "_origin": "ast",
+      "id": "packages_shared_src_fixtures_valid_contracts_validobservedevidence",
+      "community": 188,
+      "community_name": "evaluation_task_definition.ts",
+      "norm_label": "validobservedevidence"
+    },
+    {
+      "label": "validPin",
+      "file_type": "code",
+      "source_file": "packages/shared/src/fixtures/valid_contracts.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "packages_shared_src_fixtures_valid_contracts_validpin",
+      "community": 188,
+      "community_name": "evaluation_task_definition.ts",
+      "norm_label": "validpin"
+    },
+    {
+      "label": "validTargetConfiguration",
+      "file_type": "code",
+      "source_file": "packages/shared/src/fixtures/valid_contracts.ts",
+      "source_location": "L9",
+      "_origin": "ast",
+      "id": "packages_shared_src_fixtures_valid_contracts_validtargetconfiguration",
+      "community": 188,
+      "community_name": "evaluation_task_definition.ts",
+      "norm_label": "validtargetconfiguration"
+    },
+    {
+      "label": "validTaskDefinition",
+      "file_type": "code",
+      "source_file": "packages/shared/src/fixtures/valid_contracts.ts",
+      "source_location": "L52",
+      "_origin": "ast",
+      "id": "packages_shared_src_fixtures_valid_contracts_validtaskdefinition",
+      "community": 188,
+      "community_name": "evaluation_task_definition.ts",
+      "norm_label": "validtaskdefinition"
     },
     {
       "label": "immutable_version_pin.ts",
@@ -23013,6 +23202,17 @@
       "community": 189,
       "community_name": "api_connection_service.ts",
       "norm_label": "nonterminalrunstatuses"
+    },
+    {
+      "label": "guards.ts",
+      "file_type": "code",
+      "source_file": "packages/shared/src/common/guards.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "packages_shared_src_common_guards",
+      "community": 19,
+      "community_name": "evaluation_credential_provisioning.ts",
+      "norm_label": "guards.ts"
     },
     {
       "label": "evaluation_credential_provisioning.ts",
@@ -23409,17 +23609,6 @@
       "community": 199,
       "community_name": "hello_world_sandbox_run.ts",
       "norm_label": "message"
-    },
-    {
-      "label": "fake_api_connection_resolver.ts",
-      "file_type": "code",
-      "source_file": "apps/worker/src/testing/fake_api_connection_resolver.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_worker_src_testing_fake_api_connection_resolver",
-      "community": 199,
-      "community_name": "hello_world_sandbox_run.ts",
-      "norm_label": "fake_api_connection_resolver.ts"
     },
     {
       "label": "fake_credential_provider.ts",
@@ -25811,6 +26000,28 @@
       "norm_label": "eslint"
     },
     {
+      "label": "postgres_evaluation_run_repository.integration.test.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test",
+      "community": 258,
+      "community_name": "ref_vitest",
+      "norm_label": "postgres_evaluation_run_repository.integration.test.ts"
+    },
+    {
+      "label": "runIntegrationTest",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
+      "source_location": "L12",
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_runintegrationtest",
+      "community": 258,
+      "community_name": "ref_vitest",
+      "norm_label": "runintegrationtest"
+    },
+    {
       "label": "postgres_evaluation_run_repository.test.ts",
       "file_type": "code",
       "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.test.ts",
@@ -25818,7 +26029,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_test",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "postgres_evaluation_run_repository.test.ts"
     },
     {
@@ -25829,7 +26040,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_test_message",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "message"
     },
     {
@@ -25840,7 +26051,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_test_postgres",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "postgres"
     },
     {
@@ -25851,7 +26062,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_catalog_builtin_catalog_integration_test",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "builtin_catalog.integration.test.ts"
     },
     {
@@ -25862,7 +26073,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_catalog_builtin_catalog_integration_test_codexstdout",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "codexstdout"
     },
     {
@@ -25873,7 +26084,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_run_evaluation_run_executor_test",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "evaluation_run_executor.test.ts"
     },
     {
@@ -25884,7 +26095,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_run_evaluation_run_executor_test_claim",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "claim"
     },
     {
@@ -25895,7 +26106,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_run_evaluation_run_executor_test_completedresult",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "completedresult"
     },
     {
@@ -25906,7 +26117,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_run_evaluation_run_executor_test_message",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "message"
     },
     {
@@ -25917,7 +26128,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_testing_effect_log_capture",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "effect_log_capture.ts"
     },
     {
@@ -25928,7 +26139,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_testing_valid_configuration_snapshot",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "valid_configuration_snapshot.ts"
     },
     {
@@ -25939,8 +26150,19 @@
       "_origin": "ast",
       "id": "apps_worker_src_testing_valid_configuration_snapshot_validconfigurationsnapshot",
       "community": 258,
-      "community_name": "builtin_catalog.integration.test.ts",
+      "community_name": "ref_vitest",
       "norm_label": "validconfigurationsnapshot"
+    },
+    {
+      "label": "shared/src/index.test.ts",
+      "file_type": "code",
+      "source_file": "packages/shared/src/index.test.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "packages_shared_src_index_test",
+      "community": 258,
+      "community_name": "ref_vitest",
+      "norm_label": "shared/src/index.test.ts"
     },
     {
       "label": "api_connection_race.spec.ts",
@@ -26449,6 +26671,72 @@
       "norm_label": "youch"
     },
     {
+      "label": "agent_profile_credential_provider.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "agent_profile_credential_provider.ts"
+    },
+    {
+      "label": "agent_profile_credential_provider.test.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.test.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_test",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "agent_profile_credential_provider.test.ts"
+    },
+    {
+      "label": "encryption",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.test.ts",
+      "source_location": "L15",
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_test_encryption",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "encryption"
+    },
+    {
+      "label": "key",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.test.ts",
+      "source_location": "L14",
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_test_key",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "key"
+    },
+    {
+      "label": "worker_adapters.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/cloudflare/worker_adapters.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_cloudflare_worker_adapters",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "worker_adapters.ts"
+    },
+    {
+      "label": "postgres_agent_profile_credential_reader.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/adapters/neon/postgres_agent_profile_credential_reader.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_adapters_neon_postgres_agent_profile_credential_reader",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "postgres_agent_profile_credential_reader.ts"
+    },
+    {
       "label": "api_connection_credential_provider.ts",
       "file_type": "code",
       "source_file": "apps/worker/src/api_connection/api_connection_credential_provider.ts",
@@ -26456,7 +26744,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_api_connection_api_connection_credential_provider",
       "community": 277,
-      "community_name": "EvaluationCredentialProvider",
+      "community_name": "worker_adapters.ts",
       "norm_label": "api_connection_credential_provider.ts"
     },
     {
@@ -26467,7 +26755,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_api_connection_api_connection_credential_provider_test",
       "community": 277,
-      "community_name": "EvaluationCredentialProvider",
+      "community_name": "worker_adapters.ts",
       "norm_label": "api_connection_credential_provider.test.ts"
     },
     {
@@ -26478,8 +26766,41 @@
       "_origin": "ast",
       "id": "apps_worker_src_api_connection_api_connection_credential_provider_test_resolved",
       "community": 277,
-      "community_name": "EvaluationCredentialProvider",
+      "community_name": "worker_adapters.ts",
       "norm_label": "resolved"
+    },
+    {
+      "label": "builtin_mock_credential_provider.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/catalog/builtin_mock_credential_provider.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_catalog_builtin_mock_credential_provider",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "builtin_mock_credential_provider.ts"
+    },
+    {
+      "label": "builtinMockCredentialValue",
+      "file_type": "code",
+      "source_file": "apps/worker/src/catalog/builtin_mock_credential_provider.ts",
+      "source_location": "L8",
+      "_origin": "ast",
+      "id": "apps_worker_src_catalog_builtin_mock_credential_provider_builtinmockcredentialvalue",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "builtinmockcredentialvalue"
+    },
+    {
+      "label": "credential_provider.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/credential_provider.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_credential_provider",
+      "community": 277,
+      "community_name": "worker_adapters.ts",
+      "norm_label": "credential_provider.ts"
     },
     {
       "label": "summary_window.ts",
@@ -26878,70 +27199,26 @@
       "norm_label": "reflect-metadata"
     },
     {
-      "label": "credential_provider.ts",
+      "label": "api_connection_reference.ts",
       "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.ts",
+      "source_file": "packages/shared/src/credentials/api_connection_reference.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "apps_worker_src_credential_provider",
+      "id": "packages_shared_src_credentials_api_connection_reference",
       "community": 292,
-      "community_name": "credential_provider.ts",
-      "norm_label": "credential_provider.ts"
+      "community_name": "api_connection_reference.ts",
+      "norm_label": "api_connection_reference.ts"
     },
     {
-      "label": "credential_provider.test.ts",
+      "label": "api_connection_reference.test.ts",
       "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.test.ts",
+      "source_file": "packages/shared/src/credentials/api_connection_reference.test.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "apps_worker_src_credential_provider_test",
+      "id": "packages_shared_src_credentials_api_connection_reference_test",
       "community": 292,
-      "community_name": "credential_provider.ts",
-      "norm_label": "credential_provider.test.ts"
-    },
-    {
-      "label": "environment",
-      "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L17",
-      "_origin": "ast",
-      "id": "apps_worker_src_credential_provider_test_environment",
-      "community": 292,
-      "community_name": "credential_provider.ts",
-      "norm_label": "environment"
-    },
-    {
-      "label": "plan",
-      "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L19",
-      "_origin": "ast",
-      "id": "apps_worker_src_credential_provider_test_plan",
-      "community": 292,
-      "community_name": "credential_provider.ts",
-      "norm_label": "plan"
-    },
-    {
-      "label": "preparedRun",
-      "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L34",
-      "_origin": "ast",
-      "id": "apps_worker_src_credential_provider_test_preparedrun",
-      "community": 292,
-      "community_name": "credential_provider.ts",
-      "norm_label": "preparedrun"
-    },
-    {
-      "label": "scope",
-      "file_type": "code",
-      "source_file": "apps/worker/src/credential_provider.test.ts",
-      "source_location": "L18",
-      "_origin": "ast",
-      "id": "apps_worker_src_credential_provider_test_scope",
-      "community": 292,
-      "community_name": "credential_provider.ts",
-      "norm_label": "scope"
+      "community_name": "api_connection_reference.ts",
+      "norm_label": "api_connection_reference.test.ts"
     },
     {
       "label": "Client must reconnect",
@@ -27063,28 +27340,6 @@
       "community": 296,
       "community_name": "log_capture.ts",
       "norm_label": "levels"
-    },
-    {
-      "label": "postgres_evaluation_run_repository.integration.test.ts",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test",
-      "community": 297,
-      "community_name": "PostgresEvaluationRunRepository",
-      "norm_label": "postgres_evaluation_run_repository.integration.test.ts"
-    },
-    {
-      "label": "runIntegrationTest",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/neon/postgres_evaluation_run_repository.integration.test.ts",
-      "source_location": "L12",
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_neon_postgres_evaluation_run_repository_integration_test_runintegrationtest",
-      "community": 297,
-      "community_name": "PostgresEvaluationRunRepository",
-      "norm_label": "runintegrationtest"
     },
     {
       "label": "api_summary_service.ts",
@@ -27824,59 +28079,15 @@
       "norm_label": "agent_profiles_controller.ts"
     },
     {
-      "label": "static_evaluation_fixture.integration.test.ts",
+      "label": "1794000000003_add_api_connection_ref_to_evaluations.ts",
       "file_type": "code",
-      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
+      "source_file": "apps/api/database/migrations/1794000000003_add_api_connection_ref_to_evaluations.ts",
       "source_location": "L1",
       "_origin": "ast",
-      "id": "apps_worker_src_static_evaluation_fixture_integration_test",
+      "id": "apps_api_database_migrations_1794000000003_add_api_connection_ref_to_evaluations",
       "community": 309,
-      "community_name": "static_evaluation_fixture.integration.test.ts",
-      "norm_label": "static_evaluation_fixture.integration.test.ts"
-    },
-    {
-      "label": "environmentManifest",
-      "file_type": "code",
-      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
-      "source_location": "L73",
-      "_origin": "ast",
-      "id": "apps_worker_src_static_evaluation_fixture_integration_test_environmentmanifest",
-      "community": 309,
-      "community_name": "static_evaluation_fixture.integration.test.ts",
-      "norm_label": "environmentmanifest"
-    },
-    {
-      "label": "fixtureRepositoryPath",
-      "file_type": "code",
-      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
-      "source_location": "L23",
-      "_origin": "ast",
-      "id": "apps_worker_src_static_evaluation_fixture_integration_test_fixturerepositorypath",
-      "community": 309,
-      "community_name": "static_evaluation_fixture.integration.test.ts",
-      "norm_label": "fixturerepositorypath"
-    },
-    {
-      "label": "targetConfiguration",
-      "file_type": "code",
-      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
-      "source_location": "L40",
-      "_origin": "ast",
-      "id": "apps_worker_src_static_evaluation_fixture_integration_test_targetconfiguration",
-      "community": 309,
-      "community_name": "static_evaluation_fixture.integration.test.ts",
-      "norm_label": "targetconfiguration"
-    },
-    {
-      "label": "taskDefinition",
-      "file_type": "code",
-      "source_file": "apps/worker/src/static_evaluation_fixture.integration.test.ts",
-      "source_location": "L57",
-      "_origin": "ast",
-      "id": "apps_worker_src_static_evaluation_fixture_integration_test_taskdefinition",
-      "community": 309,
-      "community_name": "static_evaluation_fixture.integration.test.ts",
-      "norm_label": "taskdefinition"
+      "community_name": "1794000000003_add_api_connection_ref_to_evaluations.ts",
+      "norm_label": "1794000000003_add_api_connection_ref_to_evaluations.ts"
     },
     {
       "label": "execution/tsconfig.json",
@@ -28075,6 +28286,28 @@
       "community": 311,
       "community_name": "review.md",
       "norm_label": "review.md"
+    },
+    {
+      "label": "@adonisjs/assembler",
+      "file_type": "code",
+      "source_file": "apps/api/package.json",
+      "source_location": "L42",
+      "_origin": "ast",
+      "id": "apps_api_package_devdependencies_adonisjs_assembler",
+      "community": 312,
+      "community_name": "@adonisjs/assembler",
+      "norm_label": "@adonisjs/assembler"
+    },
+    {
+      "label": "@adonisjs/assembler",
+      "file_type": "concept",
+      "source_file": "apps/api/package.json",
+      "source_location": "L42",
+      "_origin": "ast",
+      "id": "adonisjs_assembler",
+      "community": 312,
+      "community_name": "@adonisjs/assembler",
+      "norm_label": "@adonisjs/assembler"
     },
     {
       "label": "credential-crypto/src/index.ts",
@@ -28460,72 +28693,6 @@
       "community": 318,
       "community_name": "agent_profiles.spec.ts",
       "norm_label": "tokens"
-    },
-    {
-      "label": "agent_profile_credential_provider.ts",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider",
-      "community": 319,
-      "community_name": "worker_adapters.ts",
-      "norm_label": "agent_profile_credential_provider.ts"
-    },
-    {
-      "label": "agent_profile_credential_provider.test.ts",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.test.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_test",
-      "community": 319,
-      "community_name": "worker_adapters.ts",
-      "norm_label": "agent_profile_credential_provider.test.ts"
-    },
-    {
-      "label": "encryption",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.test.ts",
-      "source_location": "L15",
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_test_encryption",
-      "community": 319,
-      "community_name": "worker_adapters.ts",
-      "norm_label": "encryption"
-    },
-    {
-      "label": "key",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/agent_profile_credential_provider.test.ts",
-      "source_location": "L14",
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_agent_profile_credential_provider_test_key",
-      "community": 319,
-      "community_name": "worker_adapters.ts",
-      "norm_label": "key"
-    },
-    {
-      "label": "worker_adapters.ts",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/cloudflare/worker_adapters.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_cloudflare_worker_adapters",
-      "community": 319,
-      "community_name": "worker_adapters.ts",
-      "norm_label": "worker_adapters.ts"
-    },
-    {
-      "label": "postgres_agent_profile_credential_reader.ts",
-      "file_type": "code",
-      "source_file": "apps/worker/src/adapters/neon/postgres_agent_profile_credential_reader.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_worker_src_adapters_neon_postgres_agent_profile_credential_reader",
-      "community": 319,
-      "community_name": "worker_adapters.ts",
-      "norm_label": "postgres_agent_profile_credential_reader.ts"
     },
     {
       "label": "graders/tsconfig.json",
@@ -29087,28 +29254,6 @@
       "community": 330,
       "community_name": "axios",
       "norm_label": "axios"
-    },
-    {
-      "label": "builtin_mock_credential_provider.ts",
-      "file_type": "code",
-      "source_file": "apps/worker/src/catalog/builtin_mock_credential_provider.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "apps_worker_src_catalog_builtin_mock_credential_provider",
-      "community": 331,
-      "community_name": "CredentialSecretDestination",
-      "norm_label": "builtin_mock_credential_provider.ts"
-    },
-    {
-      "label": "builtinMockCredentialValue",
-      "file_type": "code",
-      "source_file": "apps/worker/src/catalog/builtin_mock_credential_provider.ts",
-      "source_location": "L8",
-      "_origin": "ast",
-      "id": "apps_worker_src_catalog_builtin_mock_credential_provider_builtinmockcredentialvalue",
-      "community": 331,
-      "community_name": "CredentialSecretDestination",
-      "norm_label": "builtinmockcredentialvalue"
     },
     {
       "label": "luxon",
@@ -29855,7 +30000,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_test",
       "community": 361,
-      "community_name": "ref_vitest",
+      "community_name": "evaluation_sandbox_durable_object.ts",
       "norm_label": "cloudflare_execution_environment.test.ts"
     },
     {
@@ -29866,7 +30011,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_adapters_cloudflare_cloudflare_execution_environment_test_gatewaytarget",
       "community": 361,
-      "community_name": "ref_vitest",
+      "community_name": "evaluation_sandbox_durable_object.ts",
       "norm_label": "gatewaytarget"
     },
     {
@@ -29877,7 +30022,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_adapters_cloudflare_evaluation_sandbox_durable_object",
       "community": 361,
-      "community_name": "ref_vitest",
+      "community_name": "evaluation_sandbox_durable_object.ts",
       "norm_label": "evaluation_sandbox_durable_object.ts"
     },
     {
@@ -29888,7 +30033,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_adapters_cloudflare_sandbox_workspace_path",
       "community": 361,
-      "community_name": "ref_vitest",
+      "community_name": "evaluation_sandbox_durable_object.ts",
       "norm_label": "sandbox_workspace_path.ts"
     },
     {
@@ -29899,7 +30044,7 @@
       "_origin": "ast",
       "id": "apps_worker_src_adapters_cloudflare_sandbox_workspace_path_test",
       "community": 361,
-      "community_name": "ref_vitest",
+      "community_name": "evaluation_sandbox_durable_object.ts",
       "norm_label": "sandbox_workspace_path.test.ts"
     },
     {
@@ -29910,19 +30055,8 @@
       "_origin": "ast",
       "id": "apps_worker_src_adapters_cloudflare_sandbox_workspace_path_workspace",
       "community": 361,
-      "community_name": "ref_vitest",
+      "community_name": "evaluation_sandbox_durable_object.ts",
       "norm_label": "workspace"
-    },
-    {
-      "label": "shared/src/index.test.ts",
-      "file_type": "code",
-      "source_file": "packages/shared/src/index.test.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "packages_shared_src_index_test",
-      "community": 361,
-      "community_name": "ref_vitest",
-      "norm_label": "shared/src/index.test.ts"
     },
     {
       "label": "api_provider.ts",
@@ -30563,28 +30697,6 @@
       "norm_label": "webhooktriggers"
     },
     {
-      "label": "api_connection_reference.ts",
-      "file_type": "code",
-      "source_file": "packages/shared/src/credentials/api_connection_reference.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "packages_shared_src_credentials_api_connection_reference",
-      "community": 41,
-      "community_name": "configuration_snapshot.ts",
-      "norm_label": "api_connection_reference.ts"
-    },
-    {
-      "label": "api_connection_reference.test.ts",
-      "file_type": "code",
-      "source_file": "packages/shared/src/credentials/api_connection_reference.test.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "packages_shared_src_credentials_api_connection_reference_test",
-      "community": 41,
-      "community_name": "configuration_snapshot.ts",
-      "norm_label": "api_connection_reference.test.ts"
-    },
-    {
       "label": "configuration_snapshot.ts",
       "file_type": "code",
       "source_file": "packages/shared/src/evaluation/configuration_snapshot.ts",
@@ -30594,17 +30706,6 @@
       "community": 41,
       "community_name": "configuration_snapshot.ts",
       "norm_label": "configuration_snapshot.ts"
-    },
-    {
-      "label": "configuration_snapshot.test.ts",
-      "file_type": "code",
-      "source_file": "packages/shared/src/evaluation/configuration_snapshot.test.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "packages_shared_src_evaluation_configuration_snapshot_test",
-      "community": 41,
-      "community_name": "configuration_snapshot.ts",
-      "norm_label": "configuration_snapshot.test.ts"
     },
     {
       "label": "graphify.js",
@@ -31399,6 +31500,17 @@
       "norm_label": "silent_auth_middleware.ts"
     },
     {
+      "label": "configuration_snapshot.test.ts",
+      "file_type": "code",
+      "source_file": "packages/shared/src/evaluation/configuration_snapshot.test.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "packages_shared_src_evaluation_configuration_snapshot_test",
+      "community": 53,
+      "community_name": "immutable_pins.ts",
+      "norm_label": "configuration_snapshot.test.ts"
+    },
+    {
       "label": "immutable_pins.ts",
       "file_type": "code",
       "source_file": "packages/shared/src/fixtures/immutable_pins.ts",
@@ -31463,72 +31575,6 @@
       "community": 53,
       "community_name": "immutable_pins.ts",
       "norm_label": "observedonlyfixture"
-    },
-    {
-      "label": "valid_contracts.ts",
-      "file_type": "code",
-      "source_file": "packages/shared/src/fixtures/valid_contracts.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "packages_shared_src_fixtures_valid_contracts",
-      "community": 53,
-      "community_name": "immutable_pins.ts",
-      "norm_label": "valid_contracts.ts"
-    },
-    {
-      "label": "validCredentialProvisioning",
-      "file_type": "code",
-      "source_file": "packages/shared/src/fixtures/valid_contracts.ts",
-      "source_location": "L71",
-      "_origin": "ast",
-      "id": "packages_shared_src_fixtures_valid_contracts_validcredentialprovisioning",
-      "community": 53,
-      "community_name": "immutable_pins.ts",
-      "norm_label": "validcredentialprovisioning"
-    },
-    {
-      "label": "validObservedEvidence",
-      "file_type": "code",
-      "source_file": "packages/shared/src/fixtures/valid_contracts.ts",
-      "source_location": "L35",
-      "_origin": "ast",
-      "id": "packages_shared_src_fixtures_valid_contracts_validobservedevidence",
-      "community": 53,
-      "community_name": "immutable_pins.ts",
-      "norm_label": "validobservedevidence"
-    },
-    {
-      "label": "validPin",
-      "file_type": "code",
-      "source_file": "packages/shared/src/fixtures/valid_contracts.ts",
-      "source_location": "L1",
-      "_origin": "ast",
-      "id": "packages_shared_src_fixtures_valid_contracts_validpin",
-      "community": 53,
-      "community_name": "immutable_pins.ts",
-      "norm_label": "validpin"
-    },
-    {
-      "label": "validTargetConfiguration",
-      "file_type": "code",
-      "source_file": "packages/shared/src/fixtures/valid_contracts.ts",
-      "source_location": "L9",
-      "_origin": "ast",
-      "id": "packages_shared_src_fixtures_valid_contracts_validtargetconfiguration",
-      "community": 53,
-      "community_name": "immutable_pins.ts",
-      "norm_label": "validtargetconfiguration"
-    },
-    {
-      "label": "validTaskDefinition",
-      "file_type": "code",
-      "source_file": "packages/shared/src/fixtures/valid_contracts.ts",
-      "source_location": "L52",
-      "_origin": "ast",
-      "id": "packages_shared_src_fixtures_valid_contracts_validtaskdefinition",
-      "community": 53,
-      "community_name": "immutable_pins.ts",
-      "norm_label": "validtaskdefinition"
     },
     {
       "label": "shield.ts",
@@ -32807,6 +32853,17 @@
       "norm_label": "consume"
     },
     {
+      "label": "log_fields.ts",
+      "file_type": "code",
+      "source_file": "apps/worker/src/run/log_fields.ts",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "apps_worker_src_run_log_fields",
+      "community": 67,
+      "community_name": "run/index.ts",
+      "norm_label": "log_fields.ts"
+    },
+    {
       "label": "message_parser.ts",
       "file_type": "code",
       "source_file": "apps/worker/src/run/message_parser.ts",
@@ -33575,28 +33632,6 @@
       "community": 70,
       "community_name": "connection.tsx",
       "norm_label": "show.tsx"
-    },
-    {
-      "label": "@adonisjs/prettier-config",
-      "file_type": "code",
-      "source_file": "apps/api/package.json",
-      "source_location": "L44",
-      "_origin": "ast",
-      "id": "apps_api_package_devdependencies_adonisjs_prettier_config",
-      "community": 72,
-      "community_name": "@adonisjs/prettier-config",
-      "norm_label": "@adonisjs/prettier-config"
-    },
-    {
-      "label": "@adonisjs/prettier-config",
-      "file_type": "concept",
-      "source_file": "apps/api/package.json",
-      "source_location": "L44",
-      "_origin": "ast",
-      "id": "adonisjs_prettier_config",
-      "community": 72,
-      "community_name": "@adonisjs/prettier-config",
-      "norm_label": "@adonisjs/prettier-config"
     },
     {
       "label": "local-dev-runbook.md",
@@ -37010,6 +37045,18 @@
       "id": "packages_shared_dist_src_index_evaluationareaid"
     },
     {
+      "label": "ref_vitest",
+      "community": 258,
+      "community_name": "ref_vitest",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "ref_vitest",
+      "source_file": "",
+      "type": "external",
+      "_origin": "semantic",
+      "id": "ref_vitest"
+    },
+    {
       "label": "apps_api_inertia_css_dashboard",
       "community": 27,
       "community_name": "api_connection_form.tsx",
@@ -37020,18 +37067,6 @@
       "type": "external",
       "_origin": "semantic",
       "id": "apps_api_inertia_css_dashboard"
-    },
-    {
-      "label": "ref_vitest",
-      "community": 361,
-      "community_name": "ref_vitest",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "ref_vitest",
-      "source_file": "",
-      "type": "external",
-      "_origin": "semantic",
-      "id": "ref_vitest"
     },
     {
       "label": "ref_eslint_js",
@@ -64265,6 +64300,28 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "apps/api/database/migrations/1794000000003_add_api_connection_ref_to_evaluations.ts",
+      "source_location": "L20",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_api_database_migrations_1794000000003_add_api_connection_ref_to_evaluations",
+      "target": "apps_api_database_migrations_1794000000003_add_api_connection_ref_to_evaluations_down",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "apps/api/database/migrations/1794000000003_add_api_connection_ref_to_evaluations.ts",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "apps_api_database_migrations_1794000000003_add_api_connection_ref_to_evaluations",
+      "target": "apps_api_database_migrations_1794000000003_add_api_connection_ref_to_evaluations_up",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "apps/api/database/schema.ts",
       "source_location": "L10",
       "weight": 1.0,
@@ -87943,5 +88000,5 @@
       "source_file": "docs/evaluation-api-architecture-review.html"
     }
   ],
-  "built_at_commit": "37ce35f417c16812ff24b7706507accb2f740bb2"
+  "built_at_commit": "6f81eeedf05c76e827f0038bb2243ccf3bcfdc0e"
 }
