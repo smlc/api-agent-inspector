@@ -2,7 +2,7 @@
 
 > AUTO-GENERATED from `feature-map.json` by `node .opencode/skill/self-verification/scripts/feature-map.mjs render`. Do not edit by hand.
 
-Canonical map: `feature-map.json` · routes: 23 · features: 11
+Canonical map: `feature-map.json` · routes: 24 · features: 11
 
 ## Routes
 
@@ -25,6 +25,7 @@ Canonical map: `feature-map.json` · routes: 23 · features: 11
 | `dashboard.evaluations.new` | GET | `/dashboard/evaluations/new` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx` | yes | Evaluation setup form: choose agents, test areas, configuration, and scenario. Redirects to overview if the tenant has no API. |
 | `api.v1.evaluations.store` | POST | `/api/v1/evaluations` | — | yes | Programmatic evaluation creation for the current tenant. Returns 202 after the Dispatch Worker accepts the dispatch, with serialized evaluation + runs; 422 with field errors; 502 when the Dispatch Worker is unreachable. |
 | `dashboard.agents` | GET, POST | `/dashboard/agents` | `apps/api/inertia/pages/dashboard/agents/index.tsx` | yes | List the current tenant's saved agent profiles and their connection readiness; POST creates a profile after provider verification. |
+| `dashboard.agents.models` | GET | `/dashboard/agents/models` | — | yes | Return the latest flagship catalog per provider from OpenRouter discovery with a 10-minute global cache. No key is accepted or returned. |
 | `dashboard.agents.new` | GET | `/dashboard/agents/new` | `apps/api/inertia/pages/dashboard/agents/form.tsx` | yes | Create a reusable agent profile by selecting a harness/provider/model, entering an API key, and verifying the provider connection. |
 | `dashboard.agents.test.connection` | POST | `/dashboard/agents/test-connection` | — | yes | Validate a provider API key without persisting or returning it. |
 | `dashboard.agents.id.test.connection` | POST | `/dashboard/agents/:id/test-connection` | — | yes | Re-verify a saved profile's provider connection without returning its API key. |
@@ -369,6 +370,10 @@ Canonical map: `feature-map.json` · routes: 23 · features: 11
 | `profile-form` | `.agents-page--form` | `apps/api/inertia/pages/dashboard/agents/form.tsx:103` | yes | Create or edit profile form. |
 | `provider-key` | `#agent-api-key` | `apps/api/inertia/pages/dashboard/agents/form.tsx:166` | yes | Password-masked provider key; edit screen leaves it blank unless replacing the saved value. |
 | `test-connection` | `.agents-test-button` | `apps/api/inertia/pages/dashboard/agents/form.tsx:169` | yes | Verifies a new key before profile save. |
+| `catalog-strip` | `.agents-catalog-strip` | `apps/api/inertia/pages/dashboard/agents/index.tsx:51` | yes | Latest flagship strip with Live/Curated provenance per provider. |
+| `catalog-refresh` | `.agents-catalog-actions .agents-outline-button` | `apps/api/inertia/pages/dashboard/agents/form.tsx:352` | yes | Refresh the live model catalog on the profile form. |
+| `model-select` | `#agent-model` | `apps/api/inertia/pages/dashboard/agents/form.tsx:320` | yes | Live model dropdown with flagship badges. |
+| `show-all` | `.agents-catalog-actions .agents-outline-button` | `apps/api/inertia/pages/dashboard/agents/form.tsx:359` | yes | Toggle the full model list with details. |
 
 **Flows**
 
@@ -391,6 +396,23 @@ Canonical map: `feature-map.json` · routes: 23 · features: 11
   3. `assertVisible` target=@page
   4. `screenshot`
   5. `expectNoConsoleErrors`
+- `agents.page.catalog-strip` — Show latest flagship models per provider (read-only)
+  1. `goto` path=/dashboard/agents
+  2. `assertVisible` target=@catalog-strip
+  3. `assertText` text="Latest flagship models"
+  4. `expectInertia` path=props.catalogByProvider.openai.models.0.id
+  5. `screenshot`
+  6. `expectNoConsoleErrors`
+- `agents.page.model-dropdown-refresh` — Open model dropdown, show all, and refresh (read-only)
+  1. `goto` path=/dashboard/agents/new
+  2. `assertVisible` target=@model-select
+  3. `expectInertia` path=props.catalogByProvider.openai.models.0.id
+  4. `click` target=@show-all
+  5. `assertText` text="flagship"
+  6. `click` target=@catalog-refresh
+  7. `wait`
+  8. `screenshot`
+  9. `expectNoConsoleErrors`
 
 ### Programmatic evaluation API (`api.v1.evaluations`)
 

@@ -188,6 +188,15 @@
       "intent": "List the current tenant's saved agent profiles and their connection readiness; POST creates a profile after provider verification."
     },
     {
+      "id": "dashboard.agents.models",
+      "methods": ["GET"],
+      "path": "/dashboard/agents/models",
+      "page": null,
+      "layout": null,
+      "auth": true,
+      "intent": "Return the latest flagship catalog per provider from OpenRouter discovery with a 10-minute global cache. No key is accepted or returned."
+    },
+    {
       "id": "dashboard.agents.new",
       "methods": ["GET"],
       "path": "/dashboard/agents/new",
@@ -1873,6 +1882,10 @@
           "description": "List profiles with default, connection status, key suffix, and recent use."
         },
         {
+          "id": "model-catalog",
+          "description": "Latest flagship model strip per provider with Live/Curated provenance, refresh, and stale labels from OpenRouter discovery."
+        },
+        {
           "id": "profile-setup",
           "description": "Create or edit harness/provider/model settings and verify the provider key."
         },
@@ -1951,6 +1964,42 @@
           "source": "apps/api/inertia/pages/dashboard/agents/form.tsx:169",
           "stable": true,
           "description": "Verifies a new key before profile save."
+        },
+        {
+          "id": "catalog-strip",
+          "selector": ".agents-catalog-strip",
+          "marker": "agents-catalog-strip",
+          "source": "apps/api/inertia/pages/dashboard/agents/index.tsx:51",
+          "stable": true,
+          "description": "Latest flagship strip with Live/Curated provenance per provider."
+        },
+        {
+          "id": "catalog-refresh",
+          "role": "button",
+          "name": "Refresh",
+          "selector": ".agents-catalog-actions .agents-outline-button",
+          "marker": "Refresh",
+          "source": "apps/api/inertia/pages/dashboard/agents/form.tsx:352",
+          "stable": true,
+          "description": "Refresh the live model catalog on the profile form."
+        },
+        {
+          "id": "model-select",
+          "selector": "#agent-model",
+          "marker": "id=\"agent-model\"",
+          "source": "apps/api/inertia/pages/dashboard/agents/form.tsx:320",
+          "stable": true,
+          "description": "Live model dropdown with flagship badges."
+        },
+        {
+          "id": "show-all",
+          "role": "button",
+          "name": "Show all",
+          "selector": ".agents-catalog-actions .agents-outline-button",
+          "marker": "Show all",
+          "source": "apps/api/inertia/pages/dashboard/agents/form.tsx:359",
+          "stable": true,
+          "description": "Toggle the full model list with details."
         }
       ],
       "shortcuts": [],
@@ -2034,6 +2083,78 @@
               "do": "screenshot",
               "name": "agent-profiles-mobile",
               "full": false
+            },
+            {
+              "do": "expectNoConsoleErrors"
+            }
+          ]
+        },
+        {
+          "id": "catalog-strip",
+          "name": "Show latest flagship models per provider",
+          "mutating": false,
+          "steps": [
+            {
+              "do": "goto",
+              "path": "/dashboard/agents"
+            },
+            {
+              "do": "assertVisible",
+              "target": "@catalog-strip"
+            },
+            {
+              "do": "assertText",
+              "text": "Latest flagship models"
+            },
+            {
+              "do": "expectInertia",
+              "path": "props.catalogByProvider.openai.models.0.id"
+            },
+            {
+              "do": "screenshot",
+              "name": "catalog-strip"
+            },
+            {
+              "do": "expectNoConsoleErrors"
+            }
+          ]
+        },
+        {
+          "id": "model-dropdown-refresh",
+          "name": "Open model dropdown, show all, and refresh",
+          "mutating": false,
+          "steps": [
+            {
+              "do": "goto",
+              "path": "/dashboard/agents/new"
+            },
+            {
+              "do": "assertVisible",
+              "target": "@model-select"
+            },
+            {
+              "do": "expectInertia",
+              "path": "props.catalogByProvider.openai.models.0.id"
+            },
+            {
+              "do": "click",
+              "target": "@show-all"
+            },
+            {
+              "do": "assertText",
+              "text": "flagship"
+            },
+            {
+              "do": "click",
+              "target": "@catalog-refresh"
+            },
+            {
+              "do": "wait",
+              "ms": 1500
+            },
+            {
+              "do": "screenshot",
+              "name": "model-dropdown-show-all"
             },
             {
               "do": "expectNoConsoleErrors"

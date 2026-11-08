@@ -68,6 +68,37 @@ export const validTaskDefinition = {
   graderIds: ["builtin.api-readiness"],
 };
 
+export const validProviderModel = {
+  id: "gpt-5",
+  displayName: "GPT-5",
+  family: "gpt-5",
+  tier: "flagship" as const,
+  status: "current" as const,
+  createdAt: "2025-08-07T00:00:00.000Z",
+  ownedBy: "openai",
+  contextWindow: 400000,
+  shutdownDate: null,
+  compatibleHarnesses: ["codex" as const, "opencode" as const],
+  supportsReasoningEffort: true,
+  reasoningEfforts: ["low", "medium", "high"],
+  badges: ["flagship" as const, "latest" as const, "reasoning" as const],
+  isLatestInFamily: true,
+  isFlagship: true,
+  rank: 0,
+  source: "curated" as const,
+};
+
+export const validProviderModelCatalog = {
+  provider: "openai" as const,
+  providerName: "OpenAI",
+  fetchedAt: "2026-11-08T10:00:00.000Z",
+  source: "curated" as const,
+  stale: false,
+  totalAvailable: 1,
+  models: [validProviderModel],
+  flagshipModelId: "gpt-5",
+};
+
 export const validCredentialProvisioning = {
   authMethod: "bearer_token" as const,
   source: "credential_broker" as const,

@@ -1,3 +1,4 @@
+import { PROVIDER_CATALOG_CONFIGS } from '@api-agent-inspector/shared'
 import type {
   AgentModelProviderId,
   EvaluationAgentId,
@@ -36,10 +37,10 @@ interface ModelProvider {
 
 const modelProviders: Record<AgentModelProviderId, ModelProvider> = {
   openai: {
-    providerName: 'OpenAI',
-    model: 'gpt-5',
-    modelName: 'GPT-5',
-    reasoningEfforts: ['low', 'medium', 'high'],
+    providerName: PROVIDER_CATALOG_CONFIGS.openai.providerName,
+    model: PROVIDER_CATALOG_CONFIGS.openai.curatedModels[0]!.id,
+    modelName: PROVIDER_CATALOG_CONFIGS.openai.curatedModels[0]!.displayName,
+    reasoningEfforts: PROVIDER_CATALOG_CONFIGS.openai.defaultReasoningEfforts,
     authMethod: 'bearer_token',
     apiHost: 'api.openai.com',
     apiHeader: 'authorization',
@@ -47,20 +48,20 @@ const modelProviders: Record<AgentModelProviderId, ModelProvider> = {
     connectionUrl: 'https://api.openai.com/v1/models',
   },
   anthropic: {
-    providerName: 'Anthropic',
-    model: 'claude-sonnet-4-20250514',
-    modelName: 'Claude Sonnet 4',
-    reasoningEfforts: ['low', 'medium', 'high'],
+    providerName: PROVIDER_CATALOG_CONFIGS.anthropic.providerName,
+    model: PROVIDER_CATALOG_CONFIGS.anthropic.curatedModels[0]!.id,
+    modelName: PROVIDER_CATALOG_CONFIGS.anthropic.curatedModels[0]!.displayName,
+    reasoningEfforts: PROVIDER_CATALOG_CONFIGS.anthropic.defaultReasoningEfforts,
     authMethod: 'api_key',
     apiHost: 'api.anthropic.com',
     apiHeader: 'x-api-key',
     connectionUrl: 'https://api.anthropic.com/v1/models',
   },
   google: {
-    providerName: 'Google AI',
-    model: 'gemini-2.5-pro',
-    modelName: 'Gemini 2.5 Pro',
-    reasoningEfforts: ['low', 'medium', 'high'],
+    providerName: PROVIDER_CATALOG_CONFIGS.google.providerName,
+    model: PROVIDER_CATALOG_CONFIGS.google.curatedModels[0]!.id,
+    modelName: PROVIDER_CATALOG_CONFIGS.google.curatedModels[0]!.displayName,
+    reasoningEfforts: PROVIDER_CATALOG_CONFIGS.google.defaultReasoningEfforts,
     authMethod: 'api_key',
     apiHost: 'generativelanguage.googleapis.com',
     apiHeader: 'x-goog-api-key',
