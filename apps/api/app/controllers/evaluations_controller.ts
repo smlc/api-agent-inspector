@@ -11,7 +11,10 @@ import ListEvaluationsService from '#services/list_evaluations_service'
 import ListRecentEvaluationsService from '#services/list_recent_evaluations_service'
 import SubmitEvaluationService from '#services/submit_evaluation_service'
 import { EvaluationSelectionError } from '#services/create_evaluation_service'
-import ApiConnectionService, { ApiConnectionRequiredError } from '#services/api_connection_service'
+import ApiConnectionService, {
+  ApiConnectionUnusableError,
+  type CurrentApiConnection,
+} from '#services/api_connection_service'
 import AgentProfilesService from '#services/agent_profiles_service'
 
 function asArray(value: unknown) {
@@ -31,13 +34,21 @@ export default class EvaluationsController {
       return response.redirect().toRoute('dashboard.overview')
     }
 
-    const connection = await new ApiConnectionService().current(api)
+    let connection: CurrentApiConnection | null = null
+    let connectionIssue: string | null = null
+    try {
+      connection = await new ApiConnectionService().current(api)
+    } catch (error) {
+      if (!(error instanceof ApiConnectionUnusableError)) throw error
+      connectionIssue = error.message
+    }
 
     return inertia.render('dashboard/evaluations/new', {
       api: { id: api.publicId, name: api.name, docsUrl: api.docsUrl },
       connection: connection
         ? { sandboxHost: connection.sandboxHost, headerNames: connection.headerNames }
         : null,
+      connectionIssue,
       profiles,
       csrfToken: request.csrfToken,
     })
@@ -77,7 +88,7 @@ export default class EvaluationsController {
       submission = await new SubmitEvaluationService().handle(payload, auth.user!.id)
     } catch (error) {
       if (!(
-        error instanceof EvaluationSelectionError || error instanceof ApiConnectionRequiredError
+        error instanceof EvaluationSelectionError || error instanceof ApiConnectionUnusableError
       )) {
         throw error
       }
@@ -113,7 +124,7 @@ export default class EvaluationsController {
     try {
       submission = await new SubmitEvaluationService().handle(payload, auth.user!.id)
     } catch (error) {
-      if (error instanceof ApiConnectionRequiredError) {
+      if (error instanceof ApiConnectionUnusableError) {
         return response.unprocessableEntity({
           errors: [{ field: 'apiId', message: error.message }],
         })

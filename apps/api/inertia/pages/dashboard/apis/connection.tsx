@@ -39,11 +39,18 @@ export default function ApiConnectionPage({
         </div>
       )}
 
-      <p className="apis-muted apis-connection-summary">
-        {connection
-          ? `Saved to ${connection.sandboxHost} with ${connection.headerNames.join(', ')}. Values are not shown.`
-          : 'Not connected yet. Configure the sandbox URL and the headers this API expects.'}
-      </p>
+      {connection && !connection.usable ? (
+        <p className="apis-error apis-connection-summary">
+          Saved to {connection.sandboxHost}, but this connection uses http and cannot be used. Save
+          it again with an https sandbox URL.
+        </p>
+      ) : (
+        <p className="apis-muted apis-connection-summary">
+          {connection
+            ? `Saved to ${connection.sandboxHost} with ${connection.headerNames.join(', ')}. Values are not shown.`
+            : 'Not connected yet. Configure the sandbox URL and the headers this API expects.'}
+        </p>
+      )}
 
       <ApiConnectionForm
         key={connection?.updatedAt ?? 'none'}

@@ -76,6 +76,32 @@ test.group('Evaluation setup page', (group) => {
     const page = pagePayload(response.text())
     assert.equal(page.props.api.name, 'Acme Search')
   })
+
+  test('explains why a saved http connection cannot be used on the setup page', async ({
+    client,
+    assert,
+  }) => {
+    const { user, run } = await createTenantWithUser()
+    const api = await run(() =>
+      Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+    )
+    await run(() => connectApi(api))
+    await run(async () => {
+      const connection = await ApiConnection.query().firstOrFail()
+      connection.sandboxUrl = 'http://sandbox.acme.com'
+      await connection.save()
+    })
+
+    const response = await client.get('/dashboard/evaluations/new').loginAs(user)
+
+    response.assertStatus(200)
+    const page = pagePayload(response.text())
+    assert.isNull(page.props.connection)
+    assert.equal(
+      page.props.connectionIssue,
+      'Save this API connection again using an https sandbox URL'
+    )
+  })
 })
 
 test.group('Create evaluation', (group) => {

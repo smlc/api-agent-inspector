@@ -42,10 +42,12 @@ export default function ApisIndex({ apis }: { apis: ApiListItem[] }) {
                 <strong>{api.name}</strong>
                 <small>{api.connection ? api.connection.sandboxHost : api.docsUrl}</small>
               </span>
-              <span className={`apis-pill${api.connection ? ' apis-pill--ready' : ''}`}>
-                {api.connection
+              <span className={`apis-pill${api.connection?.usable ? ' apis-pill--ready' : ''}`}>
+                {api.connection?.usable
                   ? `Connected · ${api.connection.headerNames.length} ${api.connection.headerNames.length === 1 ? 'header' : 'headers'}`
-                  : 'Not connected'}
+                  : api.connection
+                    ? 'Needs https re-save'
+                    : 'Not connected'}
               </span>
             </Link>
           ))}

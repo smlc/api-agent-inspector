@@ -48,6 +48,34 @@ test.group('API workspace', (group) => {
     response.assertHeader('location', '/login')
   })
 
+  test('marks a saved http connection as unusable on the APIs screen', async ({
+    client,
+    assert,
+  }) => {
+    const tenant = await createTenantWithUser('apis-insecure@example.com')
+    const api = await tenant.run(() =>
+      Api.create({ name: 'Legacy API', docsUrl: 'https://legacy.example.com' })
+    )
+    await tenant.run(() =>
+      new ApiConnectionService().save(api.publicId, {
+        sandboxUrl: 'https://sandbox.legacy.example.com',
+        connectionHeaders: validHeaders,
+      })
+    )
+    await tenant.run(async () => {
+      const connection = await ApiConnection.query().firstOrFail()
+      connection.sandboxUrl = 'http://sandbox.legacy.example.com'
+      await connection.save()
+    })
+
+    const response = await client.get('/dashboard/apis').loginAs(tenant.user)
+
+    response.assertStatus(200)
+    const page = pagePayload(response.text())
+    assert.equal(page.props.apis[0].connection.usable, false)
+    assert.equal(page.props.apis[0].connection.sandboxHost, 'sandbox.legacy.example.com')
+  })
+
   test('lists only the current tenant APIs with their connection state', async ({
     client,
     assert,

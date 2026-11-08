@@ -122,11 +122,13 @@ type ConnectionSummary = {
 export default function EvaluationNew({
   api,
   connection,
+  connectionIssue,
   csrfToken,
   profiles,
 }: {
   api: ApiSummary
   connection: ConnectionSummary | null
+  connectionIssue: string | null
   csrfToken: string
   profiles: AgentProfileView[]
 }) {
@@ -407,7 +409,7 @@ export default function EvaluationNew({
                   </p>
                 ) : (
                   <p className="eval-hint">
-                    This API is not connected.{' '}
+                    {connectionIssue ?? 'This API is not connected.'}{' '}
                     <Link route="dashboard.apis.connection" routeParams={{ id: api.id }}>
                       Set up the API connection
                     </Link>

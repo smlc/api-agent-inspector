@@ -19,6 +19,8 @@ export interface SandboxEgressGatewayProps {
  * outbound requests so the secret never enters the sandbox, then applies the
  * run's network policy to hosts without a credential. Internet access is
  * unrestricted by default; an allowlist applies only when internet is disabled.
+ * Credentials are attached only to HTTPS requests to the exact registered host
+ * and port; plain-HTTP requests to that host are refused.
  */
 export class SandboxEgressGateway extends WorkerEntrypoint<
   CloudflareEvaluationWorkerEnvironment,
@@ -27,12 +29,17 @@ export class SandboxEgressGateway extends WorkerEntrypoint<
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const hostnames = new Set([url.hostname, url.host]);
-    const requestHost = url.host.toLowerCase();
     const credentials = this.ctx.props.credentials.filter(
-      (entry) => entry.host.toLowerCase() === requestHost,
+      (entry) => entry.host.toLowerCase() === url.host,
     );
 
     if (credentials.length > 0) {
+      if (url.protocol !== "https:") {
+        return new Response(
+          "API connection headers are only sent over HTTPS",
+          { status: 403 },
+        );
+      }
       const headers = new Headers(request.headers);
       for (const credential of credentials) {
         headers.set(

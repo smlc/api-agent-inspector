@@ -1,3 +1,4 @@
+import { parseApiConnectionSandboxUrl } from '@api-agent-inspector/shared'
 import type Api from '#models/api'
 import type ApiConnection from '#models/api_connection'
 
@@ -16,6 +17,7 @@ export function toConnectionView(connection: ApiConnection | undefined) {
   return {
     sandboxUrl: connection.sandboxUrl,
     sandboxHost: new URL(connection.sandboxUrl).host,
+    usable: parseApiConnectionSandboxUrl(connection.sandboxUrl).ok,
     headerNames: connection.headerNames,
     updatedAt: (connection.updatedAt ?? connection.createdAt).toISO()!,
   }

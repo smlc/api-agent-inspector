@@ -38,6 +38,7 @@ export type ApiConnectionFailureReason =
   | "connection_missing"
   | "connection_revoked"
   | "connection_insecure"
+  | "connection_host_mismatch"
   | "connection_unreadable";
 
 export class ApiConnectionResolutionError extends Error {

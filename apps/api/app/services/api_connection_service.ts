@@ -34,14 +34,21 @@ export class ApiConnectionStorageError extends Error {
   }
 }
 
-export class ApiConnectionRequiredError extends Error {
-  constructor(message = 'Connect this API before starting an evaluation') {
+export class ApiConnectionUnusableError extends Error {
+  constructor(message: string) {
     super(message)
+    this.name = 'ApiConnectionUnusableError'
+  }
+}
+
+export class ApiConnectionRequiredError extends ApiConnectionUnusableError {
+  constructor() {
+    super('Connect this API before starting an evaluation')
     this.name = 'ApiConnectionRequiredError'
   }
 }
 
-export class ApiConnectionInsecureError extends ApiConnectionRequiredError {
+export class ApiConnectionInsecureError extends ApiConnectionUnusableError {
   constructor() {
     super('Save this API connection again using an https sandbox URL')
     this.name = 'ApiConnectionInsecureError'
