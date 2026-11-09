@@ -103,12 +103,11 @@ export default class OpenRouterModelCatalogService {
 
   async getCatalogByProvider(options?: {
     agentId?: EvaluationAgentId
-    forceRefresh?: boolean
   }): Promise<ProviderModelCatalogByProvider> {
     const now = this.nowFn()
     const fetchedAt = now.toISOString()
 
-    if (!options?.forceRefresh && globalCache && this.cacheIsFresh(globalCache)) {
+    if (globalCache && this.cacheIsFresh(globalCache)) {
       if (globalCache.source === 'curated') {
         return buildCuratedCatalogs(globalCache.fetchedAt, globalCache.error)
       }
@@ -154,7 +153,7 @@ export default class OpenRouterModelCatalogService {
 
   async getCatalog(
     provider: AgentModelProviderId,
-    options?: { agentId?: EvaluationAgentId; forceRefresh?: boolean }
+    options?: { agentId?: EvaluationAgentId }
   ): Promise<ProviderModelCatalog> {
     const all = await this.getCatalogByProvider(options)
     return all[provider]

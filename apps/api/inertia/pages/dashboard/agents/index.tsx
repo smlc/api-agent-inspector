@@ -7,7 +7,6 @@ import {
   isRunnableProfile,
   type AgentProfileView,
   type ProviderCatalogByProvider,
-  type ProviderModelCatalog,
 } from '~/agent_profiles'
 
 function AgentMark({ id }: { id: string }) {
@@ -23,17 +22,6 @@ function lastUsedLabel(value: string | null) {
   return `Last used ${days} days ago`
 }
 
-function updatedLabel(fetchedAt: string) {
-  const minutes = Math.floor((Date.now() - new Date(fetchedAt).getTime()) / 60000)
-  if (minutes < 1) return 'Updated just now'
-  if (minutes === 1) return 'Updated 1m ago'
-  if (minutes < 60) return `Updated ${minutes}m ago`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `Updated ${hours}h ago`
-  const days = Math.floor(hours / 24)
-  return `Updated ${days}d ago`
-}
-
 function freshnessLabel(profile: AgentProfileView, catalogByProvider?: ProviderCatalogByProvider) {
   const catalog = catalogByProvider?.[profile.provider]
   if (!catalog) return null
@@ -41,89 +29,6 @@ function freshnessLabel(profile: AgentProfileView, catalogByProvider?: ProviderC
   const inCatalog = catalog.models.some((model) => model.id === profile.model)
   if (flagship || inCatalog) return 'Latest'
   return 'Superseded'
-}
-
-function CatalogStrip({ catalogByProvider }: { catalogByProvider?: ProviderCatalogByProvider }) {
-  if (!catalogByProvider) return null
-  const providers = Object.values(catalogByProvider) as ProviderModelCatalog[]
-  if (providers.length === 0) return null
-  return (
-    <section className="agents-catalog-strip" aria-label="Latest flagship models">
-      <div className="agents-section-heading">
-        <div>
-          <h2>Latest flagship models</h2>
-          <p>Discovery from OpenRouter — evaluations still run direct to each provider.</p>
-        </div>
-      </div>
-      <div className="agents-catalog-grid">
-        {providers.map((catalog) => {
-          const isLive = catalog.source === 'live'
-          return (
-            <div className="agents-catalog-card" key={catalog.provider}>
-              <div className="agents-catalog-header">
-                <strong>{catalog.providerName}</strong>
-                <span
-                  className={`agents-catalog-source${isLive ? ' agents-catalog-source--live' : ''}`}
-                >
-                  <span
-                    className={`agents-status-dot${isLive ? '' : ' agents-status-dot--muted'}`}
-                  />{' '}
-                  {isLive ? 'Live' : 'Curated'} · {updatedLabel(catalog.fetchedAt)} · 6 of{' '}
-                  {catalog.totalAvailable}
-                  {catalog.stale ? ' · stale' : ''}
-                </span>
-              </div>
-              <ul className="agents-catalog-list">
-                {catalog.models.map((model) => (
-                  <li className="agents-catalog-item" key={model.id}>
-                    <div className="agents-catalog-model">
-                      <span className="agents-catalog-name">
-                        {model.displayName}
-                        {model.badges.includes('flagship') && (
-                          <span className="agents-catalog-badge agents-catalog-badge--flagship">
-                            flagship
-                          </span>
-                        )}
-                        {model.badges.includes('latest') && (
-                          <span className="agents-catalog-badge agents-catalog-badge--latest">
-                            latest
-                          </span>
-                        )}
-                        {model.badges.includes('codex') && (
-                          <span className="agents-catalog-badge agents-catalog-badge--codex">
-                            codex
-                          </span>
-                        )}
-                      </span>
-                      <span className="agents-catalog-id">{model.id}</span>
-                      <small>
-                        {model.createdAt
-                          ? new Date(model.createdAt).toLocaleDateString(undefined, {
-                              month: 'short',
-                              year: 'numeric',
-                            })
-                          : '—'}
-                        {model.contextWindow
-                          ? ` · ${Math.round(model.contextWindow / 1000)}k ctx`
-                          : ''}
-                        {model.compatibleHarnesses.includes('codex') ? ' · Codex ✓' : ''}
-                      </small>
-                    </div>
-                    <a
-                      className="agents-link agents-catalog-use"
-                      href={`/dashboard/agents/new?provider=${catalog.provider}&model=${encodeURIComponent(model.id)}`}
-                    >
-                      Use →
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )
-        })}
-      </div>
-    </section>
-  )
 }
 
 const AgentsIndex: FC<{
@@ -166,8 +71,6 @@ const AgentsIndex: FC<{
           saving profiles.
         </div>
       )}
-
-      <CatalogStrip catalogByProvider={catalogByProvider} />
 
       {profiles.length > 0 ? (
         <>

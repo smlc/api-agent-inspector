@@ -182,13 +182,4 @@ test.group('OpenRouter catalog service', () => {
     assert.equal(catalog.openai.models.length, 6)
     assert.equal(catalog.google.source, 'curated')
   })
-
-  test('force refresh refetches', async ({ assert }) => {
-    clearOpenRouterCatalogCache()
-    const fake = new FakeOpenRouterHttp(fixtureBody)
-    const service = new OpenRouterModelCatalogService(fake)
-    await service.getCatalogByProvider()
-    await service.getCatalogByProvider({ forceRefresh: true })
-    assert.equal(fake.calls, 2)
-  })
 })

@@ -341,86 +341,6 @@
   width: auto;
   margin-top: var(--spacing-8);
 }
-.agents-page .agents-catalog-strip {
-  margin-bottom: var(--spacing-32);
-}
-.agents-page .agents-catalog-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--spacing-12);
-}
-.agents-page .agents-catalog-card {
-  min-width: 0;
-  padding: var(--spacing-16);
-  border: 1px solid var(--color-ash);
-  border-radius: var(--radius-cards);
-  background: var(--surface-card);
-}
-.agents-page .agents-catalog-header {
-  display: grid;
-  gap: var(--spacing-4);
-  margin-bottom: var(--spacing-8);
-}
-.agents-page .agents-catalog-source {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-4);
-  color: var(--color-fog);
-  font-size: var(--text-caption);
-}
-.agents-page .agents-catalog-list {
-  display: grid;
-  gap: var(--spacing-8);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.agents-page .agents-catalog-item {
-  display: flex;
-  gap: var(--spacing-8);
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: var(--spacing-8);
-  border: 1px solid var(--color-ash);
-  border-radius: var(--radius-cards);
-  background: var(--surface-canvas);
-}
-.agents-page .agents-catalog-model,
-.agents-page .agents-catalog-pick {
-  display: grid;
-  gap: var(--spacing-4);
-  min-width: 0;
-}
-.agents-page .agents-catalog-pick {
-  flex: 1;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  padding: 0;
-}
-.agents-page .agents-catalog-name {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-4);
-  align-items: center;
-  color: var(--color-charcoal);
-  font-size: var(--text-body);
-  font-weight: var(--font-weight-semibold);
-}
-.agents-page .agents-catalog-id {
-  color: var(--color-steel);
-  font-family: var(--font-geist-mono);
-  font-size: var(--text-caption);
-  overflow-wrap: anywhere;
-}
-.agents-page .agents-catalog-model small,
-.agents-page .agents-catalog-pick small {
-  color: var(--color-fog);
-  font-size: var(--text-caption);
-}
 .agents-page .agents-catalog-badge {
   display: inline-block;
   padding: 1px var(--spacing-8);
@@ -446,17 +366,6 @@
 .agents-page .agents-catalog-badge--codex {
   background: var(--color-paper-mist);
   color: var(--color-lavender);
-}
-.agents-page .agents-catalog-use {
-  flex: 0 0 auto;
-}
-.agents-page .agents-catalog-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-8);
-}
-.agents-page .agents-catalog-list--show-all {
-  margin-top: var(--spacing-16);
 }
 
 .agents-page--form {
@@ -696,9 +605,6 @@
 }
 
 @media (max-width: 900px) {
-  .agents-page .agents-catalog-grid {
-    grid-template-columns: 1fr;
-  }
   .agents-page {
     padding-right: var(--spacing-20);
     padding-left: var(--spacing-20);

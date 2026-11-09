@@ -55,7 +55,6 @@ const AgentProfileForm: FC<Props> = ({
   const [catalogStatus, setCatalogStatus] = useState<'idle' | 'checking' | 'verified' | 'failed'>(
     initialCatalogByProvider ? 'verified' : 'idle'
   )
-  const [showAll, setShowAll] = useState(false)
   const [model, setModel] = useState(() => {
     if (initialModel) return initialModel
     const catalog = initialCatalogByProvider?.[initialProvider]
@@ -72,11 +71,10 @@ const AgentProfileForm: FC<Props> = ({
     'idle' | 'checking' | 'verified' | 'failed'
   >(profile?.status === 'ready' ? 'verified' : 'idle')
 
-  async function refreshCatalog(force = false, currentAgentId = agentId) {
+  async function loadCatalog(currentAgentId = agentId) {
     setCatalogStatus('checking')
     try {
       const params = new URLSearchParams({ agentId: currentAgentId })
-      if (force) params.set('refresh', 'true')
       const response = await fetch(`/dashboard/agents/models?${params.toString()}`)
       if (!response.ok) throw new Error('Catalog fetch failed')
       const payload = (await response.json()) as {
@@ -92,7 +90,7 @@ const AgentProfileForm: FC<Props> = ({
   useEffect(() => {
     // Fetch live catalog on first render; curated props render instantly meanwhile.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void refreshCatalog(false)
+    void loadCatalog()
   }, [])
 
   const providers = [
@@ -180,7 +178,7 @@ const AgentProfileForm: FC<Props> = ({
     if (!nextOption?.runnable) setIsDefault(false)
     setApiKey('')
     setConnectionState('idle')
-    void refreshCatalog(false, nextAgentId)
+    void loadCatalog(nextAgentId)
   }
 
   function changeProvider(nextProvider: string) {
@@ -342,23 +340,6 @@ const AgentProfileForm: FC<Props> = ({
                     ? ` · ${chosenModel.badges.join(', ')}`
                     : ''}
                 </small>
-                <div className="agents-catalog-actions">
-                  <button
-                    type="button"
-                    className="agents-outline-button"
-                    disabled={catalogStatus === 'checking'}
-                    onClick={() => void refreshCatalog(true)}
-                  >
-                    {catalogStatus === 'checking' ? 'Refreshing…' : 'Refresh'}
-                  </button>
-                  <button
-                    type="button"
-                    className="agents-outline-button"
-                    onClick={() => setShowAll((value) => !value)}
-                  >
-                    {showAll ? 'Show fewer' : 'Show all'}
-                  </button>
-                </div>
                 {catalogStatus === 'failed' && (
                   <small role="status">Showing curated — catalog unreachable.</small>
                 )}
@@ -379,37 +360,6 @@ const AgentProfileForm: FC<Props> = ({
                 </select>
               </div>
             </div>
-            {showAll && catalogModels.length > 0 && (
-              <ul className="agents-catalog-list agents-catalog-list--show-all">
-                {catalogModels.map((candidate) => (
-                  <li key={candidate.id} className="agents-catalog-item">
-                    <button
-                      type="button"
-                      className="agents-catalog-pick"
-                      onClick={() => {
-                        setModel(candidate.id)
-                        setConnectionState('idle')
-                      }}
-                    >
-                      <span>{candidate.displayName}</span>
-                      <span className="agents-catalog-id">{candidate.id}</span>
-                      <small>
-                        {candidate.badges.join(' · ') || 'standard'}
-                        {candidate.createdAt
-                          ? ` · ${new Date(candidate.createdAt).toLocaleDateString()}`
-                          : ''}
-                        {candidate.contextWindow
-                          ? ` · ${Math.round(candidate.contextWindow / 1000)}k ctx`
-                          : ''}
-                        {candidate.reasoningEfforts.length > 0
-                          ? ` · reasoning: ${candidate.reasoningEfforts.join('/')}`
-                          : ''}
-                      </small>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
           </section>
 
           <section className="agents-setup-card">

@@ -79,11 +79,9 @@ export default class AgentProfilesController {
       typeof agentIdParam === 'string' && evaluationAgentIds.includes(agentIdParam as never)
         ? (agentIdParam as (typeof evaluationAgentIds)[number])
         : undefined
-    const forceRefresh = request.qs().refresh === 'true' || request.qs().refresh === '1'
-    const catalogByProvider = await new OpenRouterModelCatalogService().getCatalogByProvider({
-      ...(agentId ? { agentId } : {}),
-      forceRefresh,
-    })
+    const catalogByProvider = await new OpenRouterModelCatalogService().getCatalogByProvider(
+      agentId ? { agentId } : undefined
+    )
     const fetchedAt =
       catalogByProvider.openai?.fetchedAt ??
       catalogByProvider.anthropic?.fetchedAt ??
