@@ -59,8 +59,6 @@ export type AgentProfileOption = Record<string, JSONDataTypes> & {
   runnable: boolean
   provider: string
   providerName: string
-  model: string
-  modelName: string
   reasoningEfforts: string[]
 }
 

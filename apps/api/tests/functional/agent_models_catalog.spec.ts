@@ -81,11 +81,9 @@ test.group('Agent model catalog', (group) => {
     const first = await client.get('/dashboard/agents/models').loginAs(user)
     first.assertStatus(200)
     const body = first.body() as {
-      catalogByProvider: Record<string, { models: unknown[]; fetchedAt: string }>
-      fetchedAt: string
+      catalogByProvider: Record<string, { models: unknown[] }>
     }
     assert.exists(body.catalogByProvider.openai)
-    assert.exists(body.fetchedAt)
     assert.isTrue(body.catalogByProvider.openai.models.length >= 1)
     const second = await client.get('/dashboard/agents/models').loginAs(user)
     second.assertStatus(200)
@@ -159,35 +157,38 @@ test.group('Agent model catalog', (group) => {
     )
   })
 
-  test('historical models stay editable after being superseded', async ({ assert }) => {
+  test('update rejects a model that is no longer in the catalog', async ({ assert }) => {
     const { run } = await createTenantWithUser()
+    clearOpenRouterCatalogCache()
     const service = new AgentProfilesService(
       new AgentProfileConnectionService(new FakeConnectionHttp()),
       new OpenRouterModelCatalogService(new FakeCatalogHttp(catalogFixture()))
     )
     const created = await run(() =>
       service.create({
-        name: 'Legacy',
+        name: 'Codex fresh',
         agentId: 'codex',
         provider: 'openai',
-        model: 'gpt-5',
+        model: 'gpt-5.3-codex',
         reasoningEffort: 'high',
-        apiKey: 'sk-legacy-key-1111',
+        apiKey: 'sk-fresh-key-1111',
         isDefault: false,
       })
     )
-    const updated = await run(() =>
-      service.update(created.id, {
-        name: 'Legacy renamed',
-        agentId: 'codex',
-        provider: 'openai',
-        model: 'gpt-5',
-        reasoningEffort: 'high',
-        isDefault: false,
-      })
+    await assert.rejects(
+      () =>
+        run(() =>
+          service.update(created.id, {
+            name: 'Codex fresh renamed',
+            agentId: 'codex',
+            provider: 'openai',
+            model: 'gpt-5',
+            reasoningEffort: 'high',
+            isDefault: false,
+          })
+        ),
+      /unsupported/
     )
-    assert.equal(updated.model, 'gpt-5')
-    assert.equal(updated.name, 'Legacy renamed')
   })
 
   test('renders form with catalogByProvider props', async ({ client, assert }) => {

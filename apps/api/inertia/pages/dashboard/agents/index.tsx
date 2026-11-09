@@ -22,13 +22,13 @@ function lastUsedLabel(value: string | null) {
   return `Last used ${days} days ago`
 }
 
+function catalogModelFor(profile: AgentProfileView, catalogByProvider?: ProviderCatalogByProvider) {
+  return catalogByProvider?.[profile.provider]?.models.find((model) => model.id === profile.model)
+}
+
 function freshnessLabel(profile: AgentProfileView, catalogByProvider?: ProviderCatalogByProvider) {
-  const catalog = catalogByProvider?.[profile.provider]
-  if (!catalog) return null
-  const flagship = catalog.flagshipModelId === profile.model
-  const inCatalog = catalog.models.some((model) => model.id === profile.model)
-  if (flagship || inCatalog) return 'Latest'
-  return 'Superseded'
+  if (!catalogByProvider?.[profile.provider]) return null
+  return catalogModelFor(profile, catalogByProvider) ? 'Latest' : 'Superseded'
 }
 
 const AgentsIndex: FC<{
@@ -132,8 +132,9 @@ const AgentsIndex: FC<{
                     })()}
                   </div>
                   <p>
-                    {profile.agentName} <span>·</span> {profile.modelName} <span>·</span>{' '}
-                    {profile.reasoningEffort} reasoning
+                    {profile.agentName} <span>·</span>{' '}
+                    {catalogModelFor(profile, catalogByProvider)?.displayName ?? profile.modelName}{' '}
+                    <span>·</span> {profile.reasoningEffort} reasoning
                   </p>
                   <small>
                     {profile.providerName} key ending in {profile.keySuffix} <span>·</span>{' '}

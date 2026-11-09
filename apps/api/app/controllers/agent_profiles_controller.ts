@@ -15,10 +15,12 @@ import {
   testAgentProfileConnectionValidator,
   updateAgentProfileValidator,
 } from '#validators/agent_profile'
-import { evaluationAgentIds } from '@api-agent-inspector/shared'
+import { isEvaluationAgentId } from '@api-agent-inspector/shared'
 
-function asJson(value: unknown): any {
-  return JSON.parse(JSON.stringify(value))
+function catalogFor(agentId?: string) {
+  return new OpenRouterModelCatalogService().getCatalogByProvider(
+    isEvaluationAgentId(agentId) ? { agentId } : undefined
+  )
 }
 
 function profileFailureMessage(error: unknown): string | null {
@@ -38,22 +40,22 @@ export default class AgentProfilesController {
   async index({ inertia }: HttpContext) {
     const service = new AgentProfilesService()
     const profiles = await service.list()
-    const catalogByProvider = await new OpenRouterModelCatalogService().getCatalogByProvider()
+    const catalogByProvider = await catalogFor()
     return inertia.render('dashboard/agents/index', {
-      profiles: asJson(profiles),
-      catalogByProvider: asJson(catalogByProvider),
+      profiles,
+      catalogByProvider,
       credentialStorageReady: service.isCredentialStorageReady(),
     })
   }
 
   async create({ inertia, request }: HttpContext) {
     const service = new AgentProfilesService()
-    const catalogByProvider = await new OpenRouterModelCatalogService().getCatalogByProvider()
+    const catalogByProvider = await catalogFor(agentProfileOptions[0]?.agentId)
     return inertia.render('dashboard/agents/form', {
       mode: 'create',
       profile: null,
-      options: asJson(agentProfileOptions),
-      catalogByProvider: asJson(catalogByProvider),
+      options: agentProfileOptions,
+      catalogByProvider,
       csrfToken: request.csrfToken,
       credentialStorageReady: service.isCredentialStorageReady(),
     })
@@ -62,31 +64,20 @@ export default class AgentProfilesController {
   async edit({ inertia, params, request }: HttpContext) {
     const service = new AgentProfilesService()
     const profile = await service.find(params.id)
-    const catalogByProvider = await new OpenRouterModelCatalogService().getCatalogByProvider()
+    const catalogByProvider = await catalogFor(profile.agentId)
     return inertia.render('dashboard/agents/form', {
       mode: 'edit',
-      profile: asJson(profile),
-      options: asJson(agentProfileOptions),
-      catalogByProvider: asJson(catalogByProvider),
+      profile,
+      options: agentProfileOptions,
+      catalogByProvider,
       csrfToken: request.csrfToken,
       credentialStorageReady: service.isCredentialStorageReady(),
     })
   }
 
   async models({ request, response }: HttpContext) {
-    const agentIdParam = request.qs().agentId
-    const agentId =
-      typeof agentIdParam === 'string' && evaluationAgentIds.includes(agentIdParam as never)
-        ? (agentIdParam as (typeof evaluationAgentIds)[number])
-        : undefined
-    const catalogByProvider = await new OpenRouterModelCatalogService().getCatalogByProvider(
-      agentId ? { agentId } : undefined
-    )
-    const fetchedAt =
-      catalogByProvider.openai?.fetchedAt ??
-      catalogByProvider.anthropic?.fetchedAt ??
-      new Date().toISOString()
-    return response.ok({ catalogByProvider, fetchedAt })
+    const catalogByProvider = await catalogFor(request.qs().agentId)
+    return response.ok({ catalogByProvider })
   }
 
   async store({ request, response, session }: HttpContext) {

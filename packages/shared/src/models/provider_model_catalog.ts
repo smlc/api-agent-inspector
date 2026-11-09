@@ -13,7 +13,7 @@ import {
 
 export type ProviderModelCatalogSource = "live" | "curated" | "live-stale";
 
-export interface ProviderModelCatalog {
+export type ProviderModelCatalog = {
   provider: AgentModelProviderId;
   providerName: string;
   agentId?: EvaluationAgentId;
@@ -24,7 +24,7 @@ export interface ProviderModelCatalog {
   models: ProviderModel[];
   flagshipModelId: string | null;
   error?: string;
-}
+};
 
 export interface ProviderModelCatalogValidationIssue {
   field: string;

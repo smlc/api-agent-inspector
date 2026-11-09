@@ -1,10 +1,10 @@
 import app from '@adonisjs/core/services/app'
 import { OutboundHttpClient } from '#clients/outbound_http_client'
 import {
-  buildCatalogsFromModels,
-  dedupeTotalAvailable,
+  filterByHarness,
+  mapProviders,
   parseOpenRouterModels,
-  partitionByProvider,
+  pickCatalogs,
 } from '#services/openrouter_model_catalog'
 import {
   OPENROUTER_MODELS_URL,
@@ -16,34 +16,63 @@ import {
   type ProviderModelCatalogByProvider,
 } from '@api-agent-inspector/shared'
 
-const CACHE_TTL_MS = 10 * 60 * 1000
+const LIVE_TTL_MS = 10 * 60 * 1000
+const FAILURE_TTL_MS = 60 * 1000
 const FETCH_LIMIT = 200
 
-interface CacheEntry {
-  partitioned: Record<AgentModelProviderId, ProviderModel[]>
+interface CatalogSnapshot {
+  models: ProviderModel[]
   fetchedAt: string
-  fetchedAtMs: number
-  source: 'live' | 'curated'
-  error?: string
 }
 
-let globalCache: CacheEntry | null = null
+export interface CatalogState {
+  live: CatalogSnapshot | null
+  error: string | null
+  expiresAtMs: number
+}
+
+export class OpenRouterCatalogCache {
+  private state: CatalogState | null = null
+
+  fresh(nowMs: number): CatalogState | null {
+    return this.state && nowMs < this.state.expiresAtMs ? this.state : null
+  }
+
+  last(): CatalogState | null {
+    return this.state
+  }
+
+  write(state: CatalogState): CatalogState {
+    this.state = state
+    return state
+  }
+
+  clear() {
+    this.state = null
+  }
+}
+
+const sharedCache = new OpenRouterCatalogCache()
 
 export function clearOpenRouterCatalogCache() {
-  globalCache = null
+  sharedCache.clear()
 }
 
 export function buildCuratedCatalogs(
   fetchedAt: string,
-  error?: string
+  error?: string,
+  agentId?: EvaluationAgentId
 ): ProviderModelCatalogByProvider {
-  const result = {} as ProviderModelCatalogByProvider
-  for (const provider of Object.keys(PROVIDER_CATALOG_CONFIGS) as AgentModelProviderId[]) {
+  return mapProviders((provider): ProviderModelCatalog => {
     const config = PROVIDER_CATALOG_CONFIGS[provider]
-    const models = config.curatedModels.map((model) => ({ ...model, source: 'curated' as const }))
-    result[provider] = {
+    const models = filterByHarness(config.curatedModels, agentId).map((model) => ({
+      ...model,
+      source: 'curated' as const,
+    }))
+    return {
       provider,
       providerName: config.providerName,
+      ...(agentId ? { agentId } : {}),
       fetchedAt,
       source: 'curated',
       stale: Boolean(error),
@@ -52,44 +81,13 @@ export function buildCuratedCatalogs(
       flagshipModelId: models[0]?.id ?? null,
       ...(error ? { error } : {}),
     }
-  }
-  return result
-}
-
-function catalogsFromPartitioned(
-  partitioned: Record<AgentModelProviderId, ProviderModel[]>,
-  fetchedAt: string,
-  agentId?: EvaluationAgentId,
-  source: ProviderModelCatalog['source'] = 'live',
-  stale = false,
-  error?: string
-): ProviderModelCatalogByProvider {
-  const picked = buildCatalogsFromModels(Object.values(partitioned).flat(), agentId)
-  // buildCatalogsFromModels re-partitions; keep totalAvailable from partitioned dedupe
-  const result = {} as ProviderModelCatalogByProvider
-  for (const provider of Object.keys(partitioned) as AgentModelProviderId[]) {
-    const config = PROVIDER_CATALOG_CONFIGS[provider]
-    const models = picked[provider]
-    const totalAvailable = dedupeTotalAvailable(partitioned[provider], config.hints)
-    result[provider] = {
-      provider,
-      providerName: config.providerName,
-      ...(agentId ? { agentId } : {}),
-      fetchedAt,
-      source,
-      stale,
-      totalAvailable,
-      models,
-      flagshipModelId: models[0]?.id ?? null,
-      ...(error ? { error } : {}),
-    }
-  }
-  return result
+  })
 }
 
 export default class OpenRouterModelCatalogService {
   constructor(
     private httpClient?: OutboundHttpClient,
+    private cache: OpenRouterCatalogCache = sharedCache,
     private nowFn: () => Date = () => new Date()
   ) {}
 
@@ -97,58 +95,12 @@ export default class OpenRouterModelCatalogService {
     return this.httpClient ?? (await app.container.make(OutboundHttpClient))
   }
 
-  private cacheIsFresh(entry: CacheEntry): boolean {
-    return this.nowFn().getTime() - entry.fetchedAtMs < CACHE_TTL_MS
-  }
-
   async getCatalogByProvider(options?: {
     agentId?: EvaluationAgentId
   }): Promise<ProviderModelCatalogByProvider> {
     const now = this.nowFn()
-    const fetchedAt = now.toISOString()
-
-    if (globalCache && this.cacheIsFresh(globalCache)) {
-      if (globalCache.source === 'curated') {
-        return buildCuratedCatalogs(globalCache.fetchedAt, globalCache.error)
-      }
-      return catalogsFromPartitioned(
-        globalCache.partitioned,
-        globalCache.fetchedAt,
-        options?.agentId,
-        'live'
-      )
-    }
-
-    let entry: CacheEntry
-    try {
-      entry = await this.fetchOnce(fetchedAt)
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Catalog fetch failed'
-      if (globalCache && globalCache.source === 'live') {
-        return catalogsFromPartitioned(
-          globalCache.partitioned,
-          globalCache.fetchedAt,
-          options?.agentId,
-          'live-stale',
-          true,
-          message
-        )
-      }
-      const curated = buildCuratedCatalogs(fetchedAt, message)
-      globalCache = {
-        partitioned: partitionByProvider(
-          Object.values(PROVIDER_CATALOG_CONFIGS).flatMap((config) => config.curatedModels)
-        ),
-        fetchedAt,
-        fetchedAtMs: now.getTime(),
-        source: 'curated',
-        error: message,
-      }
-      return curated
-    }
-
-    globalCache = entry
-    return catalogsFromPartitioned(entry.partitioned, entry.fetchedAt, options?.agentId, 'live')
+    const state = this.cache.fresh(now.getTime()) ?? (await this.refresh(now))
+    return this.render(state, now, options?.agentId)
   }
 
   async getCatalog(
@@ -159,34 +111,62 @@ export default class OpenRouterModelCatalogService {
     return all[provider]
   }
 
-  private async fetchOnce(fetchedAt: string): Promise<CacheEntry> {
-    const http = await this.resolveHttp()
-    const now = this.nowFn()
-    const url = `${OPENROUTER_MODELS_URL}?sort=newest&limit=${FETCH_LIMIT}&output_modalities=text`
-
-    let response
+  private async refresh(now: Date): Promise<CatalogState> {
+    const previousLive = this.cache.last()?.live ?? null
     try {
-      response = await http.request({ url, method: 'get', timeoutMs: 10000 })
+      const snapshot = await this.fetchSnapshot(now)
+      return this.cache.write({
+        live: snapshot,
+        error: null,
+        expiresAtMs: now.getTime() + LIVE_TTL_MS,
+      })
     } catch (error) {
-      throw error instanceof Error ? error : new Error('Catalog fetch failed')
+      return this.cache.write({
+        live: previousLive,
+        error: error instanceof Error ? error.message : 'Catalog fetch failed',
+        expiresAtMs: now.getTime() + FAILURE_TTL_MS,
+      })
     }
+  }
 
+  private render(
+    state: CatalogState,
+    now: Date,
+    agentId?: EvaluationAgentId
+  ): ProviderModelCatalogByProvider {
+    if (!state.live)
+      return buildCuratedCatalogs(now.toISOString(), state.error ?? undefined, agentId)
+
+    const { live, error } = state
+    const picks = pickCatalogs(live.models, agentId)
+    return mapProviders((provider): ProviderModelCatalog => {
+      const { models, totalAvailable } = picks[provider]
+      return {
+        provider,
+        providerName: PROVIDER_CATALOG_CONFIGS[provider].providerName,
+        ...(agentId ? { agentId } : {}),
+        fetchedAt: live.fetchedAt,
+        source: error ? 'live-stale' : 'live',
+        stale: Boolean(error),
+        totalAvailable,
+        models,
+        flagshipModelId: models[0]?.id ?? null,
+        ...(error ? { error } : {}),
+      }
+    })
+  }
+
+  private async fetchSnapshot(now: Date): Promise<CatalogSnapshot> {
+    const http = await this.resolveHttp()
+    const url = `${OPENROUTER_MODELS_URL}?sort=newest&limit=${FETCH_LIMIT}&output_modalities=text`
+    const response = await http.request({ url, method: 'get', timeoutMs: 10000 })
     if (!response.ok) {
       throw new Error(`Catalog request failed with status ${response.status}`)
     }
-
-    const body = response.body ?? response.json
-    const models = parseOpenRouterModels(body)
+    const models = parseOpenRouterModels(response.body)
     if (models.length === 0) {
       throw new Error('Catalog response was empty')
     }
-
-    const partitioned = partitionByProvider(models)
-    return {
-      partitioned,
-      fetchedAt,
-      fetchedAtMs: now.getTime(),
-      source: 'live',
-    }
+    return { models, fetchedAt: now.toISOString() }
   }
 }

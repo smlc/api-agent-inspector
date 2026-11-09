@@ -9,7 +9,7 @@ export type ModelStatus = "current" | "preview" | "deprecated" | "retired";
 export type ModelBadge = "flagship" | "latest" | "codex" | "reasoning" | "new";
 export type ProviderModelSource = "live" | "curated";
 
-export interface ProviderModel {
+export type ProviderModel = {
   id: string;
   displayName: string;
   family: string;
@@ -27,7 +27,7 @@ export interface ProviderModel {
   isFlagship: boolean;
   rank: number | null;
   source: ProviderModelSource;
-}
+};
 
 export interface ProviderModelValidationIssue {
   field: string;

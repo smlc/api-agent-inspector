@@ -13,8 +13,6 @@ export interface AgentProfileOption extends Record<string, JSONDataTypes> {
   runnable: boolean
   provider: AgentModelProviderId
   providerName: string
-  model: string
-  modelName: string
   reasoningEfforts: string[]
   authMethod: EvaluationAuthMethod
   apiHost: string
@@ -25,8 +23,6 @@ export interface AgentProfileOption extends Record<string, JSONDataTypes> {
 
 interface ModelProvider {
   providerName: string
-  model: string
-  modelName: string
   reasoningEfforts: string[]
   authMethod: EvaluationAuthMethod
   apiHost: string
@@ -38,8 +34,6 @@ interface ModelProvider {
 const modelProviders: Record<AgentModelProviderId, ModelProvider> = {
   openai: {
     providerName: PROVIDER_CATALOG_CONFIGS.openai.providerName,
-    model: PROVIDER_CATALOG_CONFIGS.openai.curatedModels[0]!.id,
-    modelName: PROVIDER_CATALOG_CONFIGS.openai.curatedModels[0]!.displayName,
     reasoningEfforts: PROVIDER_CATALOG_CONFIGS.openai.defaultReasoningEfforts,
     authMethod: 'bearer_token',
     apiHost: 'api.openai.com',
@@ -49,8 +43,6 @@ const modelProviders: Record<AgentModelProviderId, ModelProvider> = {
   },
   anthropic: {
     providerName: PROVIDER_CATALOG_CONFIGS.anthropic.providerName,
-    model: PROVIDER_CATALOG_CONFIGS.anthropic.curatedModels[0]!.id,
-    modelName: PROVIDER_CATALOG_CONFIGS.anthropic.curatedModels[0]!.displayName,
     reasoningEfforts: PROVIDER_CATALOG_CONFIGS.anthropic.defaultReasoningEfforts,
     authMethod: 'api_key',
     apiHost: 'api.anthropic.com',
@@ -59,8 +51,6 @@ const modelProviders: Record<AgentModelProviderId, ModelProvider> = {
   },
   google: {
     providerName: PROVIDER_CATALOG_CONFIGS.google.providerName,
-    model: PROVIDER_CATALOG_CONFIGS.google.curatedModels[0]!.id,
-    modelName: PROVIDER_CATALOG_CONFIGS.google.curatedModels[0]!.displayName,
     reasoningEfforts: PROVIDER_CATALOG_CONFIGS.google.defaultReasoningEfforts,
     authMethod: 'api_key',
     apiHost: 'generativelanguage.googleapis.com',

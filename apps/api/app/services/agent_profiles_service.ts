@@ -7,7 +7,7 @@ import {
   encryptSecret,
   type EncryptedSecretEnvelope,
 } from '@api-agent-inspector/credential-crypto'
-import { activeEvaluationStatuses, PROVIDER_CATALOG_CONFIGS } from '@api-agent-inspector/shared'
+import { activeEvaluationStatuses } from '@api-agent-inspector/shared'
 import AgentProfile from '#models/agent_profile'
 import AgentProfileCredential from '#models/agent_profile_credential'
 import Evaluation from '#models/evaluation'
@@ -123,7 +123,7 @@ export default class AgentProfilesService {
 
   async update(publicId: string, input: SaveAgentProfileInput) {
     const existing = await AgentProfile.query().where('publicId', publicId).firstOrFail()
-    const option = await this.validateConfiguration(input, existing)
+    const option = await this.validateConfiguration(input)
     if (input.isDefault && !option.runnable) {
       throw new AgentProfileValidationError('Only an available harness can be the default profile')
     }
@@ -291,7 +291,7 @@ export default class AgentProfilesService {
     return this.catalogs ?? new OpenRouterModelCatalogService()
   }
 
-  private async validateConfiguration(input: SaveAgentProfileInput, existing?: AgentProfile) {
+  private async validateConfiguration(input: SaveAgentProfileInput) {
     const option = findAgentProfileOption(input.agentId, input.provider)
     if (!option) {
       throw new AgentProfileValidationError(
@@ -299,46 +299,11 @@ export default class AgentProfilesService {
       )
     }
 
-    let catalogModels: { id: string; reasoningEfforts: string[] }[] = []
-    try {
-      const catalog = await this.catalogService.getCatalog(input.provider, {
-        agentId: input.agentId,
-      })
-      catalogModels = catalog.models
-    } catch {
-      catalogModels = []
-    }
-
-    const config = PROVIDER_CATALOG_CONFIGS[input.provider]
-    const curated = config?.curatedModels ?? []
-    const legacy: Record<string, string[]> = {
-      openai: ['gpt-5'],
-      anthropic: ['claude-sonnet-4-20250514'],
-      google: ['gemini-2.5-pro'],
-    }
-    const allowed = new Set<string>([
-      ...catalogModels.map((model) => model.id),
-      ...curated.map((model) => model.id),
-      ...(legacy[input.provider] ?? []),
-      ...(existing && existing.provider === input.provider && existing.agentId === input.agentId
-        ? [existing.model]
-        : []),
-    ])
-
-    if (!allowed.has(input.model)) {
-      throw new AgentProfileValidationError(
-        'The selected harness, provider, model, or reasoning option is unsupported'
-      )
-    }
-
-    const chosen =
-      catalogModels.find((model) => model.id === input.model) ??
-      curated.find((model) => model.id === input.model)
-    const allowedEfforts = new Set([
-      ...option.reasoningEfforts,
-      ...(chosen ? chosen.reasoningEfforts : []),
-    ])
-    if (!allowedEfforts.has(input.reasoningEffort)) {
+    const catalog = await this.catalogService.getCatalog(input.provider, {
+      agentId: input.agentId,
+    })
+    const chosen = catalog.models.find((model) => model.id === input.model)
+    if (!chosen || !chosen.reasoningEfforts.includes(input.reasoningEffort)) {
       throw new AgentProfileValidationError(
         'The selected harness, provider, model, or reasoning option is unsupported'
       )
@@ -354,9 +319,6 @@ export default class AgentProfilesService {
 
   private toView(profile: AgentProfile, credentialStorageReady: boolean) {
     const option = findAgentProfileOption(profile.agentId, profile.provider)
-    const curated = PROVIDER_CATALOG_CONFIGS[
-      profile.provider as AgentModelProviderId
-    ]?.curatedModels.find((model) => model.id === profile.model)
     return {
       id: profile.publicId,
       name: profile.name,
@@ -367,9 +329,7 @@ export default class AgentProfilesService {
       provider: profile.provider,
       providerName: option?.providerName ?? profile.provider,
       model: profile.model,
-      modelName:
-        curated?.displayName ??
-        (option?.model === profile.model ? option.modelName : profile.model),
+      modelName: profile.model,
       reasoningEffort: profile.reasoningEffort ?? 'medium',
       keySuffix: profile.keySuffix,
       isDefault: profile.isDefault,

@@ -1,6 +1,6 @@
 import '../../../css/agents.css'
 import type { FC, FormEvent } from 'react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import { router } from '@inertiajs/react'
 import type { JSONDataTypes } from '@adonisjs/core/types/transformers'
@@ -9,24 +9,28 @@ import type {
   AgentProfileView,
   ProviderCatalogByProvider,
   ProviderModel,
+  ProviderModelCatalog,
 } from '~/agent_profiles'
 
 const defaultReasoningEffort = 'high'
 
-function profileName(option?: AgentProfileOption) {
-  return `${option?.agentName ?? 'Agent'} · ${option?.modelName ?? 'Model'}`
+function displayNameFor(catalog: ProviderModelCatalog | undefined, modelId: string) {
+  return catalog?.models.find((candidate) => candidate.id === modelId)?.displayName ?? modelId
 }
 
-function queryParam(key: string) {
-  if (typeof window === 'undefined') return null
-  return new URLSearchParams(window.location.search).get(key)
+function firstModelId(catalogByProvider: ProviderCatalogByProvider | undefined, provider: string) {
+  return catalogByProvider?.[provider]?.models[0]?.id ?? ''
+}
+
+function profileName(agentName: string | undefined, modelName: string) {
+  return `${agentName ?? 'Agent'} · ${modelName}`
 }
 
 type Props = Record<string, JSONDataTypes> & {
   mode: 'create' | 'edit'
   profile: AgentProfileView | null
   options: AgentProfileOption[]
-  catalogByProvider?: ProviderCatalogByProvider
+  catalogByProvider: ProviderCatalogByProvider
   csrfToken: string
   credentialStorageReady: boolean
 }
@@ -39,10 +43,8 @@ const AgentProfileForm: FC<Props> = ({
   csrfToken,
   credentialStorageReady,
 }) => {
-  const initialProvider =
-    profile?.provider ?? queryParam('provider') ?? options[0]?.provider ?? 'openai'
-  const initialAgentId = profile?.agentId ?? queryParam('agentId') ?? options[0]?.agentId ?? 'codex'
-  const initialModel = profile?.model ?? queryParam('model') ?? undefined
+  const initialProvider = profile?.provider ?? options[0]?.provider ?? 'openai'
+  const initialAgentId = profile?.agentId ?? options[0]?.agentId ?? 'codex'
   const [agentId, setAgentId] = useState(initialAgentId)
   const [provider, setProvider] = useState(initialProvider)
   const option = useMemo(
@@ -50,18 +52,14 @@ const AgentProfileForm: FC<Props> = ({
       options.find((item) => item.agentId === agentId && item.provider === provider) ?? options[0],
     [agentId, options, provider]
   )
-  const [name, setName] = useState(profile?.name ?? profileName(option))
-  const [catalogByProvider, setCatalogByProvider] = useState(initialCatalogByProvider)
-  const [catalogStatus, setCatalogStatus] = useState<'idle' | 'checking' | 'verified' | 'failed'>(
-    initialCatalogByProvider ? 'verified' : 'idle'
+  const initialCatalog = initialCatalogByProvider[initialProvider]
+  const initialModel = profile?.model ?? firstModelId(initialCatalogByProvider, initialProvider)
+  const [name, setName] = useState(
+    profile?.name ?? profileName(option?.agentName, displayNameFor(initialCatalog, initialModel))
   )
-  const [model, setModel] = useState(() => {
-    if (initialModel) return initialModel
-    const catalog = initialCatalogByProvider?.[initialProvider]
-    if (catalog?.flagshipModelId) return catalog.flagshipModelId
-    if (catalog?.models[0]) return catalog.models[0].id
-    return option?.model ?? ''
-  })
+  const [catalogByProvider, setCatalogByProvider] = useState(initialCatalogByProvider)
+  const [catalogStatus, setCatalogStatus] = useState<'idle' | 'checking' | 'failed'>('idle')
+  const [model, setModel] = useState(initialModel)
   const [reasoningEffort, setReasoningEffort] = useState(
     profile?.reasoningEffort ?? defaultReasoningEffort
   )
@@ -70,28 +68,7 @@ const AgentProfileForm: FC<Props> = ({
   const [connectionState, setConnectionState] = useState<
     'idle' | 'checking' | 'verified' | 'failed'
   >(profile?.status === 'ready' ? 'verified' : 'idle')
-
-  async function loadCatalog(currentAgentId = agentId) {
-    setCatalogStatus('checking')
-    try {
-      const params = new URLSearchParams({ agentId: currentAgentId })
-      const response = await fetch(`/dashboard/agents/models?${params.toString()}`)
-      if (!response.ok) throw new Error('Catalog fetch failed')
-      const payload = (await response.json()) as {
-        catalogByProvider: ProviderCatalogByProvider
-      }
-      setCatalogByProvider(payload.catalogByProvider)
-      setCatalogStatus('verified')
-    } catch {
-      setCatalogStatus('failed')
-    }
-  }
-
-  useEffect(() => {
-    // Fetch live catalog on first render; curated props render instantly meanwhile.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void loadCatalog()
-  }, [])
+  const latestCatalogRequest = useRef(0)
 
   const providers = [
     ...new Map(
@@ -99,86 +76,76 @@ const AgentProfileForm: FC<Props> = ({
     ).values(),
   ]
 
-  const catalogForProvider = catalogByProvider?.[provider]
-  const catalogModels: ProviderModel[] = useMemo(() => {
-    if (!catalogForProvider) return []
-    const filtered = catalogForProvider.models.filter((candidate) =>
-      candidate.compatibleHarnesses.includes(agentId as never)
-    )
-    const base = filtered.length > 0 ? filtered : catalogForProvider.models
-    if (profile?.model && !base.some((candidate) => candidate.id === profile.model)) {
-      const historical: ProviderModel = {
-        id: profile.model,
-        displayName: profile.modelName,
-        family: profile.model,
-        tier: 'standard',
-        status: 'current',
-        createdAt: null,
-        ownedBy: null,
-        contextWindow: null,
-        shutdownDate: null,
-        compatibleHarnesses: [agentId as never],
-        supportsReasoningEffort: true,
-        reasoningEfforts: profile.reasoningEffort
-          ? [profile.reasoningEffort]
-          : [defaultReasoningEffort],
-        badges: [],
-        isLatestInFamily: false,
-        isFlagship: false,
-        rank: null,
-        source: 'curated',
-      }
-      return [historical, ...base]
-    }
-    return base
-  }, [catalogForProvider, agentId, profile])
-
+  const catalogForProvider = catalogByProvider[provider]
+  const catalogModels: ProviderModel[] = catalogForProvider?.models ?? []
   const chosenModel = catalogModels.find((candidate) => candidate.id === model)
-  const reasoningEfforts = useMemo(() => {
-    const efforts = new Set([...(option?.reasoningEfforts ?? [])])
-    for (const effort of chosenModel?.reasoningEfforts ?? []) efforts.add(effort)
-    if (!chosenModel && catalogModels.length === 0 && option?.reasoningEfforts.length === 0) {
-      efforts.add(defaultReasoningEffort)
-    }
-    return [...efforts]
-  }, [option, chosenModel, catalogModels.length])
+  const reasoningEfforts = chosenModel?.reasoningEfforts ?? []
+  const catalogNotice =
+    catalogStatus === 'failed'
+      ? 'Could not refresh the model list. Showing the last loaded models.'
+      : catalogForProvider?.source === 'curated'
+        ? 'The live model catalog is unavailable. Showing curated models.'
+        : catalogForProvider?.stale
+          ? 'The live model catalog is unavailable. Showing the last known models.'
+          : null
 
   const needsNewKey = Boolean(profile && profile.provider !== provider)
   const canSave = Boolean(
     credentialStorageReady &&
     option &&
-    model &&
+    chosenModel &&
     (apiKey.trim()
       ? connectionState === 'verified'
       : profile && !needsNewKey && connectionState === 'verified')
   )
 
-  function defaultModelFor(nextAgent: string, nextProvider: string) {
-    const catalog = catalogByProvider?.[nextProvider]
-    if (!catalog) {
-      return (
-        options.find((item) => item.agentId === nextAgent && item.provider === nextProvider)
-          ?.model ?? ''
-      )
-    }
-    const filtered = catalog.models.filter((candidate) =>
-      candidate.compatibleHarnesses.includes(nextAgent as never)
+  function applySelection(
+    nextAgentId: string,
+    nextProvider: string,
+    catalog: ProviderCatalogByProvider
+  ) {
+    const nextOption = options.find(
+      (item) => item.agentId === nextAgentId && item.provider === nextProvider
     )
-    const base = filtered.length > 0 ? filtered : catalog.models
-    return catalog.flagshipModelId ?? base[0]?.id ?? ''
+    const nextModel = firstModelId(catalog, nextProvider)
+    const nextEfforts = catalog[nextProvider]?.models[0]?.reasoningEfforts ?? []
+    setModel(nextModel)
+    setName(profileName(nextOption?.agentName, displayNameFor(catalog[nextProvider], nextModel)))
+    setReasoningEffort((current) =>
+      nextEfforts.includes(current) ? current : (nextEfforts[0] ?? defaultReasoningEffort)
+    )
+  }
+
+  async function loadCatalog(nextAgentId: string, nextProvider: string) {
+    const requestId = ++latestCatalogRequest.current
+    setCatalogStatus('checking')
+    try {
+      const params = new URLSearchParams({ agentId: nextAgentId })
+      const response = await fetch(`/dashboard/agents/models?${params.toString()}`)
+      if (!response.ok) throw new Error('Catalog fetch failed')
+      const payload = (await response.json()) as {
+        catalogByProvider: ProviderCatalogByProvider
+      }
+      if (requestId !== latestCatalogRequest.current) return
+      setCatalogByProvider(payload.catalogByProvider)
+      setCatalogStatus('idle')
+      applySelection(nextAgentId, nextProvider, payload.catalogByProvider)
+    } catch {
+      if (requestId !== latestCatalogRequest.current) return
+      setCatalogStatus('failed')
+      applySelection(nextAgentId, nextProvider, catalogByProvider)
+    }
   }
 
   function changeAgent(nextAgentId: string) {
     const nextOption = options.find((item) => item.agentId === nextAgentId)
+    const nextProvider = nextOption?.provider ?? ''
     setAgentId(nextAgentId)
-    setProvider(nextOption?.provider ?? '')
-    setModel(defaultModelFor(nextAgentId, nextOption?.provider ?? provider))
-    setName(profileName(nextOption))
-    setReasoningEffort(defaultReasoningEffort)
+    setProvider(nextProvider)
     if (!nextOption?.runnable) setIsDefault(false)
     setApiKey('')
     setConnectionState('idle')
-    void loadCatalog(nextAgentId)
+    void loadCatalog(nextAgentId, nextProvider)
   }
 
   function changeProvider(nextProvider: string) {
@@ -186,8 +153,7 @@ const AgentProfileForm: FC<Props> = ({
       (item) => item.agentId === agentId && item.provider === nextProvider
     )
     setProvider(nextProvider)
-    setModel(defaultModelFor(agentId, nextProvider))
-    setName(profileName(nextOption))
+    applySelection(agentId, nextProvider, catalogByProvider)
     if (!nextOption?.runnable) setIsDefault(false)
     setApiKey('')
     setConnectionState('idle')
@@ -323,10 +289,19 @@ const AgentProfileForm: FC<Props> = ({
                     id="agent-model"
                     value={model}
                     onChange={(event) => {
+                      const nextModel = catalogModels.find(
+                        (candidate) => candidate.id === event.target.value
+                      )
                       setModel(event.target.value)
+                      setReasoningEffort((current) =>
+                        (nextModel?.reasoningEfforts ?? []).includes(current)
+                          ? current
+                          : (nextModel?.reasoningEfforts[0] ?? defaultReasoningEffort)
+                      )
                       setConnectionState('idle')
                     }}
                   >
+                    {!chosenModel && model && <option value={model}>{model}</option>}
                     {catalogModels.map((candidate) => (
                       <option key={candidate.id} value={candidate.id}>
                         {candidate.displayName}
@@ -334,9 +309,12 @@ const AgentProfileForm: FC<Props> = ({
                     ))}
                   </select>
                 </div>
-                {catalogStatus === 'failed' && (
-                  <small role="status">Showing curated — catalog unreachable.</small>
+                {!chosenModel && model && (
+                  <small role="alert">
+                    This model is no longer in the catalog. Choose a current model to save.
+                  </small>
                 )}
+                {catalogNotice && <small role="status">{catalogNotice}</small>}
               </div>
               <div className="agents-field">
                 <label htmlFor="agent-reasoning">Reasoning effort</label>

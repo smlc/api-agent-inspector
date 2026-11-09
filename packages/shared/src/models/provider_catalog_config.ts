@@ -9,13 +9,17 @@ import { validateProviderModel, type ProviderModel } from "./provider_model.js";
 
 export const OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models";
 
+export const catalogRankKeys = ["flagship", "recency"] as const;
+export type CatalogRankKey = (typeof catalogRankKeys)[number];
+
 export interface FlagshipHints {
   includePrefixes: string[];
   includeExact: string[];
   excludeSubstrings: string[];
   excludeExact: string[];
-  codexPrefixes: string[];
-  preferredFamilies: string[];
+  flagshipFamilies: string[];
+  balancedFamilies: string[];
+  rankBy: CatalogRankKey;
 }
 
 export interface ProviderCatalogConfig {
@@ -79,8 +83,11 @@ export function validateProviderCatalogConfig(
     validateStringArray(value.hints.includeExact, "hints.includeExact", issues);
     validateStringArray(value.hints.excludeSubstrings, "hints.excludeSubstrings", issues);
     validateStringArray(value.hints.excludeExact, "hints.excludeExact", issues);
-    validateStringArray(value.hints.codexPrefixes, "hints.codexPrefixes", issues);
-    validateStringArray(value.hints.preferredFamilies, "hints.preferredFamilies", issues);
+    validateStringArray(value.hints.flagshipFamilies, "hints.flagshipFamilies", issues);
+    validateStringArray(value.hints.balancedFamilies, "hints.balancedFamilies", issues);
+    if (!catalogRankKeys.includes(value.hints.rankBy as CatalogRankKey)) {
+      issues.push({ field: "hints.rankBy", message: "must be a known rank key" });
+    }
   }
   if (!Array.isArray(value.curatedModels) || value.curatedModels.length === 0) {
     issues.push({ field: "curatedModels", message: "must be a non-empty array" });
@@ -473,7 +480,7 @@ export const PROVIDER_CATALOG_CONFIGS: Record<
     providerName: "OpenAI",
     defaultReasoningEfforts: ["low", "medium", "high"],
     hints: {
-      includePrefixes: ["gpt-", "o"],
+      includePrefixes: ["gpt-", "o1", "o3", "o4"],
       includeExact: [],
       excludeSubstrings: [
         "embedding",
@@ -485,8 +492,9 @@ export const PROVIDER_CATALOG_CONFIGS: Record<
         "oss-",
       ],
       excludeExact: ["gpt-chat-latest"],
-      codexPrefixes: ["codex-", "gpt-"],
-      preferredFamilies: ["gpt-6", "gpt-5", "codex-"],
+      flagshipFamilies: ["gpt-6", "gpt-5"],
+      balancedFamilies: [],
+      rankBy: "recency",
     },
     curatedModels: openaiCurated,
     supportedAgents: ["codex", "opencode"],
@@ -501,8 +509,9 @@ export const PROVIDER_CATALOG_CONFIGS: Record<
       includeExact: [],
       excludeSubstrings: ["image"],
       excludeExact: [],
-      codexPrefixes: ["claude-"],
-      preferredFamilies: ["opus", "sonnet", "fable"],
+      flagshipFamilies: ["opus", "sonnet", "fable"],
+      balancedFamilies: ["haiku"],
+      rankBy: "flagship",
     },
     curatedModels: anthropicCurated,
     supportedAgents: ["claude-code", "opencode"],
@@ -517,8 +526,9 @@ export const PROVIDER_CATALOG_CONFIGS: Record<
       includeExact: [],
       excludeSubstrings: ["image", "gemma", "lyria", "omni", "nano-banana", "video"],
       excludeExact: [],
-      codexPrefixes: [],
-      preferredFamilies: ["argon", "pro"],
+      flagshipFamilies: ["argon", "pro"],
+      balancedFamilies: ["flash"],
+      rankBy: "flagship",
     },
     curatedModels: googleCurated,
     supportedAgents: ["opencode"],

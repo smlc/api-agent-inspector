@@ -1,14 +1,14 @@
-import type {
-  AgentModelProviderId,
-  EvaluationAgentId,
-  FlagshipHints,
-  ProviderModel,
-  ModelBadge,
-  ModelTier,
+import {
+  PROVIDER_CATALOG_CONFIGS,
+  agentModelProviderIds,
+  isAgentModelProviderId,
+  type AgentModelProviderId,
+  type EvaluationAgentId,
+  type FlagshipHints,
+  type ModelBadge,
+  type ModelTier,
+  type ProviderModel,
 } from '@api-agent-inspector/shared'
-import { PROVIDER_CATALOG_CONFIGS } from '@api-agent-inspector/shared'
-
-type OpenRouterEntry = Record<string, unknown>
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -27,6 +27,18 @@ function stringArray(value: unknown): string[] {
   return value.filter((entry): entry is string => typeof entry === 'string')
 }
 
+function matchesAny(lowerText: string, needles: string[]): boolean {
+  return needles.some((needle) => lowerText.includes(needle.toLowerCase()))
+}
+
+export function mapProviders<T>(
+  build: (provider: AgentModelProviderId) => T
+): Record<AgentModelProviderId, T> {
+  return Object.fromEntries(
+    agentModelProviderIds.map((provider) => [provider, build(provider)])
+  ) as Record<AgentModelProviderId, T>
+}
+
 export function familyFromNativeId(nativeId: string, canonicalSlug?: string | null): string {
   const source = canonicalSlug ? canonicalSlug.split('/').slice(1).join('/') || nativeId : nativeId
   return source
@@ -36,23 +48,13 @@ export function familyFromNativeId(nativeId: string, canonicalSlug?: string | nu
     .replace(/-\d{8}-.*$/, '')
 }
 
-function tierFor(provider: string, nativeId: string, isFlagship: boolean): ModelTier {
+function tierFor(nativeId: string, hints: FlagshipHints): ModelTier {
   const lower = nativeId.toLowerCase()
   if (lower.includes('codex')) return lower.includes('mini') ? 'mini' : 'codex'
-  if (provider === 'anthropic') {
-    if (lower.includes('opus') || lower.includes('sonnet') || lower.includes('fable'))
-      return 'flagship'
-    if (lower.includes('haiku')) return 'balanced'
-    return 'standard'
-  }
-  if (provider === 'google') {
-    if (lower.includes('pro') || lower.includes('argon')) return 'flagship'
-    if (lower.includes('flash-lite') || lower.includes('lite')) return 'mini'
-    if (lower.includes('flash')) return 'balanced'
-    return 'standard'
-  }
   if (lower.includes('mini') || lower.includes('nano') || lower.includes('lite')) return 'mini'
-  return isFlagship ? 'flagship' : 'standard'
+  if (matchesAny(lower, hints.flagshipFamilies)) return 'flagship'
+  if (matchesAny(lower, hints.balancedFamilies)) return 'balanced'
+  return 'standard'
 }
 
 function tierWeight(tier: ModelTier): number {
@@ -66,7 +68,6 @@ function tierWeight(tier: ModelTier): number {
     case 'mini':
       return 1
     case 'standard':
-    default:
       return 0
   }
 }
@@ -82,20 +83,23 @@ export function parseOpenRouterModels(body: unknown): ProviderModel[] {
 
   const models: ProviderModel[] = []
 
-  for (const raw of body.data as OpenRouterEntry[]) {
+  for (const raw of body.data) {
     if (!isRecord(raw)) continue
     const fullId = stringOrNull(raw.id)
     if (!fullId) continue
-    if (fullId.startsWith('~')) continue
-    if (fullId.endsWith(':batch') || fullId.endsWith(':free')) continue
-    if (fullId.includes(':batch') || fullId.includes(':free')) continue
+    if (fullId.startsWith('~') || fullId.includes(':batch') || fullId.includes(':free')) continue
 
     const slash = fullId.indexOf('/')
     if (slash === -1) continue
     const author = fullId.slice(0, slash).toLowerCase()
     const nativeId = fullId.slice(slash + 1)
     if (!nativeId) continue
-    if (!['openai', 'anthropic', 'google'].includes(author)) continue
+
+    const provider = agentModelProviderIds.find(
+      (candidate) => PROVIDER_CATALOG_CONFIGS[candidate].openRouterAuthor === author
+    )
+    if (!provider) continue
+    const config = PROVIDER_CATALOG_CONFIGS[provider]
 
     const canonicalSlug = stringOrNull(raw.canonical_slug)
     const family = familyFromNativeId(nativeId, canonicalSlug)
@@ -111,34 +115,20 @@ export function parseOpenRouterModels(body: unknown): ProviderModel[] {
     const supportsReasoningEffort =
       reasoningEfforts.length > 0 || Boolean(reasoning && typeof reasoning.mandatory === 'boolean')
     const effectiveReasoningEfforts =
-      reasoningEfforts.length > 0 ? reasoningEfforts : ['low', 'medium', 'high']
+      reasoningEfforts.length > 0 ? reasoningEfforts : config.defaultReasoningEfforts
 
     const endpoints = stringArray(raw.endpoints)
-    const hasResponses = endpoints.includes('/api/v1/responses')
     const params = stringArray(raw.supported_parameters)
-    const hasTools = params.includes('tools')
-    const codexEligible = hasResponses && hasTools
+    const toolingReady = endpoints.includes('/api/v1/responses') && params.includes('tools')
+    const compatibleHarnesses = config.supportedAgents.filter(
+      (agent) => toolingReady || agent === 'opencode'
+    )
 
-    const supportedAgents = (isRecord(raw.benchmarks) ? true : false) || codexEligible || true
-
-    let compatibleHarnesses: EvaluationAgentId[] = []
-    if (author === 'openai') {
-      compatibleHarnesses = codexEligible ? ['codex', 'opencode'] : ['opencode']
-    } else if (author === 'anthropic') {
-      compatibleHarnesses = codexEligible ? ['claude-code', 'opencode'] : ['opencode']
-    } else if (author === 'google') {
-      compatibleHarnesses = ['opencode']
-    } else {
-      compatibleHarnesses = []
-    }
-    void supportedAgents
-
-    const isFlagship =
-      tierFor(author, nativeId, true) === 'flagship' || tierFor(author, nativeId, true) === 'codex'
-    const tier = tierFor(author, nativeId, isFlagship)
+    const tier = tierFor(nativeId, config.hints)
+    const isFlagship = tier === 'flagship' || tier === 'codex'
     const badges: ModelBadge[] = []
     if (isFlagship) badges.push('flagship')
-    if (nativeId.toLowerCase().includes('codex')) badges.push('codex')
+    if (tier === 'codex') badges.push('codex')
     if (supportsReasoningEffort) badges.push('reasoning')
     if (created && Date.now() - created * 1000 < 90 * 24 * 60 * 60 * 1000) badges.push('new')
 
@@ -149,7 +139,7 @@ export function parseOpenRouterModels(body: unknown): ProviderModel[] {
       tier,
       status: 'current',
       createdAt,
-      ownedBy: author,
+      ownedBy: provider,
       contextWindow,
       shutdownDate: null,
       compatibleHarnesses,
@@ -157,7 +147,7 @@ export function parseOpenRouterModels(body: unknown): ProviderModel[] {
       reasoningEfforts: effectiveReasoningEfforts,
       badges,
       isLatestInFamily: true,
-      isFlagship: tier === 'flagship' || tier === 'codex',
+      isFlagship,
       rank: null,
       source: 'live',
     })
@@ -169,33 +159,33 @@ export function parseOpenRouterModels(body: unknown): ProviderModel[] {
 export function partitionByProvider(
   models: ProviderModel[]
 ): Record<AgentModelProviderId, ProviderModel[]> {
-  const empty = (): Record<AgentModelProviderId, ProviderModel[]> => ({
-    openai: [],
-    anthropic: [],
-    google: [],
-  })
-  const partitioned = empty()
+  const partitioned = mapProviders<ProviderModel[]>(() => [])
   for (const model of models) {
-    if (model.ownedBy === 'openai' || model.ownedBy === 'anthropic' || model.ownedBy === 'google') {
-      partitioned[model.ownedBy].push(model)
-    }
+    if (isAgentModelProviderId(model.ownedBy)) partitioned[model.ownedBy].push(model)
   }
   return partitioned
 }
 
-export function isExcludedByHints(model: ProviderModel, hints: FlagshipHints): boolean {
+export function filterByHarness<T extends { compatibleHarnesses: EvaluationAgentId[] }>(
+  models: T[],
+  agentId?: EvaluationAgentId
+): T[] {
+  if (!agentId) return models
+  return models.filter((model) => model.compatibleHarnesses.includes(agentId))
+}
+
+function isExcludedByHints(model: ProviderModel, hints: FlagshipHints): boolean {
   const lower = model.id.toLowerCase()
   if (hints.excludeExact.includes(model.id)) return true
-  if (hints.excludeSubstrings.some((part) => lower.includes(part.toLowerCase()))) return true
+  if (matchesAny(lower, hints.excludeSubstrings)) return true
   const hasInclude =
     hints.includePrefixes.length === 0 ||
     hints.includePrefixes.some((prefix) => lower.startsWith(prefix.toLowerCase())) ||
     hints.includeExact.includes(model.id)
-  if (!hasInclude) return true
-  return false
+  return !hasInclude
 }
 
-export function dedupeByFamily(models: ProviderModel[]): ProviderModel[] {
+function dedupeByFamily(models: ProviderModel[]): ProviderModel[] {
   const byFamily = new Map<string, ProviderModel>()
   for (const model of models) {
     const existing = byFamily.get(model.family)
@@ -206,23 +196,35 @@ export function dedupeByFamily(models: ProviderModel[]): ProviderModel[] {
   return [...byFamily.values()]
 }
 
-export function flagshipScore(model: ProviderModel, hints: FlagshipHints): number {
-  let score = tierWeight(model.tier) * 200
-  if (model.isFlagship) score += 100
+function familyRank(model: ProviderModel, hints: FlagshipHints): number {
   const lowerId = model.id.toLowerCase()
   const lowerFamily = model.family.toLowerCase()
-  for (const pref of hints.preferredFamilies) {
-    const needle = pref.toLowerCase()
-    if (lowerId.includes(needle) || lowerFamily.includes(needle)) {
-      score += 40
-      break
-    }
-  }
-  if (lowerId.includes('opus')) score += 50
-  if (lowerId.includes('sonnet')) score += 40
-  if (lowerId.includes('fable')) score += 45
+  return hints.flagshipFamilies.findIndex((needle) => {
+    const lower = needle.toLowerCase()
+    return lowerId.includes(lower) || lowerFamily.includes(lower)
+  })
+}
+
+function flagshipScore(model: ProviderModel, hints: FlagshipHints): number {
+  let score = tierWeight(model.tier) * 200
+  if (model.isFlagship) score += 100
+  const rank = familyRank(model, hints)
+  if (rank >= 0) score += (hints.flagshipFamilies.length - rank) * 10
   score += (createdMs(model) / 86400000) * 5
   return score
+}
+
+function rankModels(models: ProviderModel[], hints: FlagshipHints): ProviderModel[] {
+  if (hints.rankBy === 'recency') {
+    return [...models].sort((a, b) => createdMs(b) - createdMs(a))
+  }
+  return models
+    .map((model) => ({ model, score: flagshipScore(model, hints) }))
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score
+      return createdMs(b.model) - createdMs(a.model)
+    })
+    .map((entry) => entry.model)
 }
 
 export function pickLast6Flagship(
@@ -230,32 +232,8 @@ export function pickLast6Flagship(
   hints: FlagshipHints,
   limit = 6
 ): ProviderModel[] {
-  const filtered = models.filter((model) => !isExcludedByHints(model, hints))
-  const deduped = dedupeByFamily(filtered)
-
-  const sorted = deduped
-    .map((model) => ({ model, score: flagshipScore(model, hints) }))
-    .sort((a, b) => {
-      if (b.score !== a.score) return b.score - a.score
-      return createdMs(b.model) - createdMs(a.model)
-    })
-    .map((entry) => entry.model)
-
-  // For OpenAI the test expects strict recency ordering within the flagship set
-  // because GPT-6 and GPT-5 all share flagship weight; Anthropic relies on flagship
-  // scoring above. The score above already implements flagship > recency, so for
-  // OpenAI we reorder the top slice by recency to satisfy recency acceptance.
-  // Detect OpenAI by checking if every candidate family starts with gpt- or codex.
-  const isOpenAiLike =
-    sorted.length > 0 &&
-    sorted.every(
-      (m) => m.family.startsWith('gpt-') || m.family.includes('codex') || m.family.startsWith('o')
-    )
-
-  let top = sorted.slice(0, limit)
-  if (isOpenAiLike) {
-    top = [...top].sort((a, b) => createdMs(b) - createdMs(a))
-  }
+  const eligible = dedupeByFamily(models.filter((model) => !isExcludedByHints(model, hints)))
+  const top = rankModels(eligible, hints).slice(0, limit)
 
   return top.map((model, index) => {
     const badges = [...new Set(model.badges)]
@@ -263,37 +241,27 @@ export function pickLast6Flagship(
     if (model.isFlagship && !badges.includes('flagship')) badges.push('flagship')
     if (model.tier === 'codex' && !badges.includes('codex')) badges.push('codex')
     if (model.supportsReasoningEffort && !badges.includes('reasoning')) badges.push('reasoning')
-    return {
-      ...model,
-      rank: index,
-      isLatestInFamily: true,
-      badges,
-    }
+    return { ...model, rank: index, isLatestInFamily: true, badges }
   })
 }
 
-export function filterByHarness(
-  models: ProviderModel[],
-  agentId?: EvaluationAgentId
-): ProviderModel[] {
-  if (!agentId) return models
-  return models.filter((model) => model.compatibleHarnesses.includes(agentId))
+export interface PickedProviderCatalog {
+  models: ProviderModel[]
+  totalAvailable: number
 }
 
-export function buildCatalogsFromModels(
+export function pickCatalogs(
   models: ProviderModel[],
   agentId?: EvaluationAgentId
-): Record<AgentModelProviderId, ProviderModel[]> {
+): Record<AgentModelProviderId, PickedProviderCatalog> {
   const partitioned = partitionByProvider(models)
-  const result = {} as Record<AgentModelProviderId, ProviderModel[]>
-  for (const provider of Object.keys(partitioned) as AgentModelProviderId[]) {
-    const config = PROVIDER_CATALOG_CONFIGS[provider]
-    const filtered = filterByHarness(partitioned[provider], agentId)
-    result[provider] = pickLast6Flagship(filtered, config.hints)
-  }
-  return result
-}
-
-export function dedupeTotalAvailable(models: ProviderModel[], hints: FlagshipHints): number {
-  return dedupeByFamily(models.filter((model) => !isExcludedByHints(model, hints))).length
+  return mapProviders((provider) => {
+    const hints = PROVIDER_CATALOG_CONFIGS[provider].hints
+    const all = partitioned[provider]
+    return {
+      models: pickLast6Flagship(filterByHarness(all, agentId), hints),
+      totalAvailable: dedupeByFamily(all.filter((model) => !isExcludedByHints(model, hints)))
+        .length,
+    }
+  })
 }

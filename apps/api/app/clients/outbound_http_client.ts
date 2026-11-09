@@ -12,7 +12,6 @@ export interface OutboundHttpResponse {
   status: number
   ok: boolean
   body?: unknown
-  json?: unknown
 }
 
 export abstract class OutboundHttpClient {

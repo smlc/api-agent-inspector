@@ -353,19 +353,10 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.agents-page .agents-catalog-badge--flagship {
-  border-color: var(--color-soft-blue);
-  background: var(--color-soft-blue);
-  color: var(--color-deep-sapphire);
-}
 .agents-page .agents-catalog-badge--latest {
   border-color: var(--color-soft-mint);
   background: var(--color-soft-mint);
   color: var(--color-charcoal);
-}
-.agents-page .agents-catalog-badge--codex {
-  background: var(--color-paper-mist);
-  color: var(--color-lavender);
 }
 
 .agents-page--form {
