@@ -281,83 +281,79 @@ const AgentProfileForm: FC<Props> = ({
             <div className="agents-fields-grid">
               <div className="agents-field">
                 <label htmlFor="agent-harness">Agent harness</label>
-                <select
-                  id="agent-harness"
-                  value={agentId}
-                  onChange={(event) => changeAgent(event.target.value)}
-                >
-                  {[...new Map(options.map((item) => [item.agentId, item])).values()].map(
-                    (item) => (
-                      <option key={item.agentId} value={item.agentId}>
-                        {item.agentName}
-                        {!item.runnable ? ' · coming soon' : ''}
-                      </option>
-                    )
-                  )}
-                </select>
+                <div className="agents-select-wrap">
+                  <select
+                    id="agent-harness"
+                    value={agentId}
+                    onChange={(event) => changeAgent(event.target.value)}
+                  >
+                    {[...new Map(options.map((item) => [item.agentId, item])).values()].map(
+                      (item) => (
+                        <option key={item.agentId} value={item.agentId}>
+                          {item.agentName}
+                          {!item.runnable ? ' · coming soon' : ''}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
               </div>
               <div className="agents-field">
                 <label htmlFor="agent-provider">Model provider</label>
-                <select
-                  id="agent-provider"
-                  value={provider}
-                  onChange={(event) => changeProvider(event.target.value)}
-                >
-                  {providers.map((item) => (
-                    <option key={item.provider} value={item.provider}>
-                      {item.providerName}
-                    </option>
-                  ))}
-                </select>
+                <div className="agents-select-wrap">
+                  <select
+                    id="agent-provider"
+                    value={provider}
+                    onChange={(event) => changeProvider(event.target.value)}
+                  >
+                    {providers.map((item) => (
+                      <option key={item.provider} value={item.provider}>
+                        {item.providerName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
             <div className="agents-fields-grid">
               <div className="agents-field">
                 <label htmlFor="agent-model">Model</label>
-                <select
-                  id="agent-model"
-                  value={model}
-                  onChange={(event) => {
-                    setModel(event.target.value)
-                    setConnectionState('idle')
-                  }}
-                >
-                  {catalogModels.map((candidate) => (
-                    <option key={candidate.id} value={candidate.id}>
-                      {candidate.displayName}
-                      {candidate.badges.includes('flagship') ? ' · flagship' : ''}
-                      {candidate.badges.includes('latest') ? ' · latest' : ''}
-                    </option>
-                  ))}
-                </select>
-                <small>
-                  {catalogStatus === 'checking'
-                    ? 'Checking live catalog…'
-                    : catalogForProvider
-                      ? `${catalogForProvider.source === 'live' ? 'Live' : 'Curated'} · Updated ${new Date(catalogForProvider.fetchedAt).toLocaleTimeString()} · ${catalogForProvider.models.length} flagship of ${catalogForProvider.totalAvailable}${catalogForProvider.stale ? ' · stale' : ''}`
-                      : 'Curated'}
-                  {chosenModel && chosenModel.badges.length > 0
-                    ? ` · ${chosenModel.badges.join(', ')}`
-                    : ''}
-                </small>
+                <div className="agents-select-wrap">
+                  <select
+                    id="agent-model"
+                    value={model}
+                    onChange={(event) => {
+                      setModel(event.target.value)
+                      setConnectionState('idle')
+                    }}
+                  >
+                    {catalogModels.map((candidate) => (
+                      <option key={candidate.id} value={candidate.id}>
+                        {candidate.displayName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 {catalogStatus === 'failed' && (
                   <small role="status">Showing curated — catalog unreachable.</small>
                 )}
               </div>
               <div className="agents-field">
                 <label htmlFor="agent-reasoning">Reasoning effort</label>
-                <select
-                  id="agent-reasoning"
-                  value={reasoningEffort}
-                  onChange={(event) => setReasoningEffort(event.target.value)}
-                >
-                  {reasoningEfforts.map((effort) => (
-                    <option key={effort} value={effort}>
-                      {effort[0]?.toUpperCase()}
-                      {effort.slice(1)}
-                    </option>
-                  ))}
-                </select>
+                <div className="agents-select-wrap">
+                  <select
+                    id="agent-reasoning"
+                    value={reasoningEffort}
+                    onChange={(event) => setReasoningEffort(event.target.value)}
+                  >
+                    {reasoningEfforts.map((effort) => (
+                      <option key={effort} value={effort}>
+                        {effort[0]?.toUpperCase()}
+                        {effort.slice(1)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
           </section>

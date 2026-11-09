@@ -484,6 +484,25 @@
   outline: 2px solid var(--color-soft-blue);
   border-color: var(--color-electric-blue);
 }
+.agents-page .agents-select-wrap {
+  position: relative;
+}
+.agents-page .agents-select-wrap select {
+  appearance: none;
+  padding-right: var(--spacing-40);
+}
+.agents-page .agents-select-wrap::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: var(--spacing-16);
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--color-steel);
+  border-bottom: 1.5px solid var(--color-steel);
+  transform: translateY(-75%) rotate(45deg);
+  pointer-events: none;
+}
 .agents-page .agents-field small {
   color: var(--color-fog);
   font-size: var(--text-caption);
