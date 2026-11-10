@@ -13,3 +13,6 @@ export * from "./status/evaluation_status.js";
 export * from "./api/evaluation_contracts.js";
 export * from "./dispatch/dispatch_contracts.js";
 export * from "./redaction.js";
+export * from "./models/provider_model.js";
+export * from "./models/provider_model_catalog.js";
+export * from "./models/provider_catalog_config.js";

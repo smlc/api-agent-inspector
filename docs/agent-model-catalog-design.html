@@ -1,0 +1,1430 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agent Model Catalog — Provider-Agnostic Discovery Design</title>
+    <style>
+      :root {
+        --canvas: #ffffff;
+        --paper: #f5f5f5;
+        --ash: #e5e5e5;
+        --smoke: #d4d4d4;
+        --charcoal: #171717;
+        --graphite: #262626;
+        --steel: #525252;
+        --fog: #737373;
+        --blue: #2563eb;
+        --blue-dark: #1e40af;
+        --blue-tint: #dbeaff;
+        --mint: #dcfce7;
+        --green: #16a34a;
+        --amber: #fef3c7;
+        --orange: #ea580c;
+        --red: #dc2626;
+        --violet: #7c3aed;
+        --violet-tint: #ede9fe;
+        --radius: 12px;
+        --sans:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--charcoal);
+        font: 15px/1.6 var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      a {
+        color: var(--blue-dark);
+        text-decoration: none;
+      }
+      a:hover {
+        color: var(--blue);
+        text-decoration: underline;
+      }
+      code,
+      pre,
+      .mono {
+        font-family: var(--mono);
+      }
+      code {
+        padding: 2px 5px;
+        border: 1px solid var(--ash);
+        border-radius: 6px;
+        background: var(--paper);
+        font-size: 0.9em;
+        overflow-wrap: anywhere;
+      }
+      pre code {
+        padding: 0;
+        border: none;
+        background: transparent;
+        font-size: inherit;
+      }
+      .page {
+        width: min(1160px, 100%);
+        margin: 0 auto;
+        padding: 40px 24px 80px;
+      }
+      .masthead,
+      .panel,
+      .toc {
+        border: 1px solid var(--ash);
+        border-radius: var(--radius);
+        background: var(--canvas);
+      }
+      .masthead {
+        padding: 32px;
+      }
+      .eyebrow {
+        margin: 0 0 12px;
+        color: var(--blue);
+        font: 600 11px/1.4 var(--mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(30px, 4vw, 42px);
+        line-height: 1.08;
+        letter-spacing: -0.035em;
+      }
+      .lede {
+        max-width: 78ch;
+        margin: 14px 0 0;
+        color: var(--steel);
+        font-size: 17px;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 22px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 4px 10px;
+        border: 1px solid var(--ash);
+        border-radius: 9999px;
+        background: var(--paper);
+        color: var(--graphite);
+        font: 11px/1.5 var(--mono);
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 9999px;
+        background: var(--fog);
+      }
+      .pill.blue .dot {
+        background: var(--blue);
+      }
+      .pill.green .dot {
+        background: var(--green);
+      }
+      .pill.amber .dot {
+        background: var(--orange);
+      }
+      .pill.violet .dot {
+        background: var(--violet);
+      }
+      .toc {
+        margin-top: 16px;
+        padding: 18px 24px;
+      }
+      .toc-label {
+        margin: 0 0 8px;
+        color: var(--fog);
+        font: 600 11px/1.5 var(--mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .toc ol {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px 26px;
+        margin: 0;
+        padding-left: 20px;
+      }
+      .toc li {
+        padding-right: 8px;
+      }
+      .toc a {
+        color: var(--steel);
+        font-size: 13px;
+      }
+      .panel {
+        margin-top: 16px;
+        padding: 26px 30px;
+        scroll-margin-top: 18px;
+      }
+      .panel h2 {
+        margin: 0 0 12px;
+        font-size: 23px;
+        line-height: 1.25;
+        letter-spacing: -0.02em;
+      }
+      .panel h3 {
+        margin: 22px 0 8px;
+        font-size: 16px;
+      }
+      .panel h4 {
+        margin: 16px 0 6px;
+        font-size: 14px;
+      }
+      .panel p {
+        margin: 9px 0;
+      }
+      .muted {
+        color: var(--fog);
+      }
+      .small {
+        color: var(--fog);
+        font-size: 12px;
+      }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .card {
+        min-width: 0;
+        padding: 17px 18px;
+        border: 1px solid var(--ash);
+        border-radius: 8px;
+        background: var(--canvas);
+      }
+      .card.soft {
+        background: var(--paper);
+      }
+      .card h3 {
+        margin: 0 0 6px;
+        font-size: 15px;
+      }
+      .card p {
+        margin: 0;
+        color: var(--steel);
+        font-size: 13px;
+      }
+      .callout {
+        margin: 14px 0;
+        padding: 13px 16px;
+        border-left: 3px solid var(--blue);
+        border-radius: 0 8px 8px 0;
+        background: var(--blue-tint);
+      }
+      .callout.warn {
+        border-color: var(--orange);
+        background: var(--amber);
+      }
+      .callout.ok {
+        border-color: var(--green);
+        background: var(--mint);
+      }
+      .callout.violet {
+        border-color: var(--violet);
+        background: var(--violet-tint);
+      }
+      .callout strong {
+        display: block;
+        margin-bottom: 2px;
+      }
+      .diagram-wrap {
+        margin-top: 16px;
+        padding: 12px;
+        overflow-x: auto;
+        border: 1px solid var(--ash);
+        border-radius: 8px;
+        background: #fcfcfc;
+      }
+      .diagram-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 760px;
+        height: auto;
+      }
+      .diagram-caption {
+        margin: 8px 3px 0;
+        color: var(--fog);
+        font-size: 12px;
+      }
+      .node {
+        fill: var(--canvas);
+        stroke: var(--smoke);
+        stroke-width: 1.5;
+        rx: 10;
+      }
+      .node.api {
+        fill: #eff6ff;
+        stroke: #93c5fd;
+      }
+      .node.store {
+        fill: #f0fdf4;
+        stroke: #86efac;
+      }
+      .node.worker {
+        fill: #f5f3ff;
+        stroke: #c4b5fd;
+      }
+      .node.external {
+        fill: #fff7ed;
+        stroke: #fdba74;
+      }
+      .node-title {
+        fill: var(--charcoal);
+        font: 600 15px var(--sans);
+      }
+      .node-sub {
+        fill: var(--steel);
+        font: 12px var(--sans);
+      }
+      .arrow {
+        fill: none;
+        stroke: var(--steel);
+        stroke-width: 1.6;
+        marker-end: url(#arrow);
+      }
+      .arrow.secure {
+        stroke: var(--blue);
+        marker-end: url(#arrowBlue);
+      }
+      .arrow-label {
+        fill: var(--graphite);
+        font: 12px var(--sans);
+      }
+      .lifeline {
+        stroke: var(--smoke);
+        stroke-width: 1;
+        stroke-dasharray: 5 5;
+      }
+      .sequence-line {
+        stroke: var(--steel);
+        stroke-width: 1.5;
+        marker-end: url(#arrow);
+      }
+      .sequence-secure {
+        stroke: var(--blue);
+        stroke-width: 1.8;
+        marker-end: url(#arrowBlue);
+      }
+      .step-dot {
+        fill: var(--blue);
+      }
+      .step-number {
+        fill: white;
+        font: 700 11px var(--sans);
+        text-anchor: middle;
+        dominant-baseline: central;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        margin-top: 12px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        padding: 11px 12px;
+        border-bottom: 1px solid var(--ash);
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        color: var(--fog);
+        font: 600 11px/1.4 var(--mono);
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+      td:first-child {
+        white-space: nowrap;
+      }
+      .verb {
+        color: var(--blue-dark);
+        font: 600 11px var(--mono);
+      }
+      .tag {
+        display: inline-block;
+        padding: 1px 7px;
+        border-radius: 9999px;
+        font: 600 11px var(--mono);
+        line-height: 1.6;
+      }
+      .tag.new {
+        background: var(--violet-tint);
+        color: var(--violet);
+      }
+      .tag.changed {
+        background: var(--blue-tint);
+        color: var(--blue-dark);
+      }
+      .tag.keep {
+        background: var(--mint);
+        color: var(--green);
+      }
+      pre {
+        margin: 12px 0;
+        padding: 17px 19px;
+        overflow-x: auto;
+        border: 1px solid var(--ash);
+        border-radius: 8px;
+        background: #fafafa;
+        color: var(--graphite);
+        font-size: 12px;
+        line-height: 1.55;
+      }
+      pre.hl {
+        background: #0f172a;
+        color: #e2e8f0;
+        border-color: #1e293b;
+      }
+      pre.hl .c {
+        color: #94a3b8;
+      }
+      .security-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .security-row {
+        padding: 12px 14px;
+        border: 1px solid var(--ash);
+        border-radius: 8px;
+      }
+      .security-row b {
+        display: block;
+        margin-bottom: 3px;
+        font-size: 13px;
+      }
+      .security-row span {
+        color: var(--steel);
+        font-size: 12px;
+      }
+      .checklist {
+        padding-left: 20px;
+      }
+      .checklist li {
+        margin: 6px 0;
+      }
+      .flow-steps {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 10px;
+        margin: 14px 0;
+      }
+      .flow-step {
+        padding: 12px;
+        border: 1px solid var(--ash);
+        border-radius: 8px;
+        background: var(--paper);
+        font-size: 12.5px;
+      }
+      .flow-step b {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+        margin-bottom: 4px;
+      }
+      .flow-step b i {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 9999px;
+        background: var(--blue);
+        color: white;
+        font: 700 11px var(--sans);
+        font-style: normal;
+        flex: 0 0 auto;
+      }
+      .model-mock {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin: 14px 0;
+      }
+      .model-card {
+        padding: 13px 14px;
+        border: 1px solid var(--ash);
+        border-radius: 10px;
+        background: var(--canvas);
+      }
+      .model-card.flagship {
+        border-color: var(--blue);
+        background: #eff6ff;
+      }
+      .model-card .m-name {
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .model-card .m-id {
+        color: var(--steel);
+        font: 12px var(--mono);
+        overflow-wrap: anywhere;
+      }
+      .model-card .m-meta {
+        margin-top: 7px;
+        color: var(--fog);
+        font-size: 11.5px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 1px 7px;
+        margin: 2px 3px 0 0;
+        border-radius: 9999px;
+        background: var(--paper);
+        border: 1px solid var(--ash);
+        font: 600 10px var(--mono);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .badge.flagship {
+        background: var(--blue-tint);
+        color: var(--blue-dark);
+        border-color: #bfdbfe;
+      }
+      .badge.latest {
+        background: var(--mint);
+        color: var(--green);
+        border-color: #bbf7d0;
+      }
+      .badge.codex {
+        background: var(--violet-tint);
+        color: var(--violet);
+        border-color: #ddd6fe;
+      }
+      .fresh-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 9999px;
+        margin-right: 6px;
+        vertical-align: 1px;
+      }
+      .fresh-dot.green { background: var(--green); }
+      .fresh-dot.amber { background: var(--orange); }
+      .fresh-dot.grey { background: var(--fog); }
+      footer {
+        margin-top: 18px;
+        color: var(--fog);
+        font-size: 12px;
+        text-align: center;
+      }
+      @media (max-width: 760px) {
+        .page {
+          padding: 20px 14px 48px;
+        }
+        .masthead {
+          padding: 24px 20px;
+        }
+        .panel {
+          padding: 22px 18px;
+        }
+        .toc ol {
+          grid-template-columns: 1fr 1fr;
+        }
+        .grid-2,
+        .grid-3,
+        .security-grid,
+        .flow-steps,
+        .model-mock {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media print {
+        body {
+          background: white;
+        }
+        .page {
+          max-width: none;
+          padding: 0;
+        }
+        .masthead,
+        .toc,
+        .panel {
+          break-inside: avoid;
+        }
+        .toc {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="masthead">
+        <p class="eyebrow">API Agent Inspector · Design proposal</p>
+        <h1>Agent model catalog<br />Provider-agnostic discovery</h1>
+        <p class="lede">
+          Replace the single hardcoded model per provider with one shared data
+          structure for every provider and a <strong>single OpenRouter fetch</strong> that
+          surfaces the last 6 flagship models per provider — OpenAI/Codex, Anthropic/Claude,
+          Google — on the Agents library and the profile form. <strong>OpenRouter
+          only lists models; it never runs an evaluation.</strong>
+        </p>
+        <div class="meta">
+          <span class="pill blue"><span class="dot"></span>Design only</span>
+          <span class="pill violet"><span class="dot"></span>OpenRouter → discovery only</span>
+          <span class="pill green"><span class="dot"></span>One fetcher, all providers</span>
+          <span class="pill"><span class="dot"></span>Last 6 flagship each</span>
+          <span class="pill amber"><span class="dot"></span>No Linear issue (per your answer)</span>
+        </div>
+        <p class="small" style="margin-top:16px">
+          Sources examined: <code>apps/api/app/services/agent_profile_catalog.ts</code>,
+          <code>apps/api/inertia/pages/dashboard/agents/{index.tsx,form.tsx}</code>,
+          <code>apps/api/app/services/agent_profiles_service.ts</code>,
+          <code>apps/api/app/clients/outbound_http_client.ts</code>,
+          <code>packages/shared/src/common/ids.ts</code>,
+          <code>packages/agents/src/codex_harness.ts</code>.
+          Live API shapes verified against openrouter.ai (<code>GET /models</code> public,
+          <code>GET /models/user</code> linked) on 2026-11-08. No code is changed by this document.
+        </p>
+        <div class="callout ok" style="margin-top:14px">
+          <strong>Locked decision — OpenRouter lists models; it never runs evaluations</strong>
+          <span>One public call (<code>GET openrouter.ai/api/v1/models</code>, no key) returns recent models by provider. Evaluations still run direct (OpenAI/Anthropic/Google keys → provider hosts via the egress gateway, Codex <code>--model</code> native IDs). No <code>openrouter</code> execution provider, no <code>sk-or-…</code> credential, no harness change. See §5 (single fetcher) + §6 (global cache). The linked <code>/models/user</code> endpoint is reserved for a future per-key phase — v1 is public and secret-free.</span>
+        </div>
+      </header>
+
+      <nav class="toc" aria-label="Report contents">
+        <p class="toc-label">In this report</p>
+        <ol>
+          <li><a href="#decision">Decision &amp; executive summary</a></li>
+          <li><a href="#current">Current state: why it hurts</a></li>
+          <li><a href="#principles">Goals, principles, non-goals</a></li>
+          <li><a href="#domain">Domain model — interfaces &amp; data</a></li>
+          <li><a href="#providers">Provider implementations</a></li>
+          <li><a href="#fetch">Fetch / cache / fallback / security</a></li>
+          <li><a href="#system">System interaction</a></li>
+          <li><a href="#sequence">Sequence — model discovery</a></li>
+          <li><a href="#contracts">API contracts</a></li>
+          <li><a href="#ui">Dashboard / Agents UI</a></li>
+          <li><a href="#rollout">File map · tests · rollout</a></li>
+        </ol>
+      </nav>
+
+      <section class="panel" id="decision">
+        <h2>1. Decision &amp; executive summary</h2>
+        <p>
+          <strong>Proposal: one data shape, one OpenRouter fetcher for every provider,
+          live fetch with curated fallback, top-6 flagship on the surface.</strong>
+          A single <code>OpenRouterModelCatalogService</code> fetches the public list once and splits it into
+          <code>ProviderModel</code> / <code>ProviderModelCatalog</code> per execution provider.
+          The Agents library and the create/edit form render from the
+          catalog, never from a hardcoded string. <strong>The call lists models only — it never runs an evaluation.</strong>
+        </p>
+        <div class="grid-2">
+          <div class="card">
+            <h3>What we keep</h3>
+            <p>
+              The boundary from <code>AGENTS.md</code>: controllers stay HTTP adapters,
+              services own use cases, outbound HTTP goes through the
+              <code>OutboundHttpClient</code> port + adapter. No new port or registry — the
+              catalog service depends only on <code>OutboundHttpClient</code>, fake-swappable in tests.
+              Snapshots stay immutable: a profile still records <code>model: string</code> (native ID).
+              Evaluation execution stays direct (never via OpenRouter).
+            </p>
+          </div>
+          <div class="card soft">
+            <h3>What changes</h3>
+            <p>
+              <code>agent_profile_catalog.ts</code> stops being the source of model
+              truth and becomes <em>hints + curated seed</em> per provider.
+              Models come from a single keyless OpenRouter list, split by author.
+              <code>OutboundHttpClient</code> gains a response body so the service can parse it.
+              <code>validateConfiguration</code> accepts any catalog (or historical)
+              model instead of strict equality.
+            </p>
+          </div>
+        </div>
+        <div class="callout violet">
+          <strong>OpenAI / Codex — last 6, concretely (OpenRouter-sourced)</strong>
+          <span>
+            <code>GET https://openrouter.ai/api/v1/models?sort=newest&amp;limit=50&amp;model_authors=openai&amp;output_modalities=text&amp;endpoints=/api/v1/responses</code>
+            (public, no key) returns <code>{ data: [{ id: "openai/gpt-5.3-codex", canonical_slug, name, created, context_length, reasoning, benchmarks, endpoints }] }</code>.
+            The OpenRouter-backed adapter normalizes to <code>ProviderModel</code>, drops
+            <code>:batch</code>/<code>:free</code> variants, collapses dated snapshots to the newest alias
+            per family, requires <code>/api/v1/responses</code> + <code>tools</code> for Codex, sorts by
+            recency (server <code>sort=newest</code>), and keeps the <strong>first 6 distinct
+            families</strong>. The form and the library render those 6 — with badges,
+            release age, and “Updated … • Live/Curated” provenance. Demo mock in §10.
+            <strong>Evaluations are untouched:</strong> the snapshot stores the native ID (<code>gpt-5.3-codex</code>, prefix stripped) and the worker still injects the direct OpenAI key for <code>api.openai.com</code>.
+          </span>
+        </div>
+        <div class="callout">
+          <strong>Decisions needed from you (before build)</strong>
+          <span>
+            (a) Top-6 only in the dropdown vs. “6 flagship + Show all available to your
+            key”; (b) 10-minute server cache keyed by provider (+ tenant key hash for
+            per-account availability) vs. global curated list only on the library page;
+            (c) Whether editing an old saved model that has been superseded is allowed
+            or must pick a current catalog model. This report assumes (a) top-6 +
+            show-all toggle, (b) 10-min cache, (c) historical models remain editable.
+            Confirm or override in the checklist in §11.
+          </span>
+        </div>
+      </section>
+
+      <section class="panel" id="current">
+        <h2>2. Current state: why it hurts</h2>
+        <p class="muted">
+          Today “more recent and flagship models” is impossible without editing
+          shipped code, because the whole stack assumes exactly one model per provider.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>File</th><th>Today</th><th>Consequence for fresh models</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>agent_profile_catalog.ts</code></td>
+                <td><code>modelProviders: openai → { model: "gpt-5", modelName: "GPT-5" }</code> (same 1-model shape for anthropic, google); <code>agentProfileOptions</code> flattens harnesses × providers into one row.</td>
+                <td>No list to fetch, sort, or badge. Adding a model = editing source + redeploy.</td>
+              </tr>
+              <tr>
+                <td><code>form.tsx</code></td>
+                <td><code>models = options.filter(agentId+provider)</code> → a single <code>&lt;option&gt;</code>. Selecting provider only flips that one option.</td>
+                <td>Dropdown cannot show recency, “flagship”, release dates, or refresh. The user never sees what else their key can use.</td>
+              </tr>
+              <tr>
+                <td><code>agent_profiles_service.ts</code></td>
+                <td><code>validateConfiguration</code>: <code>input.model !== option.model</code> → throw.</td>
+                <td>Even if the UI showed a new model, the service would reject it. Validation is coupled to the hardcoded row.</td>
+              </tr>
+              <tr>
+                <td><code>agent_profile_connection_service.ts</code></td>
+                <td><code>GET connectionUrl</code>, success = <code>response.ok</code>. Body discarded.</td>
+                <td><code>GET /v1/models</code> already proves key access, but its payload — the model list — is thrown away.</td>
+              </tr>
+              <tr>
+                <td><code>axios_outbound_http_client.ts</code> + <code>outbound_http_client.ts</code></td>
+                <td><code>OutboundHttpResponse = { status, ok }</code> only.</td>
+                <td>No provider can return or parse a JSON body through the port. Must extend port + adapter (see §6).</td>
+              </tr>
+              <tr>
+                <td><code>codex_harness.ts</code></td>
+                <td><code>buildCodexExecCommand({ model })</code> passes any <code>--model</code> string to <code>codex exec</code>.</td>
+                <td>Good: the harness already accepts arbitrary model IDs. Only the catalog/validation block fresh IDs. Codex-compatible subset still needs a filter (see §5).</td>
+              </tr>
+              <tr>
+                <td><code>index.tsx</code> (Agents)</td>
+                <td>Shows saved profiles only. No provider-level freshness surface.</td>
+                <td>No place to answer “what are the newest flagships I could create next?”</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout warn">
+          <strong>Anchor fact (updated for discovery-only)</strong>
+          <span>Direct <code>/v1/models</code> calls still prove the <em>execution</em> key at test-connection / save time. The catalog is a <em>different</em> call: keyless <code>GET openrouter.ai/api/v1/models</code> for listing. Discovery adds no new secret and no new trust boundary; execution keeps the existing direct-provider verification unchanged.</span>
+        </div>
+      </section>
+
+      <section class="panel" id="principles">
+        <h2>3. Goals, principles, non-goals</h2>
+        <div class="grid-3">
+          <div class="card"><h3>Goals</h3><p>G1 · Agents library + form show recent flagship models per provider, fetched live when possible.<br />G2 · One shared shape; adding a provider = one author entry + hints + tests.<br />G3 · OpenAI/Codex ships first (last 6) without blocking Anthropic/Google.</p></div>
+          <div class="card"><h3>Principles</h3><p>P1 · Providers never leak raw payloads — only <code>ProviderModel</code>.<br />P2 · Live first, curated fallback always; stale is labelled, never hidden.<br />P3 · Pure parse/filter/sort helpers are unit-testable without HTTP (recorded fixtures).</p></div>
+          <div class="card soft"><h3>Non-goals (now)</h3><p>N1 · No CDN/scraper, no model leaderboard, no LLM judging.<br />N2 · No per-key cost/rate-limit display.<br />N3 · No automatic migration of saved profiles to newer models.<br />N4 · No OpenRouter execution — evaluation runs never go through OpenRouter.</p></div>
+        </div>
+        <p>
+          <strong>Fairness invariant (from the brief, preserved):</strong> API version,
+          docs version, SDK version, repository, task, credentials, runtime, network
+          policy, graders, timeout and resource limits stay constant across agents.
+          The catalog only changes which <code>model</code> string the user picks — it
+          does not change queue payloads (public IDs + <code>runInternalId</code> +
+          <code>tenantId</code> only) or sandbox contents.
+        </p>
+      </section>
+
+      <section class="panel" id="domain">
+        <h2>4. Domain model — shared interfaces &amp; data structures</h2>
+        <p>
+          New shared contracts in <code>packages/shared/src/models/</code> following
+          the repo pattern (<code>validate*</code> / <code>is*</code> / <code>normalize*</code> /
+          <code>serialize*</code>, barrel-only <code>index.ts</code>, sibling imports by
+          file path, acyclic graph). Nothing Cloudflare-specific leaks into
+          <code>packages/*</code> (per <code>eslint.domain-rules.mjs</code>).
+        </p>
+
+        <h3>4.1 The one data structure every provider returns</h3>
+        <pre class="hl"><code><span class="c">// packages/shared/src/models/provider_model.ts</span>
+import type { AgentModelProviderId, EvaluationAgentId } from "../common/ids.js";
+
+export type ModelTier = "flagship" | "balanced" | "mini" | "codex" | "standard";
+export type ModelStatus = "current" | "preview" | "deprecated" | "retired";
+export type ModelBadge = "flagship" | "latest" | "codex" | "reasoning" | "new";
+
+export interface ProviderModel {
+  <span class="c">/** Exact ID sent to --model / the provider API, e.g. "gpt-5", "gpt-5-2025-08-07" */</span>
+  id: string;
+  <span class="c">/** Human name for the dropdown, e.g. "GPT-5" */</span>
+  displayName: string;
+  <span class="c">/** Base family without dated snapshot, e.g. "gpt-5" for "gpt-5-2025-08-07" */</span>
+  family: string;
+  tier: ModelTier;
+  status: ModelStatus;
+  <span class="c">/** ISO-8601 release/created time when the provider supplies it, else null */</span>
+  createdAt: string | null;
+  ownedBy: string | null;
+  contextWindow: number | null;
+  shutdownDate: string | null;
+  <span class="c">/** Harness compatibility — Codex subset vs. Opencode general set */</span>
+  compatibleHarnesses: EvaluationAgentId[];
+  supportsReasoningEffort: boolean;
+  reasoningEfforts: string[];
+  badges: ModelBadge[];
+  isLatestInFamily: boolean;
+  isFlagship: boolean;
+  <span class="c">/** 0 = most recent flagship. Set on the top-6 slice, null otherwise. */</span>
+  rank: number | null;
+  <span class="c">/** Where this entry came from in the last fetch */</span>
+  source: "live" | "curated";
+}
+
+export interface ProviderModelCatalog {
+  provider: AgentModelProviderId;
+  providerName: string;
+  <span class="c">/** Providers whose list is harness-scoped (codex ⊂ openai) */</span>
+  agentId?: EvaluationAgentId;
+  fetchedAt: string;            <span class="c">// ISO now</span>
+  source: "live" | "curated" | "live-stale";
+  stale: boolean;
+  totalAvailable: number;       <span class="c">// full count before top-6 slice</span>
+  models: ProviderModel[];      <span class="c">// flagship-first, then recency; UI shows 6</span>
+  flagshipModelId: string | null;
+  <span class="c">/** Raw provider error message for UI fallback notice (no secrets) */</span>
+  error?: string;
+}</code></pre>
+
+        <h3>4.2 Provider config — tiny map, not descriptors per fetch</h3>
+        <p>Discovery needs only per-provider <em>hints</em> (author slug + flagship filters). Execution routing (<code>apiHost</code> etc.) stays in the existing catalog and is untouched by discovery.</p>
+        <pre class="hl"><code><span class="c">// packages/shared/src/models/provider_catalog_config.ts</span>
+import type { AgentModelProviderId, EvaluationAgentId } from "../common/ids.js";
+import type { ProviderModel } from "./provider_model.js";
+
+export interface FlagshipHints {
+  includePrefixes: string[];    <span class="c">// ["gpt-", "o", "codex-"]</span>
+  includeExact: string[];       <span class="c">// ["gpt-5", "codex-mini-latest"]</span>
+  excludeSubstrings: string[];  <span class="c">// ["embedding","audio","image","tts","whisper","realtime"]</span>
+  excludeExact: string[];       <span class="c">// legacy completions</span>
+  codexPrefixes: string[];      <span class="c">// subset Codex CLI accepts</span>
+  preferredFamilies: string[];  <span class="c">// order boost for flagship</span>
+}
+
+export interface ProviderCatalogConfig {
+  provider: AgentModelProviderId;        <span class="c">// openai | anthropic | google</span>
+  openRouterAuthor: string;              <span class="c">// "openai" | "anthropic" | "google"</span>
+  providerName: string;                  <span class="c">// "OpenAI"</span>
+  defaultReasoningEfforts: string[];
+  hints: FlagshipHints;
+  <span class="c">/** Always-shippable fallback when fetch fails */</span>
+  curatedModels: ProviderModel[];
+  <span class="c">/** Harnesses that may use this provider, e.g. codex: ["openai"] */</span>
+  supportedAgents: EvaluationAgentId[];
+}
+
+<span class="c">// Single shared discovery endpoint (public, no key) — not per provider:</span>
+export const OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models";
+export const PROVIDER_CATALOG_CONFIGS: Record&lt;AgentModelProviderId, ProviderCatalogConfig&gt; = { ... };</code></pre>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Layer</th><th>Type / class</th><th>Owns</th><th>May import</th></tr></thead>
+            <tbody>
+              <tr><td>Shared</td><td><code>ProviderModel</code>, <code>ProviderModelCatalog</code>, <code>FlagshipHints</code>, <code>validateProviderModel*</code></td><td>Shape + validation/normalization</td><td><code>common/ids</code> only</td></tr>
+              <tr><td>API service</td><td><code>OpenRouterModelCatalogService</code> (single)</td><td>One fetch → split by provider → cache → fallback</td><td>Shared types, <code>OutboundHttpClient</code></td></tr>
+              <tr><td>API helper</td><td><code>parseOpenRouterModels</code>, <code>partitionByProvider</code>, <code>pickLast6Flagship</code> (pure)</td><td>Parse / dedupe / score / slice (no HTTP)</td><td>Shared types only</td></tr>
+              <tr><td>UI</td><td><code>AgentProfileOption</code> (extended) + catalog props</td><td>Render 6 + badges + freshness</td><td>Shared types via Inertia JSON</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <strong>Why one service, not a port + registry</strong>
+          <span>The first draft added a <code>ModelCatalogProvider</code> port + registry mirroring <code>OutboundHttpClient</code>. Discovery-only makes that unnecessary: there is exactly one source (OpenRouter public) and one fetch shape. A single <code>OpenRouterModelCatalogService</code> that depends only on <code>OutboundHttpClient</code> is simpler, still boundary-safe (no controllers, no raw HTTP in the service beyond the port), and scrubbable with a fake below in one test. A second source (direct provider APIs) can be reintroduced later as a second service — no registry needed until then.</span>
+        </div>
+        <h3>4.3 Validation helpers (repo pattern)</h3>
+        <pre><code>validateProviderModel(value: unknown): ProviderModelIssue[]
+isProviderModel(value): value is ProviderModel
+normalizeProviderModel(value): ProviderModel   // trims, lowercases id? (OpenAI ids are lower-case — preserve case), defaults
+serializeProviderModel(value): string
+validateProviderModelCatalog / normalizeProviderModelCatalog — same quartet</code></pre>
+        <p class="small">Tests live in <code>&lt;domain&gt;/&lt;module&gt;.test.ts</code> reusing <code>fixtures/valid_contracts.ts</code>. New module is exported from the barrel only on release.</p>
+      </section>
+
+      <section class="panel" id="providers">
+        <h2>5. Single OpenRouter discovery — one fetcher for every provider</h2>
+        <p><strong>Discovery-only, single implementation.</strong> There is exactly one discovery path: <code>GET https://openrouter.ai/api/v1/models</code> (public, no key). It is <em>not</em> an execution path — agents still run direct (OpenAI/Anthropic/Google keys, Codex <code>--model</code> native IDs, egress gateway). One fetch, one parser, split by author into per-provider catalogs. No per-provider adapter classes, no registry.</p>
+
+        <h3>5.1 The interface (simplified — one port)</h3>
+        <pre class="hl"><code><span class="c">// apps/api/app/services/openrouter_model_catalog_service.ts</span>
+import type { AgentModelProviderId, EvaluationAgentId } from "@api-agent-inspector/shared";
+import type { OutboundHttpClient } from "#clients/outbound_http_client";
+
+export interface OpenRouterCatalogRequest {
+  http: OutboundHttpClient;           <span class="c">// the only HTTP port — returns body</span>
+  agentId?: EvaluationAgentId;        <span class="c">// narrows to harness-compatible subset</span>
+  signal?: AbortSignal;
+}
+
+<span class="c">/** Single discovery service. One fetch, split by provider. */</span>
+export class OpenRouterModelCatalogService {
+  <span class="c">// Returns one catalog per execution provider (openai/anthropic/google),
+  // each with its last-6 flagship slice. Global cache inside.
+  async getCatalogByProvider(req: OpenRouterCatalogRequest): Promise&lt;
+    Record&lt;AgentModelProviderId, ProviderModelCatalog&gt;
+  &gt; { ... }
+
+  <span class="c">// Convenience: one provider only (form select), reuses the same fetch.</span>
+  async getCatalog(provider: AgentModelProviderId, req: OpenRouterCatalogRequest): Promise&lt;ProviderModelCatalog&gt; {
+    const all = await this.getCatalogByProvider(req);
+    return all[provider];
+  }
+}</code></pre>
+        <p><strong>What was removed vs the first draft:</strong> <code>ModelCatalogProvider</code> abstract class, per-provider adapters (<code>OpenAiModelCatalogProvider</code>, <code>Anthropic…</code>, <code>Google…</code>), and the singleton registry binding. The service <em>is</em> the adapter. Boundary rules still hold: service imports no controllers, uses only <code>OutboundHttpClient</code> for HTTP, returns plain data.</p>
+
+        <h3>5.2 The single fetch — one call, split by provider</h3>
+        <p>Endpoint (verified, public — no key): <code>GET https://openrouter.ai/api/v1/models</code>. Authenticated variant <code>GET /models/user</code> is <em>not</em> used in v1. One call returns all models across every author (461 total live); the service splits by the <code>&lt;author&gt;/</code> prefix in <code>id</code> and strips it so snapshots store native IDs. Server-side <code>sort=newest</code> does recency; the adapter only dedupes and slices.</p>
+        <div class="flow-steps">
+          <div class="flow-step"><b><i>1</i> Fetch once</b><code>GET /models?sort=newest&amp;limit=200&amp;output_modalities=text&amp;category=programming</code>, 10s timeout, no auth. Via extended <code>OutboundHttpClient</code>.</div>
+          <div class="flow-step"><b><i>2</i> Parse</b><code>data[].{id, canonical_slug, name, created, context_length, reasoning, benchmarks}</code> → <code>ProviderModel</code> (<code>provider</code> = prefix before <code>/</code>; <code>id</code> = suffix after <code>/</code>).</div>
+          <div class="flow-step"><b><i>3</i> Exclude</b>Drop <code>:batch/:free</code> (same <code>canonical_slug</code>), drop <code>~…-latest</code> aliases from the concrete slice, require <code>endpoints</code> includes <code>/api/v1/responses</code> for Codex.</div>
+          <div class="flow-step"><b><i>4</i> Split</b>Group by <code>provider</code> (openai / anthropic / google). Unknown authors are ignored (other vendors exist in the response — <code>liquid/</code>, <code>meta/</code>…).</div>
+          <div class="flow-step"><b><i>5</i> Score + slice 6</b>Per provider: dedupe by family (newest <code>created</code> wins), flagship boost + recency, take 6; set <code>rank 0..5</code>, <code>flagshipModelId</code>.</div>
+          <div class="flow-step"><b><i>6</i> Cache</b>10-min global cache on the single response (not per provider) — one entry serves library + form for all providers.</div>
+        </div>
+        <pre class="hl"><code><span class="c">// apps/api/app/services/openrouter_model_catalog.ts — pure, no HTTP</span>
+<span class="c">// Shared by the service; unit-tested with recorded fixtures.</span>
+
+export function parseOpenRouterModels(body: unknown): ProviderModel[] {
+  <span class="c">// guards: Array.isArray(body.data)</span>
+  <span class="c">// map id ("openai/gpt-5.3-codex") → { provider: "openai", id: "gpt-5.3-codex" }</span>
+  <span class="c">// drop :batch/:free, drop ~-aliases, require /responses for codex</span>
+  <span class="c">// fill displayName/name, created/createdAt, context_length, reasoning→efforts,</span>
+  <span class="c">// benchmarks→isFlagship score</span>
+}
+
+export function partitionByProvider(models: ProviderModel[]): Record&lt;AgentModelProviderId, ProviderModel[]&gt; {
+  <span class="c">// openai → [...], anthropic → [...], google → [...]; others dropped</span>
+}
+
+export function pickLast6Flagship(models: ProviderModel[], hints: FlagshipHints): ProviderModel[] {
+  <span class="c">// dedupeByFamily → flagshipScore + recency → slice(0, 6) with rank 0..5</span>
+}</code></pre>
+        <div class="callout ok">
+          <strong>Live proof — last 6 per provider (OpenRouter, 2026-11-08)</strong>
+          <span>
+            <strong>OpenAI / Codex:</strong> <code>model_authors=openai&amp;sort=newest</code> → <code>openai/gpt-5.3-codex</code> (2026-02-24), <code>gpt-5.2-codex</code>, <code>gpt-5.1-codex-max</code>, <code>gpt-5.1-codex</code>, <code>gpt-5.1-codex-mini</code> (+ GPT-6.1 general flagship).<br />
+            <strong>Anthropic / Claude:</strong> <code>model_authors=anthropic&amp;sort=newest</code> → <code>claude-haiku-5.5</code> (2026-10-07), <code>claude-sonnet-5.5</code>, <code>claude-opus-5.5</code>, <code>claude-fable-5.1</code> (coding 80.7), <code>claude-opus-5</code>, <code>claude-sonnet-5</code> — all 1M ctx, <code>/responses</code> ✓. Flagship scoring promotes Opus/Sonnet/Fable above Haiku.<br />
+            <strong>Google:</strong> same one-call split (<code>google/gemini-*</code>).<br />
+            After prefix-strip, snapshots store <code>gpt-5.3-codex</code>, <code>claude-opus-5.5</code>, <code>gemini-2.5-pro</code> — directly usable by Codex / Claude Code / OpenCode harnesses.
+          </span>
+        </div>
+
+        <h3>5.3 Author mapping — how one response becomes three catalogs</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Execution provider</th><th>OpenRouter <code>id</code> prefix</th><th>Snapshot ID (native)</th><th>Live example</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>OpenAI</strong></td>
+                <td><code>openai/</code></td>
+                <td><code>gpt-5.3-codex</code></td>
+                <td><code>openai/gpt-5.3-codex</code> → <code>gpt-5.3-codex</code></td>
+              </tr>
+              <tr>
+                <td><strong>Anthropic</strong></td>
+                <td><code>anthropic/</code></td>
+                <td><code>claude-opus-5.5</code></td>
+                <td><code>anthropic/claude-opus-5.5</code> → <code>claude-opus-5.5</code></td>
+              </tr>
+              <tr>
+                <td><strong>Google AI</strong></td>
+                <td><code>google/</code></td>
+                <td><code>gemini-2.5-pro</code></td>
+                <td><code>google/gemini-2.5-pro</code> → <code>gemini-2.5-pro</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The mapping is data in one place (<code>PROVIDER_AUTHORS: Record&lt;AgentModelProviderId, string&gt;</code> + <code>FlagshipHints</code> per provider), not separate classes.
+          Adding a fourth execution provider (e.g. xAI = <code>x-ai/</code>) = one map entry + harness-matrix row + fixture test.
+          No direct-provider endpoints are ever called for discovery. The authenticated
+          <code>GET /models/user</code> variant is reserved for a later per-key personalization
+          phase — v1 stays public and secret-free. <strong>Evaluations never touch OpenRouter:</strong>
+          test-connection and the worker still use the direct provider hosts.
+        </p>
+
+        <h3>5.4 Harness compatibility (Codex ⊂ OpenAI, Claude Code ⊂ Anthropic)</h3>
+        <p>
+          <code>CodexAgentHarness</code> runs <code>codex exec --model &lt;id&gt;</code>. The OpenRouter list is broader —
+          the service narrows with <code>compatibleHarnesses</code> (<code>endpoints</code> includes <code>/api/v1/responses</code> + <code>supported_parameters</code> includes <code>tools</code>):
+          <code>codex-*</code> + flagship reasoning models → <code>["codex", "opencode"]</code>;
+          general chat → <code>["opencode"]</code> only. Same pattern for Claude (<code>claude-*</code> → <code>["claude-code", "opencode"]</code>).
+          The form passes <code>agentId</code> so a harness never offers a model its CLI rejects. Compatibility is data, not branching in the UI.
+        </p>
+      </section>
+
+      <section class="panel" id="fetch">
+        <h2>6. Fetch / cache / fallback / security</h2>
+
+        <h3>6.1 <code>OutboundHttpClient</code> must return a body</h3>
+        <pre class="hl"><code><span class="c">// apps/api/app/clients/outbound_http_client.ts — extended, backwards compatible</span>
+export interface OutboundHttpResponse {
+  status: number;
+  ok: boolean;
+  <span class="c">/** Optional JSON body. Adapters read it; legacy callers ignore it. */</span>
+  body?: unknown;
+  <span class="c">/** Already-parsed JSON when content-type is JSON */</span>
+  json?: unknown;
+}</code></pre>
+        <p><code>AxiosOutboundHttpClient</code>: return <code>data: response.data</code> as <code>body/json</code>. Existing <code>AgentProfileConnectionService.verify</code> keeps working (it only checks <code>ok</code>). Cap body (e.g. 256 KB) and keep 10s timeout — model lists are small.</p>
+
+        <h3>6.2 Cache + fallback matrix (OpenRouter, no key)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Situation</th><th>Source</th><th>UI label</th><th>Blocks save?</th></tr></thead>
+            <tbody>
+              <tr><td>Opening form / library (cold)</td><td>Curated <code>curatedModels</code> (seeded from one public OpenRouter snapshot at build)</td><td>“Curated • Last reviewed …”</td><td>No</td></tr>
+              <tr><td>OpenRouter fetch OK</td><td>Live (global, no per-tenant key)</td><td><span class="fresh-dot green"></span>“Live • Updated 12s ago • 6 of 103”</td><td>No</td></tr>
+              <tr><td>"Refresh" clicked</td><td>Live (cache bypass, same global list)</td><td><span class="fresh-dot green"></span>“Live • Updated 2m ago”</td><td>No</td></tr>
+              <tr><td>OpenRouter fails / timeout / non-2xx</td><td>Curated + last-known-good cache if fresh</td><td><span class="fresh-dot amber"></span>“Showing curated — catalog unreachable”</td><td>No (verify still gates save)</td></tr>
+              <tr><td>Cache older than 10 min</td><td>Serve stale, revalidate in background</td><td><span class="fresh-dot amber"></span>“Updated 14m ago • refreshing…”</td><td>No</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <strong>Cache:</strong> in-memory TTL 10 min on the <em>single</em> OpenRouter response — <em>global</em>,
+          not per-tenant and not per-provider, because the call is public and keyless (one fetch serves all
+          three catalogs). Store only <code>Record&lt;provider, ProviderModel[]&gt;</code> + <code>fetchedAt</code>.
+          A failed fetch never evicts last-known-good.
+          This is intentionally not in Neon: model lists are public metadata, cheap
+          to refetch, and must not become a durable store.
+        </p>
+
+        <h3>6.3 Credential boundary (unchanged — no OpenRouter secret)</h3>
+        <div class="security-grid">
+          <div class="security-row"><b>Catalog call</b><span><code>GET openrouter.ai/api/v1/models</code> with <em>no</em> auth header. No <code>sk-or-…</code> is ever stored, sent, or logged. The only keys in the system remain the direct provider keys for execution (OpenAI/Anthropic/Google), already encrypted at rest.</span></div>
+          <div class="security-row"><b>Redaction</b><span>Catalog service logs provider + status + count + duration only. Reuses <code>packages/shared/src/redaction.ts</code> for any echoed payload. Model IDs are not secrets and may be logged.</span></div>
+          <div class="security-row"><b>Tenant isolation</b><span>Catalog cache is global (same list for every tenant) — no tenant predicate needed because no account-scoped data is read. Profile CRUD stays tenant-scoped as today (<code>withTenantScope</code>); the catalog never sees tenant keys.</span></div>
+          <div class="security-row"><b>Sandbox / queue</b><span>Catalog never touches the worker or OpenRouter execution: queue messages still carry public IDs + <code>runInternalId</code> + <code>tenantId</code> only. The worker still loads the immutable snapshot (<code>model</code> string, native ID) from Neon and injects the direct provider key via the egress gateway. Ample reason to reject routing evaluations through OpenRouter (no failover, no intermediary in the data path).</span></div>
+        </div>
+      </section>
+
+      <section class="panel" id="system">
+        <h2>7. System interaction</h2>
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 1100 600" role="img" aria-label="System interaction for model catalog discovery">
+            <defs>
+              <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#525252" /></marker>
+              <marker id="arrowBlue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2563eb" /></marker>
+            </defs>
+            <rect class="node" x="30" y="38" width="220" height="105" />
+            <text class="node-title" x="52" y="73">Browser</text>
+            <text class="node-sub" x="52" y="98">Agents library + form</text>
+            <text class="node-sub" x="52" y="120">Model dropdown (6)</text>
+
+            <rect class="node api" x="315" y="38" width="260" height="105" />
+            <text class="node-title" x="338" y="73">Inertia + controller</text>
+            <text class="node-sub" x="338" y="98">Renders catalog props</text>
+            <text class="node-sub" x="338" y="120">GET /models (JSON)</text>
+
+            <rect class="node api" x="640" y="38" width="260" height="105" />
+            <text class="node-title" x="663" y="73">OpenRouterCatalogService</text>
+            <text class="node-sub" x="663" y="98">One fetch → split → cache</text>
+            <text class="node-sub" x="663" y="120">Returns catalogByProvider</text>
+
+            <rect class="node" x="945" y="38" width="130" height="105" />
+            <text class="node-title" x="960" y="73">Cache</text>
+            <text class="node-sub" x="960" y="98">10-min TTL</text>
+
+            <rect class="node store" x="315" y="215" width="260" height="105" />
+            <text class="node-title" x="338" y="250">Neon Postgres</text>
+            <text class="node-sub" x="338" y="275">agent_profiles (model string)</text>
+            <text class="node-sub" x="338" y="297">encrypted credentials</text>
+
+            <rect class="node api" x="640" y="215" width="260" height="105" />
+            <text class="node-title" x="663" y="250">OpenRouter adapter</text>
+            <text class="node-sub" x="663" y="275">parse → filter → top-6</text>
+            <text class="node-sub" x="663" y="297">strip author prefix</text>
+
+            <rect class="node" x="640" y="392" width="260" height="105" />
+            <text class="node-title" x="663" y="427">OutboundHttpClient</text>
+            <text class="node-sub" x="663" y="452">Port + Axios adapter</text>
+            <text class="node-sub" x="663" y="474">Now returns body</text>
+
+            <rect class="node external" x="945" y="392" width="130" height="105" />
+            <text class="node-title" x="960" y="427">OpenRouter</text>
+            <text class="node-sub" x="960" y="452">/api/v1/models</text>
+            <text class="node-sub" x="960" y="474">No auth</text>
+
+            <path class="arrow" d="M250 90 H309" marker-end="url(#arrow)" />
+            <text class="arrow-label" x="256" y="77">props</text>
+            <path class="arrow" d="M575 90 H634" marker-end="url(#arrow)" />
+            <text class="arrow-label" x="582" y="77">getCatalog()</text>
+            <path class="arrow" d="M900 90 H939" marker-end="url(#arrow)" />
+            <text class="arrow-label" x="907" y="77">hit?</text>
+            <path class="arrow" d="M770 143 V209" marker-end="url(#arrow)" />
+            <text class="arrow-label" x="782" y="180">listModels()</text>
+            <path class="arrow secure" d="M770 320 V386" marker-end="url(#arrowBlue)" />
+            <text class="arrow-label" x="782" y="356">request</text>
+            <path class="arrow secure" d="M900 440 H939" marker-end="url(#arrowBlue)" />
+            <text class="arrow-label" x="907" y="427">GET</text>
+            <path class="arrow" d="M445 143 V209" marker-end="url(#arrow)" />
+            <text class="arrow-label" x="458" y="180">save profile</text>
+          </svg>
+          <p class="diagram-caption">The catalog is control-plane read-path plus a narrow JSON endpoint. No new queue, worker, or sandbox surface. The immutable snapshot still stores one <code>model</code> string (native ID). Evaluations never touch OpenRouter.</p>
+        </div>
+      </section>
+
+      <section class="panel" id="sequence">
+        <h2>8. Sequence — model discovery on the form</h2>
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 1400 700" role="img" aria-label="Sequence from opening the form to saving with a fresh model">
+            <defs>
+              <marker id="arrow-s" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#525252" /></marker>
+              <marker id="arrow-sb" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2563eb" /></marker>
+            </defs>
+            <text class="node-title" x="50" y="31">Browser / form</text>
+            <text class="node-title" x="260" y="31">Controller</text>
+            <text class="node-title" x="500" y="31">OpenRouterCatalogSvc</text>
+            <text class="node-title" x="740" y="31">OutboundHttpClient</text>
+            <text class="node-title" x="980" y="31">OpenRouter /models</text>
+            <text class="node-title" x="1200" y="31">Neon</text>
+            <line class="lifeline" x1="80" y1="45" x2="80" y2="660" />
+            <line class="lifeline" x1="300" y1="45" x2="300" y2="660" />
+            <line class="lifeline" x1="550" y1="45" x2="550" y2="660" />
+            <line class="lifeline" x1="790" y1="45" x2="790" y2="660" />
+            <line class="lifeline" x1="1020" y1="45" x2="1020" y2="660" />
+            <line class="lifeline" x1="1240" y1="45" x2="1240" y2="660" />
+
+            <circle class="step-dot" cx="25" cy="86" r="11" /><text class="step-number" x="25" y="86">1</text>
+            <line class="sequence-line" x1="80" y1="86" x2="292" y2="86" marker-end="url(#arrow-s)" />
+            <text class="arrow-label" x="96" y="76">GET agents/new → props { curated catalog, options }</text>
+
+            <circle class="step-dot" cx="25" cy="142" r="11" /><text class="step-number" x="25" y="142">2</text>
+            <line class="sequence-line" x1="80" y1="142" x2="292" y2="142" marker-end="url(#arrow-s)" />
+            <text class="arrow-label" x="96" y="132">Select Codex + OpenAI → already have 6 curated</text>
+
+            <circle class="step-dot" cx="25" cy="198" r="11" /><text class="step-number" x="25" y="198">3</text>
+            <line class="sequence-line" x1="80" y1="198" x2="292" y2="198" marker-end="url(#arrow-s)" />
+            <text class="arrow-label" x="96" y="188">Auto-refresh → GET /models?provider=openai&amp;agentId=codex (no key)</text>
+
+            <circle class="step-dot" cx="25" cy="254" r="11" /><text class="step-number" x="25" y="254">4</text>
+            <line class="sequence-line" x1="300" y1="254" x2="542" y2="254" marker-end="url(#arrow-s)" />
+            <text class="arrow-label" x="330" y="244">getCatalog(provider, { agentId })</text>
+
+            <circle class="step-dot" cx="25" cy="310" r="11" /><text class="step-number" x="25" y="310">5</text>
+            <line class="sequence-line" x1="550" y1="310" x2="782" y2="310" marker-end="url(#arrow-s)" />
+            <text class="arrow-label" x="600" y="300">listModels → OutboundHttpClient GET openrouter /models?sort=newest</text>
+
+            <circle class="step-dot" cx="25" cy="366" r="11" /><text class="step-number" x="25" y="366">6</text>
+            <line class="sequence-line" x1="790" y1="366" x2="1012" y2="366" marker-end="url(#arrow-s)" />
+            <text class="arrow-label" x="828" y="356">No auth → { data: [...] } (461 total, author-filtered)</text>
+
+            <circle class="step-dot" cx="25" cy="422" r="11" /><text class="step-number" x="25" y="422">7</text>
+            <line class="sequence-line" x1="550" y1="422" x2="292" y2="422" marker-end="url(#arrow-s)" />
+            <text class="arrow-label" x="360" y="412">Return catalog (6 + meta) → render dropdown</text>
+
+            <circle class="step-dot" cx="25" cy="478" r="11" /><text class="step-number" x="25" y="478">8</text>
+            <line class="sequence-line" x1="80" y1="478" x2="292" y2="478" marker-end="url(#arrow-s)" />
+            <text class="arrow-label" x="96" y="468">Pick flagship → Test connection (direct key) → Save profile</text>
+
+            <circle class="step-dot" cx="25" cy="534" r="11" /><text class="step-number" x="25" y="534">9</text>
+            <line class="sequence-secure" x1="300" y1="534" x2="1232" y2="534" marker-end="url(#arrow-sb)" />
+            <text class="arrow-label" x="430" y="524">create(): verify once, encrypt, insert profile + credential</text>
+
+            <circle class="step-dot" cx="25" cy="590" r="11" /><text class="step-number" x="25" y="590">10</text>
+            <line class="sequence-line" x1="300" y1="590" x2="80" y2="590" marker-end="url(#arrow-s)" />
+            <text class="arrow-label" x="140" y="580">Redirect to library — new row shows chosen flagship</text>
+          </svg>
+          <p class="diagram-caption">Step 3 is the only new fetch surface and it is keyless. Test-connection and save reuse today’s direct verification; they never echo or store the key beyond the encrypted envelope. No OpenRouter key ever enters the system.</p>
+        </div>
+      </section>
+
+      <section class="panel" id="contracts">
+        <h2>9. API contracts</h2>
+        <p class="muted">All routes are authenticated (<code>auth</code> + <code>tenant</code> middleware), CSRF-protected. Inertia pages return props; the models endpoint returns JSON.</p>
+
+        <h3>9.1 Inertia props (extended)</h3>
+        <pre class="hl"><code><span class="c">// GET /dashboard/agents (index)</span>
+{
+  profiles: AgentProfileView[],            <span class="c">// unchanged + freshness badge field</span>
+  catalogByProvider: Record&lt;AgentModelProviderId, ProviderModelCatalog&gt;, <span class="c">// per provider, top-6, curated/live</span>
+  credentialStorageReady: boolean
+}
+
+<span class="c">// GET /dashboard/agents/new | /:id/edit (form)</span>
+{
+  mode: "create" | "edit",
+  profile: AgentProfileView | null,
+  options: AgentProfileOption[],           <span class="c">// extended: model options now derive from catalog</span>
+  catalog: ProviderModelCatalog | null,    <span class="c">// for selected agentId+provider (curated on first load)</span>
+  csrfToken: string,
+  credentialStorageReady: boolean
+}</code></pre>
+
+        <h3>9.2 JSON endpoint — one call returns all three (no key, cache-aware)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Method + path</th><th>Request / response</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><span class="verb">GET</span> <code>/dashboard/agents/models</code></td>
+                <td><code>200 { catalogByProvider: Record&lt;provider, ProviderModelCatalog&gt;, fetchedAt }</code> or <code>422 { errors }</code></td>
+                <td>One public OpenRouter fetch (10-min global cache), split into 3 catalogs. Optional <code>?agentId=codex</code> narrows every catalog to harness-compatible rows. Never requires or accepts a provider key. The form reads <code>catalogByProvider[provider]</code> locally; no per-select round-trip.</td>
+              </tr>
+              <tr>
+                <td><span class="verb">POST</span> <code>/dashboard/agents/test-connection</code> (existing)</td>
+                <td><code>{ agentId, provider, apiKey }</code> → <code>{ verified: true }</code></td>
+                <td>Unchanged and still direct: verifies the <em>execution</em> key against <code>api.openai.com/v1/models</code> (etc.). OpenRouter is never in this path.</td>
+              </tr>
+              <tr>
+                <td><span class="verb">POST</span> <code>/dashboard/agents</code> / <span class="verb">PUT</span> <code>/dashboard/agents/:id</code> (existing)</td>
+                <td><code>{ name, agentId, provider, model, reasoningEffort, apiKey?, isDefault }</code></td>
+                <td><code>model</code> is now any catalog (or historical) ID, not the single hardcoded value. Validation rule in §9.3. <code>model</code> is always the native execution ID (prefix stripped).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>9.3 Validation rule (replaces strict equality)</h3>
+        <pre><code>// AgentProfilesService.validateConfiguration — new semantics
+option = findConfig(agentId, provider)
+catalog = await openRouterCatalogService.getCatalog(provider, { agentId })  // global, keyless, one fetch
+allowed = catalog.models.map(m => m.id)
+        ∪ curatedModels.map(m => m.id)       // curated always allowed
+        ∪ historicalIdsForTenantProfile       // editing old models stays allowed
+if (!option || !allowed.includes(input.model) || !option.reasoningEfforts.includes(input.reasoningEffort))
+  throw AgentProfileValidationError("…unsupported")</code></pre>
+
+        <h3>9.4 Example catalog response (truncated, illustrative)</h3>
+        <pre class="hl"><code>{
+  "provider": "openai",
+  "providerName": "OpenAI",
+  "agentId": "codex",
+  "fetchedAt": "2026-11-08T10:24:00.000Z",
+  "source": "live",
+  "stale": false,
+  "totalAvailable": 87,
+  "flagshipModelId": "gpt-5",
+  "models": [
+    { "id": "gpt-5", "displayName": "GPT-5", "family": "gpt-5",
+      "tier": "flagship", "status": "current", "createdAt": "2025-08-07T00:00:00.000Z",
+      "ownedBy": "openai", "badges": ["flagship","latest","reasoning"],
+      "isLatestInFamily": true, "isFlagship": true, "rank": 0,
+      "compatibleHarnesses": ["codex","opencode"],
+      "supportsReasoningEffort": true, "reasoningEfforts": ["low","medium","high"] },
+    { "id": "gpt-5-mini", "displayName": "GPT-5 Mini", "family": "gpt-5-mini",
+      "tier": "mini", "status": "current", "rank": 1, "badges": ["latest"] ... },
+    { "id": "codex-mini-latest", "displayName": "Codex Mini (Latest)", "family": "codex-mini",
+      "tier": "codex", "rank": 2, "badges": ["codex","latest"] ... }
+    <span class="c">// … 3 more (ranks 3..5) — 6 total</span>
+  ]
+}</code></pre>
+
+        <h3>9.5 Snapshot — no change</h3>
+        <pre>{
+  "agentProfiles": [{
+    "profileId": "agent_…", "agentId": "codex",
+    "provider": "openai", "model": "gpt-5",
+    "reasoningEffort": "high", "credentialRef": "agentcred_…"
+  }]
+}</pre>
+        <p class="small">The snapshot already stores a free-form <code>model</code> string. Fresh IDs flow through with zero snapshot migration. Queue payloads still carry IDs only.</p>
+      </section>
+
+      <section class="panel" id="ui">
+        <h2>10. Dashboard / Agents UI design</h2>
+
+        <h3>10.1 Library (<code>dashboard/agents/index.tsx</code>) — “Latest flagship models” strip</h3>
+        <p>Below the existing summary, add a provider-aware strip. Each provider card is fed by <code>catalogByProvider[provider]</code> (curated on first paint, live after any tenant fetch). Clicking a model deep-links to <code>dashboard.agents.new?provider=openai&amp;model=gpt-5</code>.</p>
+        <div class="model-mock">
+          <div class="model-card flagship">
+            <div class="m-name">GPT-5 <span class="badge flagship">flagship</span> <span class="badge latest">latest</span></div>
+            <div class="m-id">gpt-5</div>
+            <div class="m-meta">Aug 2025 · reasoning · Codex ✓</div>
+          </div>
+          <div class="model-card">
+            <div class="m-name">GPT-5 Mini <span class="badge latest">latest</span></div>
+            <div class="m-id">gpt-5-mini</div>
+            <div class="m-meta">Aug 2025 · faster · Codex ✓</div>
+          </div>
+          <div class="model-card">
+            <div class="m-name">Codex Mini (Latest) <span class="badge codex">codex</span> <span class="badge latest">latest</span></div>
+            <div class="m-id">codex-mini-latest</div>
+            <div class="m-meta">Recent · coding-specialized · Codex ✓</div>
+          </div>
+          <div class="model-card">
+            <div class="m-name">GPT-4.1 <span class="badge latest">latest</span></div>
+            <div class="m-id">gpt-4.1</div>
+            <div class="m-meta">2025 · balanced flagship</div>
+          </div>
+          <div class="model-card">
+            <div class="m-name">o3 <span class="badge reasoning">reasoning</span></div>
+            <div class="m-id">o3</div>
+            <div class="m-meta">Reasoning · deep thinking</div>
+          </div>
+          <div class="model-card">
+            <div class="m-name">Codex — next flagship <span class="badge codex">codex</span></div>
+            <div class="m-id">codex-… (live id)</div>
+            <div class="m-meta"><span class="fresh-dot green"></span>Live • 6 of 87 • Updated 12s ago · <a>Use →</a></div>
+          </div>
+        </div>
+        <p class="small">Mock ids beyond <code>gpt-5</code> are illustrative. The 6 are always the live top-6 slice; the card header shows <code>catalog.source</code> + <code>fetchedAt</code> + <code>totalAvailable</code> so users can tell live from curated without opening DevTools.</p>
+
+        <h3>10.2 Profile rows — freshness badge</h3>
+        <p>Each saved row compares <code>profile.model</code> against its provider catalog: <span class="badge latest">Latest</span> if it matches <code>flagshipModelId</code> or is latest-in-family; <span class="badge">Superseded</span> if the family has a newer alias. No auto-migration — a one-click “Update to latest” on edit is a later phase.</p>
+
+        <h3>10.3 Form (<code>dashboard/agents/form.tsx</code>) — model dropdown, refreshed</h3>
+        <div class="grid-2">
+          <div class="card">
+            <h3>State machine</h3>
+            <p>
+              <strong>idle (curated 6)</strong> → provider/agent changes: re-render curated 6 instantly.<br />
+              <strong>“Refresh” clicked / form load</strong> → <code>checking</code> skeleton (6 shimmer rows) → <code>verified</code> (live 6 + “Updated … • 6 of N”) or <code>failed</code> (curated + notice).<br />
+              Changing model resets connection state to <code>idle</code> (today’s behaviour, kept).
+            </p>
+          </div>
+          <div class="card soft">
+            <h3>Dropdown option anatomy</h3>
+            <p>
+              Label: <code>GPT-5 — flagship · latest · 3mo ago</code><br />
+              Value: <code>gpt-5</code> (mono in detail line)<br />
+              Meta line under select: <span class="fresh-dot green"></span><code>Live · Updated 12s ago · 6 flagship of 103 · <a>Show all</a> · <a>Refresh</a></code>
+            </p>
+          </div>
+        </div>
+        <p>
+          <strong>“Show all” (phase 2 of the same release)</strong> expands the 6 to the full
+          <code>totalAvailable</code> list grouped by family (latest alias expanded to dated
+          snapshots). Kept as a toggle so the default view stays scannable and the
+          acceptance criterion — “show the last 6 most recent” — is met on first paint.
+        </p>
+        <div class="callout">
+          <strong>Route for prefill</strong>
+          <span>Library “Use →” and evaluation picker both navigate to <code>/dashboard/agents/new?provider=openai&amp;agentId=codex&amp;model=gpt-5</code>. The form reads query params once on mount, then ignores them (single source of truth stays form state).</span>
+        </div>
+      </section>
+
+      <section class="panel" id="rollout">
+        <h2>11. File map · tests · rollout · open questions</h2>
+
+        <h3>11.1 File map (boundary-safe)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>File</th><th>Change</th><th>Kind</th></tr></thead>
+            <tbody>
+              <tr><td><code>packages/shared/src/models/provider_model.ts</code></td><td>New: <code>ProviderModel</code> + quartet</td><td><span class="tag new">new</span></td></tr>
+              <tr><td><code>packages/shared/src/models/provider_model_catalog.ts</code></td><td>New: catalog + quartet</td><td><span class="tag new">new</span></td></tr>
+              <tr><td><code>packages/shared/src/models/provider_catalog_config.ts</code></td><td>New: per-provider hints map + shared <code>OPENROUTER_MODELS_URL</code></td><td><span class="tag new">new</span></td></tr>
+              <tr><td><code>packages/shared/src/index.ts</code></td><td>Barrel new modules</td><td><span class="tag changed">changed</span></td></tr>
+              <tr><td><code>apps/api/app/clients/outbound_http_client.ts</code></td><td>Add <code>body/json</code> to response</td><td><span class="tag changed">changed</span></td></tr>
+              <tr><td><code>apps/api/app/clients/axios_outbound_http_client.ts</code></td><td>Return <code>data</code> as body</td><td><span class="tag changed">changed</span></td></tr>
+              <tr><td><code>apps/api/app/services/openrouter_model_catalog.ts</code></td><td>Pure helpers: <code>parse/partition/pickLast6</code> (no HTTP)</td><td><span class="tag new">new</span></td></tr>
+              <tr><td><code>apps/api/app/services/openrouter_model_catalog_service.ts</code></td><td>Single service: one fetch → split → cache + fallback</td><td><span class="tag new">new</span></td></tr>
+              <tr><td><code>apps/api/app/services/agent_profile_catalog.ts</code></td><td>Slim to execution config + curated seed; options derive from catalog</td><td><span class="tag changed">changed</span></td></tr>
+              <tr><td><code>apps/api/app/services/agent_profiles_service.ts</code></td><td>Catalog-aware validation; historical allowlist</td><td><span class="tag changed">changed</span></td></tr>
+              <tr><td><code>apps/api/app/controllers/agent_profiles_controller.ts</code></td><td><code>index/create/edit</code> pass catalog props; <code>models</code> JSON action</td><td><span class="tag changed">changed</span></td></tr>
+              <tr><td><code>apps/api/start/routes.ts</code></td><td><code>GET /dashboard/agents/models</code></td><td><span class="tag new">new</span></td></tr>
+              <tr><td><code>apps/api/inertia/.../agents/{index,form}.tsx</code></td><td>Top-6 strip, freshness, live dropdown</td><td><span class="tag changed">changed</span></td></tr>
+              <tr><td><code>packages/agents/src/codex_harness.ts</code></td><td><strong>Unchanged.</strong> Execution stays direct.</td><td><span class="tag keep">keep</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small">Controllers validate + translate; services own cache/fallback/fetch; adapters own provider payloads. Lint boundary (<code>eslint-plugin-boundaries</code> + <code>boundary/*</code>) stays green — no HTTP client imports outside <code>app/clients/</code>, no <code>db.transaction()</code> in controllers.</p>
+
+        <h3>11.2 Phased plan (each phase independently reviewable)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Phase</th><th>Deliverable</th><th>Exit check</th></tr></thead>
+            <tbody>
+              <tr><td><strong>P1</strong> Shared</td><td>3 model modules + tests (<code>pnpm --filter @api-agent-inspector/shared test/typecheck/lint</code>)</td><td>Vitest green; barrel exports</td></tr>
+              <tr><td><strong>P2</strong> Port</td><td><code>OutboundHttpClient</code> body + adapter; existing connection tests still pass</td><td><code>pnpm --filter api lint/typecheck/test</code></td></tr>
+              <tr><td><strong>P3</strong> OpenRouter service</td><td><code>openrouter_model_catalog.ts</code> pure helpers + fixture test (recorded <code>/models</code>)</td><td>Unit: parse/partition/dedupe/top-6 deterministic</td></tr>
+              <tr><td><strong>P4</strong> Service + endpoint</td><td><code>OpenRouterModelCatalogService</code> single fetch + split + cache/fallback + <code>GET /models</code> functional test</td><td>No key in logs/props; curated fallback on error</td></tr>
+              <tr><td><strong>P5</strong> UI</td><td>Library strip + form live dropdown + freshness badges</td><td>Self-verification bundle (§11.3)</td></tr>
+              <tr><td><strong>Out</strong> (rejected)</td><td>OpenRouter execution, <code>sk-or-…</code> credential, Codex <code>model_provider</code> branch</td><td><strong>Not built by design.</strong> Discovery-only boundary.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>11.3 Tests &amp; verification (the bar is evidence)</h3>
+        <ul class="checklist">
+          <li><strong>Shared unit:</strong> parse OpenRouter fixture → family dedupe → top-6 order; <code>:batch/:free</code> variants dropped; slug <code>openai/gpt-5.3-codex</code> → native <code>gpt-5.3-codex</code>; <code>endpoints</code> without <code>/responses</code> excluded from Codex.</li>
+          <li><strong>Provider adapter (Vitest):</strong> recorded OpenRouter fixtures only, never live calls in CI. Anthropic/Google author filters covered by same fixture shape.</li>
+          <li><strong>Service (Japa):</strong> cache hit avoids second HTTP call; failure serves curated with <code>stale:true</code>; harness filter hides non-Codex models from Codex.</li>
+          <li><strong>Functional:</strong> <code>GET /models</code> with fake HttpClient asserts shape and global-cache behavior. Create with a non-hardcoded model succeeds; with an unknown model fails. No OpenRouter secret is ever involved.</li>
+          <li><strong>Browser:</strong> per skills <code>design-system</code> + <code>self-verification</code> — screenshot loop on a port ≠ 3333, token/leak checks, mobile viewport. Evidence bundle attached to the task record when it opens.</li>
+          <li><strong>Quality gates:</strong> <code>pnpm lint</code>, <code>pnpm typecheck</code>, touched suites green. No real provider key or model call in CI.</li>
+        </ul>
+
+        <h3>11.4 Risks (and mitigations)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+            <tbody>
+              <tr><td>OpenRouter <code>:batch/:free</code> variants pollute “newest”.</td><td>Dedupe by <code>canonical_slug</code>; require <code>/api/v1/responses</code> in <code>endpoints</code> for Codex.</td></tr>
+              <tr><td>OpenRouter slug ≠ native execution ID.</td><td>Strip author prefix once in the adapter; snapshot stores native ID; test the mapping.</td></tr>
+              <tr><td>OpenRouter republishes with lag vs direct providers.</td><td>Data is discovery-only; execution availability is still proven by the direct test-connection call. Lag only costs freshness, never correctness.</td></tr>
+              <tr><td>Codex accepts fewer models than OpenRouter lists.</td><td><code>compatibleHarnesses</code> filter (<code>endpoints</code> + <code>supported_parameters.tools</code>); covered by service test.</td></tr>
+              <tr><td>Provider latency on the form.</td><td>Curated instant render; live fetch is async with skeleton; 10-min cache; save never blocks on catalog freshness.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>11.5 Confirm before build (your checklist)</h3>
+        <ul class="checklist">
+          <li>☑ OpenRouter is discovery-only; evaluations stay direct (this revision).</li>
+          <li>☐ Top-6 flagship + “Show all” toggle — OK?</li>
+          <li>☐ 10-minute global server cache — OK? (vs. 1 min / 1 hour)</li>
+          <li>☐ Historical saved models stay editable after being superseded — OK?</li>
+          <li>☐ Library “Latest flagship” strip on first release, or form-only first then library? (report assumes both)</li>
+          <li>☐ Anthropic/Google in the same release (all three authors) — all three share the one OpenRouter call — or OpenAI-only first?</li>
+        </ul>
+        <p class="small">No Linear issue per your answer. When you approve the checklist, the next step is P1 (shared contracts) + P2 (port body) — both licence-free, CI-safe, and reviewable without a single live provider call.</p>
+
+        <h3>Appendix — full interface reference (copy-paste ready)</h3>
+        <pre class="hl"><code><span class="c">// 1. Shared (packages/shared/src/models/…) — ProviderModel, ProviderModelCatalog,
+//    ProviderCatalogConfig (openRouterAuthor + FlagshipHints) + quartets.
+// 2. Single fetch — OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models" (public).
+// 3. Pure helpers (apps/api/app/services/openrouter_model_catalog.ts)
+//    parseOpenRouterModels / partitionByProvider / pickLast6Flagship.
+// 4. Service (OpenRouterModelCatalogService) — getCatalogByProvider({http, agentId?})
+//    → Record&lt;provider, ProviderModelCatalog&gt; (live → cache → curated).
+// 5. HTTP — GET /dashboard/agents/models → { catalogByProvider, fetchedAt }
+// 6. Persisted — agent_profiles.model: string (native ID, unchanged); snapshot.model: string (unchanged).
+// OUT OF SCOPE: openrouter execution provider, sk-or- credential, Codex model_provider branch.
+// No per-provider adapter classes. One implementation serves every provider.</span></code></pre>
+      </section>
+
+      <footer>
+        Agent model catalog — design proposal · OpenAI/Codex first (OpenRouter discovery-only), provider-agnostic by construction ·
+        No code changed · Sources: repo at <code>main</code> + openrouter.ai verified 2026-11-08
+      </footer>
+    </main>
+  </body>
+</html>

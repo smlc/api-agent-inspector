@@ -3,7 +3,11 @@ import type { FC } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import { router } from '@inertiajs/react'
 import { Icon } from '~/layouts/dashboard'
-import { isRunnableProfile, type AgentProfileView } from '~/agent_profiles'
+import {
+  isRunnableProfile,
+  type AgentProfileView,
+  type ProviderCatalogByProvider,
+} from '~/agent_profiles'
 
 function AgentMark({ id }: { id: string }) {
   const mark = id === 'claude-code' ? '✳' : id === 'opencode' ? '⌘' : 'C'
@@ -18,10 +22,20 @@ function lastUsedLabel(value: string | null) {
   return `Last used ${days} days ago`
 }
 
+function catalogModelFor(profile: AgentProfileView, catalogByProvider?: ProviderCatalogByProvider) {
+  return catalogByProvider?.[profile.provider]?.models.find((model) => model.id === profile.model)
+}
+
+function freshnessLabel(profile: AgentProfileView, catalogByProvider?: ProviderCatalogByProvider) {
+  if (!catalogByProvider?.[profile.provider]) return null
+  return catalogModelFor(profile, catalogByProvider) ? 'Latest' : 'Superseded'
+}
+
 const AgentsIndex: FC<{
   profiles: AgentProfileView[]
+  catalogByProvider?: ProviderCatalogByProvider
   credentialStorageReady: boolean
-}> = ({ profiles, credentialStorageReady }) => {
+}> = ({ profiles, catalogByProvider, credentialStorageReady }) => {
   const readyCount = profiles.filter(isRunnableProfile).length
   const defaultProfile = profiles.find((profile) => profile.isDefault)
 
@@ -101,10 +115,26 @@ const AgentsIndex: FC<{
                   <div className="agents-profile-title">
                     <h3>{profile.name}</h3>
                     {profile.isDefault && <span className="agents-default-badge">Default</span>}
+                    {(() => {
+                      const freshness = freshnessLabel(profile, catalogByProvider)
+                      if (!freshness) return null
+                      return (
+                        <span
+                          className={
+                            freshness === 'Latest'
+                              ? 'agents-catalog-badge agents-catalog-badge--latest'
+                              : 'agents-catalog-badge'
+                          }
+                        >
+                          {freshness}
+                        </span>
+                      )
+                    })()}
                   </div>
                   <p>
-                    {profile.agentName} <span>·</span> {profile.modelName} <span>·</span>{' '}
-                    {profile.reasoningEffort} reasoning
+                    {profile.agentName} <span>·</span>{' '}
+                    {catalogModelFor(profile, catalogByProvider)?.displayName ?? profile.modelName}{' '}
+                    <span>·</span> {profile.reasoningEffort} reasoning
                   </p>
                   <small>
                     {profile.providerName} key ending in {profile.keySuffix} <span>·</span>{' '}

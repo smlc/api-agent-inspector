@@ -9,11 +9,19 @@ import AgentProfilesService, {
 } from '#services/agent_profiles_service'
 import type { SaveAgentProfileInput } from '#services/agent_profiles_service'
 import { agentProfileOptions } from '#services/agent_profile_catalog'
+import OpenRouterModelCatalogService from '#services/openrouter_model_catalog_service'
 import {
   createAgentProfileValidator,
   testAgentProfileConnectionValidator,
   updateAgentProfileValidator,
 } from '#validators/agent_profile'
+import { isEvaluationAgentId } from '@api-agent-inspector/shared'
+
+function catalogFor(agentId?: string) {
+  return new OpenRouterModelCatalogService().getCatalogByProvider(
+    isEvaluationAgentId(agentId) ? { agentId } : undefined
+  )
+}
 
 function profileFailureMessage(error: unknown): string | null {
   if (error instanceof AgentProfileConnectionError) {
@@ -32,18 +40,22 @@ export default class AgentProfilesController {
   async index({ inertia }: HttpContext) {
     const service = new AgentProfilesService()
     const profiles = await service.list()
+    const catalogByProvider = await catalogFor()
     return inertia.render('dashboard/agents/index', {
       profiles,
+      catalogByProvider,
       credentialStorageReady: service.isCredentialStorageReady(),
     })
   }
 
   async create({ inertia, request }: HttpContext) {
     const service = new AgentProfilesService()
+    const catalogByProvider = await catalogFor(agentProfileOptions[0]?.agentId)
     return inertia.render('dashboard/agents/form', {
       mode: 'create',
       profile: null,
       options: agentProfileOptions,
+      catalogByProvider,
       csrfToken: request.csrfToken,
       credentialStorageReady: service.isCredentialStorageReady(),
     })
@@ -52,13 +64,20 @@ export default class AgentProfilesController {
   async edit({ inertia, params, request }: HttpContext) {
     const service = new AgentProfilesService()
     const profile = await service.find(params.id)
+    const catalogByProvider = await catalogFor(profile.agentId)
     return inertia.render('dashboard/agents/form', {
       mode: 'edit',
       profile,
       options: agentProfileOptions,
+      catalogByProvider,
       csrfToken: request.csrfToken,
       credentialStorageReady: service.isCredentialStorageReady(),
     })
+  }
+
+  async models({ request, response }: HttpContext) {
+    const catalogByProvider = await catalogFor(request.qs().agentId)
+    return response.ok({ catalogByProvider })
   }
 
   async store({ request, response, session }: HttpContext) {

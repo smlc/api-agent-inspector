@@ -1,21 +1,36 @@
 import '../../../css/agents.css'
 import type { FC, FormEvent } from 'react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import { router } from '@inertiajs/react'
 import type { JSONDataTypes } from '@adonisjs/core/types/transformers'
-import type { AgentProfileOption, AgentProfileView } from '~/agent_profiles'
+import type {
+  AgentProfileOption,
+  AgentProfileView,
+  ProviderCatalogByProvider,
+  ProviderModel,
+  ProviderModelCatalog,
+} from '~/agent_profiles'
 
 const defaultReasoningEffort = 'high'
 
-function profileName(option?: AgentProfileOption) {
-  return `${option?.agentName ?? 'Agent'} · ${option?.modelName ?? 'Model'}`
+function displayNameFor(catalog: ProviderModelCatalog | undefined, modelId: string) {
+  return catalog?.models.find((candidate) => candidate.id === modelId)?.displayName ?? modelId
+}
+
+function firstModelId(catalogByProvider: ProviderCatalogByProvider | undefined, provider: string) {
+  return catalogByProvider?.[provider]?.models[0]?.id ?? ''
+}
+
+function profileName(agentName: string | undefined, modelName: string) {
+  return `${agentName ?? 'Agent'} · ${modelName}`
 }
 
 type Props = Record<string, JSONDataTypes> & {
   mode: 'create' | 'edit'
   profile: AgentProfileView | null
   options: AgentProfileOption[]
+  catalogByProvider: ProviderCatalogByProvider
   csrfToken: string
   credentialStorageReady: boolean
 }
@@ -24,18 +39,27 @@ const AgentProfileForm: FC<Props> = ({
   mode,
   profile,
   options,
+  catalogByProvider: initialCatalogByProvider,
   csrfToken,
   credentialStorageReady,
 }) => {
-  const [agentId, setAgentId] = useState(profile?.agentId ?? options[0]?.agentId ?? 'codex')
-  const [provider, setProvider] = useState(profile?.provider ?? options[0]?.provider ?? 'openai')
+  const initialProvider = profile?.provider ?? options[0]?.provider ?? 'openai'
+  const initialAgentId = profile?.agentId ?? options[0]?.agentId ?? 'codex'
+  const [agentId, setAgentId] = useState(initialAgentId)
+  const [provider, setProvider] = useState(initialProvider)
   const option = useMemo(
     () =>
       options.find((item) => item.agentId === agentId && item.provider === provider) ?? options[0],
     [agentId, options, provider]
   )
-  const [name, setName] = useState(profile?.name ?? profileName(option))
-  const [model, setModel] = useState(profile?.model ?? option?.model ?? '')
+  const initialCatalog = initialCatalogByProvider[initialProvider]
+  const initialModel = profile?.model ?? firstModelId(initialCatalogByProvider, initialProvider)
+  const [name, setName] = useState(
+    profile?.name ?? profileName(option?.agentName, displayNameFor(initialCatalog, initialModel))
+  )
+  const [catalogByProvider, setCatalogByProvider] = useState(initialCatalogByProvider)
+  const [catalogStatus, setCatalogStatus] = useState<'idle' | 'checking' | 'failed'>('idle')
+  const [model, setModel] = useState(initialModel)
   const [reasoningEffort, setReasoningEffort] = useState(
     profile?.reasoningEffort ?? defaultReasoningEffort
   )
@@ -44,32 +68,84 @@ const AgentProfileForm: FC<Props> = ({
   const [connectionState, setConnectionState] = useState<
     'idle' | 'checking' | 'verified' | 'failed'
   >(profile?.status === 'ready' ? 'verified' : 'idle')
+  const latestCatalogRequest = useRef(0)
 
   const providers = [
     ...new Map(
       options.filter((item) => item.agentId === agentId).map((item) => [item.provider, item])
     ).values(),
   ]
-  const models = options.filter((item) => item.agentId === agentId && item.provider === provider)
+
+  const catalogForProvider = catalogByProvider[provider]
+  const catalogModels: ProviderModel[] = catalogForProvider?.models ?? []
+  const chosenModel = catalogModels.find((candidate) => candidate.id === model)
+  const reasoningEfforts = chosenModel?.reasoningEfforts ?? []
+  const catalogNotice =
+    catalogStatus === 'failed'
+      ? 'Could not refresh the model list. Showing the last loaded models.'
+      : catalogForProvider?.source === 'curated'
+        ? 'The live model catalog is unavailable. Showing curated models.'
+        : catalogForProvider?.stale
+          ? 'The live model catalog is unavailable. Showing the last known models.'
+          : null
+
   const needsNewKey = Boolean(profile && profile.provider !== provider)
   const canSave = Boolean(
     credentialStorageReady &&
     option &&
+    chosenModel &&
     (apiKey.trim()
       ? connectionState === 'verified'
       : profile && !needsNewKey && connectionState === 'verified')
   )
 
+  function applySelection(
+    nextAgentId: string,
+    nextProvider: string,
+    catalog: ProviderCatalogByProvider
+  ) {
+    const nextOption = options.find(
+      (item) => item.agentId === nextAgentId && item.provider === nextProvider
+    )
+    const nextModel = firstModelId(catalog, nextProvider)
+    const nextEfforts = catalog[nextProvider]?.models[0]?.reasoningEfforts ?? []
+    setModel(nextModel)
+    setName(profileName(nextOption?.agentName, displayNameFor(catalog[nextProvider], nextModel)))
+    setReasoningEffort((current) =>
+      nextEfforts.includes(current) ? current : (nextEfforts[0] ?? defaultReasoningEffort)
+    )
+  }
+
+  async function loadCatalog(nextAgentId: string, nextProvider: string) {
+    const requestId = ++latestCatalogRequest.current
+    setCatalogStatus('checking')
+    try {
+      const params = new URLSearchParams({ agentId: nextAgentId })
+      const response = await fetch(`/dashboard/agents/models?${params.toString()}`)
+      if (!response.ok) throw new Error('Catalog fetch failed')
+      const payload = (await response.json()) as {
+        catalogByProvider: ProviderCatalogByProvider
+      }
+      if (requestId !== latestCatalogRequest.current) return
+      setCatalogByProvider(payload.catalogByProvider)
+      setCatalogStatus('idle')
+      applySelection(nextAgentId, nextProvider, payload.catalogByProvider)
+    } catch {
+      if (requestId !== latestCatalogRequest.current) return
+      setCatalogStatus('failed')
+      applySelection(nextAgentId, nextProvider, catalogByProvider)
+    }
+  }
+
   function changeAgent(nextAgentId: string) {
     const nextOption = options.find((item) => item.agentId === nextAgentId)
+    const nextProvider = nextOption?.provider ?? ''
     setAgentId(nextAgentId)
-    setProvider(nextOption?.provider ?? '')
-    setModel(nextOption?.model ?? '')
-    setName(profileName(nextOption))
-    setReasoningEffort(defaultReasoningEffort)
+    setProvider(nextProvider)
     if (!nextOption?.runnable) setIsDefault(false)
     setApiKey('')
     setConnectionState('idle')
+    void loadCatalog(nextAgentId, nextProvider)
   }
 
   function changeProvider(nextProvider: string) {
@@ -77,8 +153,7 @@ const AgentProfileForm: FC<Props> = ({
       (item) => item.agentId === agentId && item.provider === nextProvider
     )
     setProvider(nextProvider)
-    setModel(nextOption?.model ?? '')
-    setName(profileName(nextOption))
+    applySelection(agentId, nextProvider, catalogByProvider)
     if (!nextOption?.runnable) setIsDefault(false)
     setApiKey('')
     setConnectionState('idle')
@@ -172,68 +247,91 @@ const AgentProfileForm: FC<Props> = ({
             <div className="agents-fields-grid">
               <div className="agents-field">
                 <label htmlFor="agent-harness">Agent harness</label>
-                <select
-                  id="agent-harness"
-                  value={agentId}
-                  onChange={(event) => changeAgent(event.target.value)}
-                >
-                  {[...new Map(options.map((item) => [item.agentId, item])).values()].map(
-                    (item) => (
-                      <option key={item.agentId} value={item.agentId}>
-                        {item.agentName}
-                        {!item.runnable ? ' · coming soon' : ''}
-                      </option>
-                    )
-                  )}
-                </select>
+                <div className="agents-select-wrap">
+                  <select
+                    id="agent-harness"
+                    value={agentId}
+                    onChange={(event) => changeAgent(event.target.value)}
+                  >
+                    {[...new Map(options.map((item) => [item.agentId, item])).values()].map(
+                      (item) => (
+                        <option key={item.agentId} value={item.agentId}>
+                          {item.agentName}
+                          {!item.runnable ? ' · coming soon' : ''}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
               </div>
               <div className="agents-field">
                 <label htmlFor="agent-provider">Model provider</label>
-                <select
-                  id="agent-provider"
-                  value={provider}
-                  onChange={(event) => changeProvider(event.target.value)}
-                >
-                  {providers.map((item) => (
-                    <option key={item.provider} value={item.provider}>
-                      {item.providerName}
-                    </option>
-                  ))}
-                </select>
+                <div className="agents-select-wrap">
+                  <select
+                    id="agent-provider"
+                    value={provider}
+                    onChange={(event) => changeProvider(event.target.value)}
+                  >
+                    {providers.map((item) => (
+                      <option key={item.provider} value={item.provider}>
+                        {item.providerName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
             <div className="agents-fields-grid">
               <div className="agents-field">
                 <label htmlFor="agent-model">Model</label>
-                <select
-                  id="agent-model"
-                  value={model}
-                  onChange={(event) => {
-                    setModel(event.target.value)
-                    setConnectionState('idle')
-                  }}
-                >
-                  {models.map((item) => (
-                    <option key={item.model} value={item.model}>
-                      {item.modelName}
-                    </option>
-                  ))}
-                </select>
+                <div className="agents-select-wrap">
+                  <select
+                    id="agent-model"
+                    value={model}
+                    onChange={(event) => {
+                      const nextModel = catalogModels.find(
+                        (candidate) => candidate.id === event.target.value
+                      )
+                      setModel(event.target.value)
+                      setReasoningEffort((current) =>
+                        (nextModel?.reasoningEfforts ?? []).includes(current)
+                          ? current
+                          : (nextModel?.reasoningEfforts[0] ?? defaultReasoningEffort)
+                      )
+                      setConnectionState('idle')
+                    }}
+                  >
+                    {!chosenModel && model && <option value={model}>{model}</option>}
+                    {catalogModels.map((candidate) => (
+                      <option key={candidate.id} value={candidate.id}>
+                        {candidate.displayName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {!chosenModel && model && (
+                  <small role="alert">
+                    This model is no longer in the catalog. Choose a current model to save.
+                  </small>
+                )}
+                {catalogNotice && <small role="status">{catalogNotice}</small>}
               </div>
               <div className="agents-field">
                 <label htmlFor="agent-reasoning">Reasoning effort</label>
-                <select
-                  id="agent-reasoning"
-                  value={reasoningEffort}
-                  onChange={(event) => setReasoningEffort(event.target.value)}
-                >
-                  {(option?.reasoningEfforts ?? []).map((effort) => (
-                    <option key={effort} value={effort}>
-                      {effort[0]?.toUpperCase()}
-                      {effort.slice(1)}
-                    </option>
-                  ))}
-                </select>
+                <div className="agents-select-wrap">
+                  <select
+                    id="agent-reasoning"
+                    value={reasoningEffort}
+                    onChange={(event) => setReasoningEffort(event.target.value)}
+                  >
+                    {reasoningEfforts.map((effort) => (
+                      <option key={effort} value={effort}>
+                        {effort[0]?.toUpperCase()}
+                        {effort.slice(1)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
           </section>

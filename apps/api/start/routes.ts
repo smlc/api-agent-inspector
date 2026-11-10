@@ -44,6 +44,9 @@ router
       .get('dashboard/agents', [controllers.AgentProfiles, 'index'])
       .as('dashboard.agents.index')
     router
+      .get('dashboard/agents/models', [controllers.AgentProfiles, 'models'])
+      .as('dashboard.agents.models')
+    router
       .get('dashboard/agents/new', [controllers.AgentProfiles, 'create'])
       .as('dashboard.agents.new')
     router

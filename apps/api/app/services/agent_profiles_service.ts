@@ -15,6 +15,7 @@ import AgentProfileConnectionService, {
   AgentProfileConnectionError,
 } from '#services/agent_profile_connection_service'
 import { findAgentProfileOption } from '#services/agent_profile_catalog'
+import OpenRouterModelCatalogService from '#services/openrouter_model_catalog_service'
 import { loadCredentialKeyring } from '#services/credential_keyring'
 import { TenantContext } from '#services/tenant_context'
 import type { AgentModelProviderId, EvaluationAgentId } from '@api-agent-inspector/shared'
@@ -53,7 +54,10 @@ export class AgentCredentialEncryptionError extends Error {
 }
 
 export default class AgentProfilesService {
-  constructor(private connections?: AgentProfileConnectionService) {}
+  constructor(
+    private connections?: AgentProfileConnectionService,
+    private catalogs?: OpenRouterModelCatalogService
+  ) {}
 
   isCredentialStorageReady() {
     return loadCredentialKeyring() !== null
@@ -73,7 +77,7 @@ export default class AgentProfilesService {
   }
 
   async create(input: SaveAgentProfileInput) {
-    const option = this.validateConfiguration(input)
+    const option = await this.validateConfiguration(input)
     if (input.isDefault && !option.runnable) {
       throw new AgentProfileValidationError('Only an available harness can be the default profile')
     }
@@ -119,7 +123,7 @@ export default class AgentProfilesService {
 
   async update(publicId: string, input: SaveAgentProfileInput) {
     const existing = await AgentProfile.query().where('publicId', publicId).firstOrFail()
-    const option = this.validateConfiguration(input)
+    const option = await this.validateConfiguration(input)
     if (input.isDefault && !option.runnable) {
       throw new AgentProfileValidationError('Only an available harness can be the default profile')
     }
@@ -283,13 +287,23 @@ export default class AgentProfilesService {
     })
   }
 
-  private validateConfiguration(input: SaveAgentProfileInput) {
+  private get catalogService() {
+    return this.catalogs ?? new OpenRouterModelCatalogService()
+  }
+
+  private async validateConfiguration(input: SaveAgentProfileInput) {
     const option = findAgentProfileOption(input.agentId, input.provider)
-    if (
-      !option ||
-      input.model !== option.model ||
-      !option.reasoningEfforts.includes(input.reasoningEffort)
-    ) {
+    if (!option) {
+      throw new AgentProfileValidationError(
+        'The selected harness, provider, model, or reasoning option is unsupported'
+      )
+    }
+
+    const catalog = await this.catalogService.getCatalog(input.provider, {
+      agentId: input.agentId,
+    })
+    const chosen = catalog.models.find((model) => model.id === input.model)
+    if (!chosen || !chosen.reasoningEfforts.includes(input.reasoningEffort)) {
       throw new AgentProfileValidationError(
         'The selected harness, provider, model, or reasoning option is unsupported'
       )
@@ -315,7 +329,7 @@ export default class AgentProfilesService {
       provider: profile.provider,
       providerName: option?.providerName ?? profile.provider,
       model: profile.model,
-      modelName: option?.modelName ?? profile.model,
+      modelName: profile.model,
       reasoningEffort: profile.reasoningEffort ?? 'medium',
       keySuffix: profile.keySuffix,
       isDefault: profile.isDefault,

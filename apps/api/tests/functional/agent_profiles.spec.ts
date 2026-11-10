@@ -12,6 +12,9 @@ import { AgentProfileConnectionError } from '#services/agent_profile_connection_
 import CreateEvaluationService from '#services/create_evaluation_service'
 import AgentProfilesService from '#services/agent_profiles_service'
 import { AgentProfileInUseError } from '#services/agent_profiles_service'
+import OpenRouterModelCatalogService, {
+  clearOpenRouterCatalogCache,
+} from '#services/openrouter_model_catalog_service'
 import { validSharedPins } from '#tests/helpers/evaluation_payload'
 import { createTenantWithUser } from '#tests/helpers/tenancy'
 import {
@@ -32,11 +35,48 @@ class FakeOutboundHttpClient extends OutboundHttpClient {
   }
 }
 
+class FakeCatalogHttpClient extends OutboundHttpClient {
+  async request(_input: OutboundHttpRequest): Promise<OutboundHttpResponse> {
+    return {
+      status: 200,
+      ok: true,
+      body: {
+        data: [
+          {
+            id: 'openai/gpt-5.3-codex',
+            canonical_slug: 'openai/gpt-5.3-codex-20260224',
+            name: 'OpenAI: GPT-5.3-Codex',
+            created: Math.floor(new Date('2026-02-24').getTime() / 1000),
+            context_length: 400000,
+            supported_parameters: ['tools', 'reasoning_effort'],
+            endpoints: ['/api/v1/responses'],
+            reasoning: { mandatory: false, supported_efforts: ['low', 'medium', 'high'] },
+          },
+          {
+            id: 'anthropic/claude-sonnet-5',
+            canonical_slug: 'anthropic/claude-sonnet-5-20260630',
+            name: 'Anthropic: Claude Sonnet 5',
+            created: Math.floor(new Date('2026-06-30').getTime() / 1000),
+            context_length: 1000000,
+            supported_parameters: ['tools', 'reasoning'],
+            endpoints: ['/api/v1/responses'],
+            reasoning: { mandatory: false, supported_efforts: ['low', 'medium', 'high'] },
+          },
+        ],
+      },
+    }
+  }
+}
+
+function fakeCatalogs() {
+  return new OpenRouterModelCatalogService(new FakeCatalogHttpClient())
+}
+
 const profileInput = {
-  name: 'Codex · GPT-5',
+  name: 'Codex · GPT-5.3-Codex',
   agentId: 'codex' as const,
   provider: 'openai' as const,
-  model: 'gpt-5',
+  model: 'gpt-5.3-codex',
   reasoningEffort: 'high',
   apiKey: 'sk-test-provider-key-1234',
   isDefault: true,
@@ -50,7 +90,10 @@ function pagePayload(html: string) {
 }
 
 test.group('Agent profiles', (group) => {
-  group.each.setup(() => testUtils.db().migrate())
+  group.each.setup(() => {
+    clearOpenRouterCatalogCache()
+    return testUtils.db().migrate()
+  })
 
   test('redirects guests away from the Agents page', async ({ client }) => {
     const response = await client.get('/dashboard/agents').redirects(0)
@@ -118,10 +161,10 @@ test.group('Agent profiles', (group) => {
       .withSession({ 'csrf-secret': csrfSecret })
       .header('x-csrf-token', tokens.create(csrfSecret))
       .form({
-        name: 'Codex · GPT-5',
+        name: 'Codex · GPT-5.3-Codex',
         agentId: 'codex',
         provider: 'openai',
-        model: 'gpt-5',
+        model: 'gpt-5.3-codex',
         reasoningEffort: 'high',
         apiKey: `sk-${'x'.repeat(1000)}`,
         isDefault: 'true',
@@ -135,10 +178,12 @@ test.group('Agent profiles', (group) => {
   test('reports a failed default-profile change as a flash error', async ({ client, assert }) => {
     const { user, run } = await createTenantWithUser()
     const healthy = new AgentProfilesService(
-      new AgentProfileConnectionService(new FakeOutboundHttpClient())
+      new AgentProfileConnectionService(new FakeOutboundHttpClient()),
+      fakeCatalogs()
     )
     const failing = new AgentProfilesService(
-      new AgentProfileConnectionService(new FakeOutboundHttpClient(401))
+      new AgentProfileConnectionService(new FakeOutboundHttpClient(401)),
+      fakeCatalogs()
     )
     const view = await run(() => healthy.create(profileInput))
     await assert.rejects(
@@ -164,7 +209,8 @@ test.group('Agent profiles', (group) => {
   test('keeps one default profile per tenant', async ({ assert }) => {
     const { run } = await createTenantWithUser()
     const service = new AgentProfilesService(
-      new AgentProfileConnectionService(new FakeOutboundHttpClient())
+      new AgentProfileConnectionService(new FakeOutboundHttpClient()),
+      fakeCatalogs()
     )
 
     const first = await run(() => service.create({ ...profileInput, name: 'First' }))
@@ -185,7 +231,8 @@ test.group('Agent profiles', (group) => {
   }) => {
     const { run } = await createTenantWithUser()
     const service = new AgentProfilesService(
-      new AgentProfileConnectionService(new FakeOutboundHttpClient())
+      new AgentProfileConnectionService(new FakeOutboundHttpClient()),
+      fakeCatalogs()
     )
 
     const profile = await run(() => service.create(profileInput))
@@ -215,7 +262,8 @@ test.group('Agent profiles', (group) => {
   }) => {
     const { user, run } = await createTenantWithUser()
     const service = new AgentProfilesService(
-      new AgentProfileConnectionService(new FakeOutboundHttpClient())
+      new AgentProfileConnectionService(new FakeOutboundHttpClient()),
+      fakeCatalogs()
     )
     await run(() => service.create(profileInput))
 
@@ -237,7 +285,8 @@ test.group('Agent profiles', (group) => {
   }) => {
     const { run } = await createTenantWithUser()
     const service = new AgentProfilesService(
-      new AgentProfileConnectionService(new FakeOutboundHttpClient(401))
+      new AgentProfileConnectionService(new FakeOutboundHttpClient(401)),
+      fakeCatalogs()
     )
 
     await assert.rejects(() => run(() => service.create(profileInput)), AgentProfileConnectionError)
@@ -252,8 +301,8 @@ test.group('Agent profiles', (group) => {
     const owner = await createTenantWithUser()
     const intruder = await createTenantWithUser('intruder@acme.com')
     const healthy = new AgentProfileConnectionService(new FakeOutboundHttpClient())
-    const ownerService = new AgentProfilesService(healthy)
-    const intruderService = new AgentProfilesService(healthy)
+    const ownerService = new AgentProfilesService(healthy, fakeCatalogs())
+    const intruderService = new AgentProfilesService(healthy, fakeCatalogs())
     const profile = await owner.run(() => ownerService.create(profileInput))
     const intruderApi = await intruder.run(() =>
       Api.create({ name: 'Other Api', docsUrl: 'https://other.acme.com' })
@@ -330,7 +379,7 @@ test.group('Agent profiles', (group) => {
     const owner = await createTenantWithUser()
     const intruder = await createTenantWithUser('intruder@acme.com')
     const healthy = new AgentProfileConnectionService(new FakeOutboundHttpClient())
-    const service = new AgentProfilesService(healthy)
+    const service = new AgentProfilesService(healthy, fakeCatalogs())
 
     await owner.run(() => service.create(profileInput))
     await intruder.run(() => service.create({ ...profileInput, name: 'Intruder profile' }))
@@ -351,7 +400,8 @@ test.group('Agent profiles', (group) => {
     const first = await createTenantWithUser('first@acme.com')
     const second = await createTenantWithUser('second@acme.com')
     const service = new AgentProfilesService(
-      new AgentProfileConnectionService(new FakeOutboundHttpClient())
+      new AgentProfileConnectionService(new FakeOutboundHttpClient()),
+      fakeCatalogs()
     )
 
     await first.run(() => service.create(profileInput))
@@ -367,7 +417,8 @@ test.group('Agent profiles', (group) => {
   }) => {
     const { user, run } = await createTenantWithUser()
     const service = new AgentProfilesService(
-      new AgentProfileConnectionService(new FakeOutboundHttpClient())
+      new AgentProfileConnectionService(new FakeOutboundHttpClient()),
+      fakeCatalogs()
     )
     const { api, profile } = await run(async () => {
       const createdApi = await Api.create({
@@ -407,7 +458,7 @@ test.group('Agent profiles', (group) => {
           profileId: profile.publicId,
           agentId: 'codex',
           provider: 'openai',
-          model: 'gpt-5',
+          model: 'gpt-5.3-codex',
           reasoningEffort: 'high',
           credentialRef: profile.credentialRef,
         },
@@ -428,10 +479,12 @@ test.group('Agent profiles', (group) => {
   }) => {
     const { user, run } = await createTenantWithUser()
     const healthy = new AgentProfilesService(
-      new AgentProfileConnectionService(new FakeOutboundHttpClient())
+      new AgentProfileConnectionService(new FakeOutboundHttpClient()),
+      fakeCatalogs()
     )
     const failing = new AgentProfilesService(
-      new AgentProfileConnectionService(new FakeOutboundHttpClient(401))
+      new AgentProfileConnectionService(new FakeOutboundHttpClient(401)),
+      fakeCatalogs()
     )
     const { api, profile } = await run(async () => {
       const createdApi = await Api.create({
@@ -486,7 +539,8 @@ test.group('Agent profiles', (group) => {
   }) => {
     const { user, run } = await createTenantWithUser()
     const service = new AgentProfilesService(
-      new AgentProfileConnectionService(new FakeOutboundHttpClient())
+      new AgentProfileConnectionService(new FakeOutboundHttpClient()),
+      fakeCatalogs()
     )
     const { api, profile } = await run(async () => {
       const createdApi = await Api.create({
@@ -496,10 +550,10 @@ test.group('Agent profiles', (group) => {
       await connectApi(createdApi)
       const createdProfile = await service.create({
         ...profileInput,
-        name: 'Claude Code · Sonnet 4',
+        name: 'Claude Code · Sonnet 5',
         agentId: 'claude-code',
         provider: 'anthropic',
-        model: 'claude-sonnet-4-20250514',
+        model: 'claude-sonnet-5',
         isDefault: false,
       })
       return { api: createdApi, profile: createdProfile }

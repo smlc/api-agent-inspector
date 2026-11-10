@@ -21,6 +21,7 @@ export default class AxiosOutboundHttpClient extends OutboundHttpClient {
     return {
       status: response.status,
       ok: response.status >= 200 && response.status < 300,
+      body: response.data,
     }
   }
 }
