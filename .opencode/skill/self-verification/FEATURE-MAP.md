@@ -102,7 +102,7 @@ Canonical map: `feature-map.json` · routes: 24 · features: 11
 ### Login (`auth.login`)
 
 - Route: `login`
-- Intent: Authenticate an existing user. Redirects to home on success.
+- Intent: Authenticate an existing user. Redirects to /dashboard/overview on success.
 - Verification page: `features/auth-login.md`
 - Preconditions: unauthenticated; existing user credentials
 - Entry: `.form-container`
@@ -120,7 +120,7 @@ Canonical map: `feature-map.json` · routes: 24 · features: 11
   2. `fill` target=@email value="{{env:SELF_VERIFY_EMAIL}}"
   3. `fill` target=@password value="{{env:SELF_VERIFY_PASSWORD}}"
   4. `click` target=@submit
-  5. `assertUrl` path=/
+  5. `assertUrl` path=/dashboard/overview
   6. `expectNoConsoleErrors`
 
 ### Overview — Get started (no API yet) (`overview.get-started`)
