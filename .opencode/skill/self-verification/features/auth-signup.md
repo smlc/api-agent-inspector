@@ -25,7 +25,7 @@ Preconditions:
 - `verify.mjs doctor` reports the app reachable at the resolved base URL.
 - unauthenticated
 
-- **Create a fresh tenant and user, then land on the dashboard.** `auth.signup.signup` (mutating).
+- **Create a fresh tenant and user, then land on home (/).** `auth.signup.signup` (mutating).
   - Run `node .opencode/skill/self-verification/scripts/verify.mjs feature auth.signup --flow signup --allow-mutating`.
   - Steps: 1. `goto /signup` · 2. `assertVisible @heading` · 3. `fill @org "Self Verify {{unique}}"` · 4. `fill @full-name "Self Verify Agent"` · 5. `fill @email "self-verify+{{unique}}@example.com"` · 6. `fill @password "verify-pass-123"` · 7. `fill @password-confirmation "verify-pass-123"` · 8. `click @submit` · 9. `assertText "It works"` · 10. `screenshot` · 11. `expectNoConsoleErrors`.
   - Passes when the flow reports PASS; evidence lands in `apps/api/tmp/self-verify/<timestamp>-auth.signup.signup/`.

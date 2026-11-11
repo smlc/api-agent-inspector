@@ -45,13 +45,13 @@ Canonical map: `feature-map.json` · routes: 24 · features: 11
 
 | Element | Selector | Source | Stable | Description |
 | --- | --- | --- | --- | --- |
-| `sidebar` | `.sidebar` | `apps/api/inertia/layouts/dashboard.tsx:226` | yes | Left navigation; gets `sidebar--open` on small viewports. |
-| `nav-open` | `.topbar-menu-btn` | `apps/api/inertia/layouts/dashboard.tsx:286` | yes | Hamburger button shown at narrow widths. |
-| `nav-close` | `.overlay` | `apps/api/inertia/layouts/dashboard.tsx:221` | yes | Overlay shown while the mobile sidebar is open. |
-| `new-evaluation-cta` | `.sidebar-cta a` | `apps/api/inertia/layouts/dashboard.tsx:244` | yes | Primary sidebar CTA linking to the evaluation setup page. |
-| `nav-item-overview` | `.sidebar-nav-item` | `apps/api/inertia/layouts/dashboard.tsx:195` | no | Nav items are inert anchors (href="#", preventDefault). Counts are hardcoded. |
-| `search` | `.search-field input` | `apps/api/inertia/layouts/dashboard.tsx:297` | yes | Topbar search input. Not wired to behavior yet. |
-| `notifications` | `.icon-btn` | `apps/api/inertia/layouts/dashboard.tsx:299` | yes | Bell button with an unread dot. Not wired to behavior yet. |
+| `sidebar` | `.sidebar` | `apps/api/inertia/layouts/dashboard.tsx:235` | yes | Left navigation; gets `sidebar--open` on small viewports. |
+| `nav-open` | `.topbar-menu-btn` | `apps/api/inertia/layouts/dashboard.tsx:311` | yes | Hamburger button shown at narrow widths. |
+| `nav-close` | `.overlay` | `apps/api/inertia/layouts/dashboard.tsx:230` | yes | Overlay shown while the mobile sidebar is open. |
+| `new-evaluation-cta` | `.sidebar-cta a` | `apps/api/inertia/layouts/dashboard.tsx:253` | yes | Primary sidebar CTA linking to the evaluation setup page. |
+| `nav-item-overview` | `.sidebar-nav-item` | `apps/api/inertia/layouts/dashboard.tsx:204` | no | Overview nav link (real route link). Counts are hardcoded. |
+| `search` | `.search-field input` | `apps/api/inertia/layouts/dashboard.tsx:323` | yes | Topbar search input. Not wired to behavior yet. |
+| `notifications` | `.icon-btn` | `apps/api/inertia/layouts/dashboard.tsx:325` | yes | Bell button with an unread dot. Not wired to behavior yet. |
 
 **Flows**
 
@@ -77,16 +77,16 @@ Canonical map: `feature-map.json` · routes: 24 · features: 11
 | Element | Selector | Source | Stable | Description |
 | --- | --- | --- | --- | --- |
 | `heading` | `.form-container h1` | `apps/api/inertia/pages/auth/signup.tsx:5` | yes | Page heading. |
-| `org` | `#organizationName` | `apps/api/inertia/pages/auth/signup.tsx:18` | yes | Organization (tenant) name. 2-120 chars. |
-| `full-name` | `#fullName` | `apps/api/inertia/pages/auth/signup.tsx:29` | yes | Optional full name. |
-| `email` | `#email` | `apps/api/inertia/pages/auth/signup.tsx:40` | yes | Unique email address. |
-| `password` | `#password` | `apps/api/inertia/pages/auth/signup.tsx:52` | yes | Password, 8-32 chars. |
-| `password-confirmation` | `#passwordConfirmation` | `apps/api/inertia/pages/auth/signup.tsx:64` | yes | Must match password. |
-| `submit` | `button[type="submit"]` | `apps/api/inertia/pages/auth/signup.tsx:75` | yes | Submits the signup form. |
+| `org` | `#organizationName` | `apps/api/inertia/pages/auth/signup.tsx:20` | yes | Organization (tenant) name. 2-120 chars. |
+| `full-name` | `#fullName` | `apps/api/inertia/pages/auth/signup.tsx:32` | yes | Optional full name. |
+| `email` | `#email` | `apps/api/inertia/pages/auth/signup.tsx:43` | yes | Unique email address. |
+| `password` | `#password` | `apps/api/inertia/pages/auth/signup.tsx:55` | yes | Password, 8-32 chars. |
+| `password-confirmation` | `#passwordConfirmation` | `apps/api/inertia/pages/auth/signup.tsx:67` | yes | Must match password. |
+| `submit` | `button[type="submit"]` | `apps/api/inertia/pages/auth/signup.tsx:76` | yes | Submits the signup form. |
 
 **Flows**
 
-- `auth.signup.signup` — Create a fresh tenant and user, then land on the dashboard (mutating)
+- `auth.signup.signup` — Create a fresh tenant and user, then land on home (/) (mutating)
   1. `goto` path=/signup
   2. `assertVisible` target=@heading
   3. `fill` target=@org value="Self Verify {{unique}}"
@@ -133,17 +133,17 @@ Canonical map: `feature-map.json` · routes: 24 · features: 11
 
 | Element | Selector | Source | Stable | Description |
 | --- | --- | --- | --- | --- |
-| `root` | `.get-started` | `apps/api/inertia/pages/dashboard/overview.tsx:297` | yes | Get started container. |
-| `title` | `.get-started-title` | `apps/api/inertia/pages/dashboard/overview.tsx:299` | yes | Heading 'Get started'. |
-| `step-add-api` | `.step-title--link` | `apps/api/inertia/pages/dashboard/overview.tsx:321` | no | Active step 1 link; opens the Create API modal. |
-| `add-first-api` | `.get-started-cta` | `apps/api/inertia/pages/dashboard/overview.tsx:337` | no | Primary CTA; opens the Create API modal. |
-| `modal` | `.modal` | `apps/api/inertia/pages/dashboard/overview.tsx:452` | yes | Create API dialog. |
-| `modal-overlay` | `.modal-overlay` | `apps/api/inertia/pages/dashboard/overview.tsx:451` | yes | Click outside to close the dialog. |
-| `modal-close` | `.modal-close` | `apps/api/inertia/pages/dashboard/overview.tsx:460` | yes | X button in the dialog header. |
-| `modal-name` | `#create-api-name` | `apps/api/inertia/pages/dashboard/overview.tsx:471` | yes | API name. |
-| `modal-docs-url` | `#create-api-docs-url` | `apps/api/inertia/pages/dashboard/overview.tsx:485` | yes | API documentation URL. |
-| `modal-cancel` | `.modal-actions .btn-outline` | `apps/api/inertia/pages/dashboard/overview.tsx:499` | yes | Cancel and close. |
-| `modal-submit` | `.modal-actions .btn-primary` | `apps/api/inertia/pages/dashboard/overview.tsx:502` | yes | Submit the API form. |
+| `root` | `.get-started` | `apps/api/inertia/pages/dashboard/overview.tsx:337` | yes | Get started container. |
+| `title` | `.get-started-title` | `apps/api/inertia/pages/dashboard/overview.tsx:339` | yes | Heading 'Get started'. |
+| `step-add-api` | `.step-title--link` | `apps/api/inertia/pages/dashboard/overview.tsx:361` | no | Active step 1 link; opens the Create API modal. |
+| `add-first-api` | `.get-started-cta` | `apps/api/inertia/pages/dashboard/overview.tsx:377` | no | Primary CTA; opens the Create API modal. |
+| `modal` | `.modal` | `apps/api/inertia/pages/dashboard/overview.tsx:503` | yes | Create API dialog. |
+| `modal-overlay` | `.modal-overlay` | `apps/api/inertia/pages/dashboard/overview.tsx:502` | yes | Click outside to close the dialog. |
+| `modal-close` | `.modal-close` | `apps/api/inertia/pages/dashboard/overview.tsx:511` | yes | X button in the dialog header. |
+| `modal-name` | `#create-api-name` | `apps/api/inertia/pages/dashboard/overview.tsx:524` | yes | API name. |
+| `modal-docs-url` | `#create-api-docs-url` | `apps/api/inertia/pages/dashboard/overview.tsx:538` | yes | API documentation URL. |
+| `modal-cancel` | `.modal-actions .btn-outline` | `apps/api/inertia/pages/dashboard/overview.tsx:549` | yes | Cancel and close. |
+| `modal-submit` | `.modal-actions .btn-primary` | `apps/api/inertia/pages/dashboard/overview.tsx:549` | yes | Submit the API form. |
 
 **Shortcuts**
 
@@ -190,9 +190,9 @@ Canonical map: `feature-map.json` · routes: 24 · features: 11
 | Element | Selector | Source | Stable | Description |
 | --- | --- | --- | --- | --- |
 | `banner` | `.first-eval-banner` | `apps/api/inertia/pages/dashboard/overview.tsx:360` | yes | Success banner driven by flash `apiCreated`. |
-| `banner-dismiss` | `.first-eval-banner-close` | `apps/api/inertia/pages/dashboard/overview.tsx:368` | yes | Dismisses the banner (client state only). |
+| `banner-dismiss` | `.first-eval-banner-close` | `apps/api/inertia/pages/dashboard/overview.tsx:411` | yes | Dismisses the banner (client state only). |
 | `api-card` | `.first-eval-card` | `apps/api/inertia/pages/dashboard/overview.tsx:382` | yes | Connected API card. |
-| `run-first` | `.first-eval-cta` | `apps/api/inertia/pages/dashboard/overview.tsx:401` | no | Links to the evaluation setup page. |
+| `run-first` | `.first-eval-cta` | `apps/api/inertia/pages/dashboard/overview.tsx:441` | no | Links to the evaluation setup page. |
 
 **Flows**
 
@@ -213,11 +213,11 @@ Canonical map: `feature-map.json` · routes: 24 · features: 11
 
 | Element | Selector | Source | Stable | Description |
 | --- | --- | --- | --- | --- |
-| `kpi-grid` | `.kpi-grid` | `apps/api/inertia/pages/dashboard/overview.tsx:540` | yes | Three KPI cards. |
-| `chart` | `.chart-svg` | `apps/api/inertia/pages/dashboard/overview.tsx:200` | yes | Readiness trend line chart (SVG). |
-| `apis-table` | `.split-grid .card` | `apps/api/inertia/pages/dashboard/overview.tsx:589` | no | Monitored APIs table. Data is currently hardcoded static mock data. |
-| `issues` | `.issue-list` | `apps/api/inertia/pages/dashboard/overview.tsx:653` | yes | Issues to fix list. Static mock data. |
-| `recent-evaluations` | `.page-sections > .card:last-of-type` | `apps/api/inertia/pages/dashboard/overview.tsx:681` | no | Recent evaluations table driven by real data. |
+| `kpi-grid` | `.kpi-grid` | `apps/api/inertia/pages/dashboard/overview.tsx:599` | yes | Three KPI cards. |
+| `chart` | `.chart-svg` | `apps/api/inertia/pages/dashboard/overview.tsx:241` | yes | Readiness trend line chart (SVG). |
+| `apis-table` | `.split-grid .card` | `apps/api/inertia/pages/dashboard/overview.tsx:648` | no | Monitored APIs table. Data is currently hardcoded static mock data. The selector `.split-grid .card` also matches the Issues card; scope to the "Your APIs" heading. |
+| `issues` | `.issue-list` | `apps/api/inertia/pages/dashboard/overview.tsx:712` | yes | Issues to fix list. Static mock data. |
+| `recent-evaluations` | `.page-sections > .card:last-of-type` | `apps/api/inertia/pages/dashboard/overview.tsx:740` | no | Recent evaluations table driven by real data. |
 
 **Flows**
 
@@ -239,18 +239,18 @@ Canonical map: `feature-map.json` · routes: 24 · features: 11
 
 | Element | Selector | Source | Stable | Description |
 | --- | --- | --- | --- | --- |
-| `page` | `.apis-page` | `apps/api/inertia/pages/dashboard/apis/index.tsx` | yes | APIs page root. |
-| `api-item` | `.apis-list-item` | `apps/api/inertia/pages/dashboard/apis/index.tsx` | yes | An API row in the APIs list. |
-| `unconnected-item` | `.apis-list-item:has-text("Not connected")` | `apps/api/inertia/pages/dashboard/apis/index.tsx` | yes | First APIs list row that has no saved connection. |
-| `connection-tab` | role=link name=API connection | `apps/api/inertia/components/api_workspace_header.tsx` | yes | API connection tab link. |
-| `sandbox-url` | `#api-sandbox-url` | `apps/api/inertia/components/api_connection_form.tsx` | yes | Sandbox URL input. |
-| `preset` | `#api-preset` | `apps/api/inertia/components/api_connection_form.tsx` | yes | Header preset selector. |
+| `page` | `.apis-page` | `apps/api/inertia/pages/dashboard/apis/index.tsx:7` | yes | APIs page root. |
+| `api-item` | `.apis-list-item` | `apps/api/inertia/pages/dashboard/apis/index.tsx:36` | yes | An API row in the APIs list. |
+| `unconnected-item` | `.apis-list-item:has-text("Not connected")` | `apps/api/inertia/pages/dashboard/apis/index.tsx:36` | yes | First APIs list row that has no saved connection. |
+| `connection-tab` | role=link name=API connection | `apps/api/inertia/components/api_workspace_header.tsx:41` | yes | API connection tab link. |
+| `sandbox-url` | `#api-sandbox-url` | `apps/api/inertia/components/api_connection_form.tsx:136` | yes | Sandbox URL input. |
+| `preset` | `#api-preset` | `apps/api/inertia/components/api_connection_form.tsx:158` | yes | Header preset selector. |
 | `header-name-0` | `#api-header-name-0` | `apps/api/inertia/components/api_connection_form.tsx` | yes | First header name. |
 | `header-value-0` | `#api-header-value-0` | `apps/api/inertia/components/api_connection_form.tsx` | yes | First header value (masked by default). |
-| `add-header` | role=button name=Add header | `apps/api/inertia/components/api_connection_form.tsx` | yes | Add a header row. |
+| `add-header` | role=button name=Add header | `apps/api/inertia/components/api_connection_form.tsx:274` | yes | Add a header row. |
 | `save` | role=button name=Save connection | `apps/api/inertia/components/api_connection_form.tsx` | yes | Save the API connection. Disabled until storage is ready and every row and URL is valid. |
 | `route-summary` | `.apis-route` | `apps/api/inertia/components/api_connection_route.tsx` | yes | Route explanation aside showing the derived host. |
-| `connection-page` | `.apis-connection-layout` | `apps/api/inertia/components/api_connection_form.tsx` | yes | Connection form container. |
+| `connection-page` | `.apis-connection-layout` | `apps/api/inertia/components/api_connection_form.tsx:131` | yes | Connection form container. |
 
 **Flows**
 
@@ -301,22 +301,22 @@ Canonical map: `feature-map.json` · routes: 24 · features: 11
 
 | Element | Selector | Source | Stable | Description |
 | --- | --- | --- | --- | --- |
-| `page` | `.eval-page` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:159` | yes | Page root. |
-| `title` | `.eval-title` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:168` | yes | Heading 'Evaluation setup'. |
+| `page` | `.eval-page` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:205` | yes | Page root. |
+| `title` | `.eval-title` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:214` | yes | Heading 'Evaluation setup'. |
 | `agent-profile` | `.eval-agent` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:230` | yes | Toggle a saved, verified agent profile. One profile per harness. |
-| `area-core` | `.eval-area:has-text("Core API integration")` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:38` | yes | Test area toggle. All areas selected by default. |
+| `area-core` | `.eval-area:has-text("Core API integration")` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:27` | yes | Test area toggle. All areas selected by default. |
 | `area-webhooks` | `.eval-area:has-text("Webhooks")` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:55` | yes | Toggling this reveals the required webhook configuration block. Selected by default, so clicking hides it. |
-| `api-version` | `#eval-api-version` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:276` | yes | API version to test. |
-| `sdk-name` | `#eval-sdk-name` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:288` | yes | SDK package name. |
-| `sdk-version` | `#eval-sdk-version` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:300` | yes | SDK version. |
-| `auth-method` | `#eval-auth` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:316` | yes | Authentication method select. |
-| `sandbox-url` | `#eval-sandbox-url` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:338` | yes | Read-only sandbox host from the API's saved connection. |
-| `webhook-toggle` | `.eval-webhook-head` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:349` | yes | Collapse/expand webhook config. Visible only when Webhooks area is selected. |
-| `webhook-event` | `#eval-webhook-event` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:377` | yes | Webhook event name. |
-| `webhook-trigger` | `#eval-webhook-trigger` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:390` | yes | Webhook trigger select. |
-| `scenario` | `#eval-scenario` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:427` | yes | Free-text scenario, max 2000 chars. No label; addressed by id. |
-| `cancel` | `.eval-footer .btn-outline` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:442` | yes | Returns to the overview. |
-| `start` | `.eval-footer .btn-primary` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:445` | yes | Submits the evaluation. Disabled until agents + areas are chosen (and webhook event provided when applicable). |
+| `api-version` | `#eval-api-version` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:341` | yes | API version to test. |
+| `sdk-name` | `#eval-sdk-name` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:353` | yes | SDK package name. |
+| `sdk-version` | `#eval-sdk-version` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:365` | yes | SDK version. |
+| `auth-method` | `#eval-auth` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:380` | yes | Authentication method select. |
+| `sandbox-url` | `#eval-sandbox-url` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:401` | yes | Read-only sandbox host from the API's saved connection. |
+| `webhook-toggle` | `.eval-webhook-head` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:425` | yes | Collapse/expand webhook config. Visible only when Webhooks area is selected. |
+| `webhook-event` | `#eval-webhook-event` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:451` | yes | Webhook event name. |
+| `webhook-trigger` | `#eval-webhook-trigger` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:463` | yes | Webhook trigger select. |
+| `scenario` | `#eval-scenario` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:500` | yes | Free-text scenario, max 2000 chars. No label; addressed by id. |
+| `cancel` | `.eval-footer .btn-outline` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:515` | yes | Returns to the overview. |
+| `start` | `.eval-footer .btn-primary` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:525` | yes | Submits the evaluation. Disabled until agents + areas are chosen (and webhook event provided when applicable). |
 | `summary` | `.eval-summary` | `apps/api/inertia/pages/dashboard/evaluations/new.tsx:457` | yes | Live summary reflecting selections. |
 
 **Flows**
@@ -364,16 +364,13 @@ Canonical map: `feature-map.json` · routes: 24 · features: 11
 
 | Element | Selector | Source | Stable | Description |
 | --- | --- | --- | --- | --- |
-| `page` | `.agents-page` | `apps/api/inertia/pages/dashboard/agents/index.tsx:40` | yes | Agent profile library page. |
+| `page` | `.agents-page` | `apps/api/inertia/pages/dashboard/agents/index.tsx:53` | yes | Agent profile library page. |
 | `add-agent` | `.agents-heading .btn-primary` | `apps/api/inertia/pages/dashboard/agents/index.tsx:71` | yes | Opens the reusable profile setup form. |
-| `empty-state` | `.agents-empty-state` | `apps/api/inertia/pages/dashboard/agents/index.tsx:131` | yes | First profile onboarding state. |
-| `profile-form` | `.agents-page--form` | `apps/api/inertia/pages/dashboard/agents/form.tsx:103` | yes | Create or edit profile form. |
-| `provider-key` | `#agent-api-key` | `apps/api/inertia/pages/dashboard/agents/form.tsx:166` | yes | Password-masked provider key; edit screen leaves it blank unless replacing the saved value. |
-| `test-connection` | `.agents-test-button` | `apps/api/inertia/pages/dashboard/agents/form.tsx:169` | yes | Verifies a new key before profile save. |
-| `catalog-strip` | `.agents-catalog-strip` | `apps/api/inertia/pages/dashboard/agents/index.tsx:51` | yes | Latest flagship strip with Live/Curated provenance per provider. |
-| `catalog-refresh` | `.agents-catalog-actions .agents-outline-button` | `apps/api/inertia/pages/dashboard/agents/form.tsx:352` | yes | Refresh the live model catalog on the profile form. |
-| `model-select` | `#agent-model` | `apps/api/inertia/pages/dashboard/agents/form.tsx:320` | yes | Live model dropdown with flagship badges. |
-| `show-all` | `.agents-catalog-actions .agents-outline-button` | `apps/api/inertia/pages/dashboard/agents/form.tsx:359` | yes | Toggle the full model list with details. |
+| `empty-state` | `.agents-empty-state` | `apps/api/inertia/pages/dashboard/agents/index.tsx:201` | yes | First profile onboarding state. |
+| `profile-form` | `.agents-page--form` | `apps/api/inertia/pages/dashboard/agents/form.tsx:202` | yes | Create or edit profile form. |
+| `provider-key` | `#agent-api-key` | `apps/api/inertia/pages/dashboard/agents/form.tsx:355` | yes | Password-masked provider key; edit screen leaves it blank unless replacing the saved value. |
+| `test-connection` | `.agents-test-button` | `apps/api/inertia/pages/dashboard/agents/form.tsx:395` | yes | Verifies a new key before profile save. |
+| `model-select` | `#agent-model` | `apps/api/inertia/pages/dashboard/agents/form.tsx:289` | yes | Live model dropdown; options come from the catalog for the chosen provider. |
 
 **Flows**
 
@@ -396,23 +393,6 @@ Canonical map: `feature-map.json` · routes: 24 · features: 11
   3. `assertVisible` target=@page
   4. `screenshot`
   5. `expectNoConsoleErrors`
-- `agents.page.catalog-strip` — Show latest flagship models per provider (read-only)
-  1. `goto` path=/dashboard/agents
-  2. `assertVisible` target=@catalog-strip
-  3. `assertText` text="Latest flagship models"
-  4. `expectInertia` path=props.catalogByProvider.openai.models.0.id
-  5. `screenshot`
-  6. `expectNoConsoleErrors`
-- `agents.page.model-dropdown-refresh` — Open model dropdown, show all, and refresh (read-only)
-  1. `goto` path=/dashboard/agents/new
-  2. `assertVisible` target=@model-select
-  3. `expectInertia` path=props.catalogByProvider.openai.models.0.id
-  4. `click` target=@show-all
-  5. `assertText` text="flagship"
-  6. `click` target=@catalog-refresh
-  7. `wait`
-  8. `screenshot`
-  9. `expectNoConsoleErrors`
 
 ### Programmatic evaluation API (`api.v1.evaluations`)
 

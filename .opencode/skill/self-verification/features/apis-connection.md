@@ -9,7 +9,7 @@ APIs list and per-API workspace. The API connection tab stores an encrypted head
 
 ## Sub-features
 
-- `apis-list` Lists the tenant APIs with a Connected or Not connected state.
+- `apis-list` Lists the tenant APIs with a Connected, Not connected, or Needs https re-save state.
 - `headers` Add, remove, and reveal masked header rows; presets fill the first row, Basic auth builds the Authorization value.
 - `validation` Blocks save for reserved, duplicate, empty, or malformed header names and values, and for non-HTTPS sandbox URLs.
 - `storage` When AGENT_CREDENTIAL_ENCRYPTION_KEY is missing, the page warns and saving is disabled.
