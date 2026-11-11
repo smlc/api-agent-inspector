@@ -266,7 +266,7 @@
       "subFeatures": [
         {
           "id": "shell-nav",
-          "description": "Sidebar navigation links and counts (currently inert)."
+          "description": "Sidebar navigation: Overview, APIs, Evaluations, and Agents are route links; Tasks and Settings are inert. Counts are hardcoded."
         },
         {
           "id": "mobile-drawer",
@@ -286,9 +286,9 @@
         }
       ],
       "gotchas": [
-        "Nav items are inert anchors (href=\"#\", preventDefault); clicking them does not navigate, so never assert a route change from a nav item.",
+        "Overview, APIs, Evaluations, and Agents are real route links. Tasks and Settings are inert anchors (href=\"#\", preventDefault); never assert a route change from Tasks or Settings.",
         "Sidebar nav counts and the workspace switcher are hardcoded mock data, not tenant data.",
-        "The hamburger and overlay render only at narrow widths (the flow sets a 480px viewport); at 1440px the sidebar is always visible and nav-open is absent.",
+        "The hamburger is hidden above the 900px breakpoint, and the overlay mounts only after the hamburger opens the sidebar (the flow sets a 480px viewport); at 1440px the sidebar is always visible and nav-open is absent.",
         "The mobile overlay covers the sidebar's center; click the overlay at a corner position, never its center.",
         "Do not drive the shell through port 3333 (the user's reserved server); it can be a stale build."
       ],
@@ -302,7 +302,7 @@
           "id": "sidebar",
           "selector": ".sidebar",
           "marker": "className={`sidebar",
-          "source": "apps/api/inertia/layouts/dashboard.tsx:226",
+          "source": "apps/api/inertia/layouts/dashboard.tsx:235",
           "stable": true,
           "description": "Left navigation; gets `sidebar--open` on small viewports."
         },
@@ -312,7 +312,7 @@
           "name": "Open navigation",
           "selector": ".topbar-menu-btn",
           "marker": "aria-label=\"Open navigation\"",
-          "source": "apps/api/inertia/layouts/dashboard.tsx:286",
+          "source": "apps/api/inertia/layouts/dashboard.tsx:311",
           "stable": true,
           "description": "Hamburger button shown at narrow widths."
         },
@@ -322,7 +322,7 @@
           "name": "Close navigation",
           "selector": ".overlay",
           "marker": "aria-label=\"Close navigation\"",
-          "source": "apps/api/inertia/layouts/dashboard.tsx:221",
+          "source": "apps/api/inertia/layouts/dashboard.tsx:230",
           "stable": true,
           "description": "Overlay shown while the mobile sidebar is open."
         },
@@ -332,7 +332,7 @@
           "name": "New evaluation",
           "selector": ".sidebar-cta a",
           "marker": "dashboard.evaluations.new",
-          "source": "apps/api/inertia/layouts/dashboard.tsx:244",
+          "source": "apps/api/inertia/layouts/dashboard.tsx:253",
           "stable": true,
           "description": "Primary sidebar CTA linking to the evaluation setup page."
         },
@@ -342,16 +342,16 @@
           "name": "Overview",
           "selector": ".sidebar-nav-item",
           "marker": "{ label: 'Overview'",
-          "source": "apps/api/inertia/layouts/dashboard.tsx:195",
+          "source": "apps/api/inertia/layouts/dashboard.tsx:204",
           "stable": false,
-          "description": "Nav items are inert anchors (href=\"#\", preventDefault). Counts are hardcoded."
+          "description": "Overview nav link (real route link). Counts are hardcoded."
         },
         {
           "id": "search",
           "role": "searchbox",
           "selector": ".search-field input",
           "marker": "placeholder=\"Search APIs, evaluations, tasks",
-          "source": "apps/api/inertia/layouts/dashboard.tsx:297",
+          "source": "apps/api/inertia/layouts/dashboard.tsx:323",
           "stable": true,
           "description": "Topbar search input. Not wired to behavior yet."
         },
@@ -361,7 +361,7 @@
           "name": "Notifications",
           "selector": ".icon-btn",
           "marker": "aria-label=\"Notifications\"",
-          "source": "apps/api/inertia/layouts/dashboard.tsx:299",
+          "source": "apps/api/inertia/layouts/dashboard.tsx:325",
           "stable": true,
           "description": "Bell button with an unread dot. Not wired to behavior yet."
         }
@@ -468,7 +468,7 @@
           "role": "textbox",
           "selector": "#organizationName",
           "marker": "id=\"organizationName\"",
-          "source": "apps/api/inertia/pages/auth/signup.tsx:18",
+          "source": "apps/api/inertia/pages/auth/signup.tsx:20",
           "stable": true,
           "description": "Organization (tenant) name. 2-120 chars."
         },
@@ -477,7 +477,7 @@
           "role": "textbox",
           "selector": "#fullName",
           "marker": "id=\"fullName\"",
-          "source": "apps/api/inertia/pages/auth/signup.tsx:29",
+          "source": "apps/api/inertia/pages/auth/signup.tsx:32",
           "stable": true,
           "description": "Optional full name."
         },
@@ -486,7 +486,7 @@
           "role": "textbox",
           "selector": "#email",
           "marker": "id=\"email\"",
-          "source": "apps/api/inertia/pages/auth/signup.tsx:40",
+          "source": "apps/api/inertia/pages/auth/signup.tsx:43",
           "stable": true,
           "description": "Unique email address."
         },
@@ -494,7 +494,7 @@
           "id": "password",
           "selector": "#password",
           "marker": "id=\"password\"",
-          "source": "apps/api/inertia/pages/auth/signup.tsx:52",
+          "source": "apps/api/inertia/pages/auth/signup.tsx:55",
           "stable": true,
           "description": "Password, 8-32 chars."
         },
@@ -502,7 +502,7 @@
           "id": "password-confirmation",
           "selector": "#passwordConfirmation",
           "marker": "id=\"passwordConfirmation\"",
-          "source": "apps/api/inertia/pages/auth/signup.tsx:64",
+          "source": "apps/api/inertia/pages/auth/signup.tsx:67",
           "stable": true,
           "description": "Must match password."
         },
@@ -512,7 +512,7 @@
           "name": "Sign up",
           "selector": "button[type=\"submit\"]",
           "marker": "Sign up",
-          "source": "apps/api/inertia/pages/auth/signup.tsx:75",
+          "source": "apps/api/inertia/pages/auth/signup.tsx:76",
           "stable": true,
           "description": "Submits the signup form."
         }
@@ -521,7 +521,7 @@
       "flows": [
         {
           "id": "signup",
-          "name": "Create a fresh tenant and user, then land on the dashboard",
+          "name": "Create a fresh tenant and user, then land on home (/)",
           "mutating": true,
           "steps": [
             {
@@ -702,7 +702,7 @@
         "Renders only when the tenant has 0 APIs; with an API present the overview shows the first-evaluation or full-dashboard state instead.",
         "The modal overlay sits behind the centered dialog; click the overlay at a corner position, not its center.",
         "create-api is mutating and needs a fresh tenant with 0 APIs; re-run `verify.mjs auth` if it reports a precondition mismatch.",
-        "On success the page does not navigate; it flashes apiCreated and re-renders — assert the flash via `flash.apiCreated` (top-level, not under props), not the URL alone."
+        "On success the URL stays /dashboard/overview: the controller redirects back to the same page, flashes apiCreated, and re-renders as the first-evaluation state with the success banner. Assert the flash via `flash.apiCreated` (top-level, not under props), not the URL alone."
       ],
       "preconditions": ["authenticated", "tenant has 0 APIs"],
       "entry": {
@@ -714,7 +714,7 @@
           "id": "root",
           "selector": ".get-started",
           "marker": "className=\"get-started\"",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:297",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:337",
           "stable": true,
           "description": "Get started container."
         },
@@ -722,7 +722,7 @@
           "id": "title",
           "selector": ".get-started-title",
           "marker": "get-started-title",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:299",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:339",
           "stable": true,
           "description": "Heading 'Get started'."
         },
@@ -732,7 +732,7 @@
           "name": "Add an API",
           "selector": ".step-title--link",
           "marker": "step-title--link",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:321",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:361",
           "stable": false,
           "description": "Active step 1 link; opens the Create API modal."
         },
@@ -742,7 +742,7 @@
           "name": "Add your first API",
           "selector": ".get-started-cta",
           "marker": "get-started-cta",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:337",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:377",
           "stable": false,
           "description": "Primary CTA; opens the Create API modal."
         },
@@ -752,7 +752,7 @@
           "name": "Create your API",
           "selector": ".modal",
           "marker": "role=\"dialog\"",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:452",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:503",
           "stable": true,
           "description": "Create API dialog."
         },
@@ -762,7 +762,7 @@
           "name": "Close dialog",
           "selector": ".modal-overlay",
           "marker": "modal-overlay",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:451",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:502",
           "stable": true,
           "description": "Click outside to close the dialog."
         },
@@ -770,7 +770,7 @@
           "id": "modal-close",
           "selector": ".modal-close",
           "marker": "modal-close",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:460",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:511",
           "stable": true,
           "description": "X button in the dialog header."
         },
@@ -780,7 +780,7 @@
           "name": "Name",
           "selector": "#create-api-name",
           "marker": "id=\"create-api-name\"",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:471",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:524",
           "stable": true,
           "description": "API name."
         },
@@ -790,7 +790,7 @@
           "name": "Documentation URL",
           "selector": "#create-api-docs-url",
           "marker": "id=\"create-api-docs-url\"",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:485",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:538",
           "stable": true,
           "description": "API documentation URL."
         },
@@ -800,7 +800,7 @@
           "name": "Cancel",
           "selector": ".modal-actions .btn-outline",
           "marker": "modal-actions",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:499",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:549",
           "stable": true,
           "description": "Cancel and close."
         },
@@ -810,7 +810,7 @@
           "name": "Continue",
           "selector": ".modal-actions .btn-primary",
           "marker": "modal-actions",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:502",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:549",
           "stable": true,
           "description": "Submit the API form."
         }
@@ -1000,7 +1000,7 @@
           "name": "Dismiss",
           "selector": ".first-eval-banner-close",
           "marker": "aria-label=\"Dismiss\"",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:368",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:411",
           "stable": true,
           "description": "Dismisses the banner (client state only)."
         },
@@ -1018,7 +1018,7 @@
           "name": "Run first evaluation",
           "selector": ".first-eval-cta",
           "marker": "first-eval-cta",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:401",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:441",
           "stable": false,
           "description": "Links to the evaluation setup page."
         }
@@ -1100,7 +1100,7 @@
           "id": "kpi-grid",
           "selector": ".kpi-grid",
           "marker": "kpi-grid",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:540",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:599",
           "stable": true,
           "description": "Three KPI cards."
         },
@@ -1110,7 +1110,7 @@
           "name": "Overall agent readiness over the last 30 days",
           "selector": ".chart-svg",
           "marker": "chart-svg",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:200",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:241",
           "stable": true,
           "description": "Readiness trend line chart (SVG)."
         },
@@ -1118,15 +1118,15 @@
           "id": "apis-table",
           "selector": ".split-grid .card",
           "marker": "Your APIs",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:589",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:648",
           "stable": false,
-          "description": "Monitored APIs table. Data is currently hardcoded static mock data."
+          "description": "Monitored APIs table. Data is currently hardcoded static mock data. The selector `.split-grid .card` also matches the Issues card; scope to the \"Your APIs\" heading."
         },
         {
           "id": "issues",
           "selector": ".issue-list",
           "marker": "issue-list",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:653",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:712",
           "stable": true,
           "description": "Issues to fix list. Static mock data."
         },
@@ -1134,7 +1134,7 @@
           "id": "recent-evaluations",
           "selector": ".page-sections > .card:last-of-type",
           "marker": "Recent evaluations",
-          "source": "apps/api/inertia/pages/dashboard/overview.tsx:681",
+          "source": "apps/api/inertia/pages/dashboard/overview.tsx:740",
           "stable": false,
           "description": "Recent evaluations table driven by real data."
         }
@@ -1189,7 +1189,7 @@
       "subFeatures": [
         {
           "id": "apis-list",
-          "description": "Lists the tenant APIs with a Connected or Not connected state."
+          "description": "Lists the tenant APIs with a Connected, Not connected, or Needs https re-save state."
         },
         {
           "id": "headers",
@@ -1226,7 +1226,7 @@
         {
           "id": "page",
           "marker": "apis-page",
-          "source": "apps/api/inertia/pages/dashboard/apis/index.tsx",
+          "source": "apps/api/inertia/pages/dashboard/apis/index.tsx:7",
           "stable": true,
           "description": "APIs page root.",
           "selector": ".apis-page"
@@ -1234,7 +1234,7 @@
         {
           "id": "api-item",
           "marker": "apis-list-item",
-          "source": "apps/api/inertia/pages/dashboard/apis/index.tsx",
+          "source": "apps/api/inertia/pages/dashboard/apis/index.tsx:36",
           "stable": true,
           "description": "An API row in the APIs list.",
           "selector": ".apis-list-item"
@@ -1243,14 +1243,14 @@
           "id": "unconnected-item",
           "selector": ".apis-list-item:has-text(\"Not connected\")",
           "marker": "apis-list-item",
-          "source": "apps/api/inertia/pages/dashboard/apis/index.tsx",
+          "source": "apps/api/inertia/pages/dashboard/apis/index.tsx:36",
           "stable": true,
           "description": "First APIs list row that has no saved connection."
         },
         {
           "id": "connection-tab",
           "marker": "API connection",
-          "source": "apps/api/inertia/components/api_workspace_header.tsx",
+          "source": "apps/api/inertia/components/api_workspace_header.tsx:41",
           "stable": true,
           "description": "API connection tab link.",
           "role": "link",
@@ -1259,7 +1259,7 @@
         {
           "id": "sandbox-url",
           "marker": "id=\"api-sandbox-url\"",
-          "source": "apps/api/inertia/components/api_connection_form.tsx",
+          "source": "apps/api/inertia/components/api_connection_form.tsx:136",
           "stable": true,
           "description": "Sandbox URL input.",
           "selector": "#api-sandbox-url"
@@ -1267,7 +1267,7 @@
         {
           "id": "preset",
           "marker": "id=\"api-preset\"",
-          "source": "apps/api/inertia/components/api_connection_form.tsx",
+          "source": "apps/api/inertia/components/api_connection_form.tsx:158",
           "stable": true,
           "description": "Header preset selector.",
           "selector": "#api-preset"
@@ -1291,7 +1291,7 @@
         {
           "id": "add-header",
           "marker": "Add header",
-          "source": "apps/api/inertia/components/api_connection_form.tsx",
+          "source": "apps/api/inertia/components/api_connection_form.tsx:274",
           "stable": true,
           "description": "Add a header row.",
           "role": "button",
@@ -1317,7 +1317,7 @@
         {
           "id": "connection-page",
           "marker": "apis-connection-layout",
-          "source": "apps/api/inertia/components/api_connection_form.tsx",
+          "source": "apps/api/inertia/components/api_connection_form.tsx:131",
           "stable": true,
           "description": "Connection form container.",
           "selector": ".apis-connection-layout"
@@ -1556,7 +1556,7 @@
           "id": "page",
           "selector": ".eval-page",
           "marker": "eval-page",
-          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:159",
+          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:205",
           "stable": true,
           "description": "Page root."
         },
@@ -1564,7 +1564,7 @@
           "id": "title",
           "selector": ".eval-title",
           "marker": "eval-title",
-          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:168",
+          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:214",
           "stable": true,
           "description": "Heading 'Evaluation setup'."
         },
@@ -1580,7 +1580,7 @@
           "id": "area-core",
           "selector": ".eval-area:has-text(\"Core API integration\")",
           "marker": "Core API integration",
-          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:38",
+          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:27",
           "stable": true,
           "description": "Test area toggle. All areas selected by default."
         },
@@ -1598,7 +1598,7 @@
           "name": "Current API version",
           "selector": "#eval-api-version",
           "marker": "id=\"eval-api-version\"",
-          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:276",
+          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:341",
           "stable": true,
           "description": "API version to test."
         },
@@ -1608,7 +1608,7 @@
           "name": "Official SDK",
           "selector": "#eval-sdk-name",
           "marker": "id=\"eval-sdk-name\"",
-          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:288",
+          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:353",
           "stable": true,
           "description": "SDK package name."
         },
@@ -1618,7 +1618,7 @@
           "name": "SDK version",
           "selector": "#eval-sdk-version",
           "marker": "id=\"eval-sdk-version\"",
-          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:300",
+          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:365",
           "stable": true,
           "description": "SDK version."
         },
@@ -1628,7 +1628,7 @@
           "name": "Authentication",
           "selector": "#eval-auth",
           "marker": "id=\"eval-auth\"",
-          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:316",
+          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:380",
           "stable": true,
           "description": "Authentication method select."
         },
@@ -1638,7 +1638,7 @@
           "name": "Sandbox URL",
           "selector": "#eval-sandbox-url",
           "marker": "id=\"eval-sandbox-url\"",
-          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:338",
+          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:401",
           "stable": true,
           "description": "Read-only sandbox host from the API's saved connection."
         },
@@ -1648,7 +1648,7 @@
           "name": "Webhook configuration",
           "selector": ".eval-webhook-head",
           "marker": "eval-webhook-head",
-          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:349",
+          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:425",
           "stable": true,
           "description": "Collapse/expand webhook config. Visible only when Webhooks area is selected."
         },
@@ -1658,7 +1658,7 @@
           "name": "Event",
           "selector": "#eval-webhook-event",
           "marker": "id=\"eval-webhook-event\"",
-          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:377",
+          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:451",
           "stable": true,
           "description": "Webhook event name."
         },
@@ -1668,7 +1668,7 @@
           "name": "How should we trigger it?",
           "selector": "#eval-webhook-trigger",
           "marker": "id=\"eval-webhook-trigger\"",
-          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:390",
+          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:463",
           "stable": true,
           "description": "Webhook trigger select."
         },
@@ -1676,7 +1676,7 @@
           "id": "scenario",
           "selector": "#eval-scenario",
           "marker": "id=\"eval-scenario\"",
-          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:427",
+          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:500",
           "stable": true,
           "description": "Free-text scenario, max 2000 chars. No label; addressed by id."
         },
@@ -1686,7 +1686,7 @@
           "name": "Cancel",
           "selector": ".eval-footer .btn-outline",
           "marker": "eval-footer",
-          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:442",
+          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:515",
           "stable": true,
           "description": "Returns to the overview."
         },
@@ -1696,7 +1696,7 @@
           "name": "Start evaluation",
           "selector": ".eval-footer .btn-primary",
           "marker": "Start evaluation",
-          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:445",
+          "source": "apps/api/inertia/pages/dashboard/evaluations/new.tsx:525",
           "stable": true,
           "description": "Submits the evaluation. Disabled until agents + areas are chosen (and webhook event provided when applicable)."
         },
@@ -1883,7 +1883,7 @@
         },
         {
           "id": "model-catalog",
-          "description": "Latest flagship model strip per provider with Live/Curated provenance, refresh, and stale labels from OpenRouter discovery."
+          "description": "Model dropdown on the profile form, fed by OpenRouter discovery. Shows a notice when the list fails to refresh, falls back to curated models, or shows last-known models."
         },
         {
           "id": "profile-setup",
@@ -1915,7 +1915,7 @@
           "id": "page",
           "selector": ".agents-page",
           "marker": "agents-page",
-          "source": "apps/api/inertia/pages/dashboard/agents/index.tsx:40",
+          "source": "apps/api/inertia/pages/dashboard/agents/index.tsx:53",
           "stable": true,
           "description": "Agent profile library page."
         },
@@ -1933,7 +1933,7 @@
           "id": "empty-state",
           "selector": ".agents-empty-state",
           "marker": "agents-empty-state",
-          "source": "apps/api/inertia/pages/dashboard/agents/index.tsx:131",
+          "source": "apps/api/inertia/pages/dashboard/agents/index.tsx:201",
           "stable": true,
           "description": "First profile onboarding state."
         },
@@ -1941,7 +1941,7 @@
           "id": "profile-form",
           "selector": ".agents-page--form",
           "marker": "agents-page--form",
-          "source": "apps/api/inertia/pages/dashboard/agents/form.tsx:103",
+          "source": "apps/api/inertia/pages/dashboard/agents/form.tsx:202",
           "stable": true,
           "description": "Create or edit profile form."
         },
@@ -1951,7 +1951,7 @@
           "name": "Provider API key",
           "selector": "#agent-api-key",
           "marker": "id=\"agent-api-key\"",
-          "source": "apps/api/inertia/pages/dashboard/agents/form.tsx:166",
+          "source": "apps/api/inertia/pages/dashboard/agents/form.tsx:355",
           "stable": true,
           "description": "Password-masked provider key; edit screen leaves it blank unless replacing the saved value."
         },
@@ -1961,45 +1961,17 @@
           "name": "Test connection",
           "selector": ".agents-test-button",
           "marker": "agents-test-button",
-          "source": "apps/api/inertia/pages/dashboard/agents/form.tsx:169",
+          "source": "apps/api/inertia/pages/dashboard/agents/form.tsx:395",
           "stable": true,
           "description": "Verifies a new key before profile save."
-        },
-        {
-          "id": "catalog-strip",
-          "selector": ".agents-catalog-strip",
-          "marker": "agents-catalog-strip",
-          "source": "apps/api/inertia/pages/dashboard/agents/index.tsx:51",
-          "stable": true,
-          "description": "Latest flagship strip with Live/Curated provenance per provider."
-        },
-        {
-          "id": "catalog-refresh",
-          "role": "button",
-          "name": "Refresh",
-          "selector": ".agents-catalog-actions .agents-outline-button",
-          "marker": "Refresh",
-          "source": "apps/api/inertia/pages/dashboard/agents/form.tsx:352",
-          "stable": true,
-          "description": "Refresh the live model catalog on the profile form."
         },
         {
           "id": "model-select",
           "selector": "#agent-model",
           "marker": "id=\"agent-model\"",
-          "source": "apps/api/inertia/pages/dashboard/agents/form.tsx:320",
+          "source": "apps/api/inertia/pages/dashboard/agents/form.tsx:289",
           "stable": true,
-          "description": "Live model dropdown with flagship badges."
-        },
-        {
-          "id": "show-all",
-          "role": "button",
-          "name": "Show all",
-          "selector": ".agents-catalog-actions .agents-outline-button",
-          "marker": "Show all",
-          "source": "apps/api/inertia/pages/dashboard/agents/form.tsx:359",
-          "stable": true,
-          "description": "Toggle the full model list with details."
+          "description": "Live model dropdown; options come from the catalog for the chosen provider."
         }
       ],
       "shortcuts": [],
@@ -2088,78 +2060,6 @@
               "do": "expectNoConsoleErrors"
             }
           ]
-        },
-        {
-          "id": "catalog-strip",
-          "name": "Show latest flagship models per provider",
-          "mutating": false,
-          "steps": [
-            {
-              "do": "goto",
-              "path": "/dashboard/agents"
-            },
-            {
-              "do": "assertVisible",
-              "target": "@catalog-strip"
-            },
-            {
-              "do": "assertText",
-              "text": "Latest flagship models"
-            },
-            {
-              "do": "expectInertia",
-              "path": "props.catalogByProvider.openai.models.0.id"
-            },
-            {
-              "do": "screenshot",
-              "name": "catalog-strip"
-            },
-            {
-              "do": "expectNoConsoleErrors"
-            }
-          ]
-        },
-        {
-          "id": "model-dropdown-refresh",
-          "name": "Open model dropdown, show all, and refresh",
-          "mutating": false,
-          "steps": [
-            {
-              "do": "goto",
-              "path": "/dashboard/agents/new"
-            },
-            {
-              "do": "assertVisible",
-              "target": "@model-select"
-            },
-            {
-              "do": "expectInertia",
-              "path": "props.catalogByProvider.openai.models.0.id"
-            },
-            {
-              "do": "click",
-              "target": "@show-all"
-            },
-            {
-              "do": "assertText",
-              "text": "flagship"
-            },
-            {
-              "do": "click",
-              "target": "@catalog-refresh"
-            },
-            {
-              "do": "wait",
-              "ms": 1500
-            },
-            {
-              "do": "screenshot",
-              "name": "model-dropdown-show-all"
-            },
-            {
-              "do": "expectNoConsoleErrors"
-            }
-          ]
         }
       ]
     },
@@ -2179,21 +2079,22 @@
         },
         {
           "id": "create-422",
-          "description": "Validation failures return 422 with field errors."
+          "description": "Validation failures return 422 with field errors. Unusable API connections and invalid agent/area selections also return 422."
         },
         {
           "id": "create-502",
-          "description": "An unreachable Dispatch Worker returns 502."
+          "description": "An unreachable Dispatch Worker returns 502 after the evaluation row is already stored, so the evaluation can be redispatched later."
         },
         {
           "id": "create-401",
-          "description": "Unauthenticated requests are rejected."
+          "description": "A request without a session is redirected to / (302), not rejected with 401. A session without a tenant returns 403."
         }
       ],
       "gotchas": [
         "Session-authenticated (cookie + CSRF), not an API-key surface; there is no UI entry point.",
         "This feature has no UI flow in the map — verify it with curl + the session cookie, or a Japa functional test, plus a read of the created rows.",
-        "Response status depends on the Dispatch Worker: 202 when it accepts, 502 when unreachable."
+        "Response status depends on the Dispatch Worker: 202 when it accepts, 502 when unreachable.",
+        "Live check that creates nothing: with a session from `verify.mjs auth`, POST `{}` with `Accept: application/json`, a `Cookie` header built from the cookies in `apps/api/tmp/self-verify/auth.state.json`, and `X-XSRF-TOKEN` set to the decoded XSRF-TOKEN cookie. Expect 422 with field errors. Without a session, expect a 302 to /."
       ],
       "preconditions": ["authenticated", "tenant has >= 1 API"],
       "entry": {
@@ -2240,7 +2141,8 @@
         "The list is capped at 50 evaluations and has no pagination.",
         "Run strip colours come from the latest attempt result: a graded partial is amber, a graded fail or timeout is red; queued and running runs show hollow or blue dots until results exist.",
         "The page polls with an Inertia partial reload every 5 seconds while any evaluation is active.",
-        "The sidebar Evaluations link points at this page; the URL hash carries the API filter."
+        "The sidebar Evaluations link points at this page; the URL hash carries the API filter.",
+        "Cancelled evaluations have no status tab; they appear only under All."
       ],
       "preconditions": ["authenticated", "tenant has >= 1 API"],
       "entry": {

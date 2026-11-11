@@ -45,4 +45,4 @@ Preconditions:
 - Renders only when the tenant has 0 APIs; with an API present the overview shows the first-evaluation or full-dashboard state instead.
 - The modal overlay sits behind the centered dialog; click the overlay at a corner position, not its center.
 - create-api is mutating and needs a fresh tenant with 0 APIs; re-run `verify.mjs auth` if it reports a precondition mismatch.
-- On success the page does not navigate; it flashes apiCreated and re-renders — assert the flash via `flash.apiCreated` (top-level, not under props), not the URL alone.
+- On success the URL stays /dashboard/overview: the controller redirects back to the same page, flashes apiCreated, and re-renders as the first-evaluation state with the success banner. Assert the flash via `flash.apiCreated` (top-level, not under props), not the URL alone.

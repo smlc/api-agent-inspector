@@ -10,7 +10,7 @@ The Agents tab lists tenant-owned profiles with harness, provider/model, default
 ## Sub-features
 
 - `profile-library` List profiles with default, connection status, key suffix, and recent use.
-- `model-catalog` Latest flagship model strip per provider with Live/Curated provenance, refresh, and stale labels from OpenRouter discovery.
+- `model-catalog` Model dropdown on the profile form, fed by OpenRouter discovery. Shows a notice when the list fails to refresh, falls back to curated models, or shows last-known models.
 - `profile-setup` Create or edit harness/provider/model settings and verify the provider key.
 - `profile-credential` Store provider keys encrypted in Neon and expose only an opaque reference to evaluation runs.
 - `evaluation-selection` Select one reusable profile per harness; capture model settings and opaque credential refs in the evaluation snapshot.
@@ -41,14 +41,6 @@ Preconditions:
   - Run `node .opencode/skill/self-verification/scripts/verify.mjs feature agents.page --flow mobile-render`.
   - Steps: 1. `goto /dashboard/agents` · 2. `setViewport` · 3. `assertVisible @page` · 4. `screenshot` · 5. `expectNoConsoleErrors`.
   - Passes when the flow reports PASS; evidence lands in `apps/api/tmp/self-verify/<timestamp>-agents.page.mobile-render/`.
-- **Show latest flagship models per provider.** `agents.page.catalog-strip` (read-only).
-  - Run `node .opencode/skill/self-verification/scripts/verify.mjs feature agents.page --flow catalog-strip`.
-  - Steps: 1. `goto /dashboard/agents` · 2. `assertVisible @catalog-strip` · 3. `assertText "Latest flagship models"` · 4. `expectInertia props.catalogByProvider.openai.models.0.id` · 5. `screenshot` · 6. `expectNoConsoleErrors`.
-  - Passes when the flow reports PASS; evidence lands in `apps/api/tmp/self-verify/<timestamp>-agents.page.catalog-strip/`.
-- **Open model dropdown, show all, and refresh.** `agents.page.model-dropdown-refresh` (read-only).
-  - Run `node .opencode/skill/self-verification/scripts/verify.mjs feature agents.page --flow model-dropdown-refresh`.
-  - Steps: 1. `goto /dashboard/agents/new` · 2. `assertVisible @model-select` · 3. `expectInertia props.catalogByProvider.openai.models.0.id` · 4. `click @show-all` · 5. `assertText "flagship"` · 6. `click @catalog-refresh` · 7. `wait` · 8. `screenshot` · 9. `expectNoConsoleErrors`.
-  - Passes when the flow reports PASS; evidence lands in `apps/api/tmp/self-verify/<timestamp>-agents.page.model-dropdown-refresh/`.
 
 ## Gotchas
 

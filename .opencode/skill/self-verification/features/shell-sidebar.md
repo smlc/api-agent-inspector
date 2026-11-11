@@ -9,7 +9,7 @@ The persistent dashboard shell wraps every authenticated page: a left sidebar (n
 
 ## Sub-features
 
-- `shell-nav` Sidebar navigation links and counts (currently inert).
+- `shell-nav` Sidebar navigation: Overview, APIs, Evaluations, and Agents are route links; Tasks and Settings are inert. Counts are hardcoded.
 - `mobile-drawer` Hamburger opens the sidebar over an overlay; the overlay dismisses it.
 - `new-evaluation-cta` Sidebar CTA linking to the evaluation setup page.
 - `topbar-search` Topbar search input, present but not wired to behavior.
@@ -35,8 +35,8 @@ Preconditions:
 
 ## Gotchas
 
-- Nav items are inert anchors (href="#", preventDefault); clicking them does not navigate, so never assert a route change from a nav item.
+- Overview, APIs, Evaluations, and Agents are real route links. Tasks and Settings are inert anchors (href="#", preventDefault); never assert a route change from Tasks or Settings.
 - Sidebar nav counts and the workspace switcher are hardcoded mock data, not tenant data.
-- The hamburger and overlay render only at narrow widths (the flow sets a 480px viewport); at 1440px the sidebar is always visible and nav-open is absent.
+- The hamburger is hidden above the 900px breakpoint, and the overlay mounts only after the hamburger opens the sidebar (the flow sets a 480px viewport); at 1440px the sidebar is always visible and nav-open is absent.
 - The mobile overlay covers the sidebar's center; click the overlay at a corner position, never its center.
 - Do not drive the shell through port 3333 (the user's reserved server); it can be a stale build.

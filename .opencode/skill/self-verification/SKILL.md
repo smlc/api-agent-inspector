@@ -160,7 +160,7 @@ node .../verify.mjs db --file path/to/query.sql
 
 - `verify.mjs auth --login` instead requires `SELF_VERIFY_EMAIL` / `SELF_VERIFY_PASSWORD`.
 - Pass `--no-storage-state` for public flows; `--storage-state <path>` to override.
-- Mutating flows change the dev database. Some flows only pass from the right starting state (e.g. `create-api` needs a tenant with **0** APIs; `evaluations.new` needs **>= 1** API). Re-run `verify.mjs auth` to get a fresh tenant when a flow reports a precondition mismatch. Mutating flows refuse to run without `--allow-mutating`.
+- Mutating flows change the dev database. Some flows only pass from the right starting state (e.g. `create-api` needs a tenant with **0** APIs; `evaluations.new` needs **>= 1** API and **>= 1 ready agent profile**). A profile is ready only after its provider key passes a live check against the provider, so a fresh tenant without a real provider key cannot start an evaluation: `evaluations.new` start/configure, `overview.dashboard`, and any flow that needs an evaluation are blocked there. Record that as `verified-unreachable` with this prerequisite. Re-run `verify.mjs auth` to get a fresh tenant when a flow reports a precondition mismatch. Mutating flows refuse to run without `--allow-mutating`.
 
 ## Feature Map format (`feature-map.json`)
 
