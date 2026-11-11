@@ -580,7 +580,7 @@
       "id": "auth.login",
       "name": "Login",
       "route": "login",
-      "intent": "Authenticate an existing user. Redirects to home on success.",
+      "intent": "Authenticate an existing user. Redirects to /dashboard/overview on success.",
       "description": "Login authenticates an existing user from stored credentials and starts a session.",
       "userPov": [
         "Visit /login while signed out.",
@@ -598,7 +598,7 @@
       ],
       "gotchas": [
         "Requires SELF_VERIFY_EMAIL / SELF_VERIFY_PASSWORD; `verify.mjs auth --login` fails fast when they are unset.",
-        "Login lands on / (home), not the dashboard.",
+        "Login lands on /dashboard/overview.",
         "Wrong credentials re-render the form with an error; there is no distinct error route.",
         "Prefer `verify.mjs auth` (signup) for a disposable session; `--login` is for a known account only."
       ],
@@ -664,7 +664,7 @@
             },
             {
               "do": "assertUrl",
-              "path": "/"
+              "path": "/dashboard/overview"
             },
             {
               "do": "expectNoConsoleErrors"
