@@ -26,6 +26,7 @@ The code is authoritative. Find the current names with `grep -rn "evaluation\.\|
 | Ingress           | `dispatch.received`, `dispatch.published`, `dispatch.publish_failed`                                           | Dispatch Worker `index.ts`, `dispatcher.ts`   |
 | Queue and claim   | `run.received`, `run.claimed`, `run.skipped` (reason)                                                          | Evaluation Worker `run/index.ts`              |
 | Execution         | `run.sandbox.created`, `run.harness.started`, `run.harness.finished`, `run.grading.finished`                   | `run/orchestrator.ts`                         |
+| Connection        | `run.connection.rejected` (reason, failureMode, causeName)                                                     | `run/orchestrator.ts`                         |
 | Teardown          | `run.cleanup.finished`, `run.cleanup.failed`                                                                   | `run/orchestrator.ts`                         |
 | Outcome           | `run.finished` (outcome, persisted)                                                                            | `run/index.ts`                                |
 | Lease and failure | `run.lease.lost`, `run.lease.renewal_failed`, `run.attempt.failed`                                             | `run/orchestrator.ts`, `run/lease_renewal.ts` |

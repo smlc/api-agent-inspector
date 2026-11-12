@@ -19,6 +19,7 @@ export class FakeApiConnectionResolver {
   constructor(
     private readonly outcome:
       | ApiConnectionFailureReason
+      | ApiConnectionResolutionError
       | ResolvedApiConnection = fakeApiConnection,
   ) {}
 
@@ -29,6 +30,9 @@ export class FakeApiConnectionResolver {
     this.calls.push({ tenantId, credentialRef: reference.credentialRef });
     if (typeof this.outcome === "string") {
       throw new ApiConnectionResolutionError(this.outcome);
+    }
+    if (this.outcome instanceof ApiConnectionResolutionError) {
+      throw this.outcome;
     }
     return this.outcome;
   }

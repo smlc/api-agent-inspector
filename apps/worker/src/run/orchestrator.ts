@@ -172,6 +172,8 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
     yield* Effect.logWarning("run.connection.rejected", {
       ...runLogFields(claim.message),
       reason: apiConnection.reason,
+      failureMode: apiConnection.failureMode,
+      causeName: apiConnection.causeName,
     });
     return yield* persistAttempt(
       deps,
@@ -297,14 +299,30 @@ const resolveApiConnection = (
             kind: "rejected" as const,
             reason: cause.reason,
             category: cause.failureCategory,
+            failureMode: cause.failureMode,
+            causeName: errorName(cause.cause),
           }
         : {
             kind: "rejected" as const,
             reason: "connection_unreadable",
             category: "infrastructure" as const,
+            failureMode: null,
+            causeName: errorName(cause),
           };
     }
   });
+
+function errorName(cause: unknown): string | null {
+  if (
+    typeof cause === "object" &&
+    cause !== null &&
+    "name" in cause &&
+    typeof cause.name === "string"
+  ) {
+    return cause.name;
+  }
+  return null;
+}
 
 const resolveSpecification = Effect.fnUntraced(function* (
   deps: EvaluationRunOrchestratorDeps,
