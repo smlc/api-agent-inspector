@@ -14,6 +14,7 @@ import {
   StaticEvaluationExecutionSpecificationResolver,
 } from "./specification.js";
 import type { EvaluationExecutionSpecificationResolver } from "./specification.js";
+import { ApiConnectionResolutionError } from "../api_connection/api_connection_resolver.js";
 import {
   EvaluationRunOrchestrationError,
   EvaluationRunOrchestrator,
@@ -51,7 +52,10 @@ const snapshot: EvaluationConfigurationSnapshot = {
   agentIds: ["codex"],
   areaIds: ["core"],
   authentication: { method: "api_key" },
-  apiConnection: { credentialRef: "apiconn:api_123456789012345:v1", version: 1 },
+  apiConnection: {
+    credentialRef: "apiconn:api_123456789012345:v1",
+    version: 1,
+  },
   sandbox: { url: "https://api.example.test" },
   webhook: null,
   scenario: "create a resource",
@@ -260,7 +264,8 @@ function build(
     { failAfterInjection: options.failProvision ?? false },
   );
   const artifacts = new RecordingArtifactStore();
-  const apiConnections = options.apiConnections ?? new FakeApiConnectionResolver();
+  const apiConnections =
+    options.apiConnections ?? new FakeApiConnectionResolver();
 
   const harnesses =
     options.harnesses ??
@@ -794,7 +799,9 @@ describe("EvaluationRunOrchestrator", () => {
       },
     ]);
     expect(execution.outboundInjections).toEqual(
-      new Map([["outbound_header:api.example.test:authorization", "synthetic-secret"]]),
+      new Map([
+        ["outbound_header:api.example.test:authorization", "synthetic-secret"],
+      ]),
     );
     expect(execution.secrets.size).toBe(0);
     expect(execution.outboundCredentials.size).toBe(0);
@@ -855,7 +862,10 @@ describe("EvaluationRunOrchestrator", () => {
     expect(execution.outboundInjections).toEqual(
       new Map([
         ["outbound_header:api.example.test:authorization", "synthetic-secret"],
-        ["outbound_header:api.openai.example.test:authorization", "openai-secret"],
+        [
+          "outbound_header:api.openai.example.test:authorization",
+          "openai-secret",
+        ],
       ]),
     );
     expect(execution.secrets.size).toBe(0);
@@ -875,8 +885,13 @@ describe("EvaluationRunOrchestrator", () => {
   ] as const)(
     "fails %s before the sandbox is created",
     async (reason, failureCategory) => {
-      const { repository, execution, credentials, apiConnections, orchestrator } =
-        build({ apiConnections: new FakeApiConnectionResolver(reason) });
+      const {
+        repository,
+        execution,
+        credentials,
+        apiConnections,
+        orchestrator,
+      } = build({ apiConnections: new FakeApiConnectionResolver(reason) });
 
       const executionOutcome = await execute(orchestrator, claimFor());
 
@@ -894,6 +909,62 @@ describe("EvaluationRunOrchestrator", () => {
       expect(repository.phases).toEqual([]);
     },
   );
+
+  it("logs the connection failure mode and cause name without secret material", async () => {
+    const { orchestrator } = build({
+      apiConnections: new FakeApiConnectionResolver(
+        new ApiConnectionResolutionError(
+          "connection_unreadable",
+          "decrypt_failed",
+          new DOMException("decrypt failed", "OperationError"),
+        ),
+      ),
+    });
+    const logs = captureRunSteps();
+
+    try {
+      await execute(orchestrator, claimFor());
+    } finally {
+      logs.restore();
+    }
+
+    expect(logs.steps()).toEqual([
+      expect.objectContaining({
+        message: "run.connection.rejected",
+        evaluationId,
+        runId,
+        attempt: 1,
+        reason: "connection_unreadable",
+        failureMode: "decrypt_failed",
+        causeName: "OperationError",
+      }),
+    ]);
+    expect(JSON.stringify(logs.steps())).not.toContain(
+      "synthetic-connection-token",
+    );
+  });
+
+  it("logs a null failure mode for connection configuration problems", async () => {
+    const { orchestrator } = build({
+      apiConnections: new FakeApiConnectionResolver("connection_revoked"),
+    });
+    const logs = captureRunSteps();
+
+    try {
+      await execute(orchestrator, claimFor());
+    } finally {
+      logs.restore();
+    }
+
+    expect(logs.steps()).toEqual([
+      expect.objectContaining({
+        message: "run.connection.rejected",
+        reason: "connection_revoked",
+        failureMode: null,
+        causeName: null,
+      }),
+    ]);
+  });
 
   it("refuses connection headers when the saved host differs from the injection host", async () => {
     const { execution, credentials, orchestrator } = build({
@@ -940,19 +1011,21 @@ describe("EvaluationRunOrchestrator", () => {
     const [template] = snapshot.credentialProvisioning;
     claim.persistedRun.configurationSnapshot = {
       ...snapshot,
-      credentialProvisioning: ["authorization", "x-workspace-id"].map((header) => ({
-        ...template,
-        source: "api_connection" as const,
-        credentialRef: "apiconn:api_123456789012345:v1",
-        lifetime: { issuedAt: "2026-01-01T00:00:00.000Z" },
-        revocation: { revocable: false },
-        audit: { auditId: `api_connection_${runId}_${header}` },
-        injection: {
-          kind: "outbound_header" as const,
-          host: "api.example.test",
-          header,
-        },
-      })),
+      credentialProvisioning: ["authorization", "x-workspace-id"].map(
+        (header) => ({
+          ...template,
+          source: "api_connection" as const,
+          credentialRef: "apiconn:api_123456789012345:v1",
+          lifetime: { issuedAt: "2026-01-01T00:00:00.000Z" },
+          revocation: { revocable: false },
+          audit: { auditId: `api_connection_${runId}_${header}` },
+          injection: {
+            kind: "outbound_header" as const,
+            host: "api.example.test",
+            header,
+          },
+        }),
+      ),
     };
 
     const executionOutcome = await execute(orchestrator, claim);
@@ -964,8 +1037,14 @@ describe("EvaluationRunOrchestrator", () => {
     ]);
     expect(execution.outboundInjections).toEqual(
       new Map([
-        ["outbound_header:api.example.test:authorization", "Bearer synthetic-connection-token"],
-        ["outbound_header:api.example.test:x-workspace-id", "synthetic-workspace"],
+        [
+          "outbound_header:api.example.test:authorization",
+          "Bearer synthetic-connection-token",
+        ],
+        [
+          "outbound_header:api.example.test:x-workspace-id",
+          "synthetic-workspace",
+        ],
       ]),
     );
     expect(credentials.provisionedCredentialRefs).toEqual([]);

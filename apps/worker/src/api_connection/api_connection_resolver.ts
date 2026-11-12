@@ -2,6 +2,7 @@ import {
   createSecretKeyring,
   decryptSecret,
   type EncryptedSecretEnvelope,
+  type SecretKeyring,
 } from "@api-agent-inspector/credential-crypto";
 import type { ApiConnectionReference } from "@api-agent-inspector/shared";
 import { parseApiConnectionSandboxUrl } from "@api-agent-inspector/shared";
@@ -41,9 +42,21 @@ export type ApiConnectionFailureReason =
   | "connection_host_mismatch"
   | "connection_unreadable";
 
+export type ApiConnectionUnreadableMode =
+  | "reader_failed"
+  | "keyring_misconfigured"
+  | "key_id_unconfigured"
+  | "decrypt_failed"
+  | "plaintext_not_json"
+  | "header_shape_invalid";
+
 export class ApiConnectionResolutionError extends Error {
-  constructor(readonly reason: ApiConnectionFailureReason) {
-    super(`API connection resolution failed: ${reason}`);
+  constructor(
+    readonly reason: ApiConnectionFailureReason,
+    readonly failureMode: ApiConnectionUnreadableMode | null = null,
+    cause?: unknown,
+  ) {
+    super(`API connection resolution failed: ${reason}`, { cause });
     this.name = "ApiConnectionResolutionError";
   }
 
@@ -67,8 +80,12 @@ export class ApiConnectionResolver {
     let stored: StoredApiConnectionVersion | null;
     try {
       stored = await this.reader.read(tenantId, reference.credentialRef);
-    } catch {
-      throw new ApiConnectionResolutionError("connection_unreadable");
+    } catch (cause) {
+      throw new ApiConnectionResolutionError(
+        "connection_unreadable",
+        "reader_failed",
+        cause,
+      );
     }
     if (stored === null) {
       throw new ApiConnectionResolutionError("connection_missing");
@@ -80,31 +97,53 @@ export class ApiConnectionResolver {
       throw new ApiConnectionResolutionError("connection_insecure");
     }
 
+    let keyring: SecretKeyring;
     try {
-      const keyring = createSecretKeyring(
-        this.encryption.key,
-        this.encryption.keyId,
-      );
-      const plaintext = await decryptSecret(stored.encryptedHeaders, keyring, {
+      keyring = createSecretKeyring(this.encryption.key, this.encryption.keyId);
+    } catch (cause) {
+      throw unreadable("keyring_misconfigured", cause);
+    }
+    if (stored.encryptedHeaders.keyId !== this.encryption.keyId) {
+      throw unreadable("key_id_unconfigured");
+    }
+
+    let plaintext: string;
+    try {
+      plaintext = await decryptSecret(stored.encryptedHeaders, keyring, {
         tenantId,
         credentialRef: reference.credentialRef,
       });
-      return {
-        sandboxUrl: stored.sandboxUrl,
-        headers: parseHeaders(plaintext),
-      };
-    } catch {
-      throw new ApiConnectionResolutionError("connection_unreadable");
+    } catch (cause) {
+      throw unreadable("decrypt_failed", cause);
     }
+    return {
+      sandboxUrl: stored.sandboxUrl,
+      headers: parseHeaders(plaintext),
+    };
   }
 }
 
+function unreadable(
+  mode: ApiConnectionUnreadableMode,
+  cause?: unknown,
+): ApiConnectionResolutionError {
+  return new ApiConnectionResolutionError("connection_unreadable", mode, cause);
+}
+
 function parseHeaders(plaintext: string): ApiConnectionHeader[] {
-  const parsed: unknown = JSON.parse(plaintext);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(plaintext);
+  } catch (cause) {
+    throw unreadable("plaintext_not_json", cause);
+  }
   if (!Array.isArray(parsed) || parsed.length === 0) {
-    throw new Error("API connection headers are malformed");
+    throw unreadable("header_shape_invalid");
   }
   return parsed.map((entry: unknown) => {
+    if (typeof entry !== "object" || entry === null) {
+      throw unreadable("header_shape_invalid");
+    }
     const header = entry as Partial<ApiConnectionHeader>;
     if (
       typeof header.name !== "string" ||
@@ -112,7 +151,7 @@ function parseHeaders(plaintext: string): ApiConnectionHeader[] {
       typeof header.value !== "string" ||
       header.value === ""
     ) {
-      throw new Error("API connection headers are malformed");
+      throw unreadable("header_shape_invalid");
     }
     return { name: header.name, value: header.value };
   });

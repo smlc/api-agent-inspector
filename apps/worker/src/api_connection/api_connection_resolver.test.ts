@@ -39,7 +39,9 @@ async function storedVersion(
   };
 }
 
-function readerReturning(version: StoredApiConnectionVersion | null): ApiConnectionReader {
+function readerReturning(
+  version: StoredApiConnectionVersion | null,
+): ApiConnectionReader {
   return { read: async () => version };
 }
 
@@ -68,7 +70,10 @@ describe("ApiConnectionResolver", () => {
   });
 
   it("fails a missing version as a configuration problem", async () => {
-    const resolver = new ApiConnectionResolver(readerReturning(null), encryption);
+    const resolver = new ApiConnectionResolver(
+      readerReturning(null),
+      encryption,
+    );
 
     const error = await failureOf(
       resolver.resolve(tenantId, { credentialRef, version: 1 }),
@@ -99,11 +104,15 @@ describe("ApiConnectionResolver", () => {
 
   it("fails a plain-http connection as a configuration problem", async () => {
     const resolver = new ApiConnectionResolver(
-      readerReturning(await storedVersion({ sandboxUrl: "http://sandbox.example.test" })),
+      readerReturning(
+        await storedVersion({ sandboxUrl: "http://sandbox.example.test" }),
+      ),
       encryption,
     );
 
-    const error = await failureOf(resolver.resolve(tenantId, { credentialRef, version: 1 }));
+    const error = await failureOf(
+      resolver.resolve(tenantId, { credentialRef, version: 1 }),
+    );
 
     expect(error).toMatchObject({
       reason: "connection_insecure",
@@ -112,10 +121,11 @@ describe("ApiConnectionResolver", () => {
   });
 
   it("fails a read error as an infrastructure problem", async () => {
+    const readFailure = new Error("database unavailable");
     const resolver = new ApiConnectionResolver(
       {
         read: async () => {
-          throw new Error("database unavailable");
+          throw readFailure;
         },
       },
       encryption,
@@ -128,12 +138,74 @@ describe("ApiConnectionResolver", () => {
     expect(error).toMatchObject({
       reason: "connection_unreadable",
       failureCategory: "infrastructure",
+      failureMode: "reader_failed",
+    });
+    expect(error).toHaveProperty("cause", readFailure);
+  });
+
+  it("fails a keyring that cannot be built as unreadable", async () => {
+    const resolver = new ApiConnectionResolver(
+      readerReturning(await storedVersion()),
+      { key: "not-a-32-byte-key", keyId: encryption.keyId },
+    );
+
+    const error = await failureOf(
+      resolver.resolve(tenantId, { credentialRef, version: 1 }),
+    );
+
+    expect(error).toMatchObject({
+      reason: "connection_unreadable",
+      failureCategory: "infrastructure",
+      failureMode: "keyring_misconfigured",
+    });
+    expect(error).toHaveProperty("cause.name", "TypeError");
+  });
+
+  it("fails an envelope whose key id the worker does not hold", async () => {
+    const resolver = new ApiConnectionResolver(
+      readerReturning(await storedVersion()),
+      { key: encryption.key, keyId: "v2" },
+    );
+
+    const error = await failureOf(
+      resolver.resolve(tenantId, { credentialRef, version: 1 }),
+    );
+
+    expect(error).toMatchObject({
+      reason: "connection_unreadable",
+      failureMode: "key_id_unconfigured",
     });
   });
 
+  it("fails an envelope the worker key cannot decrypt", async () => {
+    const otherKey = "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=";
+    const resolver = new ApiConnectionResolver(
+      readerReturning(await storedVersion()),
+      { key: otherKey, keyId: encryption.keyId },
+    );
+
+    const error = await failureOf(
+      resolver.resolve(tenantId, { credentialRef, version: 1 }),
+    );
+
+    expect(error).toMatchObject({
+      reason: "connection_unreadable",
+      failureMode: "decrypt_failed",
+    });
+    expect(error).toHaveProperty("cause.name", "OperationError");
+    expect(String(error)).not.toContain("synthetic-token");
+  });
+
   it("refuses headers encrypted for another tenant or reference", async () => {
-    const otherTenant = await storedVersion({}, credentialRef, "00000000-0000-4000-8000-000000000002");
-    const resolver = new ApiConnectionResolver(readerReturning(otherTenant), encryption);
+    const otherTenant = await storedVersion(
+      {},
+      credentialRef,
+      "00000000-0000-4000-8000-000000000002",
+    );
+    const resolver = new ApiConnectionResolver(
+      readerReturning(otherTenant),
+      encryption,
+    );
 
     const error = await failureOf(
       resolver.resolve(tenantId, { credentialRef, version: 1 }),
@@ -150,12 +222,92 @@ describe("ApiConnectionResolver", () => {
       credentialRef,
     });
     const resolver = new ApiConnectionResolver(
-      readerReturning({ sandboxUrl: "https://sandbox.example.test", revokedAt: null, encryptedHeaders: malformed }),
+      readerReturning({
+        sandboxUrl: "https://sandbox.example.test",
+        revokedAt: null,
+        encryptedHeaders: malformed,
+      }),
       encryption,
     );
 
     await expect(
       resolver.resolve(tenantId, { credentialRef, version: 1 }),
-    ).rejects.toMatchObject({ reason: "connection_unreadable" });
+    ).rejects.toMatchObject({
+      reason: "connection_unreadable",
+      failureMode: "header_shape_invalid",
+    });
+  });
+
+  it.each([
+    ["an empty header list", "[]"],
+    ["a header without a value", '[{"name":"Authorization"}]'],
+    ["a null header entry", "[null]"],
+    ["a header with a non-string name", '[{"name":42,"value":"x"}]'],
+  ])("refuses %s as a header shape failure", async (_, payload) => {
+    const keyring = createSecretKeyring(encryption.key, encryption.keyId);
+    const malformed = await encryptSecret(payload, keyring, {
+      tenantId,
+      credentialRef,
+    });
+    const resolver = new ApiConnectionResolver(
+      readerReturning({
+        sandboxUrl: "https://sandbox.example.test",
+        revokedAt: null,
+        encryptedHeaders: malformed,
+      }),
+      encryption,
+    );
+
+    const error = await failureOf(
+      resolver.resolve(tenantId, { credentialRef, version: 1 }),
+    );
+
+    expect(error).toMatchObject({
+      reason: "connection_unreadable",
+      failureMode: "header_shape_invalid",
+    });
+  });
+
+  it("refuses a decrypted payload that is not JSON", async () => {
+    const keyring = createSecretKeyring(encryption.key, encryption.keyId);
+    const malformed = await encryptSecret("Bearer synthetic-token", keyring, {
+      tenantId,
+      credentialRef,
+    });
+    const resolver = new ApiConnectionResolver(
+      readerReturning({
+        sandboxUrl: "https://sandbox.example.test",
+        revokedAt: null,
+        encryptedHeaders: malformed,
+      }),
+      encryption,
+    );
+
+    const error = await failureOf(
+      resolver.resolve(tenantId, { credentialRef, version: 1 }),
+    );
+
+    expect(error).toMatchObject({
+      reason: "connection_unreadable",
+      failureMode: "plaintext_not_json",
+    });
+    expect(error).toHaveProperty("cause.name", "SyntaxError");
+    expect(String(error)).not.toContain("synthetic-token");
+  });
+
+  it("leaves the failure mode empty for configuration problems", async () => {
+    const resolver = new ApiConnectionResolver(
+      readerReturning(null),
+      encryption,
+    );
+
+    const error = await failureOf(
+      resolver.resolve(tenantId, { credentialRef, version: 1 }),
+    );
+
+    expect(error).toMatchObject({
+      reason: "connection_missing",
+      failureMode: null,
+    });
   });
 });
