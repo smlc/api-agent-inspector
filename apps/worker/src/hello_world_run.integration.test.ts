@@ -1,5 +1,8 @@
 import type { AgentHarness } from "@api-agent-inspector/agents";
-import type { EvaluationAgentId } from "@api-agent-inspector/shared";
+import type {
+  EvaluationAgentId,
+  EvaluationCredentialProvisioning,
+} from "@api-agent-inspector/shared";
 import { describe, expect, it } from "vitest";
 import { EvaluationRunExecutor } from "./run/index.js";
 import { EvaluationRunOrchestrator } from "./run/orchestrator.js";
@@ -31,6 +34,29 @@ const message = {
   attempt: 1,
 };
 
+const agentProfileEntry: EvaluationCredentialProvisioning = {
+  authMethod: "bearer_token",
+  source: "agent_profile",
+  credentialRef: "credref-agent-profile",
+  scope: {
+    tenantId,
+    evaluationId: message.evaluationId,
+    runId: message.runId,
+  },
+  lifetime: {
+    issuedAt: "2026-01-01T00:00:00.000Z",
+    expiresAt: "2099-01-01T00:15:00.000Z",
+  },
+  revocation: { revocable: false },
+  audit: { auditId: "agent-profile-run_123456789012345" },
+  injection: {
+    kind: "outbound_header",
+    host: "api.openai.com",
+    header: "authorization",
+    prefix: "Bearer ",
+  },
+};
+
 const claim: ClaimedEvaluationRun = {
   message,
   persistedRun: {
@@ -42,7 +68,10 @@ const claim: ClaimedEvaluationRun = {
     agentId: "codex",
     taskKey: helloWorldTaskKey,
     status: "claimed",
-    configurationSnapshot: helloWorldConfigurationSnapshot,
+    configurationSnapshot: {
+      ...helloWorldConfigurationSnapshot,
+      credentialProvisioning: [agentProfileEntry],
+    },
   },
   attemptId: 77,
   fencingToken: "1",
@@ -54,7 +83,9 @@ async function runHelloWorld() {
     claimOutcome: { kind: "claimed", claim },
   });
   const execution = new InMemoryExecutionEnvironment();
-  const credentials = new FakeCredentialProvider({});
+  const credentials = new FakeCredentialProvider({
+    [agentProfileEntry.credentialRef]: "synthetic-profile-secret",
+  });
   const harnesses = new Map<EvaluationAgentId, AgentHarness>([
     ["codex", new HelloWorldHarness()],
   ]);
@@ -116,7 +147,9 @@ describe("hello world run (executor -> orchestrator -> fake sandbox)", () => {
     });
     expect(persisted?.observedEvidence).not.toBeNull();
 
-    expect(credentials.provisionedCredentialRefs).toHaveLength(0);
+    expect(credentials.provisionedCredentialRefs).toEqual([
+      agentProfileEntry.credentialRef,
+    ]);
     expect(credentials.revokedCredentialRefs).toHaveLength(0);
   });
 });

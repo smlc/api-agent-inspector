@@ -2,6 +2,7 @@ import type { AgentHarness, AgentRunResult } from "@api-agent-inspector/agents";
 import {
   AgentRunMappingError,
   mapEnvironmentManifestToAgentRun,
+  reconcileProviderCredentials,
 } from "@api-agent-inspector/agents";
 import type {
   EnvironmentHandle,
@@ -140,6 +141,25 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
       deps,
       claim,
       failureResult("configuration", "specification_unknown_grader"),
+    );
+  }
+
+  const providerCredentials = reconcileProviderCredentials(
+    persistedRun.agentId,
+    findRunCredentialProvisionings(
+      persistedRun.configurationSnapshot,
+      persistedRun.runId,
+    ),
+  );
+  if (!providerCredentials.ok) {
+    yield* Effect.logWarning("run.provider_credential.rejected", {
+      ...runLogFields(claim.message),
+      reason: providerCredentials.reason,
+    });
+    return yield* persistAttempt(
+      deps,
+      claim,
+      failureResult("configuration", providerCredentials.reason),
     );
   }
 

@@ -1,7 +1,12 @@
-import type { EvaluationConfigurationSnapshot } from "@api-agent-inspector/shared";
+import type { CredentialInjectionPlan } from "@api-agent-inspector/agents";
 import { CodexAgentHarness } from "@api-agent-inspector/agents";
+import type { EvaluationConfigurationSnapshot } from "@api-agent-inspector/shared";
 import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
+import type {
+  CredentialSecretDestination,
+  EvaluationCredentialProvider,
+} from "../credential_provider.js";
 import { EvaluationRunOrchestrator } from "../run/orchestrator.js";
 import type { ClaimedEvaluationRun } from "../run/repository.js";
 import { StaticEvaluationExecutionSpecificationResolver } from "../run/specification.js";
@@ -12,6 +17,7 @@ import { InMemoryExecutionEnvironment } from "../testing/in_memory_execution_env
 import { RecordingArtifactStore } from "../testing/recording_artifact_store.js";
 import { validConfigurationSnapshot } from "../testing/valid_configuration_snapshot.js";
 import { BuiltinHelloWorldHarness } from "./builtin_hello_world_harness.js";
+import { builtinMockCredentialValue } from "./builtin_mock_credential_provider.js";
 import { createBuiltinWorkerCatalog } from "./index.js";
 
 const tenantId = "00000000-0000-4000-8000-000000000001";
@@ -28,16 +34,49 @@ const codexStdout = [
 
 function snapshotWithFreshCredential(): EvaluationConfigurationSnapshot {
   const now = Date.now();
+  const lifetime = {
+    issuedAt: new Date(now - 60_000).toISOString(),
+    expiresAt: new Date(now + 600_000).toISOString(),
+  };
   return {
     ...validConfigurationSnapshot,
-    credentialProvisioning:
-      validConfigurationSnapshot.credentialProvisioning.map((entry) => ({
+    credentialProvisioning: [
+      ...validConfigurationSnapshot.credentialProvisioning.map((entry) => ({
         ...entry,
-        lifetime: {
-          issuedAt: new Date(now - 60_000).toISOString(),
-          expiresAt: new Date(now + 600_000).toISOString(),
-        },
+        lifetime,
       })),
+      {
+        authMethod: "bearer_token",
+        source: "agent_profile",
+        credentialRef: "credref-agent-profile",
+        scope: {
+          tenantId,
+          evaluationId,
+          runId,
+        },
+        lifetime,
+        revocation: { revocable: false },
+        audit: { auditId: "agent-profile-run_123456789012345" },
+        injection: {
+          kind: "outbound_header",
+          host: "api.openai.com",
+          header: "authorization",
+          prefix: "Bearer ",
+        },
+      },
+    ],
+  };
+}
+
+function withAgentProfileCredential(
+  credentials: EvaluationCredentialProvider,
+): EvaluationCredentialProvider {
+  return {
+    provision: (plan: CredentialInjectionPlan, destination: CredentialSecretDestination) =>
+      plan.source === "agent_profile"
+        ? destination.injectSecret(builtinMockCredentialValue)
+        : credentials.provision(plan, destination),
+    revoke: (plan: CredentialInjectionPlan) => credentials.revoke(plan),
   };
 }
 
@@ -84,7 +123,7 @@ describe("builtin worker catalog (control-plane snapshot -> fake sandbox)", () =
       repository,
       execution,
       credentialInjector: execution,
-      credentials: catalog.credentials,
+      credentials: withAgentProfileCredential(catalog.credentials),
       apiConnections: new FakeApiConnectionResolver(),
       artifacts: new RecordingArtifactStore(),
       harnesses: catalog.harnesses,
@@ -145,7 +184,7 @@ describe("builtin worker catalog (control-plane snapshot -> fake sandbox)", () =
       }),
       execution,
       credentialInjector: execution,
-      credentials: catalog.credentials,
+      credentials: withAgentProfileCredential(catalog.credentials),
       apiConnections: new FakeApiConnectionResolver(),
       artifacts: new RecordingArtifactStore(),
       harnesses: catalog.harnesses,
