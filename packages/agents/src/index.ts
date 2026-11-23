@@ -239,3 +239,12 @@ export function mapEnvironmentManifestToAgentRun(
 }
 
 export { CodexAgentHarness } from "./codex_harness.js";
+export {
+  providerCredentialSpecs,
+  reconcileProviderCredentials,
+} from "./provider_credentials.js";
+export type {
+  ProviderCredentialReconciliation,
+  ProviderCredentialReconciliationReason,
+  ProviderCredentialSpec,
+} from "./provider_credentials.js";

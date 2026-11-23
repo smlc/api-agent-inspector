@@ -3,6 +3,7 @@ import type { Grader, GraderResult } from "@api-agent-inspector/graders";
 import type {
   EvaluationAgentId,
   EvaluationConfigurationSnapshot,
+  EvaluationCredentialProvisioning,
   EvaluationTaskDefinition,
   ImmutableVersionPin,
 } from "@api-agent-inspector/shared";
@@ -46,6 +47,27 @@ function pin(displayValue: string): ImmutableVersionPin {
     owner: "platform",
   };
 }
+
+const agentProfileCredentialRef = "credref-agent-profile";
+
+const agentProfileEntry: EvaluationCredentialProvisioning = {
+  authMethod: "bearer_token",
+  source: "agent_profile",
+  credentialRef: agentProfileCredentialRef,
+  scope: { tenantId, evaluationId, runId },
+  lifetime: {
+    issuedAt: "2026-01-01T00:00:00.000Z",
+    expiresAt: "2099-01-01T00:15:00.000Z",
+  },
+  revocation: { revocable: false },
+  audit: { auditId: "agent-profile-run_123456789012345" },
+  injection: {
+    kind: "outbound_header",
+    host: "api.openai.com",
+    header: "authorization",
+    prefix: "Bearer ",
+  },
+};
 
 const snapshot: EvaluationConfigurationSnapshot = {
   apiId: "api_123456789012345",
@@ -102,6 +124,7 @@ const snapshot: EvaluationConfigurationSnapshot = {
         prefix: "Bearer ",
       },
     },
+    agentProfileEntry,
   ],
 };
 
@@ -260,7 +283,10 @@ function build(
   });
   const execution = new InMemoryExecutionEnvironment();
   const credentials = new FakeCredentialProvider(
-    options.credentialValues ?? { [credentialRef]: "synthetic-secret" },
+    options.credentialValues ?? {
+      [credentialRef]: "synthetic-secret",
+      [agentProfileCredentialRef]: "agent-profile-secret",
+    },
     { failAfterInjection: options.failProvision ?? false },
   );
   const artifacts = new RecordingArtifactStore();
@@ -327,8 +353,11 @@ describe("EvaluationRunOrchestrator", () => {
       failureCategory: null,
     });
     expect(repository.phases).toEqual(["provisioning", "running", "grading"]);
-    expect(credentials.provisionedCredentialRefs).toHaveLength(1);
-    expect(credentials.revokedCredentialRefs).toHaveLength(1);
+    expect(credentials.provisionedCredentialRefs).toEqual([
+      credentialRef,
+      agentProfileCredentialRef,
+    ]);
+    expect(credentials.revokedCredentialRefs).toEqual([credentialRef]);
     expect(execution.destroyed).toBe(true);
     expect(execution.secrets.size).toBe(0);
     expect(execution.allowInternet).toBe(false);
@@ -777,15 +806,19 @@ describe("EvaluationRunOrchestrator", () => {
     const claim = claimFor();
     claim.persistedRun.configurationSnapshot = {
       ...snapshot,
-      credentialProvisioning: snapshot.credentialProvisioning.map((entry) => ({
-        ...entry,
-        injection: {
-          kind: "outbound_header" as const,
-          host: "api.example.test",
-          header: "authorization",
-          prefix: "Bearer ",
-        },
-      })),
+      credentialProvisioning: snapshot.credentialProvisioning.map((entry) =>
+        entry.source === "agent_profile"
+          ? entry
+          : {
+              ...entry,
+              injection: {
+                kind: "outbound_header" as const,
+                host: "api.example.test",
+                header: "authorization",
+                prefix: "Bearer ",
+              },
+            },
+      ),
     };
 
     const executionOutcome = await execute(orchestrator, claim);
@@ -797,15 +830,24 @@ describe("EvaluationRunOrchestrator", () => {
         header: "authorization",
         prefix: "Bearer ",
       },
+      {
+        host: "api.openai.com",
+        header: "authorization",
+        prefix: "Bearer ",
+      },
     ]);
     expect(execution.outboundInjections).toEqual(
       new Map([
         ["outbound_header:api.example.test:authorization", "synthetic-secret"],
+        ["outbound_header:api.openai.com:authorization", "agent-profile-secret"],
       ]),
     );
     expect(execution.secrets.size).toBe(0);
     expect(execution.outboundCredentials.size).toBe(0);
-    expect(credentials.provisionedCredentialRefs).toEqual([credentialRef]);
+    expect(credentials.provisionedCredentialRefs).toEqual([
+      credentialRef,
+      agentProfileCredentialRef,
+    ]);
   });
 
   it("injects and clears every outbound credential a run carries", async () => {
@@ -813,6 +855,7 @@ describe("EvaluationRunOrchestrator", () => {
       credentialValues: {
         [credentialRef]: "synthetic-secret",
         "credref-openai": "openai-secret",
+        [agentProfileCredentialRef]: "agent-profile-secret",
       },
     });
     const claim = claimFor();
@@ -841,6 +884,7 @@ describe("EvaluationRunOrchestrator", () => {
             prefix: "Bearer ",
           },
         },
+        agentProfileEntry,
       ],
     };
 
@@ -858,6 +902,11 @@ describe("EvaluationRunOrchestrator", () => {
         header: "authorization",
         prefix: "Bearer ",
       },
+      {
+        host: "api.openai.com",
+        header: "authorization",
+        prefix: "Bearer ",
+      },
     ]);
     expect(execution.outboundInjections).toEqual(
       new Map([
@@ -866,6 +915,7 @@ describe("EvaluationRunOrchestrator", () => {
           "outbound_header:api.openai.example.test:authorization",
           "openai-secret",
         ],
+        ["outbound_header:api.openai.com:authorization", "agent-profile-secret"],
       ]),
     );
     expect(execution.secrets.size).toBe(0);
@@ -873,7 +923,80 @@ describe("EvaluationRunOrchestrator", () => {
     expect(credentials.provisionedCredentialRefs).toEqual([
       credentialRef,
       "credref-openai",
+      agentProfileCredentialRef,
     ]);
+  });
+
+  it("fails a run without an agent profile before the sandbox is created", async () => {
+    const { repository, execution, credentials, orchestrator } = build();
+    const claim = claimFor();
+    claim.persistedRun.configurationSnapshot = {
+      ...snapshot,
+      credentialProvisioning: snapshot.credentialProvisioning.filter(
+        (entry) => entry.source !== "agent_profile",
+      ),
+    };
+
+    const executionOutcome = await execute(orchestrator, claim);
+
+    expect(executionOutcome.result).toMatchObject({
+      outcome: "failed",
+      reason: "agent_profile_missing",
+      failureCategory: "configuration",
+    });
+    expect(execution.createCount).toBe(0);
+    expect(credentials.provisionedCredentialRefs).toEqual([]);
+    expect(repository.phases).toEqual([]);
+  });
+
+  it.each([
+    ["host", { host: "api.anthropic.com" }],
+    ["header", { header: "x-api-key" }],
+    ["prefix", { prefix: undefined }],
+  ] as const)(
+    "fails a run whose agent profile %s does not match the harness",
+    async (_field, override) => {
+      const { execution, credentials, orchestrator } = build();
+      const claim = claimFor();
+      claim.persistedRun.configurationSnapshot = {
+        ...snapshot,
+        credentialProvisioning: [
+          {
+            ...agentProfileEntry,
+            injection: { ...agentProfileEntry.injection, ...override },
+          },
+        ],
+      };
+
+      const executionOutcome = await execute(orchestrator, claim);
+
+      expect(executionOutcome.result).toMatchObject({
+        outcome: "failed",
+        reason: "agent_profile_mismatch",
+        failureCategory: "configuration",
+      });
+      expect(execution.createCount).toBe(0);
+      expect(credentials.provisionedCredentialRefs).toEqual([]);
+    },
+  );
+
+  it("clears the agent profile credential from the sandbox after a harness failure", async () => {
+    const { execution, credentials, orchestrator } = build({
+      agentResult: new Error("harness exploded"),
+    });
+
+    const executionOutcome = await execute(orchestrator, claimFor());
+
+    expect(executionOutcome.result).toMatchObject({
+      outcome: "failed",
+      failureCategory: "infrastructure",
+    });
+    expect(credentials.provisionedCredentialRefs).toContain(
+      agentProfileCredentialRef,
+    );
+    expect(execution.outboundCredentials.size).toBe(0);
+    expect(execution.secrets.size).toBe(0);
+    expect(execution.destroyed).toBe(true);
   });
 
   it.each([
@@ -991,6 +1114,7 @@ describe("EvaluationRunOrchestrator", () => {
             header: "authorization",
           },
         },
+        agentProfileEntry,
       ],
     };
 
@@ -1011,8 +1135,8 @@ describe("EvaluationRunOrchestrator", () => {
     const [template] = snapshot.credentialProvisioning;
     claim.persistedRun.configurationSnapshot = {
       ...snapshot,
-      credentialProvisioning: ["authorization", "x-workspace-id"].map(
-        (header) => ({
+      credentialProvisioning: [
+        ...["authorization", "x-workspace-id"].map((header) => ({
           ...template,
           source: "api_connection" as const,
           credentialRef: "apiconn:api_123456789012345:v1",
@@ -1024,8 +1148,9 @@ describe("EvaluationRunOrchestrator", () => {
             host: "api.example.test",
             header,
           },
-        }),
-      ),
+        })),
+        agentProfileEntry,
+      ],
     };
 
     const executionOutcome = await execute(orchestrator, claim);
@@ -1034,6 +1159,7 @@ describe("EvaluationRunOrchestrator", () => {
     expect(execution.outboundCredentialTargets).toEqual([
       { host: "api.example.test", header: "authorization" },
       { host: "api.example.test", header: "x-workspace-id" },
+      { host: "api.openai.com", header: "authorization", prefix: "Bearer " },
     ]);
     expect(execution.outboundInjections).toEqual(
       new Map([
@@ -1045,9 +1171,12 @@ describe("EvaluationRunOrchestrator", () => {
           "outbound_header:api.example.test:x-workspace-id",
           "synthetic-workspace",
         ],
+        ["outbound_header:api.openai.com:authorization", "agent-profile-secret"],
       ]),
     );
-    expect(credentials.provisionedCredentialRefs).toEqual([]);
+    expect(credentials.provisionedCredentialRefs).toEqual([
+      agentProfileCredentialRef,
+    ]);
     expect(execution.secrets.size).toBe(0);
     expect(execution.outboundCredentials.size).toBe(0);
     for (const content of execution.files.values()) {

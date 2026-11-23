@@ -5,6 +5,7 @@ import type {
   AgentRunResult,
   AgentRunStatus,
 } from "./index.js";
+import { providerCredentialSpecs } from "./provider_credentials.js";
 
 export const codexExecutable = "codex";
 
@@ -13,7 +14,7 @@ export const codexExecutable = "codex";
  * Authorization header for the model host, so the real key never enters the
  * sandbox (D1).
  */
-export const codexApiKeyPlaceholder = "sk-codex-egress-placeholder";
+export const codexApiKeyPlaceholder = providerCredentialSpecs.codex.placeholder;
 
 export const codexExecFlags = [
   "--sandbox",
@@ -119,7 +120,8 @@ export class CodexAgentHarness implements AgentHarness {
         cwd: input.workingDirectory,
         env: {
           ...input.environmentVariables,
-          CODEX_API_KEY: codexApiKeyPlaceholder,
+          [providerCredentialSpecs.codex.environmentVariable]:
+            codexApiKeyPlaceholder,
         },
         timeoutMs: input.timeoutMs,
       },
