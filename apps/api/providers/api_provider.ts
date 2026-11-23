@@ -29,7 +29,7 @@ class ApiSerializer extends BaseSerializer<{
         'Invalid pagination metadata. Expected metadata to contain Lucid pagination keys'
       )
     }
-    return metaData
+    return metaData as SimplePaginatorMetaKeys
   }
 }
 
