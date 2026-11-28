@@ -333,7 +333,7 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
   if (!attempt.leaseHeld) {
     return {
       persisted: false,
-      result: redactor.value(attempt.result),
+      result: redactor.result(attempt.result),
       cleanupFailures,
     } satisfies EvaluationRunExecution;
   }
@@ -697,7 +697,7 @@ const persistAttempt = Effect.fnUntraced(function* (
   result: EvaluationRunAttemptResult,
   cleanupFailures: ReadonlyArray<string> = [],
 ) {
-  const redacted = redactor.value(result);
+  const redacted = redactor.result(result);
   const persisted = yield* Effect.tryPromise({
     try: () => deps.repository.completeAttempt(claim, redacted),
     catch: (cause) => new EvaluationRunOrchestrationError({ cause }),

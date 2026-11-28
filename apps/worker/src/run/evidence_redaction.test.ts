@@ -11,6 +11,7 @@ import type {
   EvaluationTaskDefinition,
   ImmutableVersionPin,
 } from "@api-agent-inspector/shared";
+import { validateEvaluationRunAttemptResult } from "@api-agent-inspector/shared";
 import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
 import type { ResolvedApiConnection } from "../api_connection/api_connection_resolver.js";
@@ -308,6 +309,7 @@ describe("evidence redaction across persisted surfaces", () => {
       "[REDACTED]",
     );
     expect(artifacts.contentOf("workspace/server.go")).toContain("[REDACTED]");
+    expect(validateEvaluationRunAttemptResult(persisted)).toEqual([]);
     expect(persisted?.observedEvidence?.artifactDiagnostics).toEqual([
       { path: "/workspace/logo.png", reason: "binary_not_sanitizable" },
       { path: "/workspace/config.txt", reason: "encoded_secret_detected" },

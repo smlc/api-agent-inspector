@@ -469,7 +469,7 @@
       <tr>
         <td><code>redactAttemptResult</code></td>
         <td>worker <code>run/</code></td>
-        <td>Applies the redactor to every string in the attempt result before <code>completeAttempt</code>. This is the single serialization choke point.</td>
+        <td>Applies the redactor to the free-text fields of the attempt result before <code>completeAttempt</code>: reason, grader explanation, evidence values, command text, API paths, and diagnostic paths. Identifiers, digests, enums, and artifact references stay exact. This is the single serialization choke point.</td>
       </tr>
       <tr>
         <td><code>ArtifactSanitizer</code></td>
@@ -919,7 +919,7 @@
     <thead><tr><th>Area</th><th>What was built</th><th>Difference from the design</th></tr></thead>
     <tbody>
       <tr><td>T1</td><td><code>AttemptRedactor</code> in <code>apps/worker/src/run/attempt_redactor.ts</code>. Registers every connection header value up front, and every secret passed to the injector through the <code>onSecretInjected</code> hook.</td><td>Registration happens in the orchestrator, not inside <code>ApiConnectionCredentialProvider</code>. This covers the agent-profile secret as well.</td></tr>
-      <tr><td>T2</td><td>Redaction at the persistence boundary (<code>persistAttempt</code>), in <code>run.attempt.failed</code>, and in setup-command output.</td><td>The grader still receives raw agent output in memory. Its results are redacted before they are persisted, because graders match on real output.</td></tr>
+      <tr><td>T2</td><td>Redaction at the persistence boundary (<code>persistAttempt</code>), in <code>run.attempt.failed</code>, and in setup-command output. Only free-text fields are redacted. A short registered value cannot change a digest, artifact key, or enum (<code>AttemptRedactor.result</code>).</td><td>The grader still receives raw agent output in memory. Its results are redacted before they are persisted, because graders match on real output.</td></tr>
       <tr><td>T3</td><td>Agent stdout and stderr are stored as <code>logs/agent-stdout.log</code> and <code>logs/agent-stderr.log</code> in R2. The builtin and testing hello-world graders no longer copy stdout into <code>observed</code>.</td><td>Command output for test commands is not captured, because the orchestrator has no producer for it. Only agent output is stored.</td></tr>
       <tr><td>T4</td><td><code>sanitizeArtifact</code> in <code>artifact_sanitizer.ts</code>. Refuses binary (NUL bytes) and invalid UTF-8. Redacts known secrets in text. Refuses percent-encoded and base64 forms of a secret.</td><td>Base64 is checked only at its natural alignment. A secret embedded at another alignment inside a larger base64 blob is not detected. This is a known residual risk. UTF-16 is covered by the NUL-byte refusal.</td></tr>
       <tr><td>T5</td><td>Per-path collection (<code>artifact_collection.ts</code>), explicit <code>artifactDiagnostics</code> on the observed evidence, store failures as <code>artifact_persistence_failed</code> (infrastructure), and collection on failure and timeout paths, bounded to half the teardown reserve (<code>failureEvidenceBudgetMs</code>).</td><td>Collection still runs when a cancelled attempt is interrupted. That attempt is not persisted with evidence, so its R2 objects are unreferenced. Lease loss stops failure collection, and every artifact write checks the lease first (<code>leaseFencedArtifactStore</code>), so a stale holder cannot write after losing its lease.</td></tr>
