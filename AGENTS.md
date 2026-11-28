@@ -11,6 +11,8 @@ Run these four steps in order for every task.
 
 **Done** when all four hold: the user answered the Linear question, the relevant docs were read, lint + typecheck pass with the touched suite green, and the issue carries the verification record. Keep recorded entries concise, factual, and free of one-off session detail — this repo is the source of truth for the next agent.
 
+**A deviation is a question for the user.** If the build differs from the ticket, the design doc, or the UI spec, stop and ask before going on. Do not record a deviation as accepted in a design doc, a status table, or the issue yourself. Record the user's answer after it arrives.
+
 ## What this project is
 
 **API Agent Inspector** measures whether autonomous coding agents (Codex, Claude Code, etc.) can discover, integrate, test, and use an API to build a real working solution. It is an **API developer-experience and agent-readiness testing platform**, not a generic coding-agent benchmark.
