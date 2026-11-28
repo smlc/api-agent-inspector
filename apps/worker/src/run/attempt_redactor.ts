@@ -7,6 +7,14 @@ import {
   type RedactedError,
 } from "@api-agent-inspector/shared";
 
+declare const freeTextBrand: unique symbol;
+
+export type FreeText = string & { readonly [freeTextBrand]: true };
+
+export function freeText(value: string): FreeText {
+  return value as FreeText;
+}
+
 const credentialSchemePrefix = /^(?:Bearer|Basic)\s+(.+)$/i;
 
 function secretCandidates(secretValue: string): string[] {
@@ -35,7 +43,7 @@ export class AttemptRedactor {
     }
   }
 
-  text(value: string): string {
+  text(value: FreeText): string {
     return redactSecretText(value, { knownSecretValues: [...this.secrets] });
   }
 
@@ -85,12 +93,12 @@ export class AttemptRedactor {
       dependencies: evidence.dependencies,
       commands: evidence.commands.map((command) => ({
         ...command,
-        command: this.text(command.command),
+        command: this.text(freeText(command.command)),
       })),
       sdkUsage: evidence.sdkUsage,
       apiInteractions: evidence.apiInteractions.map((interaction) => ({
         ...interaction,
-        path: this.text(interaction.path),
+        path: this.text(freeText(interaction.path)),
       })),
       artifacts: evidence.artifacts,
       ...(evidence.artifactDiagnostics === undefined
@@ -99,7 +107,7 @@ export class AttemptRedactor {
             artifactDiagnostics: evidence.artifactDiagnostics.map(
               (diagnostic) => ({
                 ...diagnostic,
-                path: this.text(diagnostic.path),
+                path: this.text(freeText(diagnostic.path)),
               }),
             ),
           }),
@@ -107,6 +115,6 @@ export class AttemptRedactor {
   }
 
   private optionalText(value: string | null): string | null {
-    return value === null ? null : this.text(value);
+    return value === null ? null : this.text(freeText(value));
   }
 }

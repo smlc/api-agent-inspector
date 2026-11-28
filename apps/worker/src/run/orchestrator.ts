@@ -51,7 +51,7 @@ import {
   EnvironmentMaterializationError,
   materializeEnvironment,
 } from "../environment_materializer.js";
-import { AttemptRedactor } from "./attempt_redactor.js";
+import { AttemptRedactor, freeText } from "./attempt_redactor.js";
 import {
   collectWorkspaceArtifacts,
   leaseFencedArtifactStore,
@@ -311,9 +311,11 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
           Effect.logWarning("run.attempt.failed", {
             ...runLogFields(claim.message),
             failureCategory: failure.failureCategory,
-            reason: redactor.text(failure.reason),
+            reason: redactor.text(freeText(failure.reason)),
             detail:
-              failure.detail === null ? null : redactor.text(failure.detail),
+              failure.detail === null
+                ? null
+                : redactor.text(freeText(failure.detail)),
           }).pipe(
             Effect.map(() => ({
               leaseHeld: true,
@@ -534,7 +536,7 @@ const runProvisionedAttempt = Effect.fnUntraced(function* (
       execution: deps.execution,
       environment,
       manifest,
-      redactText: (text) => redactor.text(text),
+      redactText: (text) => redactor.text(freeText(text)),
     }),
   );
 

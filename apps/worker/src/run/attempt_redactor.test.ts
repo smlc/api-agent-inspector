@@ -4,7 +4,7 @@ import {
   type EvaluationRunAttemptResult,
 } from "@api-agent-inspector/shared";
 import { describe, expect, it } from "vitest";
-import { AttemptRedactor } from "./attempt_redactor.js";
+import { AttemptRedactor, freeText } from "./attempt_redactor.js";
 
 const reference = {
   storage: "r2",
@@ -51,15 +51,17 @@ describe("AttemptRedactor", () => {
     const redactor = new AttemptRedactor();
     redactor.register("sk-live-123");
 
-    expect(redactor.text("key=sk-live-123 ok")).toBe("key=[REDACTED] ok");
+    expect(redactor.text(freeText("key=sk-live-123 ok"))).toBe(
+      "key=[REDACTED] ok",
+    );
   });
 
   it("also masks the bare token behind a Bearer or Basic scheme", () => {
     const redactor = new AttemptRedactor();
     redactor.register("Bearer tok-abc");
 
-    expect(redactor.text("echo tok-abc")).toBe("echo [REDACTED]");
-    expect(redactor.text("Authorization: Bearer tok-abc")).toBe(
+    expect(redactor.text(freeText("echo tok-abc"))).toBe("echo [REDACTED]");
+    expect(redactor.text(freeText("Authorization: Bearer tok-abc"))).toBe(
       "Authorization: [REDACTED]",
     );
   });
@@ -69,7 +71,18 @@ describe("AttemptRedactor", () => {
     redactor.register("");
     redactor.register("   ");
 
-    expect(redactor.text("nothing to hide")).toBe("nothing to hide");
+    expect(redactor.text(freeText("nothing to hide"))).toBe("nothing to hide");
+  });
+
+  it("accepts only free text, so an identifier must be declared as free text first", () => {
+    const redactor = new AttemptRedactor();
+    redactor.register("sk-live-123");
+    const identifier: string = "run_123456789012345";
+
+    // @ts-expect-error a plain string is an identifier until it is wrapped in freeText
+    redactor.text(identifier);
+
+    expect(redactor.text(freeText("key=sk-live-123"))).toBe("key=[REDACTED]");
   });
 
   it("masks values inside nested evidence and error messages", () => {

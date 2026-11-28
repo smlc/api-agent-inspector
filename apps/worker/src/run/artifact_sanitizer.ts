@@ -4,7 +4,7 @@ import type {
   ArtifactRedactionStatus,
 } from "@api-agent-inspector/shared";
 import type { SanitizedArtifact } from "../artifact_store.js";
-import type { AttemptRedactor } from "./attempt_redactor.js";
+import { freeText, type AttemptRedactor } from "./attempt_redactor.js";
 
 export type ArtifactRefusalReason = Exclude<
   ArtifactDiagnosticReason,
@@ -44,7 +44,7 @@ export function sanitizeArtifact(
     return { kind: "refused", reason: "invalid_utf8" };
   }
 
-  const redacted = redactor.text(text);
+  const redacted = redactor.text(freeText(text));
   if (redactor.encodedForms().some((form) => redacted.includes(form))) {
     return { kind: "refused", reason: "encoded_secret_detected" };
   }

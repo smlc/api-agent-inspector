@@ -190,7 +190,7 @@ Non-negotiable design constraints from the product brief:
 - Customer secrets stay away from the frontend, task instructions, and repositories.
 - Credentials are evaluation-scoped; prefer short-lived credentials or a credential proxy.
 - Logs and artifacts are redacted.
-- Redact free text only. Attempt results go through `AttemptRedactor.result()`, which lists each field explicitly. Do not run a generic walk over a whole object: identifiers, digests, enums, and artifact keys must stay exact, and a short registered secret matches inside them.
+- Redact free text only. Attempt results go through `AttemptRedactor.result()`, which lists each field explicitly. Do not run a generic walk over a whole object: identifiers, digests, enums, and artifact keys must stay exact, and a short registered secret matches inside them. `AttemptRedactor.text()` takes a `FreeText` value, so the compiler rejects a plain string. Wrap a value with `freeText()` only when it is free text.
 - Command execution is restricted and file paths are validated. Outbound network access is unrestricted by default for evaluation sandboxes (product decision: agents reproduce a real developer's network conditions); a target may opt into a host allowlist through `networkPolicy`.
 - Internal execution routes (`/internal/...`) use service-to-service auth, plus request IDs, audit logs, rate limits, and command timeouts.
 - Evidence and artifacts have retention policies.
