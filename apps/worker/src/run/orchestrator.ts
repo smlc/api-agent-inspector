@@ -56,6 +56,7 @@ import {
   collectWorkspaceArtifacts,
   leaseFencedArtifactStore,
   storeArtifacts,
+  type FencedArtifactStore,
   type WorkspaceArtifacts,
 } from "./artifact_collection.js";
 import {
@@ -115,6 +116,10 @@ interface AttemptState {
   leaseLost: boolean;
   observedEvidence: EvaluationObservedEvidence | null;
 }
+
+type AttemptDeps = Omit<EvaluationRunOrchestratorDeps, "artifacts"> & {
+  artifacts: FencedArtifactStore;
+};
 
 interface AttemptSpecification {
   target: EvaluationTargetConfiguration;
@@ -247,7 +252,7 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
   const leaseDurationSeconds =
     deps.leaseDurationSeconds ?? runLeaseDurationSeconds;
   const cleanupFailures: string[] = [];
-  const attemptDeps: EvaluationRunOrchestratorDeps = {
+  const attemptDeps: AttemptDeps = {
     ...deps,
     artifacts: leaseFencedArtifactStore(
       deps.artifacts,
@@ -427,7 +432,7 @@ const resolveSpecification = Effect.fnUntraced(function* (
 });
 
 const runAttempt = Effect.fnUntraced(function* (
-  deps: EvaluationRunOrchestratorDeps,
+  deps: AttemptDeps,
   claim: ClaimedEvaluationRun,
   specification: AttemptSpecification,
   harness: AgentHarness,
@@ -508,7 +513,7 @@ const runAttempt = Effect.fnUntraced(function* (
 });
 
 const runProvisionedAttempt = Effect.fnUntraced(function* (
-  deps: EvaluationRunOrchestratorDeps,
+  deps: AttemptDeps,
   claim: ClaimedEvaluationRun,
   specification: AttemptSpecification,
   environment: EnvironmentHandle,
@@ -606,7 +611,7 @@ const runProvisionedAttempt = Effect.fnUntraced(function* (
 });
 
 const collectObservedEvidence = Effect.fnUntraced(function* (
-  deps: EvaluationRunOrchestratorDeps,
+  deps: AttemptDeps,
   claim: ClaimedEvaluationRun,
   environment: EnvironmentHandle,
   manifest: EnvironmentManifest,
@@ -653,7 +658,7 @@ const collectObservedEvidence = Effect.fnUntraced(function* (
 });
 
 const collectFailureEvidence = Effect.fnUntraced(function* (
-  deps: EvaluationRunOrchestratorDeps,
+  deps: AttemptDeps,
   claim: ClaimedEvaluationRun,
   environment: EnvironmentHandle,
   manifest: EnvironmentManifest,
@@ -791,7 +796,7 @@ function artifactScope(claim: ClaimedEvaluationRun): ArtifactScope {
 }
 
 function workspaceArtifacts(
-  deps: EvaluationRunOrchestratorDeps,
+  deps: AttemptDeps,
   claim: ClaimedEvaluationRun,
   environment: EnvironmentHandle,
   manifest: EnvironmentManifest,

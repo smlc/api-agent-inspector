@@ -11,6 +11,12 @@ import type { ArtifactScope, ArtifactStore } from "../artifact_store.js";
 import type { AttemptRedactor } from "./attempt_redactor.js";
 import { sanitizeArtifact } from "./artifact_sanitizer.js";
 
+declare const fencedArtifactStore: unique symbol;
+
+export type FencedArtifactStore = ArtifactStore & {
+  readonly [fencedArtifactStore]: true;
+};
+
 export interface CollectedArtifacts {
   references: ArtifactReference[];
   diagnostics: ArtifactDiagnostic[];
@@ -18,7 +24,7 @@ export interface CollectedArtifacts {
 
 export interface ArtifactSink {
   scope: ArtifactScope;
-  store: ArtifactStore;
+  store: FencedArtifactStore;
   redactor: AttemptRedactor;
 }
 
@@ -31,7 +37,7 @@ export interface WorkspaceArtifacts extends ArtifactSink {
 export function leaseFencedArtifactStore(
   store: ArtifactStore,
   leaseHeld: () => boolean,
-): ArtifactStore {
+): FencedArtifactStore {
   return {
     async store(scope, artifact) {
       if (!leaseHeld()) {
@@ -39,7 +45,7 @@ export function leaseFencedArtifactStore(
       }
       return store.store(scope, artifact);
     },
-  };
+  } as FencedArtifactStore;
 }
 
 export async function storeArtifacts(

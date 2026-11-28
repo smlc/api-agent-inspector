@@ -36,9 +36,17 @@ function executionReturning(files: Record<string, Uint8Array>) {
   } as Pick<ExecutionEnvironment, "collectArtifacts">;
 }
 
+function fencedRecording(leaseHeld: () => boolean = () => true) {
+  const recording = new RecordingArtifactStore();
+  return {
+    recording,
+    store: leaseFencedArtifactStore(recording, leaseHeld),
+  };
+}
+
 describe("collectWorkspaceArtifacts", () => {
   it("collects each path on its own so one missing file does not drop the rest", async () => {
-    const store = new RecordingArtifactStore();
+    const { store } = fencedRecording();
     const execution = executionReturning({
       "/workspace/a.go": encoder.encode("package a"),
       "/workspace/c.go": encoder.encode("package c"),
@@ -64,7 +72,7 @@ describe("collectWorkspaceArtifacts", () => {
   });
 
   it("records refusals as diagnostics without storing the refused file", async () => {
-    const store = new RecordingArtifactStore();
+    const { recording, store } = fencedRecording();
     const collected = await collectWorkspaceArtifacts({
       execution: executionReturning({
         "/workspace/logo.png": new Uint8Array([0x89, 0x00, 0x50]),
@@ -80,12 +88,12 @@ describe("collectWorkspaceArtifacts", () => {
     expect(collected.diagnostics).toEqual([
       { path: "/workspace/logo.png", reason: "binary_not_sanitizable" },
     ]);
-    expect(store.stored).toEqual([]);
+    expect(recording.stored).toEqual([]);
   });
 
   it("lets storage failures propagate so the attempt can fail as infrastructure", async () => {
-    const store = new RecordingArtifactStore();
-    store.failStore = new Error("r2 unavailable");
+    const { recording, store } = fencedRecording();
+    recording.failStore = new Error("r2 unavailable");
 
     await expect(
       storeArtifacts({ scope, store, redactor: new AttemptRedactor() }, [
@@ -108,22 +116,20 @@ describe("leaseFencedArtifactStore", () => {
   };
 
   it("writes through while the attempt holds its lease", async () => {
-    const store = new RecordingArtifactStore();
-    const fenced = leaseFencedArtifactStore(store, () => true);
+    const { recording, store } = fencedRecording(() => true);
 
-    await expect(fenced.store(scope, log)).resolves.toMatchObject({
+    await expect(store.store(scope, log)).resolves.toMatchObject({
       key: "tenant/eval_1/run_1/attempt-1/logs/agent-stdout.log",
     });
-    expect(store.stored).toHaveLength(1);
+    expect(recording.stored).toHaveLength(1);
   });
 
   it("refuses writes once the attempt has lost its lease", async () => {
-    const store = new RecordingArtifactStore();
     let leaseHeld = true;
-    const fenced = leaseFencedArtifactStore(store, () => leaseHeld);
+    const { recording, store } = fencedRecording(() => leaseHeld);
     leaseHeld = false;
 
-    await expect(fenced.store(scope, log)).rejects.toThrow("lease");
-    expect(store.stored).toEqual([]);
+    await expect(store.store(scope, log)).rejects.toThrow("lease");
+    expect(recording.stored).toEqual([]);
   });
 });
