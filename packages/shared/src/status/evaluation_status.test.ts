@@ -20,6 +20,8 @@ const observedEvidence = {
       key: "tenant/eval/run/1/server.go",
       contentType: "text/plain",
       size: 128,
+      sha256: "ab".repeat(32),
+      redaction: "none" as const,
     },
   ],
 };

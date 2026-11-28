@@ -1,5 +1,8 @@
 import { isRecord } from "../common/guards.js";
-import type { ArtifactReference } from "../artifacts/artifact_reference.js";
+import {
+  validateArtifactReference,
+  type ArtifactReference,
+} from "../artifacts/artifact_reference.js";
 
 export interface ObservedRepository {
   snapshotDigest: string;
@@ -32,6 +35,20 @@ export interface ObservedApiInteraction {
   statusCode: number;
 }
 
+export const artifactDiagnosticReasons = [
+  "binary_not_sanitizable",
+  "invalid_utf8",
+  "encoded_secret_detected",
+  "collection_failed",
+] as const;
+
+export type ArtifactDiagnosticReason = (typeof artifactDiagnosticReasons)[number];
+
+export interface ArtifactDiagnostic {
+  path: string;
+  reason: ArtifactDiagnosticReason;
+}
+
 export interface EvaluationObservedEvidence {
   repository: ObservedRepository;
   runtime: ObservedRuntime;
@@ -40,6 +57,7 @@ export interface EvaluationObservedEvidence {
   sdkUsage: ObservedSdkUsage[];
   apiInteractions: ObservedApiInteraction[];
   artifacts: ArtifactReference[];
+  artifactDiagnostics?: ArtifactDiagnostic[];
 }
 
 export interface ObservedEvidenceValidationIssue {
@@ -182,6 +200,42 @@ export function validateEvaluationObservedEvidence(
 
   if (!Array.isArray(value.artifacts)) {
     issues.push({ field: "artifacts", message: "must be an array" });
+  } else {
+    value.artifacts.forEach((artifact, index) => {
+      issues.push(...validateArtifactReference(artifact, `artifacts[${index}]`));
+    });
+  }
+
+  if (value.artifactDiagnostics !== undefined) {
+    if (!Array.isArray(value.artifactDiagnostics)) {
+      issues.push({ field: "artifactDiagnostics", message: "must be an array" });
+    } else {
+      value.artifactDiagnostics.forEach((diagnostic, index) => {
+        if (!isRecord(diagnostic)) {
+          issues.push({
+            field: `artifactDiagnostics[${index}]`,
+            message: "must be an object",
+          });
+          return;
+        }
+        validateObservedText(
+          diagnostic.path,
+          `artifactDiagnostics[${index}].path`,
+          issues,
+        );
+        if (
+          typeof diagnostic.reason !== "string" ||
+          !artifactDiagnosticReasons.includes(
+            diagnostic.reason as ArtifactDiagnosticReason,
+          )
+        ) {
+          issues.push({
+            field: `artifactDiagnostics[${index}].reason`,
+            message: "must be a supported artifact diagnostic reason",
+          });
+        }
+      });
+    }
   }
 
   return issues;
@@ -232,6 +286,14 @@ export function normalizeEvaluationObservedEvidence(
       statusCode: interaction.statusCode,
     })),
     artifacts: [...value.artifacts],
+    ...(value.artifactDiagnostics === undefined
+      ? {}
+      : {
+          artifactDiagnostics: value.artifactDiagnostics.map((diagnostic) => ({
+            path: diagnostic.path.trim(),
+            reason: diagnostic.reason,
+          })),
+        }),
   };
 }
 

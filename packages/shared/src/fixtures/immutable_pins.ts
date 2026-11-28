@@ -166,6 +166,8 @@ export const observedOnlyFixture: EvaluationObservedEvidence = {
       key: "tenant/evaluation/run/result.txt",
       contentType: "text/plain",
       size: 42,
+      sha256: "ab".repeat(32),
+      redaction: "none",
     },
   ],
 };

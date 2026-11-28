@@ -108,4 +108,14 @@ export default tseslint.config(
       "boundary/no-port-reimplementation-in-tests": "error",
     },
   },
+
+  // Artifacts reach the store only through the sanitizing, lease-fenced path.
+  {
+    files: ["src/**/*.ts"],
+    ignores: ["src/**/*.test.ts", "src/run/artifact_collection.ts"],
+    plugins: { boundary: boundaryPlugin },
+    rules: {
+      "boundary/no-artifact-store-access": "error",
+    },
+  },
 );

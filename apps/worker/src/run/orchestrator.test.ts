@@ -417,6 +417,44 @@ describe("EvaluationRunOrchestrator", () => {
     ]);
   });
 
+  it("logs a failed evidence collection under the evaluation id when artifact storage is unavailable", async () => {
+    const { artifacts, execution, orchestrator } = build({
+      agentResult: new Error("upstream down"),
+    });
+    execution.artifacts = [
+      {
+        path: "/workspace/server.go",
+        content: new TextEncoder().encode("package main"),
+        contentType: "text/plain",
+      },
+    ];
+    artifacts.failStore = new Error("r2 unavailable");
+    const logs = captureRunSteps();
+
+    try {
+      await execute(orchestrator, claimFor());
+    } finally {
+      logs.restore();
+    }
+
+    expect(logs.steps().map((step) => step.message)).toEqual([
+      "run.sandbox.created",
+      "run.harness.started",
+      "run.evidence.failure_collection_failed",
+      "run.attempt.failed",
+      "run.cleanup.finished",
+    ]);
+    expect(logs.steps()).toContainEqual(
+      expect.objectContaining({
+        message: "run.evidence.failure_collection_failed",
+        evaluationId,
+        runId,
+        attempt: 1,
+        causeName: "Error",
+      }),
+    );
+  });
+
   it("stores collected artifacts and records them on the observed evidence", async () => {
     const { execution, orchestrator } = build();
     execution.artifacts = [
@@ -429,12 +467,15 @@ describe("EvaluationRunOrchestrator", () => {
 
     const executionOutcome = await execute(orchestrator, claimFor());
 
-    expect(executionOutcome.result.observedEvidence?.artifacts).toHaveLength(1);
+    expect(executionOutcome.result.observedEvidence?.artifacts).toHaveLength(2);
     expect(
-      executionOutcome.result.observedEvidence?.artifacts[0],
+      executionOutcome.result.observedEvidence?.artifacts.find((artifact) =>
+        artifact.key.endsWith("/workspace/server.go"),
+      ),
     ).toMatchObject({
       storage: "r2",
       contentType: "text/plain",
+      redaction: "none",
     });
   });
 
@@ -566,7 +607,12 @@ describe("EvaluationRunOrchestrator", () => {
     expect(executionOutcome.result).toMatchObject({
       outcome: "failed",
       reason: "execution_failed: write failed",
-      observedEvidence: null,
+      observedEvidence: {
+        artifacts: [],
+        artifactDiagnostics: [
+          { path: "/workspace/server.go", reason: "collection_failed" },
+        ],
+      },
     });
     expect(execution.destroyed).toBe(true);
   });
@@ -705,6 +751,29 @@ describe("EvaluationRunOrchestrator", () => {
     expect(credentials.revokedCredentialRefs).toHaveLength(1);
   });
 
+  it("writes no artifacts once the lease is lost", async () => {
+    const { artifacts, execution, orchestrator } = build({
+      harnesses: new Map<EvaluationAgentId, AgentHarness>([
+        ["codex", new BlockingHarness()],
+      ]),
+      renewLeaseOutcomes: [false],
+      leaseDurationSeconds: 1,
+    });
+    execution.artifacts = [
+      {
+        path: "/workspace/server.go",
+        content: new TextEncoder().encode("package main"),
+        contentType: "text/plain",
+      },
+    ];
+
+    const executionOutcome = await execute(orchestrator, claimFor());
+
+    expect(executionOutcome.persisted).toBe(false);
+    expect(executionOutcome.result).toMatchObject({ reason: "lease_lost" });
+    expect(artifacts.stored).toEqual([]);
+  });
+
   it("times out at the execution budget, stops the agent, and persists a timed-out attempt", async () => {
     const harness = new BlockingHarness();
     const { repository, execution, orchestrator } = build({
@@ -722,6 +791,11 @@ describe("EvaluationRunOrchestrator", () => {
       outcome: "timed_out",
       reason: "attempt_timed_out",
       failureCategory: "infrastructure",
+      observedEvidence: {
+        artifactDiagnostics: [
+          { path: "/workspace/server.go", reason: "collection_failed" },
+        ],
+      },
     });
     expect(repository.results).toHaveLength(1);
     expect(repository.phases).not.toContain("grading");

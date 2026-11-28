@@ -71,6 +71,8 @@ const observedEvidence: EvaluationObservedEvidence = {
       key: "tenant/eval/run/repo.tar",
       contentType: "application/x-tar",
       size: 128,
+      sha256: "ab".repeat(32),
+      redaction: "none",
     },
   ],
 };

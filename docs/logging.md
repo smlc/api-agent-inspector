@@ -27,9 +27,11 @@ The code is authoritative. Find the current names with `grep -rn "evaluation\.\|
 | Queue and claim   | `run.received`, `run.claimed`, `run.skipped` (reason)                                                          | Evaluation Worker `run/index.ts`              |
 | Execution         | `run.sandbox.created`, `run.harness.started`, `run.harness.finished`, `run.grading.finished`                   | `run/orchestrator.ts`                         |
 | Connection        | `run.connection.rejected` (reason, failureMode, causeName)                                                     | `run/orchestrator.ts`                         |
+| Credentials       | `run.provider_credential.rejected` (reason)                                                                    | `run/orchestrator.ts`                         |
 | Teardown          | `run.cleanup.finished`, `run.cleanup.failed`                                                                   | `run/orchestrator.ts`                         |
 | Outcome           | `run.finished` (outcome, persisted)                                                                            | `run/index.ts`                                |
 | Lease and failure | `run.lease.lost`, `run.lease.renewal_failed`, `run.attempt.failed`                                             | `run/orchestrator.ts`, `run/lease_renewal.ts` |
+| Evidence          | `run.evidence.failure_collection_failed` (causeName)                                                           | `run/orchestrator.ts`                         |
 | Recovery          | `run.recovery.finished`, `run.retry_dispatched`, `run.retry_dispatch.failed`, `run.retry_dispatch.quarantined` | `run/recovery.ts`                             |
 
 Recovery logs counts only (`run.recovery.finished`). Per-run recovery lines need the repository to return identities (see Known gaps).

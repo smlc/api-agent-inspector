@@ -86,6 +86,7 @@ async function runHelloWorld() {
   const credentials = new FakeCredentialProvider({
     [agentProfileEntry.credentialRef]: "synthetic-profile-secret",
   });
+  const artifacts = new RecordingArtifactStore();
   const harnesses = new Map<EvaluationAgentId, AgentHarness>([
     ["codex", new HelloWorldHarness()],
   ]);
@@ -96,7 +97,7 @@ async function runHelloWorld() {
     credentialInjector: execution,
     credentials,
     apiConnections: new FakeApiConnectionResolver(),
-    artifacts: new RecordingArtifactStore(),
+    artifacts,
     harnesses,
     graders: new Map([[helloWorldGraderId, new HelloWorldGrader()]]),
     specificationResolver: new StaticEvaluationExecutionSpecificationResolver({
@@ -114,7 +115,7 @@ async function runHelloWorld() {
 
   try {
     const outcomes = await executor.consume([message]);
-    return { outcomes, repository, execution, credentials };
+    return { outcomes, repository, execution, credentials, artifacts };
   } finally {
     await executor.close();
   }
@@ -122,7 +123,7 @@ async function runHelloWorld() {
 
 describe("hello world run (executor -> orchestrator -> fake sandbox)", () => {
   it("materializes the workspace, runs the hello harness, grades, and cleans up", async () => {
-    const { outcomes, repository, execution, credentials } =
+    const { outcomes, repository, execution, credentials, artifacts } =
       await runHelloWorld();
 
     expect(outcomes).toEqual([{ message, outcome: "completed" }]);
@@ -142,10 +143,18 @@ describe("hello world run (executor -> orchestrator -> fake sandbox)", () => {
       failureCategory: null,
       graderStatus: "pass",
     });
-    expect(persisted?.evidence[0]?.observed).toMatchObject({
-      stdout: expect.stringContaining(helloWorldInstructions),
-    });
+    expect(persisted?.evidence[0]?.observed).toEqual({ exitCode: 0 });
     expect(persisted?.observedEvidence).not.toBeNull();
+    expect(persisted?.observedEvidence?.artifacts).toEqual([
+      expect.objectContaining({
+        storage: "r2",
+        key: expect.stringMatching(/\/logs\/agent-stdout\.log$/),
+        redaction: "none",
+      }),
+    ]);
+    expect(artifacts.contentOf("logs/agent-stdout.log")).toContain(
+      helloWorldInstructions,
+    );
 
     expect(credentials.provisionedCredentialRefs).toEqual([
       agentProfileEntry.credentialRef,

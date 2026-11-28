@@ -9,6 +9,45 @@ export const workerPorts = [
 
 export const boundaryPlugin = {
   rules: {
+    'no-artifact-store-access': {
+      meta: {
+        type: 'problem',
+        docs: {
+          description: 'Forbid reaching an artifact store outside artifact_collection',
+        },
+        schema: [],
+        messages: {
+          access:
+            'Reach artifact stores only through storeArtifacts or collectWorkspaceArtifacts in src/run/artifact_collection.ts. A direct store access skips the sanitizer and the lease fence.',
+        },
+      },
+      create(context) {
+        const report = (node) => context.report({ node, messageId: 'access' })
+        return {
+          MemberExpression(node) {
+            const property = node.property
+            const named = node.computed
+              ? property.type === 'Literal' && property.value === 'store'
+              : property.type === 'Identifier' && property.name === 'store'
+            if (named) {
+              report(node)
+            }
+          },
+          ObjectPattern(node) {
+            for (const property of node.properties) {
+              if (
+                property.type === 'Property' &&
+                !property.computed &&
+                property.key.type === 'Identifier' &&
+                property.key.name === 'store'
+              ) {
+                report(property)
+              }
+            }
+          },
+        }
+      },
+    },
     'no-port-reimplementation-in-tests': {
       meta: {
         type: 'problem',

@@ -5,6 +5,7 @@ import {
   reconcileProviderCredentials,
 } from "@api-agent-inspector/agents";
 import type {
+  Artifact,
   EnvironmentHandle,
   EnvironmentManifest,
   ExecutionEnvironment,
@@ -22,6 +23,7 @@ import {
   mapResolvedInputsToGraderInput,
 } from "@api-agent-inspector/graders";
 import type {
+  ArtifactDiagnostic,
   ArtifactReference,
   EvaluationAgentId,
   EvaluationConfigurationSnapshot,
@@ -32,8 +34,8 @@ import type {
   EvaluationTargetConfiguration,
 } from "@api-agent-inspector/shared";
 import { parseApiConnectionSandboxUrl } from "@api-agent-inspector/shared";
-import { Data, Effect, Schema } from "effect";
-import type { ArtifactStore } from "../artifact_store.js";
+import { Data, Effect, Exit, Schema } from "effect";
+import type { ArtifactScope, ArtifactStore } from "../artifact_store.js";
 import type { EvaluationCredentialProvider } from "../credential_provider.js";
 import {
   CredentialProvisioningError,
@@ -49,7 +51,16 @@ import {
   EnvironmentMaterializationError,
   materializeEnvironment,
 } from "../environment_materializer.js";
+import { AttemptRedactor, freeText } from "./attempt_redactor.js";
 import {
+  collectWorkspaceArtifacts,
+  leaseFencedArtifactStore,
+  storeArtifacts,
+  type FencedArtifactStore,
+  type WorkspaceArtifacts,
+} from "./artifact_collection.js";
+import {
+  failureEvidenceBudgetMs,
   leaseRenewalIntervalMs,
   maxAttemptBudgetMs,
   runLeaseDurationSeconds,
@@ -101,6 +112,21 @@ class RunStageFailure extends Data.TaggedError("RunStageFailure")<{
   readonly observedEvidence: EvaluationObservedEvidence | null;
 }> {}
 
+interface AttemptState {
+  leaseLost: boolean;
+  observedEvidence: EvaluationObservedEvidence | null;
+}
+
+type AttemptDeps = Omit<EvaluationRunOrchestratorDeps, "artifacts"> & {
+  artifacts: FencedArtifactStore;
+};
+
+interface AttemptSpecification {
+  target: EvaluationTargetConfiguration;
+  taskDefinition: EvaluationExecutionSpecification["taskDefinition"];
+  manifest: EnvironmentManifest;
+}
+
 export class EvaluationRunOrchestrator {
   constructor(private readonly deps: EvaluationRunOrchestratorDeps) {}
 
@@ -116,12 +142,18 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
   claim: ClaimedEvaluationRun,
 ): Effect.fn.Return<EvaluationRunExecution, EvaluationRunOrchestrationError> {
   const { persistedRun } = claim;
+  const redactor = new AttemptRedactor();
+  const attemptState: AttemptState = {
+    leaseLost: false,
+    observedEvidence: null,
+  };
 
   const resolution = yield* resolveSpecification(deps, persistedRun);
   if (resolution.kind === "rejected") {
     return yield* persistAttempt(
       deps,
       claim,
+      redactor,
       failureResult("configuration", `specification_${resolution.category}`),
     );
   }
@@ -132,6 +164,7 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
     return yield* persistAttempt(
       deps,
       claim,
+      redactor,
       failureResult("configuration", "specification_unknown_harness"),
     );
   }
@@ -140,6 +173,7 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
     return yield* persistAttempt(
       deps,
       claim,
+      redactor,
       failureResult("configuration", "specification_unknown_grader"),
     );
   }
@@ -159,6 +193,7 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
     return yield* persistAttempt(
       deps,
       claim,
+      redactor,
       failureResult("configuration", providerCredentials.reason),
     );
   }
@@ -167,6 +202,7 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
     return yield* persistAttempt(
       deps,
       claim,
+      redactor,
       failureResult(
         "configuration",
         "specification_timeout_exceeds_attempt_budget",
@@ -180,6 +216,7 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
     return yield* persistAttempt(
       deps,
       claim,
+      redactor,
       failureResult(
         "configuration",
         "specification_resource_limits_unsupported",
@@ -198,8 +235,13 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
     return yield* persistAttempt(
       deps,
       claim,
+      redactor,
       failureResult(apiConnection.category, apiConnection.reason),
     );
+  }
+
+  for (const header of apiConnection.connection.headers) {
+    redactor.register(header.value);
   }
 
   yield* Effect.tryPromise({
@@ -210,16 +252,25 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
   const leaseDurationSeconds =
     deps.leaseDurationSeconds ?? runLeaseDurationSeconds;
   const cleanupFailures: string[] = [];
+  const attemptDeps: AttemptDeps = {
+    ...deps,
+    artifacts: leaseFencedArtifactStore(
+      deps.artifacts,
+      () => !attemptState.leaseLost,
+    ),
+  };
   const attempt = yield* Effect.onInterrupt(
     Effect.scoped(
       runAttempt(
-        deps,
+        attemptDeps,
         claim,
         { target, taskDefinition, manifest },
         harness,
         grader,
         apiConnection.connection,
         cleanupFailures,
+        redactor,
+        attemptState,
       ).pipe(
         Effect.timeoutOrElse({
           duration: target.execution.timeoutMs,
@@ -239,6 +290,12 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
             () => deps.repository.renewLease(claim, leaseDurationSeconds),
             leaseRenewalIntervalMs(leaseDurationSeconds),
             runLogFields(claim.message),
+          ).pipe(
+            Effect.tapError(() =>
+              Effect.sync(() => {
+                attemptState.leaseLost = true;
+              }),
+            ),
           ),
         ),
         Effect.map((result) => ({ leaseHeld: true, result })),
@@ -254,12 +311,15 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
           Effect.logWarning("run.attempt.failed", {
             ...runLogFields(claim.message),
             failureCategory: failure.failureCategory,
-            reason: failure.reason,
-            detail: failure.detail,
+            reason: redactor.text(freeText(failure.reason)),
+            detail:
+              failure.detail === null
+                ? null
+                : redactor.text(freeText(failure.detail)),
           }).pipe(
             Effect.map(() => ({
               leaseHeld: true,
-              result: buildErrorResult(failure),
+              result: buildErrorResult(failure, attemptState.observedEvidence),
             })),
           ),
         ),
@@ -280,12 +340,18 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
   if (!attempt.leaseHeld) {
     return {
       persisted: false,
-      result: attempt.result,
+      result: redactor.result(attempt.result),
       cleanupFailures,
     } satisfies EvaluationRunExecution;
   }
 
-  return yield* persistAttempt(deps, claim, attempt.result, cleanupFailures);
+  return yield* persistAttempt(
+    deps,
+    claim,
+    redactor,
+    attempt.result,
+    cleanupFailures,
+  );
 });
 
 const persistCancelledAttempt = (
@@ -368,16 +434,15 @@ const resolveSpecification = Effect.fnUntraced(function* (
 });
 
 const runAttempt = Effect.fnUntraced(function* (
-  deps: EvaluationRunOrchestratorDeps,
+  deps: AttemptDeps,
   claim: ClaimedEvaluationRun,
-  specification: Pick<
-    EvaluationExecutionSpecification,
-    "target" | "taskDefinition" | "manifest"
-  >,
+  specification: AttemptSpecification,
   harness: AgentHarness,
   grader: Grader,
   apiConnection: ResolvedApiConnection,
   cleanupFailures: string[],
+  redactor: AttemptRedactor,
+  attemptState: AttemptState,
 ) {
   const { persistedRun } = claim;
   const { target, taskDefinition, manifest } = specification;
@@ -417,11 +482,61 @@ const runAttempt = Effect.fnUntraced(function* (
 
   yield* Effect.logInfo("run.sandbox.created", runLogFields(claim.message));
 
+  return yield* runProvisionedAttempt(
+    deps,
+    claim,
+    { target, taskDefinition, manifest },
+    environment,
+    harness,
+    grader,
+    credentials,
+    credentialProvisionings,
+    scope,
+    cleanupFailures,
+    redactor,
+    attemptState,
+  ).pipe(
+    Effect.onExit((exit) =>
+      Exit.isFailure(exit) &&
+      attemptState.observedEvidence === null &&
+      !attemptState.leaseLost
+        ? collectFailureEvidence(
+            deps,
+            claim,
+            environment,
+            manifest,
+            target,
+            redactor,
+            attemptState,
+          )
+        : Effect.void,
+    ),
+  );
+});
+
+const runProvisionedAttempt = Effect.fnUntraced(function* (
+  deps: AttemptDeps,
+  claim: ClaimedEvaluationRun,
+  specification: AttemptSpecification,
+  environment: EnvironmentHandle,
+  harness: AgentHarness,
+  grader: Grader,
+  credentials: EvaluationCredentialProvider,
+  credentialProvisionings: EvaluationCredentialProvisioning[],
+  scope: { tenantId: string; evaluationId: string; runId: string },
+  cleanupFailures: string[],
+  redactor: AttemptRedactor,
+  attemptState: AttemptState,
+) {
+  const { persistedRun } = claim;
+  const { target, taskDefinition, manifest } = specification;
+
   yield* stage(() =>
     materializeEnvironment({
       execution: deps.execution,
       environment,
       manifest,
+      redactText: (text) => redactor.text(freeText(text)),
     }),
   );
 
@@ -443,6 +558,7 @@ const runAttempt = Effect.fnUntraced(function* (
         expectedScope: scope,
         provider: credentials,
         injector: deps.credentialInjector,
+        onSecretInjected: (secretValue) => redactor.register(secretValue),
       }),
     ),
     (session) =>
@@ -466,7 +582,9 @@ const runAttempt = Effect.fnUntraced(function* (
     manifest,
     target,
     agentResult,
+    redactor,
   );
+  attemptState.observedEvidence = observedEvidence;
 
   const graderResult = yield* stage(
     () =>
@@ -495,70 +613,103 @@ const runAttempt = Effect.fnUntraced(function* (
 });
 
 const collectObservedEvidence = Effect.fnUntraced(function* (
-  deps: EvaluationRunOrchestratorDeps,
+  deps: AttemptDeps,
   claim: ClaimedEvaluationRun,
   environment: EnvironmentHandle,
   manifest: EnvironmentManifest,
   target: EvaluationTargetConfiguration,
   agentResult: AgentRunResult,
+  redactor: AttemptRedactor,
 ) {
-  const artifacts = yield* Effect.tryPromise({
+  const collected = yield* Effect.tryPromise({
     try: async () => {
-      const collected = await deps.execution.collectArtifacts(
+      const workspace = workspaceArtifacts(
+        deps,
+        claim,
         environment,
-        manifest.cleanup.artifactPaths,
+        manifest,
+        redactor,
       );
-      return Promise.all(
-        collected.map((artifact) =>
-          deps.artifacts.store(
-            {
-              tenantId: claim.persistedRun.runTenantId,
-              evaluationId: claim.persistedRun.evaluationId,
-              runId: claim.persistedRun.runId,
-              attempt: claim.message.attempt,
-            },
-            artifact,
-          ),
-        ),
+      const logs = await storeArtifacts(
+        workspace,
+        agentLogArtifacts(agentResult),
       );
+      const files = await collectWorkspaceArtifacts(workspace);
+      return {
+        references: [...logs.references, ...files.references],
+        diagnostics: [...logs.diagnostics, ...files.diagnostics],
+      };
     },
-    catch: (cause) => cause,
-  }).pipe(Effect.catch(() => Effect.succeed<ArtifactReference[]>([])));
+    catch: () =>
+      new RunStageFailure({
+        outcome: "failed",
+        failureCategory: "infrastructure",
+        reason: "artifact_persistence_failed",
+        detail: null,
+        observedEvidence: null,
+      }),
+  });
 
-  return {
-    repository: { snapshotDigest: target.task.definition.immutableRef },
-    runtime: {
-      name: target.execution.runtime.displayValue,
-      version: target.execution.runtime.immutableRef,
-    },
-    dependencies: [],
-    commands: manifest.task.testCommands.map((command) => ({
-      command,
-      exitCode: agentResult.exitCode ?? 1,
-      durationMs: agentResult.durationMs,
-    })),
-    sdkUsage: [
-      {
-        packageName: target.sdk.packageName,
-        version: target.sdk.version.displayValue,
-      },
-    ],
-    apiInteractions: [],
-    artifacts,
-  } satisfies EvaluationObservedEvidence;
+  return buildObservedEvidence({
+    target,
+    manifest,
+    agentResult,
+    artifacts: collected.references,
+    artifactDiagnostics: collected.diagnostics,
+  });
+});
+
+const collectFailureEvidence = Effect.fnUntraced(function* (
+  deps: AttemptDeps,
+  claim: ClaimedEvaluationRun,
+  environment: EnvironmentHandle,
+  manifest: EnvironmentManifest,
+  target: EvaluationTargetConfiguration,
+  redactor: AttemptRedactor,
+  attemptState: AttemptState,
+) {
+  const collected = yield* Effect.tryPromise({
+    try: () =>
+      collectWorkspaceArtifacts(
+        workspaceArtifacts(deps, claim, environment, manifest, redactor),
+      ),
+    catch: (cause) => cause,
+  }).pipe(
+    Effect.timeout(failureEvidenceBudgetMs),
+    Effect.catch((cause) =>
+      Effect.logWarning("run.evidence.failure_collection_failed", {
+        ...runLogFields(claim.message),
+        causeName: errorName(cause),
+      }).pipe(Effect.map(() => null)),
+    ),
+  );
+
+  if (collected === null) {
+    return;
+  }
+
+  attemptState.observedEvidence = buildObservedEvidence({
+    target,
+    manifest,
+    agentResult: null,
+    artifacts: collected.references,
+    artifactDiagnostics: collected.diagnostics,
+  });
 });
 
 const persistAttempt = Effect.fnUntraced(function* (
   deps: EvaluationRunOrchestratorDeps,
   claim: ClaimedEvaluationRun,
+  redactor: AttemptRedactor,
   result: EvaluationRunAttemptResult,
   cleanupFailures: ReadonlyArray<string> = [],
 ) {
+  const redacted = redactor.result(result);
   const persisted = yield* Effect.tryPromise({
-    try: () => deps.repository.completeAttempt(claim, result),
+    try: () => deps.repository.completeAttempt(claim, redacted),
     catch: (cause) => new EvaluationRunOrchestrationError({ cause }),
   });
-  return { persisted, result, cleanupFailures };
+  return { persisted, result: redacted, cleanupFailures };
 });
 
 const stage = <A>(
@@ -637,6 +788,83 @@ function assertInjectionHostsMatchConnection(
   }
 }
 
+function artifactScope(claim: ClaimedEvaluationRun): ArtifactScope {
+  return {
+    tenantId: claim.persistedRun.runTenantId,
+    evaluationId: claim.persistedRun.evaluationId,
+    runId: claim.persistedRun.runId,
+    attempt: claim.message.attempt,
+  };
+}
+
+function workspaceArtifacts(
+  deps: AttemptDeps,
+  claim: ClaimedEvaluationRun,
+  environment: EnvironmentHandle,
+  manifest: EnvironmentManifest,
+  redactor: AttemptRedactor,
+): WorkspaceArtifacts {
+  return {
+    execution: deps.execution,
+    environment,
+    paths: manifest.cleanup.artifactPaths,
+    scope: artifactScope(claim),
+    store: deps.artifacts,
+    redactor,
+  };
+}
+
+function agentLogArtifacts(agentResult: AgentRunResult): Artifact[] {
+  const encoder = new TextEncoder();
+  return [
+    {
+      path: "logs/agent-stdout.log",
+      content: encoder.encode(agentResult.stdout),
+    },
+    {
+      path: "logs/agent-stderr.log",
+      content: encoder.encode(agentResult.stderr),
+    },
+  ]
+    .filter((log) => log.content.byteLength > 0)
+    .map((log) => ({ ...log, contentType: "text/plain" }));
+}
+
+function buildObservedEvidence(input: {
+  target: EvaluationTargetConfiguration;
+  manifest: EnvironmentManifest;
+  agentResult: AgentRunResult | null;
+  artifacts: ArtifactReference[];
+  artifactDiagnostics: ArtifactDiagnostic[];
+}): EvaluationObservedEvidence {
+  const { target, manifest, agentResult } = input;
+  return {
+    repository: { snapshotDigest: target.task.definition.immutableRef },
+    runtime: {
+      name: target.execution.runtime.displayValue,
+      version: target.execution.runtime.immutableRef,
+    },
+    dependencies: [],
+    commands:
+      agentResult === null
+        ? []
+        : manifest.task.testCommands.map((command) => ({
+            command,
+            exitCode: agentResult.exitCode ?? 1,
+            durationMs: agentResult.durationMs,
+          })),
+    sdkUsage: [
+      {
+        packageName: target.sdk.packageName,
+        version: target.sdk.version.displayValue,
+      },
+    ],
+    apiInteractions: [],
+    artifacts: input.artifacts,
+    artifactDiagnostics: input.artifactDiagnostics,
+  } satisfies EvaluationObservedEvidence;
+}
+
 function buildGradedResult(
   graderResult: GraderResult,
   observedEvidence: EvaluationObservedEvidence,
@@ -678,11 +906,12 @@ function failureResult(
 
 function buildErrorResult(
   failure: RunStageFailure,
+  fallbackEvidence: EvaluationObservedEvidence | null,
 ): EvaluationRunAttemptResult {
   return {
     ...failureResult(failure.failureCategory, failure.reason),
     outcome: failure.outcome,
-    observedEvidence: failure.observedEvidence,
+    observedEvidence: failure.observedEvidence ?? fallbackEvidence,
   };
 }
 

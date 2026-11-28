@@ -11,6 +11,8 @@ Run these four steps in order for every task.
 
 **Done** when all four hold: the user answered the Linear question, the relevant docs were read, lint + typecheck pass with the touched suite green, and the issue carries the verification record. Keep recorded entries concise, factual, and free of one-off session detail — this repo is the source of truth for the next agent.
 
+**A deviation is a question for the user.** If the build differs from the ticket, the design doc, or the UI spec, stop and ask before going on. Do not record a deviation as accepted in a design doc, a status table, or the issue yourself. Record the user's answer after it arrives.
+
 ## What this project is
 
 **API Agent Inspector** measures whether autonomous coding agents (Codex, Claude Code, etc.) can discover, integrate, test, and use an API to build a real working solution. It is an **API developer-experience and agent-readiness testing platform**, not a generic coding-agent benchmark.
@@ -68,7 +70,7 @@ Shared schema: every customer table carries `tenant_id` (UUID FK → `tenants.id
 
 To add a contract:
 
-1. Add the type and its `validate*`, `is*`, `normalize*`, and `serialize*` functions to the domain module, following the existing pattern.
+1. Add the type and its `validate*`, `is*`, `normalize*`, and `serialize*` functions to the domain module, following the existing pattern. `validate*` returns its issues array. A `validate*` export without the other three is a gap, unless it is a sub-validator used only inside another contract (for example `validateSdkTargetPin`).
 2. Add a new module to the barrel only when you create a new file.
 3. Put tests in `<domain>/<module>.test.ts` and reuse `src/fixtures/valid_contracts.ts`.
 4. Import sibling domains by file path, not through the barrel, and keep the dependency graph acyclic (`common` <- `pins` <- `target` <- `task`; `artifacts` <- `evidence`).
@@ -83,6 +85,7 @@ To add a contract:
 - Lint: `@adonisjs/eslint-config` (+ `react`) in `apps/api`; `@eslint/js` + `typescript-eslint` in the worker and packages. Prettier with `@adonisjs/prettier-config` in `apps/api`, root Prettier elsewhere.
 - Each Vitest workspace carries an explicit `vitest.config.ts`.
 - Comments earn their place only when explicitly requested; prefer code that reads without them.
+- When a second call site repeats the same group of arguments, extract a bundle type or helper in the same change. Do not leave it for review.
 - `build/`, `dist/`, `.turbo/`, `.adonisjs/`, and `.env` files stay out of commits.
 
 ### Migrations
@@ -161,6 +164,7 @@ Cloudflare Sandbox + R2 = Isolated execution + artifacts
 - **AdonisJS owns control-plane state** and Neon is the system of record. Queue messages carry public evaluation/run IDs plus `runInternalId` and `tenantId` for lookup — never full configuration or credentials. The worker validates them and reloads persisted state from Neon.
 - **The Dispatch Worker stays the ingress** so the control plane never holds a Queues API token. The control plane commits evaluation/run records to Neon, then sends one dispatch request per evaluation to the Dispatch Worker, which validates the service token and publishes one message per run via `sendBatch()` (100 per call). AdonisJS waits for that acceptance before returning `202`. The Evaluation Worker is a separate deployable, queue-only, with no public HTTP surface. Store the shared dispatch service token as a backend secret in both the Railway `api` service and the Dispatch Worker. CDC, `LISTEN`/`NOTIFY`, an outbox relay, and database polling all require a new architecture decision.
 - **Database commit and Queue publication are not atomic.** Rely on idempotent submission retries and worker leases with duplicate protection; a run committed but not published needs a client retry or manual redispatch.
+- **No artifact writes after lease loss.** Worker artifact writes go through `leaseFencedArtifactStore`, which refuses once the attempt has lost its lease. R2 keys carry the attempt number and a re-claim reuses it, so a stale holder's write can overwrite a newer holder's object. Finalizers (`Effect.onExit`) also run on lease loss and timeout, so gate any write inside one on the lease. Two checks enforce this: ESLint `boundary/no-artifact-store-access` allows store access only in `artifact_collection.ts`, and the type `FencedArtifactStore` rejects an unfenced store at the `ArtifactSink`.
 - **Neon endpoints:** pooled for AdonisJS runtime traffic on Railway (`DB_HOST`), direct for migrations or anything needing session-level behavior. The Evaluation Worker gets a Hyperdrive binding. Neon credentials stay in backend secrets, never reaching an agent sandbox.
 - **Extend the documented abstractions** rather than inventing parallel ones: `ExecutionEnvironment` (`packages/execution`) — create/writeFile/readFile/exec/collectArtifacts/destroy; `AgentHarness` (`packages/agents`) — `run(AgentRunInput): Promise<AgentRunResult>`; `Grader` (`packages/graders`) — `run(GraderInput): Promise<GraderResult>`. New types and contracts go in `packages/shared`, consumed from the worker and `packages/*`.
 
@@ -188,6 +192,7 @@ Non-negotiable design constraints from the product brief:
 - Customer secrets stay away from the frontend, task instructions, and repositories.
 - Credentials are evaluation-scoped; prefer short-lived credentials or a credential proxy.
 - Logs and artifacts are redacted.
+- Redact free text only. Attempt results go through `AttemptRedactor.result()`, which lists each field explicitly. Do not run a generic walk over a whole object: identifiers, digests, enums, and artifact keys must stay exact, and a short registered secret matches inside them. `AttemptRedactor.text()` takes a `FreeText` value, so the compiler rejects a plain string. Wrap a value with `freeText()` only when it is free text.
 - Command execution is restricted and file paths are validated. Outbound network access is unrestricted by default for evaluation sandboxes (product decision: agents reproduce a real developer's network conditions); a target may opt into a host allowlist through `networkPolicy`.
 - Internal execution routes (`/internal/...`) use service-to-service auth, plus request IDs, audit logs, rate limits, and command timeouts.
 - Evidence and artifacts have retention policies.
@@ -203,7 +208,7 @@ Design decisions still open are listed in the technical design ("Open technical 
 - **Product and architecture:** `docs/api-agent-readiness-product-brief.md` — why the product exists, primitives, MVP scope. `docs/api-agent-readiness-technical-design-updated.md` — stack, architecture, abstractions, lifecycle. `README.md` — monorepo layout and commands.
 - **UI:** `docs/api-agent-readiness-ui-spec.md` (screen specs), `.opencode/skill/design-system/` (`DESIGN.md`, `tokens.json`, and the CSS variables in `apps/api/inertia/css/app.css`).
 - **Local development:** `docs/local-dev-runbook.md` — Workers, queue dispatch, recovery cron, Local Explorer SQL, Railway deploys.
-- **Logging:** `docs/logging.md` — event naming, the `evaluationId` trail, per-runtime log calls, and how to verify log output. Read it before adding or changing a log line.
+- **Logging:** `docs/logging.md` — event naming, the `evaluationId` trail, per-runtime log calls, and how to verify log output. Read it before adding or changing a log line. Every event the worker logs needs a catalog row; `apps/worker/src/logging_catalog.test.ts` fails when one is missing. A new event also needs a capture test (see `orchestrator.test.ts`, "logs a failed evidence collection"). Events without a test are listed in that file's `knownUntestedEvents`; the list may only shrink, and the test fails when an event gains a test but stays listed.
 - **Linear:** <https://linear.app/projectsmarlon/project/api-agent-inspector-bb83aa354eb0>. Existing issues are the task history; query them when you have a question about previous work or decisions, not to hunt for a match.
 
 ### graphify

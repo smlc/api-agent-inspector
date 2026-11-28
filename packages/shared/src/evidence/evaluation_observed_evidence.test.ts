@@ -72,3 +72,53 @@ describe("evaluation observed evidence", () => {
   });
 
 });
+
+describe("artifact diagnostics", () => {
+  it("accepts diagnostics for refused and uncollected artifacts", () => {
+    const evidence = {
+      ...validObservedEvidence,
+      artifactDiagnostics: [
+        {
+          path: "/workspace/logo.png",
+          reason: "binary_not_sanitizable" as const,
+        },
+        { path: "/workspace/notes.txt", reason: "collection_failed" as const },
+      ],
+    };
+
+    expect(validateEvaluationObservedEvidence(evidence)).toEqual([]);
+    expect(normalizeEvaluationObservedEvidence(evidence).artifactDiagnostics).toEqual(
+      evidence.artifactDiagnostics,
+    );
+  });
+
+  it("rejects unknown diagnostic reasons and missing paths", () => {
+    const issues = validateEvaluationObservedEvidence({
+      ...validObservedEvidence,
+      artifactDiagnostics: [{ path: "", reason: "leaked_secret" }],
+    });
+
+    expect(issues.map((issue) => issue.field)).toEqual([
+      "artifactDiagnostics[0].path",
+      "artifactDiagnostics[0].reason",
+    ]);
+  });
+
+  it("keeps evidence without diagnostics unchanged on normalize", () => {
+    expect(
+      normalizeEvaluationObservedEvidence(validObservedEvidence),
+    ).not.toHaveProperty("artifactDiagnostics");
+  });
+
+  it("rejects artifact references without a digest or redaction status", () => {
+    const issues = validateEvaluationObservedEvidence({
+      ...validObservedEvidence,
+      artifacts: [{ storage: "r2", key: "k", contentType: "text/plain", size: 1 }],
+    });
+
+    expect(issues.map((issue) => issue.field)).toEqual([
+      "artifacts[0].sha256",
+      "artifacts[0].redaction",
+    ]);
+  });
+});
