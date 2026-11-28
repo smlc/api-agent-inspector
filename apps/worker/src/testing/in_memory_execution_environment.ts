@@ -127,11 +127,20 @@ export class InMemoryExecutionEnvironment
     return this.execOutcome(command, options);
   }
 
-  async collectArtifacts(): Promise<Artifact[]> {
+  async collectArtifacts(
+    _environment: EnvironmentHandle,
+    paths: ReadonlyArray<string>,
+  ): Promise<Artifact[]> {
     if (this.collectError) {
       throw this.collectError;
     }
-    return this.artifacts;
+    return paths.map((path) => {
+      const artifact = this.artifacts.find((entry) => entry.path === path);
+      if (artifact === undefined) {
+        throw new Error(`Missing file: ${path}`);
+      }
+      return artifact;
+    });
   }
 
   async destroy(): Promise<void> {

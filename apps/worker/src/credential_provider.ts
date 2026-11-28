@@ -43,6 +43,7 @@ export interface ProvisionAgentRunCredentialInput {
   provider: EvaluationCredentialProvider;
   injector: SecureCredentialInjector;
   now?: Date;
+  onSecretInjected?: (secretValue: string) => void;
 }
 
 export interface ProvisionedCredentialSession {
@@ -134,6 +135,7 @@ export async function provisionAgentRunCredentials(
             injectionFailed = true;
             throw new Error("Credential provider attempted repeated injection");
           }
+          input.onSecretInjected?.(secretValue);
           try {
             await input.injector.injectSecret(
               input.environment,

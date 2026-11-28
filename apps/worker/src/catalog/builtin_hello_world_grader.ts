@@ -28,7 +28,6 @@ export class BuiltinHelloWorldGrader implements Grader {
           expected: { exitCode: 0 },
           observed: {
             exitCode: input.agentResult.exitCode,
-            stdout: input.agentResult.stdout,
           },
           artifacts: [],
         },

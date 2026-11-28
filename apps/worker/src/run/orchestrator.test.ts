@@ -429,12 +429,15 @@ describe("EvaluationRunOrchestrator", () => {
 
     const executionOutcome = await execute(orchestrator, claimFor());
 
-    expect(executionOutcome.result.observedEvidence?.artifacts).toHaveLength(1);
+    expect(executionOutcome.result.observedEvidence?.artifacts).toHaveLength(2);
     expect(
-      executionOutcome.result.observedEvidence?.artifacts[0],
+      executionOutcome.result.observedEvidence?.artifacts.find((artifact) =>
+        artifact.key.endsWith("/workspace/server.go"),
+      ),
     ).toMatchObject({
       storage: "r2",
       contentType: "text/plain",
+      redaction: "none",
     });
   });
 
@@ -566,7 +569,12 @@ describe("EvaluationRunOrchestrator", () => {
     expect(executionOutcome.result).toMatchObject({
       outcome: "failed",
       reason: "execution_failed: write failed",
-      observedEvidence: null,
+      observedEvidence: {
+        artifacts: [],
+        artifactDiagnostics: [
+          { path: "/workspace/server.go", reason: "collection_failed" },
+        ],
+      },
     });
     expect(execution.destroyed).toBe(true);
   });
@@ -722,6 +730,11 @@ describe("EvaluationRunOrchestrator", () => {
       outcome: "timed_out",
       reason: "attempt_timed_out",
       failureCategory: "infrastructure",
+      observedEvidence: {
+        artifactDiagnostics: [
+          { path: "/workspace/server.go", reason: "collection_failed" },
+        ],
+      },
     });
     expect(repository.results).toHaveLength(1);
     expect(repository.phases).not.toContain("grading");

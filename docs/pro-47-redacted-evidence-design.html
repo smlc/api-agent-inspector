@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRO-47 · Collect redacted evidence and persist artifacts to R2</title>
+<style>
+  :root {
+    --bg: #faf8f4;
+    --panel: #ffffff;
+    --ink: #1d1b18;
+    --muted: #6b655c;
+    --line: #e4dfd6;
+    --accent: #2f6f5e;
+    --accent-soft: #e3f0eb;
+    --warn: #b7791f;
+    --warn-soft: #fbf1de;
+    --bad: #b03a2e;
+    --bad-soft: #f8e4e1;
+    --ok: #2f6f5e;
+    --ok-soft: #e3f0eb;
+    --info: #2c5282;
+    --info-soft: #e4edf8;
+    --code-bg: #f3efe7;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100vh; }
+  nav.toc {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    padding: 28px 20px; border-right: 1px solid var(--line); background: var(--panel);
+  }
+  nav.toc .brand { font-weight: 700; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  nav.toc .title { font-size: 14px; font-weight: 600; margin-bottom: 18px; }
+  nav.toc a {
+    display: block; padding: 6px 10px; border-radius: 6px; color: var(--muted);
+    text-decoration: none; font-size: 13.5px;
+  }
+  nav.toc a:hover { background: var(--accent-soft); color: var(--ink); }
+  nav.toc .sub { padding-left: 22px; font-size: 12.5px; }
+  main { padding: 40px clamp(20px, 4vw, 56px) 96px; max-width: 1080px; }
+
+  header.hero { border-bottom: 1px solid var(--line); padding-bottom: 28px; margin-bottom: 28px; }
+  .eyebrow { color: var(--accent); font-weight: 600; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+  h1 { font-size: 32px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -.01em; }
+  h2 { font-size: 22px; margin: 56px 0 14px; padding-top: 8px; border-top: 1px solid var(--line); scroll-margin-top: 20px; }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 17px; margin: 28px 0 10px; scroll-margin-top: 20px; }
+  p { margin: 10px 0; }
+  .lede { font-size: 17px; color: #3b3832; }
+  code, kbd {
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--code-bg); padding: 1px 6px; border-radius: 5px;
+  }
+  pre {
+    background: #26231f; color: #f2eee6; padding: 16px 18px; border-radius: var(--radius);
+    overflow-x: auto; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  pre code { background: none; padding: 0; color: inherit; }
+
+  .meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .meta span {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+    padding: 4px 12px; font-size: 13px; color: var(--muted);
+  }
+  .meta b { color: var(--ink); font-weight: 600; }
+
+  .callout {
+    border-left: 4px solid var(--accent); background: var(--accent-soft);
+    padding: 14px 18px; border-radius: 0 var(--radius) var(--radius) 0; margin: 18px 0;
+  }
+  .callout.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .callout.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .callout.info { border-color: var(--info); background: var(--info-soft); }
+  .callout strong:first-child { display: block; margin-bottom: 4px; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 16px 0; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px;
+  }
+  .card h4 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 4px 0; font-size: 14px; color: #3b3832; }
+  .card .k { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; margin-top: 10px; }
+
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; background: var(--panel); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; vertical-align: top; border-bottom: 1px solid var(--line); }
+  th { background: #f4f1eb; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+  td code { white-space: nowrap; }
+
+  .tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .tag.gap { background: var(--bad-soft); color: var(--bad); }
+  .tag.partial { background: var(--warn-soft); color: var(--warn); }
+  .tag.met { background: var(--ok-soft); color: var(--ok); }
+  .tag.na { background: #eee; color: var(--muted); }
+  .tag.size { background: var(--info-soft); color: var(--info); }
+
+  .pipeline { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 18px 0; }
+  .stage {
+    flex: 1 1 140px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 12px 14px; font-size: 13.5px;
+  }
+  .stage b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .stage.gate { border: 2px solid var(--bad); background: var(--bad-soft); }
+  .stage.gate b { color: var(--bad); }
+  .arrow { align-self: center; color: var(--muted); font-size: 18px; }
+
+  .decision { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin: 12px 0; }
+  .decision .head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .decision .id { font-weight: 700; color: var(--warn); font-size: 13px; }
+  .decision .rec { margin-top: 8px; padding: 10px 12px; background: var(--accent-soft); border-radius: 8px; font-size: 14px; }
+  .decision .opts { font-size: 14px; color: #3b3832; }
+
+  .task {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 18px 20px; margin: 16px 0;
+  }
+  .task header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .task header h3 { margin: 0; font-size: 17px; }
+  .task .id { font-family: ui-monospace, Menlo, monospace; color: var(--accent); font-weight: 700; }
+  .task dl { display: grid; grid-template-columns: 130px 1fr; gap: 6px 14px; margin: 10px 0 0; font-size: 14px; }
+  .task dt { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; padding-top: 2px; }
+  .task dd { margin: 0; }
+  .task ul { margin: 0; padding-left: 18px; }
+  .task li { margin: 3px 0; }
+
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin: 12px 0; padding: 0 16px; }
+  details summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
+  details[open] summary { border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+  details > *:not(summary) { margin-left: 0; }
+
+  .graph { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin: 16px 0; }
+  .graph svg { width: 100%; height: auto; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 22px; height: 0; border-top: 2px solid var(--muted); vertical-align: middle; margin-right: 6px; }
+  .legend i.dashed { border-top-style: dashed; }
+
+  .waves { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 14px 0; }
+  .wave { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; font-size: 14px; }
+  .wave .n { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+  .wave .ids { font-weight: 600; margin-top: 4px; }
+
+  ul.checks { list-style: none; padding: 0; margin: 10px 0; }
+  ul.checks li { padding: 4px 0 4px 26px; position: relative; }
+  ul.checks li::before { content: "☐"; position: absolute; left: 0; color: var(--muted); }
+
+  footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
+    .task dl { grid-template-columns: 1fr; }
+  }
+  @media print {
+    nav.toc { display: none; }
+    .layout { grid-template-columns: 1fr; }
+    details { border: none; }
+    details[open] summary { display: none; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc" aria-label="Contents">
+  <div class="brand">PRO-47 · Design</div>
+  <div class="title">Redacted evidence &amp; R2 artifacts</div>
+  <a href="#summary">Summary</a>
+  <a href="#scope">1. Scope &amp; acceptance</a>
+  <a href="#current">2. Current state</a>
+  <a href="#surfaces">3. Evidence surfaces</a>
+  <a href="#design">4. Target design</a>
+  <a href="#sanitizer">5. Binary sanitizer</a>
+  <a href="#decisions">6. Decisions needed</a>
+  <a href="#tasks">7. Task breakdown</a>
+  <a class="sub" href="#graph">Dependency graph</a>
+  <a class="sub" href="#task-list">Task cards</a>
+  <a href="#verification">8. Verification</a>
+  <a href="#risks">9. Risks &amp; non-goals</a>
+  <a href="#sources">10. Sources</a>
+  <a href="#implementation">11. Implementation status</a>
+</nav>
+
+<main>
+
+<header class="hero">
+  <div class="eyebrow">Design &amp; task breakdown · No implementation yet</div>
+  <h1>PRO-47 · Collect redacted evidence and persist artifacts to R2</h1>
+  <p class="lede">Make every piece of evidence a run stores (agent output, command records, grader observations, failure details, logs, and artifact files) pass through one redaction and sanitization boundary before it reaches Neon or R2. Anything that cannot be cleaned is refused rather than stored.</p>
+  <div class="meta">
+    <span>Linear <b>PRO-47</b></span>
+    <span>Status <b>Backlog</b></span>
+    <span>Team <b>ProjectsMarlon</b></span>
+    <span>Depends on <b>PRO-25</b> (Done)</span>
+    <span>Split from <b>PRO-24</b></span>
+    <span>Written <b>2026-11-28</b></span>
+  </div>
+</header>
+
+<section id="summary">
+  <h2><span class="num">·</span>Summary</h2>
+  <div class="callout">
+    <strong>Bottom line</strong>
+    The redaction utilities from PRO-25 already exist in <code>packages/shared</code>, and R2 keys are already scoped by tenant, evaluation, run, and attempt. What is missing is <em>wiring</em>. Redaction is applied to setup-command output only. Known API-connection secrets are never registered with the redactor. Raw agent output is written unredacted into the Neon result JSON. Artifacts are stored without any sanitizer, and artifact failures are silently replaced with an empty list. PRO-47 closes those gaps in seven tasks, in five dependency waves.
+  </div>
+  <p>Four decisions need your input before implementation. They are listed in <a href="#decisions">section 6</a>, and each has a recommendation.</p>
+</section>
+
+<section id="scope">
+  <h2><span class="num">1</span>Scope &amp; acceptance criteria</h2>
+  <p>The Linear ticket defines four acceptance criteria. The status column below comes from reading the code on <code>main</code>, not from the ticket.</p>
+  <table>
+    <thead><tr><th>#</th><th>Acceptance criterion (from PRO-47)</th><th>Status today</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>A</td>
+        <td>Apply the shared redaction utilities before evidence serialization or upload.</td>
+        <td><span class="tag partial">Partial</span></td>
+        <td>Applied to setup-command stdout/stderr only. Agent output, grader observations, failure details, and artifacts are not redacted.</td>
+      </tr>
+      <tr>
+        <td>B</td>
+        <td>Store binary artifacts only after a media-aware sanitizer approves them; fail closed when secret content cannot be sanitized.</td>
+        <td><span class="tag gap">Not met</span></td>
+        <td>No sanitizer exists. Artifacts are uploaded with <code>application/octet-stream</code> and no content check. Failures are swallowed, so nothing fails closed.</td>
+      </tr>
+      <tr>
+        <td>C</td>
+        <td>Scope R2 keys by tenant, evaluation, run, and attempt. Persist only artifact references in Neon results.</td>
+        <td><span class="tag partial">Partial</span></td>
+        <td>R2 keys are scoped correctly. Neon results still carry raw content inline (the grader's <code>observed.stdout</code>), not only references.</td>
+      </tr>
+      <tr>
+        <td>D</td>
+        <td>Preserve useful non-secret diagnostics. Verify fixture secrets are absent from stored text and artifact surfaces.</td>
+        <td><span class="tag gap">Not met</span></td>
+        <td>No test plants a secret into an agent's output or an artifact and checks that it never reaches storage. The existing credentialed fixture checks a secret that never enters any surface.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>In scope</h3>
+  <ul>
+    <li>Per-attempt redaction context that knows the real secret values for the run.</li>
+    <li>Redaction at the single serialization boundary, plus the failure and log surfaces.</li>
+    <li>A media-aware sanitizer gate for artifacts, with fail-closed behavior.</li>
+    <li>An artifact pipeline in the run lifecycle that replaces the silent swallow.</li>
+    <li>Moving raw logs out of Neon JSON and into R2 as artifacts.</li>
+    <li>An end-to-end secret-absence test suite.</li>
+  </ul>
+  <h3>Out of scope</h3>
+  <ul>
+    <li>Claude Code harness and screenshot capture (see PRO-43). The current harnesses produce text only.</li>
+    <li>Retention policies for evidence and artifacts. The product brief requires them, but they belong to a separate ticket.</li>
+    <li>Real task definitions and real graders (the open product gap noted in PRO-24).</li>
+  </ul>
+</section>
+
+<section id="current">
+  <h2><span class="num">2</span>Current state</h2>
+  <h3>What already exists and can be reused</h3>
+  <div class="cards">
+    <div class="card">
+      <h4>Redaction utilities</h4>
+      <p><code>redactSecretText</code>, <code>redactEnvironmentVariables</code>, <code>redactEvidenceValue</code>, and <code>redactError</code> in <code>packages/shared/src/redaction.ts</code>, covered by <code>redaction.test.ts</code>.</p>
+      <p>Supports known values, assignment patterns, and authorization headers.</p>
+    </div>
+    <div class="card">
+      <h4>Fail-closed binary guard</h4>
+      <p><code>redactEvidenceValue</code> throws on <code>Uint8Array</code>, which means "binary must go through a media-aware processor first." The contract is already written down.</p>
+    </div>
+    <div class="card">
+      <h4>Scoped R2 keys</h4>
+      <p><code>R2ArtifactStore</code> builds <code>tenant/evaluation/run/attempt-N/path</code> and rejects <code>..</code>, <code>.</code>, and NUL segments. <code>evaluationId</code> and <code>runId</code> are public IDs, which matches the AGENTS.md rule.</p>
+    </div>
+    <div class="card">
+      <h4>Artifact reference contract</h4>
+      <p><code>ArtifactReference</code> has <code>storage</code>, <code>key</code>, <code>contentType</code>, and <code>size</code>. Neon stores the references in <code>evaluation_run_results.evidence_references</code>.</p>
+    </div>
+  </div>
+
+  <h3>Gaps, with the code that causes them</h3>
+  <table>
+    <thead><tr><th>#</th><th>Gap</th><th>Where</th><th>Consequence</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>G1</td>
+        <td>Known secrets are never registered with the redactor. The API-connection header value is injected into the egress layer but not added to any redaction context.</td>
+        <td><code>api_connection/api_connection_credential_provider.ts:30</code></td>
+        <td>If an API echoes the token back, it lands in stored output unmasked. Pattern matching only catches labelled values such as <code>token=…</code>.</td>
+      </tr>
+      <tr>
+        <td>G2</td>
+        <td>Redaction is applied to setup-command output only, and without known values.</td>
+        <td><code>environment_materializer.ts:85-86</code></td>
+        <td>Agent stdout/stderr, grader observations, and failure details are not redacted.</td>
+      </tr>
+      <tr>
+        <td>G3</td>
+        <td>Agent stdout is copied into the grader's observed evidence, and that evidence is stored as JSON in Neon.</td>
+        <td><code>catalog/builtin_hello_world_grader.ts:31</code>, <code>postgres_evaluation_run_repository.ts:572</code></td>
+        <td>Raw agent output reaches the durable system of record. This is the most direct breach of criterion C.</td>
+      </tr>
+      <tr>
+        <td>G4</td>
+        <td>Failure detail is built from the raw error message with no redaction. It is persisted as <code>reason</code> and logged as <code>detail</code>.</td>
+        <td><code>run/orchestrator.ts:702-711</code>, <code>:253-265</code></td>
+        <td>An error such as <code>401 bad token=…</code> is stored and logged in plain text.</td>
+      </tr>
+      <tr>
+        <td>G5</td>
+        <td>All artifact errors are silently replaced with an empty list.</td>
+        <td><code>run/orchestrator.ts:526</code></td>
+        <td>A failed collection or R2 write looks like a run that produced no artifacts. Nothing fails closed and nothing is retried.</td>
+      </tr>
+      <tr>
+        <td>G6</td>
+        <td>Artifacts are stored without any content check. Content type is hard-coded.</td>
+        <td><code>adapters/cloudflare/evaluation_sandbox_durable_object.ts:112-121</code>, <code>r2_artifact_store.ts:36-38</code></td>
+        <td>Every file is stored as <code>application/octet-stream</code> with no secret scan.</td>
+      </tr>
+      <tr>
+        <td>G7</td>
+        <td>Artifacts are collected only after a successful grade. Failed and timed-out attempts keep no diagnostic evidence.</td>
+        <td><code>run/orchestrator.ts:462</code></td>
+        <td>The failures most worth diagnosing leave the least evidence behind.</td>
+      </tr>
+      <tr>
+        <td>G8</td>
+        <td>Artifact paths come from the task's <code>fixturePaths</code>, and command records hold exit codes only.</td>
+        <td><code>run/specification.ts:204</code>, <code>run/orchestrator.ts:535-539</code></td>
+        <td>Command output is never captured, and the agent's own output files are only partly covered.</td>
+      </tr>
+      <tr>
+        <td>G9</td>
+        <td><code>apiInteractions</code> is hard-coded to an empty list.</td>
+        <td><code>run/orchestrator.ts:546</code></td>
+        <td>API observations (criterion in the ticket) are not collected yet. Out of scope for the redaction work, but it sets the shape the pipeline must accept.</td>
+      </tr>
+      <tr>
+        <td>G10</td>
+        <td>The existing secret-absence check never plants the secret into any surface.</td>
+        <td><code>credentialed_evaluation_fixture.integration.test.ts:285-309</code></td>
+        <td>The test passes whether or not the redaction works. It needs a case where the fake agent echoes the secret.</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="callout warn">
+    <strong>Why this matters now</strong>
+    Each evidence surface currently skips redaction, and nothing fails when a secret leaks. The gaps are hidden because the fixtures never echo a secret, so the test suite can't see them.
+  </div>
+</section>
+
+<section id="surfaces">
+  <h2><span class="num">3</span>Evidence surfaces &amp; redaction matrix</h2>
+  <p>Every value that leaves the sandbox is one of these surfaces. The target column is the rule the design enforces.</p>
+  <table>
+    <thead><tr><th>Surface</th><th>Produced by</th><th>Stored in today</th><th>Redacted today</th><th>Target</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Setup-command stdout/stderr</td>
+        <td>Materializer <code>exec</code></td>
+        <td>Materialization failure detail (<code>environment_materializer.ts</code>)</td>
+        <td><span class="tag partial">Pattern only</span></td>
+        <td>Known values + patterns; text artifact in R2</td>
+      </tr>
+      <tr>
+        <td>Agent stdout/stderr</td>
+        <td>Harness <code>run</code></td>
+        <td>Neon JSON (via grader <code>observed</code>)</td>
+        <td><span class="tag gap">No</span></td>
+        <td>Redacted text artifact in R2; Neon keeps a reference</td>
+      </tr>
+      <tr>
+        <td>Command records</td>
+        <td>Grader commands</td>
+        <td>Neon JSON (exit code, duration)</td>
+        <td><span class="tag na">Nothing sensitive</span></td>
+        <td>Keep structured values; add output refs</td>
+      </tr>
+      <tr>
+        <td>Grader <code>observed</code> / <code>explanation</code></td>
+        <td>Grader</td>
+        <td>Neon JSON</td>
+        <td><span class="tag gap">No</span></td>
+        <td>Redacted at the serialization boundary</td>
+      </tr>
+      <tr>
+        <td>Stage failure <code>reason</code> / <code>detail</code></td>
+        <td>Orchestrator</td>
+        <td>Neon JSON and <code>run.attempt.failed</code> log</td>
+        <td><span class="tag gap">No</span></td>
+        <td>Redacted with the run's redactor (log and store)</td>
+      </tr>
+      <tr>
+        <td>Cleanup failure names</td>
+        <td>Orchestrator</td>
+        <td>Logs (<code>run.cleanup.failed</code>)</td>
+        <td><span class="tag na">Resource names only</span></td>
+        <td>No change</td>
+      </tr>
+      <tr>
+        <td>Artifact text files</td>
+        <td>Sandbox <code>collectArtifacts</code></td>
+        <td>R2</td>
+        <td><span class="tag gap">No</span></td>
+        <td>Strict UTF-8, redacted, then stored</td>
+      </tr>
+      <tr>
+        <td>Artifact binary files</td>
+        <td>Sandbox <code>collectArtifacts</code></td>
+        <td>R2</td>
+        <td><span class="tag gap">No</span></td>
+        <td>Sanitizer gate; refused if not provably clean</td>
+      </tr>
+      <tr>
+        <td>Artifact references</td>
+        <td>R2 store</td>
+        <td>Neon <code>evidence_references</code></td>
+        <td><span class="tag na">Metadata only</span></td>
+        <td>Add digest and redaction status</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="design">
+  <h2><span class="num">4</span>Target design</h2>
+
+  <h3>Principles</h3>
+  <div class="cards">
+    <div class="card"><h4>One boundary</h4><p>Every surface passes through the same per-attempt redactor. Individual producers do not each decide what to mask.</p></div>
+    <div class="card"><h4>Fail closed</h4><p>If content cannot be proven clean, it is refused. A refusal never leaks the content it refused.</p></div>
+    <div class="card"><h4>References only in Neon</h4><p>Large or raw content lives in R2. Neon keeps structured, redacted values and artifact references.</p></div>
+    <div class="card"><h4>Public IDs in keys</h4><p>R2 keys use the tenant UUID and public evaluation and run IDs. They never include the internal numeric <code>id</code> or <code>runInternalId</code>.</p></div>
+  </div>
+
+  <h3>Pipeline</h3>
+  <p>The new step sits between the sandbox and the grader on the success path, and also on failure paths (see decision D5).</p>
+  <div class="pipeline">
+    <div class="stage"><b>Collect</b>Read output files, command output, and agent stdout/stderr from the sandbox.</div>
+    <div class="arrow">→</div>
+    <div class="stage"><b>Redact text</b>Strict UTF-8, then known values and patterns (the run's redactor).</div>
+    <div class="arrow">→</div>
+    <div class="stage gate"><b>Sanitize gate</b>Binary is allowed only with a passing sanitizer. Anything else is refused.</div>
+    <div class="arrow">→</div>
+    <div class="stage"><b>Store to R2</b>Scoped by tenant, evaluation, run, and attempt. Store errors are infrastructure failures.</div>
+    <div class="arrow">→</div>
+    <div class="stage"><b>Reference in Neon</b>Persist references, digests, and redaction status. Persist no raw content.</div>
+  </div>
+
+  <h3>Components</h3>
+  <table>
+    <thead><tr><th>Component</th><th>Location (proposed)</th><th>Responsibility</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>AttemptRedactor</code></td>
+        <td>worker <code>run/</code> module, built from <code>packages/shared</code> helpers</td>
+        <td>Holds the run's known secret values and secret env names. Exposes <code>text</code>, <code>value</code>, and <code>error</code> methods. Built once per attempt.</td>
+      </tr>
+      <tr>
+        <td><code>redactAttemptResult</code></td>
+        <td>worker <code>run/</code></td>
+        <td>Applies the redactor to every string in the attempt result before <code>completeAttempt</code>. This is the single serialization choke point.</td>
+      </tr>
+      <tr>
+        <td><code>ArtifactSanitizer</code></td>
+        <td>worker <code>run/</code> or <code>packages/shared</code> (pure logic)</td>
+        <td>Takes an <code>Artifact</code> and returns either a clean artifact or a refusal with a non-secret reason code.</td>
+      </tr>
+      <tr>
+        <td>Artifact pipeline</td>
+        <td><code>run/orchestrator.ts</code>, replacing <code>collectObservedEvidence</code></td>
+        <td>Collect → sanitize → store. Returns references and refusal diagnostics. Errors become typed results, not an empty list.</td>
+      </tr>
+      <tr>
+        <td><code>ArtifactReference</code> (extended)</td>
+        <td><code>packages/shared/src/artifacts/</code></td>
+        <td>Adds <code>sha256</code> and <code>redaction</code> status. Adds a validator and serializer, and fixture coverage, per the shared-contract rules.</td>
+      </tr>
+      <tr>
+        <td>Known-value source</td>
+        <td><code>api_connection_credential_provider.ts</code></td>
+        <td>Registers each injected value with the run's <code>AttemptRedactor</code> at the moment it is injected.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Storage layout</h3>
+  <p>The current key scheme is kept. Log artifacts are added beside workspace files.</p>
+  <pre><code>&lt;tenantId&gt;/&lt;evaluationId&gt;/&lt;runId&gt;/attempt-2/workspace/server.go      workspace file (text)
+&lt;tenantId&gt;/&lt;evaluationId&gt;/&lt;runId&gt;/attempt-2/logs/agent-stdout.log    proposed: agent output (redacted)
+&lt;tenantId&gt;/&lt;evaluationId&gt;/&lt;runId&gt;/attempt-2/logs/agent-stderr.log    proposed: agent stderr (redacted)
+&lt;tenantId&gt;/&lt;evaluationId&gt;/&lt;runId&gt;/attempt-2/logs/command-1.log       proposed: command output (redacted)</code></pre>
+
+  <h3>Failure semantics</h3>
+  <table>
+    <thead><tr><th>Event</th><th>Behavior</th><th>Run outcome</th><th>Failure category</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Text redacted successfully</td>
+        <td>Store redacted content; record <code>redaction: text_redacted</code>.</td>
+        <td>Unchanged</td>
+        <td>n/a</td>
+      </tr>
+      <tr>
+        <td>Binary sanitizer refuses</td>
+        <td>Store nothing for that file. Record a refusal entry with path and reason code, never content.</td>
+        <td>Unchanged (the grade stands)</td>
+        <td>n/a (diagnostic only)</td>
+      </tr>
+      <tr>
+        <td>Collection from sandbox fails</td>
+        <td>Record a diagnostic that collection failed, with the reason code.</td>
+        <td>Unchanged</td>
+        <td>n/a (diagnostic only)</td>
+      </tr>
+      <tr>
+        <td>R2 write fails</td>
+        <td>Abort the attempt before persisting the grade.</td>
+        <td>Infrastructure failure, retried</td>
+        <td><code>infrastructure</code></td>
+      </tr>
+      <tr>
+        <td>Redactor itself throws</td>
+        <td>Abort; never persist unredacted content.</td>
+        <td>Infrastructure failure</td>
+        <td><code>infrastructure</code></td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="callout info">
+    <strong>Why a refused artifact does not fail the run</strong>
+    An unsafe file the agent wrote does not mean the agent failed the task. The grade is determined by observable outcomes. Refusing the file keeps the secret out of storage, and the refusal is recorded so the gap is visible. Infrastructure failures (R2 down, redactor crash) are different: retrying them is the correct behavior under the AGENTS.md rule.
+  </div>
+</section>
+
+<section id="sanitizer">
+  <h2><span class="num">5</span>Binary sanitizer options</h2>
+  <p>The acceptance criteria require a media-aware sanitizer before any binary is stored. A string-replacement redactor cannot inspect pixels, so the options differ in how much they try to prove.</p>
+  <table>
+    <thead><tr><th>Option</th><th>How it works</th><th>Strength</th><th>Cost</th><th>Fits when</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>A. Refuse all binary</strong></td>
+        <td>Only text passes. Any non-text artifact is refused with <code>binary_not_sanitizable</code>.</td>
+        <td>Strongest guarantee. Nothing can leak through binary.</td>
+        <td>Low. A small module.</td>
+        <td>No current harness produces binary output.</td>
+      </tr>
+      <tr>
+        <td><strong>B. Allowlist plus byte scan</strong></td>
+        <td>Allow PNG and JPEG (and a few others). Scan raw bytes for each known secret in raw, UTF-16LE/BE, base64, and percent-encoded forms. Strip PNG and JPEG metadata chunks. Refuse anything that cannot be parsed.</td>
+        <td>Catches secrets in metadata and encoded text. Cannot prove that pixels contain no secret.</td>
+        <td>Medium. Needs parsers for each allowed format.</td>
+        <td>Screenshots are needed in the MVP.</td>
+      </tr>
+      <tr>
+        <td><strong>C. OCR gate</strong></td>
+        <td>Run OCR on images and text-scan the result.</td>
+        <td>Catches visible secrets.</td>
+        <td>High. External dependency, latency, and false negatives.</td>
+        <td>Not recommended for MVP.</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <strong>Recommendation</strong>
+    Ship Option A first, behind the <code>ArtifactSanitizer</code> interface. Option B slots in later without changing the pipeline, and it is required before any harness that produces screenshots (PRO-43 and beyond).
+  </div>
+</section>
+
+<section id="decisions">
+  <h2><span class="num">6</span>Decisions needed</h2>
+  <p>These are product or architecture choices, not implementation details. Each has a recommendation. Confirming them unblocks the task breakdown.</p>
+
+  <div class="decision">
+    <div class="head"><span class="id">D1</span><strong>Should raw agent output stay inline in Neon?</strong></div>
+    <div class="opts">Today the grader's observed value, including full stdout, is stored as JSON in <code>evaluation_run_results.result</code>. Criterion C says "persist only artifact references in Neon results."</div>
+    <div class="rec"><strong>Recommended:</strong> Move raw output to R2 as log artifacts. Neon keeps structured values such as exit codes, status, and durations, plus references.</div>
+  </div>
+
+  <div class="decision">
+    <div class="head"><span class="id">D2</span><strong>Which binary types are allowed in the MVP?</strong></div>
+    <div class="opts">Options A (refuse all binary) and B (allowlist plus byte scan) are described in section 5.</div>
+    <div class="rec"><strong>Recommended:</strong> Option A now. It meets the fail-closed rule with the least risk, and no current harness produces binary. Revisit with the screenshot work.</div>
+  </div>
+
+  <div class="decision">
+    <div class="head"><span class="id">D3</span><strong>What happens when a single artifact is refused?</strong></div>
+    <div class="opts">Either fail the whole attempt, or drop only that artifact and record a refusal.</div>
+    <div class="rec"><strong>Recommended:</strong> Drop only that artifact and record a refusal. A file the agent produced should not turn a fair grade into an infrastructure failure.</div>
+  </div>
+
+  <div class="decision">
+    <div class="head"><span class="id">D4</span><strong>What happens when an R2 write fails?</strong></div>
+    <div class="opts">Today the error is swallowed and the artifact list becomes empty. The options are to keep that behavior, or to fail the attempt as infrastructure so it is retried.</div>
+    <div class="rec"><strong>Recommended:</strong> Fail the attempt as <code>infrastructure</code> before the grade is persisted, so it is retried. The current silent empty list hides missing evidence.</div>
+  </div>
+
+  <div class="decision">
+    <div class="head"><span class="id">D5</span><strong>Should failed and timed-out attempts collect evidence?</strong></div>
+    <div class="opts">Collection today runs only after a successful grade. Collecting on failure paths costs time inside the attempt budget and must finish before the sandbox is destroyed.</div>
+    <div class="rec"><strong>Recommended:</strong> Yes, for logs and workspace files, within the attempt budget and before destroy. Those are the attempts most in need of diagnosis. The budget constants live in <code>run/execution_budget.ts</code>.</div>
+  </div>
+
+  <div class="decision">
+    <div class="head"><span class="id">D6</span><strong>Should short known secrets be redacted?</strong></div>
+    <div class="opts">Known values are matched exactly. A very short value (for example <code>abc</code>) would mask unrelated text, but a short real token that is not masked would leak.</div>
+    <div class="rec"><strong>Recommended:</strong> Redact every known value regardless of length. Over-redaction is acceptable. Leaks are not.</div>
+  </div>
+
+  <div class="decision">
+    <div class="head"><span class="id">D7</span><strong>Extend <code>ArtifactReference</code> now?</strong></div>
+    <div class="opts">Adding <code>sha256</code> and <code>redaction</code> is a shared-contract change. It touches fixtures and the Postgres persistence path.</div>
+    <div class="rec"><strong>Recommended:</strong> Yes. The change is additive, and it lets the secret-absence suite assert redaction status per artifact.</div>
+  </div>
+</section>
+
+<section id="tasks">
+  <h2><span class="num">7</span>Task breakdown</h2>
+  <p>Seven tasks, ordered by dependency. Tasks in the same wave can run in parallel. Sizes are relative, not time estimates: S is a focused change, M spans a few modules, L changes a contract or several adapters.</p>
+
+  <div class="waves">
+    <div class="wave"><div class="n">Wave 1</div><div class="ids">T1 · T6</div><div>Redaction context; reference contract</div></div>
+    <div class="wave"><div class="n">Wave 2</div><div class="ids">T2 · T4</div><div>Text surfaces; binary sanitizer</div></div>
+    <div class="wave"><div class="n">Wave 3</div><div class="ids">T5</div><div>Artifact pipeline in the run</div></div>
+    <div class="wave"><div class="n">Wave 4</div><div class="ids">T3</div><div>Raw logs to R2; Neon refs only</div></div>
+    <div class="wave"><div class="n">Wave 5</div><div class="ids">T7</div><div>Secret-absence verification</div></div>
+  </div>
+
+  <table>
+    <thead><tr><th>ID</th><th>Title</th><th>Size</th><th>Depends on</th><th>Closes gaps</th></tr></thead>
+    <tbody>
+      <tr><td><code>T1</code></td><td>Per-attempt redaction context with registered known secrets</td><td><span class="tag size">S</span></td><td>—</td><td>G1</td></tr>
+      <tr><td><code>T2</code></td><td>Redact all text surfaces at the serialization boundary and in logs</td><td><span class="tag size">M</span></td><td>T1</td><td>G2, G4</td></tr>
+      <tr><td><code>T3</code></td><td>Move raw output to R2 log artifacts; Neon keeps references only</td><td><span class="tag size">M</span></td><td>T2, T5</td><td>G3, C</td></tr>
+      <tr><td><code>T4</code></td><td>Media-aware sanitizer gate (Option A, behind an interface)</td><td><span class="tag size">M</span></td><td>T1</td><td>G6, B</td></tr>
+      <tr><td><code>T5</code></td><td>Artifact pipeline: collect, sanitize, store, with explicit errors and failure-path collection</td><td><span class="tag size">L</span></td><td>T2, T4</td><td>G5, G7, B</td></tr>
+      <tr><td><code>T6</code></td><td>Harden <code>ArtifactReference</code> and R2 key validation</td><td><span class="tag size">S</span></td><td>—</td><td>C, D7</td></tr>
+      <tr><td><code>T7</code></td><td>Secret-absence verification suite with planted secrets</td><td><span class="tag size">M</span></td><td>T2, T3, T4, T5</td><td>G10, D</td></tr>
+    </tbody>
+  </table>
+
+  <div class="graph" id="graph">
+    <svg viewBox="0 0 1000 340" role="img" aria-label="Dependency graph of tasks T1 to T7">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#6b655c"/>
+        </marker>
+      </defs>
+      <!-- edges -->
+      <g stroke="#6b655c" stroke-width="1.6" fill="none" marker-end="url(#arrow)">
+        <line x1="180" y1="72" x2="215" y2="72"/>
+        <path d="M 180 96 C 195 150, 200 220, 215 252"/>
+        <path d="M 375 72 C 392 72, 392 140, 410 162"/>
+        <path d="M 375 252 C 392 252, 392 184, 410 170"/>
+        <path d="M 570 162 C 588 162, 588 72, 605 72"/>
+        <path d="M 765 72 C 782 72, 782 162, 800 162"/>
+        <path d="M 570 176 L 800 176"/>
+      </g>
+      <!-- nodes -->
+      <g font-family="-apple-system, Segoe UI, Roboto, sans-serif">
+        <g>
+          <rect x="20" y="40" width="160" height="64" rx="10" fill="#e3f0eb" stroke="#2f6f5e" stroke-width="1.5"/>
+          <text x="32" y="62" font-size="12" font-weight="700" fill="#2f6f5e">T1</text>
+          <text x="32" y="82" font-size="13" fill="#1d1b18">Redaction context</text>
+        </g>
+        <g>
+          <rect x="20" y="220" width="160" height="64" rx="10" fill="#e3f0eb" stroke="#2f6f5e" stroke-width="1.5"/>
+          <text x="32" y="242" font-size="12" font-weight="700" fill="#2f6f5e">T6</text>
+          <text x="32" y="262" font-size="13" fill="#1d1b18">Reference contract</text>
+        </g>
+        <g>
+          <rect x="215" y="40" width="160" height="64" rx="10" fill="#fff" stroke="#b7791f" stroke-width="1.5"/>
+          <text x="227" y="62" font-size="12" font-weight="700" fill="#b7791f">T2</text>
+          <text x="227" y="82" font-size="13" fill="#1d1b18">Redact text surfaces</text>
+        </g>
+        <g>
+          <rect x="215" y="220" width="160" height="64" rx="10" fill="#fff" stroke="#b7791f" stroke-width="1.5"/>
+          <text x="227" y="242" font-size="12" font-weight="700" fill="#b7791f">T4</text>
+          <text x="227" y="262" font-size="13" fill="#1d1b18">Binary sanitizer</text>
+        </g>
+        <g>
+          <rect x="410" y="130" width="160" height="64" rx="10" fill="#fff" stroke="#2c5282" stroke-width="1.5"/>
+          <text x="422" y="152" font-size="12" font-weight="700" fill="#2c5282">T5</text>
+          <text x="422" y="172" font-size="13" fill="#1d1b18">Artifact pipeline</text>
+        </g>
+        <g>
+          <rect x="605" y="40" width="160" height="64" rx="10" fill="#fff" stroke="#6b655c" stroke-width="1.5"/>
+          <text x="617" y="62" font-size="12" font-weight="700" fill="#6b655c">T3</text>
+          <text x="617" y="82" font-size="13" fill="#1d1b18">Raw logs to R2</text>
+        </g>
+        <g>
+          <rect x="800" y="130" width="160" height="64" rx="10" fill="#f8e4e1" stroke="#b03a2e" stroke-width="1.5"/>
+          <text x="812" y="152" font-size="12" font-weight="700" fill="#b03a2e">T7</text>
+          <text x="812" y="172" font-size="13" fill="#1d1b18">Secret-absence suite</text>
+        </g>
+      </g>
+    </svg>
+    <div class="legend">
+      <span><i></i>hard dependency</span>
+      <span><i class="dashed"></i>soft: T6 should land before T5 so the pipeline uses the extended reference (not drawn)</span>
+    </div>
+  </div>
+
+  <h3 id="task-list">Task cards</h3>
+
+  <div class="task">
+    <header><span class="id">T1</span><h3>Per-attempt redaction context with registered known secrets</h3><span class="tag size">S</span></header>
+    <dl>
+      <dt>Goal</dt><dd>Give each attempt one redactor that knows every secret value injected into it, not just labelled patterns.</dd>
+      <dt>Changes</dt><dd><ul>
+        <li>Create an <code>AttemptRedactor</code> built from <code>SecretRedactionOptions</code>.</li>
+        <li>Register header values in <code>ApiConnectionCredentialProvider.provision</code> at injection time.</li>
+        <li>Create the redactor in <code>executeClaim</code> and pass it through <code>runAttempt</code>.</li>
+      </ul></dd>
+      <dt>Acceptance</dt><dd><ul>
+        <li>A value injected as a connection header is redacted from any string passed through the redactor, regardless of surrounding text.</li>
+        <li>Redactor values are never logged or persisted.</li>
+        <li>Empty or whitespace-only values are not registered (D6 applies to length).</li>
+      </ul></dd>
+      <dt>Tests</dt><dd>Vitest in <code>packages/shared</code> for the helper. Worker unit test that a provisioned header value appears in the redactor.</dd>
+      <dt>Depends on</dt><dd>None</dd>
+    </dl>
+  </div>
+
+  <div class="task">
+    <header><span class="id">T2</span><h3>Redact all text surfaces at the serialization boundary and in logs</h3><span class="tag size">M</span></header>
+    <dl>
+      <dt>Goal</dt><dd>Nothing textual reaches Neon or a log without redaction.</dd>
+      <dt>Changes</dt><dd><ul>
+        <li>Add <code>redactAttemptResult</code> and call it in <code>persistAttempt</code> before <code>completeAttempt</code>.</li>
+        <li>Redact <code>describeFailureCause</code> output and the <code>run.attempt.failed</code> and <code>run.cleanup.failed</code> fields.</li>
+        <li>Use <code>redactError</code> for any caught error that is logged.</li>
+        <li>Redact agent stdout and stderr and command output before the grader sees them.</li>
+      </ul></dd>
+      <dt>Acceptance</dt><dd><ul>
+        <li>A planted secret in agent output, a grader observation, or an error message does not appear in the persisted result or in captured logs.</li>
+        <li>Exit codes, status, and error categories are preserved.</li>
+      </ul></dd>
+      <dt>Tests</dt><dd>Orchestrator unit tests with a fake harness that echoes the secret. Log capture assertions per <code>docs/logging.md</code>.</dd>
+      <dt>Depends on</dt><dd>T1</dd>
+    </dl>
+  </div>
+
+  <div class="task">
+    <header><span class="id">T3</span><h3>Move raw output to R2 log artifacts; Neon keeps references only</h3><span class="tag size">M</span></header>
+    <dl>
+      <dt>Goal</dt><dd>Satisfy criterion C: raw content leaves Neon JSON. Structured values stay inline.</dd>
+      <dt>Changes</dt><dd><ul>
+        <li>Write redacted agent stdout, stderr, and command output as text artifacts under <code>logs/</code>.</li>
+        <li>Replace inline <code>observed.stdout</code> in <code>builtin_hello_world_grader.ts</code> with an artifact reference.</li>
+        <li>Update <code>hello_world_run.integration.test.ts</code>, which currently asserts inline stdout.</li>
+      </ul></dd>
+      <dt>Acceptance</dt><dd><ul>
+        <li>The Neon <code>result</code> JSON contains no raw output field. It holds only references and structured values.</li>
+        <li>Each log is retrievable from R2 under the scoped key.</li>
+      </ul></dd>
+      <dt>Tests</dt><dd>Postgres integration test (real Postgres, per AGENTS.md) that the stored JSON contains no output text.</dd>
+      <dt>Depends on</dt><dd>T2, T5 (needs the store pipeline). Gated by D1.</dd>
+    </dl>
+  </div>
+
+  <div class="task">
+    <header><span class="id">T4</span><h3>Media-aware sanitizer gate (Option A, behind an interface)</h3><span class="tag size">M</span></header>
+    <dl>
+      <dt>Goal</dt><dd>Decide, for each artifact, whether it may be stored, and why not if it may not.</dd>
+      <dt>Changes</dt><dd><ul>
+        <li>Define <code>ArtifactSanitizer</code>: <code>Artifact</code> in, clean artifact or refusal out, with a non-secret reason code.</li>
+        <li>Text path: strict UTF-8 decode (invalid bytes are refused), then <code>redactSecretText</code> with the run's redactor.</li>
+        <li>Binary path (Option A): refuse with <code>binary_not_sanitizable</code>.</li>
+        <li>Set content type from the file extension in place of the hard-coded <code>application/octet-stream</code>.</li>
+      </ul></dd>
+      <dt>Acceptance</dt><dd><ul>
+        <li>Invalid UTF-8 is refused. Text containing a known secret is stored redacted. Binary is refused.</li>
+        <li>Refusal reasons never include file content.</li>
+      </ul></dd>
+      <dt>Tests</dt><dd>Vitest unit tests per case, reusing <code>valid_contracts.ts</code>.</dd>
+      <dt>Depends on</dt><dd>T1</dd>
+    </dl>
+  </div>
+
+  <div class="task">
+    <header><span class="id">T5</span><h3>Artifact pipeline: collect, sanitize, store, with explicit errors and failure-path collection</h3><span class="tag size">L</span></header>
+    <dl>
+      <dt>Goal</dt><dd>Replace the silent empty list with typed outcomes, and collect diagnostics on failure paths.</dd>
+      <dt>Changes</dt><dd><ul>
+        <li>Replace <code>Effect.catch(() =&gt; Effect.succeed([]))</code> in <code>collectObservedEvidence</code> with explicit results.</li>
+        <li>Run the pipeline before grading, so an R2 failure aborts the attempt as infrastructure (D4).</li>
+        <li>Record refusals and collection failures as non-secret diagnostics (D3).</li>
+        <li>Collect logs and workspace files on failure and timeout paths within the attempt budget and before destroy (D5).</li>
+      </ul></dd>
+      <dt>Acceptance</dt><dd><ul>
+        <li>Each artifact ends in exactly one of: stored, refused (with reason), or collection-failed (with reason).</li>
+        <li>An R2 write error produces an infrastructure failure and is retried. Nothing is silently dropped.</li>
+        <li>Cleanup still runs on every terminal path.</li>
+      </ul></dd>
+      <dt>Tests</dt><dd>Orchestrator tests for: store failure, refusal, collection failure, timeout with partial evidence, and cleanup on each path. Extend <code>RecordingArtifactStore</code> to fail on demand.</dd>
+      <dt>Depends on</dt><dd>T2, T4, and soft on T6</dd>
+    </dl>
+  </div>
+
+  <div class="task">
+    <header><span class="id">T6</span><h3>Harden <code>ArtifactReference</code> and R2 key validation</h3><span class="tag size">S</span></header>
+    <dl>
+      <dt>Goal</dt><dd>Make each stored reference self-describing and verifiable.</dd>
+      <dt>Changes</dt><dd><ul>
+        <li>Add <code>sha256</code> and <code>redaction</code> (<code>none</code>, <code>text_redacted</code>, <code>refused</code>) to <code>ArtifactReference</code> (D7).</li>
+        <li>Add a validator and serializer in <code>packages/shared/src/artifacts/</code>, and export them through the barrel only if the file is new.</li>
+        <li>Make <code>R2ArtifactStore</code> reject any key that does not start with the scope prefix.</li>
+        <li>Update <code>valid_contracts.ts</code> and <code>immutable_pins.ts</code> fixtures.</li>
+      </ul></dd>
+      <dt>Acceptance</dt><dd><ul>
+        <li>Invalid references fail validation. A key outside the scope prefix is rejected before the write.</li>
+      </ul></dd>
+      <dt>Tests</dt><dd>Vitest in <code>packages/shared</code>; <code>r2_artifact_store.test.ts</code> for the prefix check.</dd>
+      <dt>Depends on</dt><dd>None (should land before T5)</dd>
+    </dl>
+  </div>
+
+  <div class="task">
+    <header><span class="id">T7</span><h3>Secret-absence verification suite with planted secrets</h3><span class="tag size">M</span></header>
+    <dl>
+      <dt>Goal</dt><dd>Prove, with a test that could fail, that a planted secret never reaches a stored surface (criterion D).</dd>
+      <dt>Changes</dt><dd><ul>
+        <li>A fake agent that echoes the injected secret into stdout, stderr, an error message, and a workspace file.</li>
+        <li>A PNG fixture with the secret in a metadata chunk (expected: refused under Option A).</li>
+        <li>Assertions across every surface: Neon result JSON, <code>evidence_references</code>, R2 objects, and captured logs.</li>
+        <li>Positive assertions that non-secret diagnostics (exit code, error category, file names) are still present.</li>
+      </ul></dd>
+      <dt>Acceptance</dt><dd><ul>
+        <li>The suite fails if any single redaction step is removed.</li>
+      </ul></dd>
+      <dt>Tests</dt><dd>Vitest for the worker orchestrator and a fake R2 bucket. Real Postgres for the stored JSON, per AGENTS.md.</dd>
+      <dt>Depends on</dt><dd>T2, T3, T4, T5</dd>
+    </dl>
+  </div>
+</section>
+
+<section id="verification">
+  <h2><span class="num">8</span>Verification plan</h2>
+  <p>Lint and typecheck show the code compiles. They do not show that secrets stay out. The checks below are the evidence to attach to the Linear issue when implementation finishes.</p>
+  <table>
+    <thead><tr><th>Layer</th><th>Tool</th><th>What it proves</th></tr></thead>
+    <tbody>
+      <tr><td>Redaction helpers and sanitizer</td><td>Vitest (<code>packages/shared</code>)</td><td>Known values, patterns, invalid UTF-8, binary refusal, refusal reasons contain no content.</td></tr>
+      <tr><td>Orchestrator pipeline</td><td>Vitest (<code>apps/worker</code>)</td><td>Each artifact ends in one state. R2 failure is infrastructure. Cleanup runs on every path.</td></tr>
+      <tr><td>R2 key scoping</td><td>Vitest (<code>r2_artifact_store.test.ts</code>)</td><td>Keys stay inside the scope prefix. No internal IDs appear.</td></tr>
+      <tr><td>Stored JSON</td><td>Postgres integration (real Postgres)</td><td>No raw output in <code>evaluation_run_results</code>. References validate.</td></tr>
+      <tr><td>Planted-secret suite</td><td>T7 fixtures</td><td>The planted secret is absent from every surface, and diagnostics are still present.</td></tr>
+      <tr><td>Static gates</td><td><code>pnpm lint</code>, <code>pnpm typecheck</code>, <code>pnpm test</code></td><td>Touched suites green.</td></tr>
+      <tr><td>Backend flow evidence</td><td><code>self-verification</code> bundle</td><td>Required by AGENTS.md for backend flow work, attached to the Linear issue.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn">
+    <strong>Fixtures must echo secrets</strong>
+    A redaction test is only meaningful if the secret enters the surface being tested. The current credentialed fixture (G10) passes without any redaction, because the fake agent never repeats the secret. Every T7 fixture must have the agent emit the secret on purpose, so the test fails when a redaction step is removed.
+  </div>
+</section>
+
+<section id="risks">
+  <h2><span class="num">9</span>Risks &amp; non-goals</h2>
+  <table>
+    <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td>Redaction misses a secret shape the patterns do not cover.</td><td>Known-value registration (T1) covers the real credentials regardless of format. Patterns are a second layer, not the only one.</td></tr>
+      <tr><td>Over-redaction hides useful diagnostics.</td><td>Structured values stay inline and unredacted. Only text is masked. D6 accepts over-redaction on purpose.</td></tr>
+      <tr><td>Collecting on failure paths pushes an attempt past its budget.</td><td>Collection shares the attempt budget and runs before destroy. Add a timeout per collection step (D5).</td></tr>
+      <tr><td>Failing attempts on R2 errors (D4) increases retries during an R2 outage.</td><td>Retrying infrastructure failures is already the design (AGENTS.md). Confirm the retry ceiling during implementation.</td></tr>
+      <tr><td>Contract change (D7) breaks persisted rows written before the change.</td><td>Make the new fields optional on read and required on write. Cover it with a fixture from before the change.</td></tr>
+      <tr><td>Logs leak through a path not listed in section 3.</td><td>T7 asserts on captured logs as well as on storage.</td></tr>
+    </tbody>
+  </table>
+  <h3>Non-goals</h3>
+  <ul>
+    <li>Retention and deletion of evidence (separate ticket).</li>
+    <li>Screenshot capture, OCR, or any media transcoding.</li>
+    <li>LLM summarization of evidence. The product brief forbids LLM judging as a source of truth.</li>
+  </ul>
+</section>
+
+<section id="sources">
+  <h2><span class="num">10</span>Sources</h2>
+  <p>Everything above was checked against these files on <code>main</code> (commit <code>83153e7</code>).</p>
+  <table>
+    <thead><tr><th>Area</th><th>File</th></tr></thead>
+    <tbody>
+      <tr><td>Redaction utilities</td><td><code>packages/shared/src/redaction.ts</code>, <code>redaction.test.ts</code></td></tr>
+      <tr><td>Artifact contract</td><td><code>packages/shared/src/artifacts/artifact_reference.ts</code></td></tr>
+      <tr><td>Execution contract</td><td><code>packages/execution/src/index.ts</code> (<code>Artifact</code>, <code>ExecutionEnvironment</code>)</td></tr>
+      <tr><td>Orchestrator</td><td><code>apps/worker/src/run/orchestrator.ts</code></td></tr>
+      <tr><td>Specification and artifact paths</td><td><code>apps/worker/src/run/specification.ts</code></td></tr>
+      <tr><td>Setup redaction</td><td><code>apps/worker/src/environment_materializer.ts</code></td></tr>
+      <tr><td>Connection secrets</td><td><code>apps/worker/src/api_connection/api_connection_credential_provider.ts</code></td></tr>
+      <tr><td>R2 storage</td><td><code>apps/worker/src/adapters/cloudflare/r2_artifact_store.ts</code>, <code>artifact_store.ts</code></td></tr>
+      <tr><td>Sandbox artifacts</td><td><code>apps/worker/src/adapters/cloudflare/evaluation_sandbox_durable_object.ts</code></td></tr>
+      <tr><td>Neon persistence</td><td><code>apps/worker/src/adapters/neon/postgres_evaluation_run_repository.ts</code></td></tr>
+      <tr><td>Grader leak</td><td><code>apps/worker/src/catalog/builtin_hello_world_grader.ts</code></td></tr>
+      <tr><td>Existing tests</td><td><code>credentialed_evaluation_fixture.integration.test.ts</code>, <code>hello_world_run.integration.test.ts</code>, <code>orchestrator.test.ts</code></td></tr>
+      <tr><td>Ticket context</td><td>Linear PRO-47 (this ticket), PRO-25 (redaction rules, Done), PRO-24 (execution plane, Done), PRO-43 (Claude Code harness)</td></tr>
+      <tr><td>Product constraints</td><td><code>docs/api-agent-readiness-technical-design-updated.md</code> (evidence model, R2 scope), <code>AGENTS.md</code> (Conventions, Security)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="implementation">
+  <h2><span class="num">11</span>Implementation status</h2>
+  <p>All seven tasks are implemented, with decisions D1 to D7 at their recommended values. Where the build differs from the design above, the difference is listed here.</p>
+  <table>
+    <thead><tr><th>Area</th><th>What was built</th><th>Difference from the design</th></tr></thead>
+    <tbody>
+      <tr><td>T1</td><td><code>AttemptRedactor</code> in <code>apps/worker/src/run/attempt_redactor.ts</code>. Registers every connection header value up front, and every secret passed to the injector through the <code>onSecretInjected</code> hook.</td><td>Registration happens in the orchestrator, not inside <code>ApiConnectionCredentialProvider</code>. This covers the agent-profile secret as well.</td></tr>
+      <tr><td>T2</td><td>Redaction at the persistence boundary (<code>persistAttempt</code>), in <code>run.attempt.failed</code>, and in setup-command output.</td><td>The grader still receives raw agent output in memory. Its results are redacted before they are persisted, because graders match on real output.</td></tr>
+      <tr><td>T3</td><td>Agent stdout and stderr are stored as <code>logs/agent-stdout.log</code> and <code>logs/agent-stderr.log</code> in R2. The builtin and testing hello-world graders no longer copy stdout into <code>observed</code>.</td><td>Command output for test commands is not captured, because the orchestrator has no producer for it. Only agent output is stored.</td></tr>
+      <tr><td>T4</td><td><code>sanitizeArtifact</code> in <code>artifact_sanitizer.ts</code>. Refuses binary (NUL bytes) and invalid UTF-8. Redacts known secrets in text. Refuses percent-encoded and base64 forms of a secret.</td><td>Base64 is checked only at its natural alignment. A secret embedded at another alignment inside a larger base64 blob is not detected. This is a known residual risk. UTF-16 is covered by the NUL-byte refusal.</td></tr>
+      <tr><td>T5</td><td>Per-path collection (<code>artifact_collection.ts</code>), explicit <code>artifactDiagnostics</code> on the observed evidence, store failures as <code>artifact_persistence_failed</code> (infrastructure), and collection on failure and timeout paths, bounded to half the teardown reserve (<code>failureEvidenceBudgetMs</code>).</td><td>Collection also runs when a cancelled attempt or a lease-lost attempt is interrupted. Those attempts are not persisted with evidence, so their R2 objects are unreferenced.</td></tr>
+      <tr><td>T6</td><td><code>ArtifactReference</code> gains <code>sha256</code> and <code>redaction</code>, with a shared validator. R2 keys are checked against their scope prefix.</td><td>The <code>redaction</code> enum is <code>none</code> or <code>text_redacted</code>. A refused artifact has no stored reference, so it is recorded as a diagnostic and not as a status value.</td></tr>
+      <tr><td>T7</td><td><code>evidence_redaction.test.ts</code> plants secrets in connection headers, the agent profile, agent output, a leaky grader, workspace text, a PNG tEXt chunk, and base64 text. It then checks persisted results, stored artifact bytes, and logs. Removing the persistence redaction, or the encoded-form refusal, makes it fail.</td><td>The Postgres integration tests were not run, because Docker was not running. The persisted JSON was checked in memory.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  Designed on 2026-11-28, implemented on the PRO-47 branch. Remaining follow-ups: run the Postgres integration suite once Docker is available, and decide retention (non-goal above).
+</footer>
+
+</main>
+</div>
+</body>
+</html>

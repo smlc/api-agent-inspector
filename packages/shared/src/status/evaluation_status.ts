@@ -1,6 +1,9 @@
 import { isRecord } from "../common/guards.js";
 import type { JsonValue } from "../common/json.js";
-import type { ArtifactReference } from "../artifacts/artifact_reference.js";
+import {
+  validateArtifactReference,
+  type ArtifactReference,
+} from "../artifacts/artifact_reference.js";
 import {
   normalizeEvaluationObservedEvidence,
   validateEvaluationObservedEvidence,
@@ -126,48 +129,6 @@ function validateOptionalText(
   }
   if (typeof value !== "string" || value.trim() === "") {
     issues.push({ field, message: "must be a non-empty string or null" });
-  }
-}
-
-function validateArtifactReference(
-  value: unknown,
-  field: string,
-  issues: EvaluationRunAttemptResultValidationIssue[],
-) {
-  if (!isRecord(value)) {
-    issues.push({ field, message: "must be an object" });
-    return;
-  }
-  if (value.storage !== "r2") {
-    issues.push({
-      field: `${field}.storage`,
-      message: "must be a supported store",
-    });
-  }
-  if (typeof value.key !== "string" || value.key.trim() === "") {
-    issues.push({
-      field: `${field}.key`,
-      message: "must be a non-empty string",
-    });
-  }
-  if (
-    typeof value.contentType !== "string" ||
-    value.contentType.trim() === ""
-  ) {
-    issues.push({
-      field: `${field}.contentType`,
-      message: "must be a non-empty string",
-    });
-  }
-  if (
-    typeof value.size !== "number" ||
-    !Number.isFinite(value.size) ||
-    value.size < 0
-  ) {
-    issues.push({
-      field: `${field}.size`,
-      message: "must be a non-negative finite number",
-    });
   }
 }
 

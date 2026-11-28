@@ -114,6 +114,7 @@ describe("builtin worker catalog (control-plane snapshot -> fake sandbox)", () =
       claimOutcome: { kind: "claimed", claim },
     });
     const execution = new InMemoryExecutionEnvironment();
+    const artifacts = new RecordingArtifactStore();
     execution.execOutcome = (command) =>
       command.startsWith(codexCommandPrefix)
         ? { exitCode: 0, stdout: codexStdout, stderr: "", durationMs: 3 }
@@ -125,7 +126,7 @@ describe("builtin worker catalog (control-plane snapshot -> fake sandbox)", () =
       credentialInjector: execution,
       credentials: withAgentProfileCredential(catalog.credentials),
       apiConnections: new FakeApiConnectionResolver(),
-      artifacts: new RecordingArtifactStore(),
+      artifacts: artifacts,
       harnesses: catalog.harnesses,
       graders: catalog.graders,
       specificationResolver: new StaticEvaluationExecutionSpecificationResolver(
@@ -162,10 +163,11 @@ describe("builtin worker catalog (control-plane snapshot -> fake sandbox)", () =
 
     const observed = result.result.evidence[0]?.observed as {
       exitCode?: number;
-      stdout?: string;
     };
     expect(observed.exitCode).toBe(0);
-    expect(observed.stdout).toContain('"type":"turn.completed"');
+    expect(artifacts.contentOf("logs/agent-stdout.log")).toContain(
+      '"type":"turn.completed"',
+    );
   });
 
   it("logs the harness exit code the sandbox returned", async () => {

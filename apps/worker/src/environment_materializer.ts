@@ -45,12 +45,14 @@ export interface MaterializeEnvironmentInput {
   environment: EnvironmentHandle;
   manifest: EnvironmentManifest;
   setupCommandTimeoutMs?: number;
+  redactText?: (text: string) => string;
 }
 
 export async function materializeEnvironment(
   input: MaterializeEnvironmentInput,
 ): Promise<EnvironmentMaterialization> {
   const { execution, environment, manifest } = input;
+  const redactText = input.redactText ?? redactSecretText;
   const workingDirectory = invalidPathAsMaterializationError(() =>
     resolveWorkingDirectory(manifest.repository.workingDirectory),
   );
@@ -82,8 +84,8 @@ export async function materializeEnvironment(
       cwd: workingDirectory,
       timeoutMs: input.setupCommandTimeoutMs ?? defaultSetupCommandTimeoutMs,
     });
-    const stdout = redactSecretText(result.stdout);
-    const stderr = redactSecretText(result.stderr);
+    const stdout = redactText(result.stdout);
+    const stderr = redactText(result.stderr);
     setupCommands.push({
       command,
       exitCode: result.exitCode,
