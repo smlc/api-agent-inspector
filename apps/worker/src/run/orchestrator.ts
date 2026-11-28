@@ -54,6 +54,7 @@ import {
 import { AttemptRedactor } from "./attempt_redactor.js";
 import {
   collectWorkspaceArtifacts,
+  leaseFencedArtifactStore,
   storeArtifacts,
   type WorkspaceArtifacts,
 } from "./artifact_collection.js";
@@ -110,8 +111,9 @@ class RunStageFailure extends Data.TaggedError("RunStageFailure")<{
   readonly observedEvidence: EvaluationObservedEvidence | null;
 }> {}
 
-interface FailureEvidenceSink {
-  value: EvaluationObservedEvidence | null;
+interface AttemptState {
+  leaseLost: boolean;
+  observedEvidence: EvaluationObservedEvidence | null;
 }
 
 interface AttemptSpecification {
@@ -136,7 +138,10 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
 ): Effect.fn.Return<EvaluationRunExecution, EvaluationRunOrchestrationError> {
   const { persistedRun } = claim;
   const redactor = new AttemptRedactor();
-  const failureEvidence: FailureEvidenceSink = { value: null };
+  const attemptState: AttemptState = {
+    leaseLost: false,
+    observedEvidence: null,
+  };
 
   const resolution = yield* resolveSpecification(deps, persistedRun);
   if (resolution.kind === "rejected") {
@@ -242,10 +247,17 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
   const leaseDurationSeconds =
     deps.leaseDurationSeconds ?? runLeaseDurationSeconds;
   const cleanupFailures: string[] = [];
+  const attemptDeps: EvaluationRunOrchestratorDeps = {
+    ...deps,
+    artifacts: leaseFencedArtifactStore(
+      deps.artifacts,
+      () => !attemptState.leaseLost,
+    ),
+  };
   const attempt = yield* Effect.onInterrupt(
     Effect.scoped(
       runAttempt(
-        deps,
+        attemptDeps,
         claim,
         { target, taskDefinition, manifest },
         harness,
@@ -253,7 +265,7 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
         apiConnection.connection,
         cleanupFailures,
         redactor,
-        failureEvidence,
+        attemptState,
       ).pipe(
         Effect.timeoutOrElse({
           duration: target.execution.timeoutMs,
@@ -273,6 +285,12 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
             () => deps.repository.renewLease(claim, leaseDurationSeconds),
             leaseRenewalIntervalMs(leaseDurationSeconds),
             runLogFields(claim.message),
+          ).pipe(
+            Effect.tapError(() =>
+              Effect.sync(() => {
+                attemptState.leaseLost = true;
+              }),
+            ),
           ),
         ),
         Effect.map((result) => ({ leaseHeld: true, result })),
@@ -294,7 +312,7 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
           }).pipe(
             Effect.map(() => ({
               leaseHeld: true,
-              result: buildErrorResult(failure, failureEvidence.value),
+              result: buildErrorResult(failure, attemptState.observedEvidence),
             })),
           ),
         ),
@@ -417,7 +435,7 @@ const runAttempt = Effect.fnUntraced(function* (
   apiConnection: ResolvedApiConnection,
   cleanupFailures: string[],
   redactor: AttemptRedactor,
-  failureEvidence: FailureEvidenceSink,
+  attemptState: AttemptState,
 ) {
   const { persistedRun } = claim;
   const { target, taskDefinition, manifest } = specification;
@@ -469,10 +487,12 @@ const runAttempt = Effect.fnUntraced(function* (
     scope,
     cleanupFailures,
     redactor,
-    failureEvidence,
+    attemptState,
   ).pipe(
     Effect.onExit((exit) =>
-      Exit.isFailure(exit) && failureEvidence.value === null
+      Exit.isFailure(exit) &&
+      attemptState.observedEvidence === null &&
+      !attemptState.leaseLost
         ? collectFailureEvidence(
             deps,
             claim,
@@ -480,7 +500,7 @@ const runAttempt = Effect.fnUntraced(function* (
             manifest,
             target,
             redactor,
-            failureEvidence,
+            attemptState,
           )
         : Effect.void,
     ),
@@ -499,7 +519,7 @@ const runProvisionedAttempt = Effect.fnUntraced(function* (
   scope: { tenantId: string; evaluationId: string; runId: string },
   cleanupFailures: string[],
   redactor: AttemptRedactor,
-  failureEvidence: FailureEvidenceSink,
+  attemptState: AttemptState,
 ) {
   const { persistedRun } = claim;
   const { target, taskDefinition, manifest } = specification;
@@ -557,7 +577,7 @@ const runProvisionedAttempt = Effect.fnUntraced(function* (
     agentResult,
     redactor,
   );
-  failureEvidence.value = observedEvidence;
+  attemptState.observedEvidence = observedEvidence;
 
   const graderResult = yield* stage(
     () =>
@@ -639,7 +659,7 @@ const collectFailureEvidence = Effect.fnUntraced(function* (
   manifest: EnvironmentManifest,
   target: EvaluationTargetConfiguration,
   redactor: AttemptRedactor,
-  failureEvidence: FailureEvidenceSink,
+  attemptState: AttemptState,
 ) {
   const collected = yield* Effect.tryPromise({
     try: () =>
@@ -661,7 +681,7 @@ const collectFailureEvidence = Effect.fnUntraced(function* (
     return;
   }
 
-  failureEvidence.value = buildObservedEvidence({
+  attemptState.observedEvidence = buildObservedEvidence({
     target,
     manifest,
     agentResult: null,

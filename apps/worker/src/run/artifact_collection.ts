@@ -28,6 +28,20 @@ export interface WorkspaceArtifacts extends ArtifactSink {
   paths: ReadonlyArray<string>;
 }
 
+export function leaseFencedArtifactStore(
+  store: ArtifactStore,
+  leaseHeld: () => boolean,
+): ArtifactStore {
+  return {
+    async store(scope, artifact) {
+      if (!leaseHeld()) {
+        throw new Error("artifact write refused: the attempt lost its lease");
+      }
+      return store.store(scope, artifact);
+    },
+  };
+}
+
 export async function storeArtifacts(
   sink: ArtifactSink,
   artifacts: ReadonlyArray<Artifact>,

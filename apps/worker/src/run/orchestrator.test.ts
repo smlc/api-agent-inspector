@@ -751,6 +751,29 @@ describe("EvaluationRunOrchestrator", () => {
     expect(credentials.revokedCredentialRefs).toHaveLength(1);
   });
 
+  it("writes no artifacts once the lease is lost", async () => {
+    const { artifacts, execution, orchestrator } = build({
+      harnesses: new Map<EvaluationAgentId, AgentHarness>([
+        ["codex", new BlockingHarness()],
+      ]),
+      renewLeaseOutcomes: [false],
+      leaseDurationSeconds: 1,
+    });
+    execution.artifacts = [
+      {
+        path: "/workspace/server.go",
+        content: new TextEncoder().encode("package main"),
+        contentType: "text/plain",
+      },
+    ];
+
+    const executionOutcome = await execute(orchestrator, claimFor());
+
+    expect(executionOutcome.persisted).toBe(false);
+    expect(executionOutcome.result).toMatchObject({ reason: "lease_lost" });
+    expect(artifacts.stored).toEqual([]);
+  });
+
   it("times out at the execution budget, stops the agent, and persists a timed-out attempt", async () => {
     const harness = new BlockingHarness();
     const { repository, execution, orchestrator } = build({

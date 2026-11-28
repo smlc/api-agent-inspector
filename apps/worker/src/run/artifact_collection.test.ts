@@ -8,6 +8,7 @@ import { RecordingArtifactStore } from "../testing/recording_artifact_store.js";
 import { AttemptRedactor } from "./attempt_redactor.js";
 import {
   collectWorkspaceArtifacts,
+  leaseFencedArtifactStore,
   storeArtifacts,
 } from "./artifact_collection.js";
 
@@ -95,5 +96,34 @@ describe("collectWorkspaceArtifacts", () => {
         },
       ]),
     ).rejects.toThrow("r2 unavailable");
+  });
+});
+
+describe("leaseFencedArtifactStore", () => {
+  const log = {
+    path: "logs/agent-stdout.log",
+    content: encoder.encode("ok"),
+    contentType: "text/plain",
+    redaction: "none" as const,
+  };
+
+  it("writes through while the attempt holds its lease", async () => {
+    const store = new RecordingArtifactStore();
+    const fenced = leaseFencedArtifactStore(store, () => true);
+
+    await expect(fenced.store(scope, log)).resolves.toMatchObject({
+      key: "tenant/eval_1/run_1/attempt-1/logs/agent-stdout.log",
+    });
+    expect(store.stored).toHaveLength(1);
+  });
+
+  it("refuses writes once the attempt has lost its lease", async () => {
+    const store = new RecordingArtifactStore();
+    let leaseHeld = true;
+    const fenced = leaseFencedArtifactStore(store, () => leaseHeld);
+    leaseHeld = false;
+
+    await expect(fenced.store(scope, log)).rejects.toThrow("lease");
+    expect(store.stored).toEqual([]);
   });
 });
