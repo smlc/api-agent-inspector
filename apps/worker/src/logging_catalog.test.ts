@@ -3,25 +3,49 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const sourceRoot = dirname(fileURLToPath(import.meta.url));
+const thisFile = fileURLToPath(import.meta.url);
+const sourceRoot = dirname(thisFile);
 const loggingDoc = resolve(sourceRoot, "../../../docs/logging.md");
 
-function productionSources(dir: string): string[] {
+const knownUntestedEvents = [
+  "run.cleanup.failed",
+  "run.lease.lost",
+  "run.lease.renewal_failed",
+  "run.provider_credential.rejected",
+  "run.retry_dispatch.quarantined",
+];
+
+function sourceFiles(
+  dir: string,
+  include: (path: string) => boolean,
+): string[] {
   return readdirSync(dir).flatMap((entry) => {
     const path = join(dir, entry);
     if (statSync(path).isDirectory()) {
-      return productionSources(path);
+      return sourceFiles(path, include);
     }
-    return path.endsWith(".ts") && !path.endsWith(".test.ts") ? [path] : [];
+    return include(path) ? [path] : [];
   });
 }
 
 function loggedEvents(): string[] {
   const pattern =
     /Effect\.log(?:Debug|Info|Warning|Error)\(\s*"([a-z][a-z0-9_.]*)"/g;
-  return productionSources(sourceRoot).flatMap((path) =>
+  return sourceFiles(
+    sourceRoot,
+    (path) => path.endsWith(".ts") && !path.endsWith(".test.ts"),
+  ).flatMap((path) =>
     [...readFileSync(path, "utf8").matchAll(pattern)].map((match) => match[1]),
   );
+}
+
+function testSource(): string {
+  return sourceFiles(
+    sourceRoot,
+    (path) => path.endsWith(".test.ts") && path !== thisFile,
+  )
+    .map((path) => readFileSync(path, "utf8"))
+    .join("\n");
 }
 
 function documentedEvents(): Set<string> {
@@ -45,5 +69,33 @@ describe("worker log events", () => {
       .sort();
 
     expect(undocumented).toEqual([]);
+  });
+});
+
+describe("test coverage of worker log events", () => {
+  const tests = testSource();
+  const isNamedByTest = (event: string) => tests.includes(`"${event}"`);
+
+  it("names every logged event in a test or lists it as known untested", () => {
+    const unlisted = [...new Set(loggedEvents())]
+      .filter(
+        (event) =>
+          !isNamedByTest(event) && !knownUntestedEvents.includes(event),
+      )
+      .sort();
+
+    expect(unlisted).toEqual([]);
+  });
+
+  it("drops an event from the known untested list once a test names it", () => {
+    expect(knownUntestedEvents.filter(isNamedByTest)).toEqual([]);
+  });
+
+  it("lists only events the worker still logs", () => {
+    const logged = new Set(loggedEvents());
+
+    expect(knownUntestedEvents.filter((event) => !logged.has(event))).toEqual(
+      [],
+    );
   });
 });
