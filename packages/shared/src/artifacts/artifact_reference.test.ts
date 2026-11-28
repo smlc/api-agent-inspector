@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  isArtifactReference,
+  normalizeArtifactReference,
+  serializeArtifactReference,
   validateArtifactReference,
+  type ArtifactReference,
   type ArtifactReferenceValidationIssue,
 } from "./artifact_reference.js";
 
@@ -11,12 +15,10 @@ const validReference = {
   size: 12,
   sha256: "ab".repeat(32),
   redaction: "none",
-};
+} satisfies ArtifactReference;
 
 function validate(value: unknown): ArtifactReferenceValidationIssue[] {
-  const issues: ArtifactReferenceValidationIssue[] = [];
-  validateArtifactReference(value, "artifacts[0]", issues);
-  return issues;
+  return validateArtifactReference(value, "artifacts[0]");
 }
 
 describe("artifact reference validation", () => {
@@ -56,5 +58,32 @@ describe("artifact reference validation", () => {
       "artifacts[0].sha256",
       "artifacts[0].redaction",
     ]);
+  });
+});
+
+describe("artifact reference contract", () => {
+  it("recognizes only complete references", () => {
+    expect(isArtifactReference(validReference)).toBe(true);
+    expect(
+      isArtifactReference({ ...validReference, redaction: "refused" }),
+    ).toBe(false);
+  });
+
+  it("normalizes to the known fields and drops anything else", () => {
+    const withExtra = { ...validReference, extra: "dropped" };
+
+    expect(normalizeArtifactReference(withExtra)).toEqual(validReference);
+  });
+
+  it("refuses to normalize an invalid reference", () => {
+    expect(() =>
+      normalizeArtifactReference({ ...validReference, sha256: "AB" }),
+    ).toThrow("artifact.sha256");
+  });
+
+  it("serializes a reference as the JSON of its normalized form", () => {
+    expect(JSON.parse(serializeArtifactReference(validReference))).toEqual(
+      validReference,
+    );
   });
 });

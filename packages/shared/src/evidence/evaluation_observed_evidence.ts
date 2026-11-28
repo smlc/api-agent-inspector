@@ -202,7 +202,7 @@ export function validateEvaluationObservedEvidence(
     issues.push({ field: "artifacts", message: "must be an array" });
   } else {
     value.artifacts.forEach((artifact, index) => {
-      validateArtifactReference(artifact, `artifacts[${index}]`, issues);
+      issues.push(...validateArtifactReference(artifact, `artifacts[${index}]`));
     });
   }
 

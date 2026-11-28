@@ -214,10 +214,11 @@ export function validateEvaluationRunAttemptResult(
         });
       } else {
         entry.artifacts.forEach((artifact, artifactIndex) => {
-          validateArtifactReference(
-            artifact,
-            `${prefix}.artifacts[${artifactIndex}]`,
-            issues,
+          issues.push(
+            ...validateArtifactReference(
+              artifact,
+              `${prefix}.artifacts[${artifactIndex}]`,
+            ),
           );
         });
       }

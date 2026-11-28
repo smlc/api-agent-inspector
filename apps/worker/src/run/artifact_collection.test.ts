@@ -87,18 +87,13 @@ describe("collectWorkspaceArtifacts", () => {
     store.failStore = new Error("r2 unavailable");
 
     await expect(
-      storeArtifacts({
-        artifacts: [
-          {
-            path: "logs/agent-stdout.log",
-            content: encoder.encode("ok"),
-            contentType: "text/plain",
-          },
-        ],
-        scope,
-        store,
-        redactor: new AttemptRedactor(),
-      }),
+      storeArtifacts({ scope, store, redactor: new AttemptRedactor() }, [
+        {
+          path: "logs/agent-stdout.log",
+          content: encoder.encode("ok"),
+          contentType: "text/plain",
+        },
+      ]),
     ).rejects.toThrow("r2 unavailable");
   });
 });

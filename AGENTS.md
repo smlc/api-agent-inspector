@@ -68,7 +68,7 @@ Shared schema: every customer table carries `tenant_id` (UUID FK → `tenants.id
 
 To add a contract:
 
-1. Add the type and its `validate*`, `is*`, `normalize*`, and `serialize*` functions to the domain module, following the existing pattern.
+1. Add the type and its `validate*`, `is*`, `normalize*`, and `serialize*` functions to the domain module, following the existing pattern. `validate*` returns its issues array. A `validate*` export without the other three is a gap, unless it is a sub-validator used only inside another contract (for example `validateSdkTargetPin`).
 2. Add a new module to the barrel only when you create a new file.
 3. Put tests in `<domain>/<module>.test.ts` and reuse `src/fixtures/valid_contracts.ts`.
 4. Import sibling domains by file path, not through the barrel, and keep the dependency graph acyclic (`common` <- `pins` <- `target` <- `task`; `artifacts` <- `evidence`).
@@ -83,6 +83,7 @@ To add a contract:
 - Lint: `@adonisjs/eslint-config` (+ `react`) in `apps/api`; `@eslint/js` + `typescript-eslint` in the worker and packages. Prettier with `@adonisjs/prettier-config` in `apps/api`, root Prettier elsewhere.
 - Each Vitest workspace carries an explicit `vitest.config.ts`.
 - Comments earn their place only when explicitly requested; prefer code that reads without them.
+- When a second call site repeats the same group of arguments, extract a bundle type or helper in the same change. Do not leave it for review.
 - `build/`, `dist/`, `.turbo/`, `.adonisjs/`, and `.env` files stay out of commits.
 
 ### Migrations
@@ -203,7 +204,7 @@ Design decisions still open are listed in the technical design ("Open technical 
 - **Product and architecture:** `docs/api-agent-readiness-product-brief.md` — why the product exists, primitives, MVP scope. `docs/api-agent-readiness-technical-design-updated.md` — stack, architecture, abstractions, lifecycle. `README.md` — monorepo layout and commands.
 - **UI:** `docs/api-agent-readiness-ui-spec.md` (screen specs), `.opencode/skill/design-system/` (`DESIGN.md`, `tokens.json`, and the CSS variables in `apps/api/inertia/css/app.css`).
 - **Local development:** `docs/local-dev-runbook.md` — Workers, queue dispatch, recovery cron, Local Explorer SQL, Railway deploys.
-- **Logging:** `docs/logging.md` — event naming, the `evaluationId` trail, per-runtime log calls, and how to verify log output. Read it before adding or changing a log line.
+- **Logging:** `docs/logging.md` — event naming, the `evaluationId` trail, per-runtime log calls, and how to verify log output. Read it before adding or changing a log line. Every event the worker logs needs a catalog row; `apps/worker/src/logging_catalog.test.ts` fails when one is missing. A new event also needs a capture test (see `orchestrator.test.ts`, "logs a failed evidence collection").
 - **Linear:** <https://linear.app/projectsmarlon/project/api-agent-inspector-bb83aa354eb0>. Existing issues are the task history; query them when you have a question about previous work or decisions, not to hunt for a match.
 
 ### graphify

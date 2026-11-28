@@ -55,6 +55,7 @@ import { AttemptRedactor } from "./attempt_redactor.js";
 import {
   collectWorkspaceArtifacts,
   storeArtifacts,
+  type WorkspaceArtifacts,
 } from "./artifact_collection.js";
 import {
   failureEvidenceBudgetMs,
@@ -595,24 +596,21 @@ const collectObservedEvidence = Effect.fnUntraced(function* (
 ) {
   const collected = yield* Effect.tryPromise({
     try: async () => {
-      const scope = artifactScope(claim);
-      const logs = await storeArtifacts({
-        artifacts: agentLogArtifacts(agentResult),
-        scope,
-        store: deps.artifacts,
-        redactor,
-      });
-      const workspace = await collectWorkspaceArtifacts({
-        execution: deps.execution,
+      const workspace = workspaceArtifacts(
+        deps,
+        claim,
         environment,
-        paths: manifest.cleanup.artifactPaths,
-        scope,
-        store: deps.artifacts,
+        manifest,
         redactor,
-      });
+      );
+      const logs = await storeArtifacts(
+        workspace,
+        agentLogArtifacts(agentResult),
+      );
+      const files = await collectWorkspaceArtifacts(workspace);
       return {
-        references: [...logs.references, ...workspace.references],
-        diagnostics: [...logs.diagnostics, ...workspace.diagnostics],
+        references: [...logs.references, ...files.references],
+        diagnostics: [...logs.diagnostics, ...files.diagnostics],
       };
     },
     catch: () =>
@@ -645,14 +643,9 @@ const collectFailureEvidence = Effect.fnUntraced(function* (
 ) {
   const collected = yield* Effect.tryPromise({
     try: () =>
-      collectWorkspaceArtifacts({
-        execution: deps.execution,
-        environment,
-        paths: manifest.cleanup.artifactPaths,
-        scope: artifactScope(claim),
-        store: deps.artifacts,
-        redactor,
-      }),
+      collectWorkspaceArtifacts(
+        workspaceArtifacts(deps, claim, environment, manifest, redactor),
+      ),
     catch: (cause) => cause,
   }).pipe(
     Effect.timeout(failureEvidenceBudgetMs),
@@ -774,6 +767,23 @@ function artifactScope(claim: ClaimedEvaluationRun): ArtifactScope {
     evaluationId: claim.persistedRun.evaluationId,
     runId: claim.persistedRun.runId,
     attempt: claim.message.attempt,
+  };
+}
+
+function workspaceArtifacts(
+  deps: EvaluationRunOrchestratorDeps,
+  claim: ClaimedEvaluationRun,
+  environment: EnvironmentHandle,
+  manifest: EnvironmentManifest,
+  redactor: AttemptRedactor,
+): WorkspaceArtifacts {
+  return {
+    execution: deps.execution,
+    environment,
+    paths: manifest.cleanup.artifactPaths,
+    scope: artifactScope(claim),
+    store: deps.artifacts,
+    redactor,
   };
 }
 

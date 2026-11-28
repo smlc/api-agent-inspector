@@ -417,6 +417,44 @@ describe("EvaluationRunOrchestrator", () => {
     ]);
   });
 
+  it("logs a failed evidence collection under the evaluation id when artifact storage is unavailable", async () => {
+    const { artifacts, execution, orchestrator } = build({
+      agentResult: new Error("upstream down"),
+    });
+    execution.artifacts = [
+      {
+        path: "/workspace/server.go",
+        content: new TextEncoder().encode("package main"),
+        contentType: "text/plain",
+      },
+    ];
+    artifacts.failStore = new Error("r2 unavailable");
+    const logs = captureRunSteps();
+
+    try {
+      await execute(orchestrator, claimFor());
+    } finally {
+      logs.restore();
+    }
+
+    expect(logs.steps().map((step) => step.message)).toEqual([
+      "run.sandbox.created",
+      "run.harness.started",
+      "run.evidence.failure_collection_failed",
+      "run.attempt.failed",
+      "run.cleanup.finished",
+    ]);
+    expect(logs.steps()).toContainEqual(
+      expect.objectContaining({
+        message: "run.evidence.failure_collection_failed",
+        evaluationId,
+        runId,
+        attempt: 1,
+        causeName: "Error",
+      }),
+    );
+  });
+
   it("stores collected artifacts and records them on the observed evidence", async () => {
     const { execution, orchestrator } = build();
     execution.artifacts = [

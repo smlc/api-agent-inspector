@@ -23,13 +23,13 @@ const sha256Hex = /^[0-9a-f]{64}$/;
 
 export function validateArtifactReference(
   value: unknown,
-  field: string,
-  issues: ArtifactReferenceValidationIssue[],
-): void {
+  field = "artifact",
+): ArtifactReferenceValidationIssue[] {
   if (!isRecord(value)) {
-    issues.push({ field, message: "must be an object" });
-    return;
+    return [{ field, message: "must be an object" }];
   }
+
+  const issues: ArtifactReferenceValidationIssue[] = [];
   if (value.storage !== "r2") {
     issues.push({
       field: `${field}.storage`,
@@ -78,4 +78,35 @@ export function validateArtifactReference(
       message: "must be a supported redaction status",
     });
   }
+  return issues;
+}
+
+export function isArtifactReference(
+  value: unknown,
+): value is ArtifactReference {
+  return validateArtifactReference(value).length === 0;
+}
+
+export function normalizeArtifactReference(
+  value: ArtifactReference,
+): ArtifactReference {
+  const issues = validateArtifactReference(value);
+  if (issues.length > 0) {
+    throw new TypeError(
+      `Invalid artifact reference: ${issues.map((issue) => `${issue.field} ${issue.message}`).join(", ")}`,
+    );
+  }
+
+  return {
+    storage: value.storage,
+    key: value.key,
+    contentType: value.contentType,
+    size: value.size,
+    sha256: value.sha256,
+    redaction: value.redaction,
+  };
+}
+
+export function serializeArtifactReference(value: ArtifactReference): string {
+  return JSON.stringify(normalizeArtifactReference(value));
 }

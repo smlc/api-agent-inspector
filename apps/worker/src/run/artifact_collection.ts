@@ -16,63 +16,56 @@ export interface CollectedArtifacts {
   diagnostics: ArtifactDiagnostic[];
 }
 
-export interface StoreArtifactsInput {
-  artifacts: ReadonlyArray<Artifact>;
+export interface ArtifactSink {
   scope: ArtifactScope;
   store: ArtifactStore;
   redactor: AttemptRedactor;
 }
 
-export async function storeArtifacts(
-  input: StoreArtifactsInput,
-): Promise<CollectedArtifacts> {
-  const references: ArtifactReference[] = [];
-  const diagnostics: ArtifactDiagnostic[] = [];
-
-  for (const artifact of input.artifacts) {
-    const sanitized = sanitizeArtifact(artifact, input.redactor);
-    if (sanitized.kind === "refused") {
-      diagnostics.push({ path: artifact.path, reason: sanitized.reason });
-      continue;
-    }
-    references.push(await input.store.store(input.scope, sanitized.artifact));
-  }
-
-  return { references, diagnostics };
-}
-
-export interface CollectWorkspaceArtifactsInput extends Omit<
-  StoreArtifactsInput,
-  "artifacts"
-> {
+export interface WorkspaceArtifacts extends ArtifactSink {
   execution: Pick<ExecutionEnvironment, "collectArtifacts">;
   environment: EnvironmentHandle;
   paths: ReadonlyArray<string>;
 }
 
-export async function collectWorkspaceArtifacts(
-  input: CollectWorkspaceArtifactsInput,
+export async function storeArtifacts(
+  sink: ArtifactSink,
+  artifacts: ReadonlyArray<Artifact>,
 ): Promise<CollectedArtifacts> {
   const references: ArtifactReference[] = [];
   const diagnostics: ArtifactDiagnostic[] = [];
 
-  for (const path of input.paths) {
+  for (const artifact of artifacts) {
+    const sanitized = sanitizeArtifact(artifact, sink.redactor);
+    if (sanitized.kind === "refused") {
+      diagnostics.push({ path: artifact.path, reason: sanitized.reason });
+      continue;
+    }
+    references.push(await sink.store.store(sink.scope, sanitized.artifact));
+  }
+
+  return { references, diagnostics };
+}
+
+export async function collectWorkspaceArtifacts(
+  workspace: WorkspaceArtifacts,
+): Promise<CollectedArtifacts> {
+  const references: ArtifactReference[] = [];
+  const diagnostics: ArtifactDiagnostic[] = [];
+
+  for (const path of workspace.paths) {
     let collected: Artifact[];
     try {
-      collected = await input.execution.collectArtifacts(input.environment, [
-        path,
-      ]);
+      collected = await workspace.execution.collectArtifacts(
+        workspace.environment,
+        [path],
+      );
     } catch {
       diagnostics.push({ path, reason: "collection_failed" });
       continue;
     }
 
-    const stored = await storeArtifacts({
-      artifacts: collected,
-      scope: input.scope,
-      store: input.store,
-      redactor: input.redactor,
-    });
+    const stored = await storeArtifacts(workspace, collected);
     references.push(...stored.references);
     diagnostics.push(...stored.diagnostics);
   }
