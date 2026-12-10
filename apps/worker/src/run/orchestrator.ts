@@ -557,8 +557,11 @@ const runProvisionedAttempt = Effect.fnUntraced(function* (
       );
       return materialization;
     } catch (cause) {
-      if (cause instanceof EnvironmentMaterializationError) {
-        attemptState.setupCommands = toObservedCommands(cause.setupCommands);
+      const records = (
+        cause as { setupCommands?: readonly MaterializedSetupCommand[] }
+      ).setupCommands;
+      if (records !== undefined) {
+        attemptState.setupCommands = toObservedCommands(records);
       }
       throw cause;
     }
@@ -770,6 +773,15 @@ const collectFailureEvidence = Effect.fnUntraced(function* (
   );
 
   if (collected === null) {
+    attemptState.observedEvidence = buildObservedEvidence({
+      commands: attemptState.setupCommands,
+      apiInteractions: splitEgressRecords(drain.records).apiInteractions,
+      artifacts: [],
+      artifactDiagnostics: [
+        { path: "artifacts", reason: "collection_failed" },
+        ...egressDiagnostics(drain, attemptState.egressUnavailable),
+      ],
+    });
     return;
   }
 

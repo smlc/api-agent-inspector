@@ -91,9 +91,7 @@ export class AttemptRedactor {
       ...(evidence.repository === undefined
         ? {}
         : { repository: evidence.repository }),
-      ...(evidence.runtime === undefined
-        ? {}
-        : { runtime: evidence.runtime }),
+      ...(evidence.runtime === undefined ? {} : { runtime: evidence.runtime }),
       dependencies: evidence.dependencies,
       commands: evidence.commands.map((command) => ({
         ...command,

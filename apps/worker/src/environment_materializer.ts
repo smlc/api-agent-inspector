@@ -80,33 +80,57 @@ export async function materializeEnvironment(
   writtenPaths.push(instructionsPath);
 
   const setupCommands: MaterializedSetupCommand[] = [];
-  for (const [index, command] of manifest.task.setupCommands.entries()) {
-    const result = await execution.exec(environment, command, {
-      cwd: workingDirectory,
-      timeoutMs: input.setupCommandTimeoutMs ?? defaultSetupCommandTimeoutMs,
-    });
-    const stdout = redactText(result.stdout);
-    const stderr = redactText(result.stderr);
-    setupCommands.push({
-      command,
-      exitCode: result.exitCode,
-      stdout,
-      stderr,
-      durationMs: result.durationMs,
-    });
+  try {
+    for (const [index, command] of manifest.task.setupCommands.entries()) {
+      const result = await execution.exec(environment, command, {
+        cwd: workingDirectory,
+        timeoutMs: input.setupCommandTimeoutMs ?? defaultSetupCommandTimeoutMs,
+      });
+      const stdout = redactText(result.stdout);
+      const stderr = redactText(result.stderr);
+      setupCommands.push({
+        command,
+        exitCode: result.exitCode,
+        stdout,
+        stderr,
+        durationMs: result.durationMs,
+      });
 
-    if (result.exitCode !== 0) {
-      throw new EnvironmentMaterializationError(
-        "setup_command_failed",
-        `setupCommands[${index}] exited with ${result.exitCode}: ${
-          firstLine(stderr) || firstLine(stdout) || "no output"
-        }`,
-        [...setupCommands],
-      );
+      if (result.exitCode !== 0) {
+        throw new EnvironmentMaterializationError(
+          "setup_command_failed",
+          `setupCommands[${index}] exited with ${result.exitCode}: ${
+            firstLine(stderr) || firstLine(stdout) || "no output"
+          }`,
+          [...setupCommands],
+        );
+      }
     }
+  } catch (cause) {
+    if (!(cause instanceof EnvironmentMaterializationError)) {
+      attachSetupCommands(cause, [...setupCommands]);
+    }
+    throw cause;
   }
 
   return { workingDirectory, instructionsPath, writtenPaths, setupCommands };
+}
+
+function attachSetupCommands(
+  cause: unknown,
+  records: readonly MaterializedSetupCommand[],
+): void {
+  if (cause === null || typeof cause !== "object") {
+    return;
+  }
+  try {
+    Object.defineProperty(cause, "setupCommands", {
+      value: records,
+      configurable: true,
+    });
+  } catch {
+    // Keep the original error when it cannot carry the records.
+  }
 }
 
 function invalidPathAsMaterializationError<T>(resolve: () => T): T {

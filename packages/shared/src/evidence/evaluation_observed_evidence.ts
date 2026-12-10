@@ -46,7 +46,8 @@ export const artifactDiagnosticReasons = [
   "collection_failed",
 ] as const;
 
-export type ArtifactDiagnosticReason = (typeof artifactDiagnosticReasons)[number];
+export type ArtifactDiagnosticReason =
+  (typeof artifactDiagnosticReasons)[number];
 
 export interface ArtifactDiagnostic {
   path: string;
@@ -163,7 +164,11 @@ export function validateEvaluationObservedEvidence(
     if (!isRecord(value.repository)) {
       issues.push({ field: "repository", message: "must be an object" });
     } else {
-      validateObservedText(value.repository.snapshotDigest, "repository.snapshotDigest", issues);
+      validateObservedText(
+        value.repository.snapshotDigest,
+        "repository.snapshotDigest",
+        issues,
+      );
     }
   }
 
@@ -187,7 +192,11 @@ export function validateEvaluationObservedEvidence(
         });
         return;
       }
-      validateObservedText(dependency.name, `dependencies[${index}].name`, issues);
+      validateObservedText(
+        dependency.name,
+        `dependencies[${index}].name`,
+        issues,
+      );
       validateObservedText(
         dependency.version,
         `dependencies[${index}].version`,
@@ -207,8 +216,16 @@ export function validateEvaluationObservedEvidence(
         });
         return;
       }
-      validateObservedText(command.command, `commands[${index}].command`, issues);
-      validateObservedNumber(command.exitCode, `commands[${index}].exitCode`, issues);
+      validateObservedText(
+        command.command,
+        `commands[${index}].command`,
+        issues,
+      );
+      validateObservedNumber(
+        command.exitCode,
+        `commands[${index}].exitCode`,
+        issues,
+      );
       validateObservedDuration(
         command.durationMs,
         `commands[${index}].durationMs`,
@@ -228,9 +245,17 @@ export function validateEvaluationObservedEvidence(
         });
         return;
       }
-      validateObservedText(usage.packageName, `sdkUsage[${index}].packageName`, issues);
+      validateObservedText(
+        usage.packageName,
+        `sdkUsage[${index}].packageName`,
+        issues,
+      );
       if (usage.version !== null) {
-        validateObservedText(usage.version, `sdkUsage[${index}].version`, issues);
+        validateObservedText(
+          usage.version,
+          `sdkUsage[${index}].version`,
+          issues,
+        );
       }
     });
   }
@@ -246,15 +271,27 @@ export function validateEvaluationObservedEvidence(
         });
         return;
       }
-      validateObservedMethod(interaction.method, `apiInteractions[${index}].method`, issues);
-      validateObservedText(interaction.path, `apiInteractions[${index}].path`, issues);
+      validateObservedMethod(
+        interaction.method,
+        `apiInteractions[${index}].method`,
+        issues,
+      );
+      validateObservedText(
+        interaction.path,
+        `apiInteractions[${index}].path`,
+        issues,
+      );
       validateObservedStatusCode(
         interaction.statusCode,
         `apiInteractions[${index}].statusCode`,
         issues,
       );
       if (interaction.host !== undefined) {
-        validateObservedHost(interaction.host, `apiInteractions[${index}].host`, issues);
+        validateObservedHost(
+          interaction.host,
+          `apiInteractions[${index}].host`,
+          issues,
+        );
       }
       if (
         interaction.requestBody !== undefined &&
@@ -288,13 +325,18 @@ export function validateEvaluationObservedEvidence(
     issues.push({ field: "artifacts", message: "must be an array" });
   } else {
     value.artifacts.forEach((artifact, index) => {
-      issues.push(...validateArtifactReference(artifact, `artifacts[${index}]`));
+      issues.push(
+        ...validateArtifactReference(artifact, `artifacts[${index}]`),
+      );
     });
   }
 
   if (value.artifactDiagnostics !== undefined) {
     if (!Array.isArray(value.artifactDiagnostics)) {
-      issues.push({ field: "artifactDiagnostics", message: "must be an array" });
+      issues.push({
+        field: "artifactDiagnostics",
+        message: "must be an array",
+      });
     } else {
       value.artifactDiagnostics.forEach((diagnostic, index) => {
         if (!isRecord(diagnostic)) {
@@ -346,7 +388,11 @@ export function normalizeEvaluationObservedEvidence(
   return {
     ...(value.repository === undefined
       ? {}
-      : { repository: { snapshotDigest: value.repository.snapshotDigest.trim() } }),
+      : {
+          repository: {
+            snapshotDigest: value.repository.snapshotDigest.trim(),
+          },
+        }),
     ...(value.runtime === undefined
       ? {}
       : {

@@ -179,13 +179,44 @@ describe("materializeEnvironment", () => {
       "go build ./...",
     ]);
     expect((error as EnvironmentMaterializationError).setupCommands).toEqual([
-      { command: "go mod tidy", exitCode: 0, stdout: "", stderr: "", durationMs: 1 },
+      {
+        command: "go mod tidy",
+        exitCode: 0,
+        stdout: "",
+        stderr: "",
+        durationMs: 1,
+      },
       {
         command: "go build ./...",
         exitCode: 1,
         stdout: "",
         stderr: "build failed token=[REDACTED]",
         durationMs: 3,
+      },
+    ]);
+  });
+
+  it("carries completed setup records when a later exec throws", async () => {
+    const execution = new InMemoryExecutionEnvironment();
+    execution.execOutcome = (command) => {
+      if (command === "go build ./...") {
+        throw new Error("exec timeout");
+      }
+      return { exitCode: 0, stdout: "", stderr: "", durationMs: 1 };
+    };
+
+    const error = await materialize(execution, {
+      setupCommands: ["go mod tidy", "go build ./..."],
+    }).catch((cause: unknown) => cause);
+
+    expect(error).toBeInstanceOf(Error);
+    expect((error as { setupCommands: unknown }).setupCommands).toEqual([
+      {
+        command: "go mod tidy",
+        exitCode: 0,
+        stdout: "",
+        stderr: "",
+        durationMs: 1,
       },
     ]);
   });

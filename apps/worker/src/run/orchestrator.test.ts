@@ -228,7 +228,11 @@ class EgressRecordingHarness implements AgentHarness {
   async run(input: AgentRunInput): Promise<AgentRunResult> {
     const execution = input.execution as InMemoryExecutionEnvironment;
     if (this.options.writeWorkspaceFile === true) {
-      await execution.writeFile(input.environment, "/workspace/result.txt", "done");
+      await execution.writeFile(
+        input.environment,
+        "/workspace/result.txt",
+        "done",
+      );
     }
     execution.recordEgress({
       category: "target_api",
@@ -472,6 +476,10 @@ describe("EvaluationRunOrchestrator", () => {
   it("logs a failed evidence collection under the evaluation id when artifact storage is unavailable", async () => {
     const { artifacts, execution, orchestrator } = build({
       agentResult: new Error("upstream down"),
+      taskDefinition: {
+        ...taskDefinition,
+        setupCommands: ["go mod init example.com/app"],
+      },
     });
     execution.artifacts = [
       {
@@ -483,12 +491,24 @@ describe("EvaluationRunOrchestrator", () => {
     artifacts.failStore = new Error("r2 unavailable");
     const logs = captureRunSteps();
 
+    let executionOutcome;
     try {
-      await execute(orchestrator, claimFor());
+      executionOutcome = await execute(orchestrator, claimFor());
     } finally {
       logs.restore();
     }
 
+    const evidence = executionOutcome.result.observedEvidence;
+    expect(evidence?.commands).toEqual([
+      { command: "go mod init example.com/app", exitCode: 0, durationMs: 0 },
+    ]);
+    expect(evidence?.artifacts).toEqual([]);
+    expect(evidence?.artifactDiagnostics).toContainEqual({
+      path: "artifacts",
+      reason: "collection_failed",
+    });
+    expect(evidence).not.toHaveProperty("repository");
+    expect(evidence).not.toHaveProperty("runtime");
     expect(logs.steps().map((step) => step.message)).toEqual([
       "run.sandbox.created",
       "run.harness.started",
@@ -648,7 +668,12 @@ describe("EvaluationRunOrchestrator", () => {
   });
 
   it("logs a diagnostic and still grades when egress records are unavailable", async () => {
-    const { execution, orchestrator } = build();
+    const { execution, orchestrator } = build({
+      taskDefinition: {
+        ...taskDefinition,
+        setupCommands: ["go mod init example.com/app"],
+      },
+    });
     execution.failReadEgressRecords = true;
     const logs = captureRunSteps();
 
@@ -666,6 +691,9 @@ describe("EvaluationRunOrchestrator", () => {
     expect(
       executionOutcome.result.observedEvidence?.artifactDiagnostics,
     ).toContainEqual({ path: "apiInteractions", reason: "collection_failed" });
+    expect(executionOutcome.result.observedEvidence?.commands).toEqual([
+      { command: "go mod init example.com/app", exitCode: 0, durationMs: 0 },
+    ]);
     expect(logs.steps()).toContainEqual(
       expect.objectContaining({
         message: "run.egress.diagnostics",
@@ -714,7 +742,7 @@ describe("EvaluationRunOrchestrator", () => {
       ]),
       taskDefinition: {
         ...taskDefinition,
-        setupCommands: ["go mod init example.com/app"],
+        setupCommands: ["go mod init example.com/app --token synthetic-secret"],
       },
     });
     execution.execOutcome = () => ({
@@ -729,7 +757,11 @@ describe("EvaluationRunOrchestrator", () => {
 
     expect(execution.files.get("/workspace/result.txt")).toBe("done");
     expect(evidence?.commands).toEqual([
-      { command: "go mod init example.com/app", exitCode: 0, durationMs: 17 },
+      {
+        command: "go mod init example.com/app --token [REDACTED]",
+        exitCode: 0,
+        durationMs: 17,
+      },
     ]);
     expect(evidence?.apiInteractions).toEqual([
       expect.objectContaining({
@@ -774,12 +806,35 @@ describe("EvaluationRunOrchestrator", () => {
       { command: "go build ./...", exitCode: 3, durationMs: 9 },
     ]);
     expect(evidence?.sdkUsage).toEqual([]);
+    expect(evidence?.apiInteractions).toEqual([]);
     expect(evidence).not.toHaveProperty("repository");
     expect(evidence).not.toHaveProperty("runtime");
     expect(evidence?.artifactDiagnostics).toContainEqual({
       path: "apiInteractions",
       reason: "collection_failed",
     });
+  });
+
+  it("keeps completed setup records when a later setup exec throws", async () => {
+    const { execution, orchestrator } = build({
+      taskDefinition: {
+        ...taskDefinition,
+        setupCommands: ["go mod init example.com/app", "go build ./..."],
+      },
+    });
+    execution.execOutcome = (command) => {
+      if (command.startsWith("go build")) {
+        throw new Error("sandbox timeout");
+      }
+      return { exitCode: 0, stdout: "", stderr: "", durationMs: 7 };
+    };
+
+    const executionOutcome = await execute(orchestrator, claimFor());
+
+    expect(executionOutcome.result.outcome).toBe("failed");
+    expect(executionOutcome.result.observedEvidence?.commands).toEqual([
+      { command: "go mod init example.com/app", exitCode: 0, durationMs: 7 },
+    ]);
   });
 
   it("cleans up the environment when a setup command fails", async () => {
