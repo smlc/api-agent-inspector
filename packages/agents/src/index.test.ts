@@ -65,6 +65,11 @@ const execution = {
   readFile: async () => new Uint8Array(),
   exec: async () => ({ exitCode: 0, stdout: "", stderr: "", durationMs: 0 }),
   collectArtifacts: async () => [],
+  readEgressRecords: async () => ({
+    records: [],
+    droppedTargetApi: 0,
+    droppedExternal: 0,
+  }),
   destroy: async () => {},
 } satisfies ExecutionEnvironment;
 

@@ -44,6 +44,7 @@ pnpm-debug.log*
 coverage/
 playwright-report/
 test-results/
+.tear-failures/
 
 # Graphify (keep graph + report + manifest; ignore derived artifacts and dated snapshots)
 graphify-out/cache/

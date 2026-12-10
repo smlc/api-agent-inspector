@@ -8,6 +8,7 @@ import type {
   CredentialInjectionTarget,
   EvaluationAgentId,
   EvaluationTargetConfiguration,
+  ObservedApiInteraction,
 } from "@api-agent-inspector/shared";
 import type { SandboxResourceRequest } from "./sandbox_resources.js";
 
@@ -375,6 +376,21 @@ export interface CreateEnvironmentInput {
   allowedHosts?: string[];
   resourceLimits?: SandboxResourceRequest;
   outboundCredentials?: OutboundCredentialTarget[];
+  /** Exact `host[:port]` values whose traffic is recorded in full at the egress gateway. */
+  recordedTargetHosts?: string[];
+}
+
+export type EgressRecordCategory = "target_api" | "external";
+
+export interface EgressRecord {
+  category: EgressRecordCategory;
+  interaction: ObservedApiInteraction;
+}
+
+export interface EgressRecordsDrain {
+  records: EgressRecord[];
+  droppedTargetApi: number;
+  droppedExternal: number;
 }
 
 export interface ExecOptions {
@@ -414,6 +430,10 @@ export interface ExecutionEnvironment {
     environment: EnvironmentHandle,
     paths: ReadonlyArray<string>,
   ): Promise<Artifact[]>;
+  /** Drains the egress recordings captured at the gateway for this environment, in capture order. */
+  readEgressRecords(
+    environment: EnvironmentHandle,
+  ): Promise<EgressRecordsDrain>;
   destroy(environment: EnvironmentHandle): Promise<void>;
 }
 

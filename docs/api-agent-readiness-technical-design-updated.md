@@ -205,14 +205,57 @@ deny-by-default allowlist.
   `configuration` failure (`specification_resource_limits_unsupported`) before
   provisioning.
 - **Internet.** `networkPolicy.allowInternet` maps to `container.start({ enableInternet })`.
-  `true` gives the container full egress and skips interception; `false` starts it
-  without internet, so only intercepted hosts are reachable.
+  `true` gives the container full egress; credential and allowed hosts are still
+  intercepted per host, and a catch-all `interceptOutboundHttps("*", …)` intercept
+  routes the remaining HTTPS traffic through the gateway for recording (PRO-72).
+  The gateway is not a security boundary in this mode — egress is unrestricted by
+  policy — it only observes. `false` starts the container without internet, so
+  only intercepted hosts are reachable.
+- **Egress recording (PRO-72).** The gateway classifies every intercepted request
+  before reading any body: `target_api` (`api_connection` credential hosts, checked
+  first) is recorded in full — method, path, status, duration, capped text
+  request/response snippets, redacted with the gateway's own credential values;
+  headers are never recorded. `model_provider` hosts (`agent_profile` credentials)
+  are excluded entirely. Known registry/devtool hosts (package registries,
+  distribution endpoints, `git/`/npm/pip-style clients) are proxied but ignored —
+  never cloned or recorded, so install bursts cost nothing. Everything else is
+  `external` research traffic (docs, blogs, search the agent found itself),
+  recorded metadata-only with query values masked, so evidence shows the agent
+  consulted a source without storing arbitrary bodies or URLs. Records are
+  appended to sandbox Durable Object storage behind the
+  `ExecutionEnvironment.readEgressRecords` port, with per-category count caps and a
+  total-bytes cap; recorder failure logs a diagnostic and never fails the proxied
+  request. Recording itself runs in `waitUntil` after the response is returned (with
+  a timeout on the storage call), so snippet reads and storage writes never delay
+  response headers to the agent; clones are only made for text-like bodies, so
+  binary transfers are never buffered by an unread tee branch. Redaction runs on
+  the full read text before byte truncation (with a secret-length holdback at the
+  cut), and percent-encoded credential forms are redacted too. Target-API paths keep their query except credential-looking
+  keys (`api_key`, `token`, `signature`, …), whose values are masked. The
+  orchestrator drains the sink during evidence collection (sandbox still alive):
+  `target_api` records populate `observedEvidence.apiInteractions`, `external`
+  records go to a separate `logs/egress.json` artifact. The drain happens once and
+  is cached on the attempt, so a failure-path evidence rebuild reuses the same
+  records; cap drops are counted during drain and surfaced as an
+  `apiInteractions` `collection_failed` artifact diagnostic plus `dropped*` counts
+  in `logs/egress.json`, never as silently complete evidence. Body snippets are
+  read from `clone()`s through a bounded reader (byte cap, per-read deadline,
+  fatal UTF-8 decoding with incomplete-sequence trim at the cut, truncation
+  marker); the original request/response streams pass through untouched. HTTPS/TCP
+  only — plain HTTP, HTTP/3, and DNS bypass interception, so coverage is "most,"
+  not literally all, egress. The drain runs before grading, so grader-originated
+  egress is not recorded; if a host were somehow both an `api_connection` and an
+  `agent_profile` host, the target-API classification takes precedence. In
+  `allowInternet` mode the catch-all registration and CA-trust step are
+  best-effort (a logged diagnostic degrades recording instead of failing the run),
+  while credential/allowlist hosts remain strict.
 - **Host allowlist (opt-in restriction).** When `allowInternet` is `false` and
   `allowedHosts` is non-empty, the policy is enforced deny-by-default by
   registering `container.interceptOutboundHttps(host, SandboxEgressGateway)` for
-  each host before the container starts. The `SandboxEgressGateway` Worker
-  entrypoint re-checks the destination hostname before proxying, and allowed hosts
-  must be bare hostnames (no scheme, path, or wildcard). The runtime CA at
+  each host before the container starts (no catch-all in this mode). The
+  `SandboxEgressGateway` Worker entrypoint re-checks the destination hostname
+  before proxying, and allowed hosts must be bare hostnames (no scheme, path, or
+  wildcard). The runtime CA at
   `/etc/cloudflare/certs/cloudflare-containers-ca.crt` is installed into the
   system trust store so `curl`/Go trust intercepted TLS, and the image sets
   `NODE_EXTRA_CA_CERTS` to the system bundle so Node-based agents do too.

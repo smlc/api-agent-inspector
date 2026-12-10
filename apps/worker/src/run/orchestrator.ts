@@ -6,6 +6,7 @@ import {
 } from "@api-agent-inspector/agents";
 import type {
   Artifact,
+  EgressRecordsDrain,
   EnvironmentHandle,
   EnvironmentManifest,
   ExecutionEnvironment,
@@ -32,6 +33,7 @@ import type {
   EvaluationRunAttemptResult,
   EvaluationRunFailureCategory,
   EvaluationTargetConfiguration,
+  ObservedApiInteraction,
 } from "@api-agent-inspector/shared";
 import { parseApiConnectionSandboxUrl } from "@api-agent-inspector/shared";
 import { Data, Effect, Exit, Schema } from "effect";
@@ -65,6 +67,7 @@ import {
   maxAttemptBudgetMs,
   runLeaseDurationSeconds,
 } from "./execution_budget.js";
+import { splitEgressRecords } from "./egress_recorder.js";
 import { renewLeaseUntilLost } from "./lease_renewal.js";
 import { runLogFields } from "./log_fields.js";
 import {
@@ -115,6 +118,7 @@ class RunStageFailure extends Data.TaggedError("RunStageFailure")<{
 interface AttemptState {
   leaseLost: boolean;
   observedEvidence: EvaluationObservedEvidence | null;
+  egressRecords: EgressRecordsDrain | null;
 }
 
 type AttemptDeps = Omit<EvaluationRunOrchestratorDeps, "artifacts"> & {
@@ -146,6 +150,7 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
   const attemptState: AttemptState = {
     leaseLost: false,
     observedEvidence: null,
+    egressRecords: null,
   };
 
   const resolution = yield* resolveSpecification(deps, persistedRun);
@@ -470,6 +475,9 @@ const runAttempt = Effect.fnUntraced(function* (
         allowedHosts: target.execution.networkPolicy.allowedHosts,
         resourceLimits: target.execution.resourceLimits,
         outboundCredentials: outboundCredentialTargets(credentialProvisionings),
+        recordedTargetHosts: credentialProvisionings
+          .filter((entry) => entry.source === "api_connection")
+          .map((entry) => entry.injection.host.toLowerCase()),
       }),
     ),
     (environment) =>
@@ -583,6 +591,7 @@ const runProvisionedAttempt = Effect.fnUntraced(function* (
     target,
     agentResult,
     redactor,
+    attemptState,
   );
   attemptState.observedEvidence = observedEvidence;
 
@@ -612,6 +621,51 @@ const runProvisionedAttempt = Effect.fnUntraced(function* (
   return buildGradedResult(graderResult, observedEvidence);
 });
 
+const readEgressRecordsOrNull = (
+  execution: ExecutionEnvironment,
+  environment: EnvironmentHandle,
+) =>
+  Effect.tryPromise({
+    try: () => execution.readEgressRecords(environment),
+    catch: (cause) => cause,
+  }).pipe(Effect.catch(() => Effect.succeed(null)));
+
+const emptyEgressDrain: EgressRecordsDrain = {
+  records: [],
+  droppedTargetApi: 0,
+  droppedExternal: 0,
+};
+
+const drainEgressRecords = Effect.fnUntraced(function* (
+  deps: AttemptDeps,
+  claim: ClaimedEvaluationRun,
+  environment: EnvironmentHandle,
+  attemptState: AttemptState,
+) {
+  if (attemptState.egressRecords !== null) {
+    return attemptState.egressRecords;
+  }
+  const records = yield* readEgressRecordsOrNull(deps.execution, environment);
+  if (records === null) {
+    yield* Effect.logWarning("run.egress.diagnostics", {
+      ...runLogFields(claim.message),
+      reason: "recorder_unavailable",
+    });
+    attemptState.egressRecords = emptyEgressDrain;
+    return emptyEgressDrain;
+  }
+  if (records.droppedTargetApi > 0 || records.droppedExternal > 0) {
+    yield* Effect.logWarning("run.egress.diagnostics", {
+      ...runLogFields(claim.message),
+      reason: "records_capped",
+      droppedTargetApi: records.droppedTargetApi,
+      droppedExternal: records.droppedExternal,
+    });
+  }
+  attemptState.egressRecords = records;
+  return records;
+});
+
 const collectObservedEvidence = Effect.fnUntraced(function* (
   deps: AttemptDeps,
   claim: ClaimedEvaluationRun,
@@ -620,7 +674,16 @@ const collectObservedEvidence = Effect.fnUntraced(function* (
   target: EvaluationTargetConfiguration,
   agentResult: AgentRunResult,
   redactor: AttemptRedactor,
+  attemptState: AttemptState,
 ) {
+  const drain = yield* drainEgressRecords(
+    deps,
+    claim,
+    environment,
+    attemptState,
+  );
+  const { apiInteractions, external } = splitEgressRecords(drain.records);
+
   const collected = yield* Effect.tryPromise({
     try: async () => {
       const workspace = workspaceArtifacts(
@@ -630,10 +693,10 @@ const collectObservedEvidence = Effect.fnUntraced(function* (
         manifest,
         redactor,
       );
-      const logs = await storeArtifacts(
-        workspace,
-        agentLogArtifacts(agentResult),
-      );
+      const logs = await storeArtifacts(workspace, [
+        ...agentLogArtifacts(agentResult),
+        ...egressLogArtifacts(external, drain),
+      ]);
       const files = await collectWorkspaceArtifacts(workspace);
       return {
         references: [...logs.references, ...files.references],
@@ -654,8 +717,12 @@ const collectObservedEvidence = Effect.fnUntraced(function* (
     target,
     manifest,
     agentResult,
+    apiInteractions,
     artifacts: collected.references,
-    artifactDiagnostics: collected.diagnostics,
+    artifactDiagnostics: [
+      ...collected.diagnostics,
+      ...egressDropDiagnostics(drain),
+    ],
   });
 });
 
@@ -668,6 +735,12 @@ const collectFailureEvidence = Effect.fnUntraced(function* (
   redactor: AttemptRedactor,
   attemptState: AttemptState,
 ) {
+  const drain = yield* drainEgressRecords(
+    deps,
+    claim,
+    environment,
+    attemptState,
+  );
   const collected = yield* Effect.tryPromise({
     try: () =>
       collectWorkspaceArtifacts(
@@ -692,8 +765,12 @@ const collectFailureEvidence = Effect.fnUntraced(function* (
     target,
     manifest,
     agentResult: null,
+    apiInteractions: splitEgressRecords(drain.records).apiInteractions,
     artifacts: collected.references,
-    artifactDiagnostics: collected.diagnostics,
+    artifactDiagnostics: [
+      ...collected.diagnostics,
+      ...egressDropDiagnostics(drain),
+    ],
   });
 });
 
@@ -814,6 +891,44 @@ function workspaceArtifacts(
   };
 }
 
+function egressDropDiagnostics(
+  drain: EgressRecordsDrain,
+): ArtifactDiagnostic[] {
+  return drain.droppedTargetApi > 0
+    ? [{ path: "apiInteractions", reason: "collection_failed" }]
+    : [];
+}
+
+function egressLogArtifacts(
+  external: readonly ObservedApiInteraction[],
+  drain: EgressRecordsDrain,
+): Artifact[] {
+  if (
+    external.length === 0 &&
+    drain.droppedTargetApi === 0 &&
+    drain.droppedExternal === 0
+  ) {
+    return [];
+  }
+  return [
+    {
+      path: "logs/egress.json",
+      content: new TextEncoder().encode(
+        `${JSON.stringify(
+          {
+            records: external,
+            droppedTargetApi: drain.droppedTargetApi,
+            droppedExternal: drain.droppedExternal,
+          },
+          null,
+          2,
+        )}\n`,
+      ),
+      contentType: "application/json",
+    },
+  ];
+}
+
 function agentLogArtifacts(agentResult: AgentRunResult): Artifact[] {
   const encoder = new TextEncoder();
   return [
@@ -834,6 +949,7 @@ function buildObservedEvidence(input: {
   target: EvaluationTargetConfiguration;
   manifest: EnvironmentManifest;
   agentResult: AgentRunResult | null;
+  apiInteractions: ObservedApiInteraction[];
   artifacts: ArtifactReference[];
   artifactDiagnostics: ArtifactDiagnostic[];
 }): EvaluationObservedEvidence {
@@ -859,7 +975,7 @@ function buildObservedEvidence(input: {
         version: target.sdk.version.displayValue,
       },
     ],
-    apiInteractions: [],
+    apiInteractions: input.apiInteractions,
     artifacts: input.artifacts,
     artifactDiagnostics: input.artifactDiagnostics,
   } satisfies EvaluationObservedEvidence;

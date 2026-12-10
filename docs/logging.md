@@ -19,20 +19,23 @@ Wide events and sampling are out of scope for now.
 
 The code is authoritative. Find the current names with `grep -rn "evaluation\.\|dispatch\.\|run\." apps --include=*.ts | grep -v test`.
 
-| Stage             | Events                                                                                                         | Where                                         |
-| ----------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Created           | `evaluation.created`                                                                                           | API `CreateEvaluationService`                 |
-| Dispatch          | `evaluation.dispatch.requested`, `evaluation.dispatch.accepted`, `evaluation.dispatch.failed`                  | API `DispatchEvaluationService`               |
-| Ingress           | `dispatch.received`, `dispatch.published`, `dispatch.publish_failed`                                           | Dispatch Worker `index.ts`, `dispatcher.ts`   |
-| Queue and claim   | `run.received`, `run.claimed`, `run.skipped` (reason)                                                          | Evaluation Worker `run/index.ts`              |
-| Execution         | `run.sandbox.created`, `run.harness.started`, `run.harness.finished`, `run.grading.finished`                   | `run/orchestrator.ts`                         |
-| Connection        | `run.connection.rejected` (reason, failureMode, causeName)                                                     | `run/orchestrator.ts`                         |
-| Credentials       | `run.provider_credential.rejected` (reason)                                                                    | `run/orchestrator.ts`                         |
-| Teardown          | `run.cleanup.finished`, `run.cleanup.failed`                                                                   | `run/orchestrator.ts`                         |
-| Outcome           | `run.finished` (outcome, persisted)                                                                            | `run/index.ts`                                |
-| Lease and failure | `run.lease.lost`, `run.lease.renewal_failed`, `run.attempt.failed`                                             | `run/orchestrator.ts`, `run/lease_renewal.ts` |
-| Evidence          | `run.evidence.failure_collection_failed` (causeName)                                                           | `run/orchestrator.ts`                         |
-| Recovery          | `run.recovery.finished`, `run.retry_dispatched`, `run.retry_dispatch.failed`, `run.retry_dispatch.quarantined` | `run/recovery.ts`                             |
+| Stage             | Events                                                                                                         | Where                                           |
+| ----------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Created           | `evaluation.created`                                                                                           | API `CreateEvaluationService`                   |
+| Dispatch          | `evaluation.dispatch.requested`, `evaluation.dispatch.accepted`, `evaluation.dispatch.failed`                  | API `DispatchEvaluationService`                 |
+| Ingress           | `dispatch.received`, `dispatch.published`, `dispatch.publish_failed`                                           | Dispatch Worker `index.ts`, `dispatcher.ts`     |
+| Queue and claim   | `run.received`, `run.claimed`, `run.skipped` (reason)                                                          | Evaluation Worker `run/index.ts`                |
+| Execution         | `run.sandbox.created`, `run.harness.started`, `run.harness.finished`, `run.grading.finished`                   | `run/orchestrator.ts`                           |
+| Connection        | `run.connection.rejected` (reason, failureMode, causeName)                                                     | `run/orchestrator.ts`                           |
+| Credentials       | `run.provider_credential.rejected` (reason)                                                                    | `run/orchestrator.ts`                           |
+| Teardown          | `run.cleanup.finished`, `run.cleanup.failed`                                                                   | `run/orchestrator.ts`                           |
+| Outcome           | `run.finished` (outcome, persisted)                                                                            | `run/index.ts`                                  |
+| Lease and failure | `run.lease.lost`, `run.lease.renewal_failed`, `run.attempt.failed`                                             | `run/orchestrator.ts`, `run/lease_renewal.ts`   |
+| Evidence          | `run.evidence.failure_collection_failed` (causeName)                                                           | `run/orchestrator.ts`                           |
+| Egress recording  | `run.egress.diagnostics` (reason)                                                                              | `run/orchestrator.ts`                           |
+| Egress recording  | `egress.recording_failed`, `egress.recording_capped`, `egress.body_truncated` (console.warn, scope IDs)        | `adapters/cloudflare/sandbox_egress_gateway.ts` |
+| Egress recording  | `egress.catch_all_registration_failed`, `egress.ca_trust_failed` (console.warn, scope IDs)                     | `adapters/cloudflare/sandbox_egress.ts`         |
+| Recovery          | `run.recovery.finished`, `run.retry_dispatched`, `run.retry_dispatch.failed`, `run.retry_dispatch.quarantined` | `run/recovery.ts`                               |
 
 Recovery logs counts only (`run.recovery.finished`). Per-run recovery lines need the repository to return identities (see Known gaps).
 

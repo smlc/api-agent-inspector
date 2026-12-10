@@ -11,7 +11,8 @@
     "build": "tsc -p tsconfig.json --noEmit false --outDir dist",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:tear": "tear test src/run/attempt_redactor.tear.ts --runs 200"
   },
   "dependencies": {
     "@api-agent-inspector/agents": "workspace:*",
@@ -24,6 +25,7 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@anomaly/tear": "^0.3.0",
     "@cloudflare/workers-types": "^5.20261120.1",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.6",
