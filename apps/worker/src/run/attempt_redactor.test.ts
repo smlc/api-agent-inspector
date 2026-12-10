@@ -137,7 +137,15 @@ describe("AttemptRedactor.result", () => {
           { command: "curl -H secret-token", exitCode: 0, durationMs: 1 },
         ],
         apiInteractions: [
-          { method: "GET", path: "/v1/secret-token", statusCode: 200 },
+          {
+            method: "GET",
+            path: "/v1/secret-token",
+            statusCode: 200,
+            host: "api.example.test",
+            requestBody: '{"token":"secret-token"}',
+            responseBody: "echo secret-token",
+            durationMs: 7,
+          },
         ],
         artifactDiagnostics: [
           { path: "/workspace/secret-token.txt", reason: "collection_failed" },
@@ -151,6 +159,12 @@ describe("AttemptRedactor.result", () => {
     expect(result.observedEvidence?.apiInteractions[0]?.path).toBe(
       "/v1/[REDACTED]",
     );
+    expect(result.observedEvidence?.apiInteractions[0]).toMatchObject({
+      host: "api.example.test",
+      requestBody: '{"token":[REDACTED]}',
+      responseBody: "echo [REDACTED]",
+      durationMs: 7,
+    });
     expect(result.observedEvidence?.artifactDiagnostics).toEqual([
       { path: "/workspace/[REDACTED].txt", reason: "collection_failed" },
     ]);

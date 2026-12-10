@@ -72,8 +72,11 @@ const taskDefinition: EvaluationTaskDefinition = {
   expectedOutcomes: [
     {
       id: "resource-created",
+      kind: "api_interaction",
       description: "An authenticated request creates a resource.",
-      evidenceKind: "api_interaction",
+      method: "POST",
+      path: "/v1/resources",
+      expectedStatusCode: 201,
     },
   ],
   fixturePaths: ["go.mod", "server.go", "server_test.go"],
@@ -178,18 +181,24 @@ class FakeAuthenticatedAgentHarness implements AgentHarness {
 class FakeAuthenticatedResourceGrader implements Grader {
   async run(input: GraderInput): Promise<GraderResult> {
     const expectedOutcome = input.taskDefinition.expectedOutcomes[0];
+    if (expectedOutcome.kind !== "api_interaction") {
+      throw new Error("Credentialed expected outcome is not an API interaction");
+    }
     const interaction = input.observedEvidence.apiInteractions.find(
       (item) =>
-        item.method === "POST" &&
-        item.path === "/v1/resources" &&
-        item.statusCode === 201,
+        item.method === expectedOutcome.method &&
+        item.path === expectedOutcome.path &&
+        item.statusCode === expectedOutcome.expectedStatusCode,
     );
     const passed = interaction !== undefined;
 
     return {
       graderId: input.configuration.grader.id,
       status: passed ? "pass" : "fail",
-      expected: { outcomeId: expectedOutcome.id, statusCode: 201 },
+      expected: {
+        outcomeId: expectedOutcome.id,
+        statusCode: expectedOutcome.expectedStatusCode,
+      },
       observed: interaction
         ? { path: interaction.path, statusCode: interaction.statusCode }
         : null,
@@ -200,8 +209,11 @@ class FakeAuthenticatedResourceGrader implements Grader {
       failureCategory: passed ? null : "api_dx",
       evidence: [
         {
-          kind: expectedOutcome.evidenceKind,
-          expected: { path: "/v1/resources", statusCode: 201 },
+          kind: expectedOutcome.kind,
+          expected: {
+            path: expectedOutcome.path,
+            statusCode: expectedOutcome.expectedStatusCode,
+          },
           observed: interaction
             ? { path: interaction.path, statusCode: interaction.statusCode }
             : null,

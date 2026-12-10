@@ -37,8 +37,8 @@ function taskDefinition(key: string): EvaluationTaskDefinition {
     expectedOutcomes: [
       {
         id: "sandbox-hello-world",
+        kind: "agent_run",
         description: "The sandbox runs the placeholder hello-world command.",
-        evidenceKind: "agent_run",
       },
     ],
     fixturePaths: [],

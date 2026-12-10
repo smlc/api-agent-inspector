@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRO-71 · Structured expected-outcome and recorded-interaction contracts in shared</title>
+<style>
+  :root {
+    --bg: #faf8f4;
+    --panel: #ffffff;
+    --ink: #1d1b18;
+    --muted: #6b655c;
+    --line: #e4dfd6;
+    --accent: #2f6f5e;
+    --accent-soft: #e3f0eb;
+    --warn: #b7791f;
+    --warn-soft: #fbf1de;
+    --bad: #b03a2e;
+    --bad-soft: #f8e4e1;
+    --ok: #2f6f5e;
+    --ok-soft: #e3f0eb;
+    --info: #2c5282;
+    --info-soft: #e4edf8;
+    --code-bg: #f3efe7;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
+  nav.toc {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    padding: 28px 20px; border-right: 1px solid var(--line); background: var(--panel);
+  }
+  nav.toc .brand { font-weight: 700; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  nav.toc .title { font-size: 14px; font-weight: 600; margin-bottom: 18px; }
+  nav.toc a {
+    display: block; padding: 6px 10px; border-radius: 6px; color: var(--muted);
+    text-decoration: none; font-size: 13.5px;
+  }
+  nav.toc a:hover { background: var(--accent-soft); color: var(--ink); }
+  nav.toc .sub { padding-left: 22px; font-size: 12.5px; }
+  main { padding: 40px clamp(20px, 4vw, 56px) 96px; max-width: 1120px; }
+
+  header.hero { border-bottom: 1px solid var(--line); padding-bottom: 28px; margin-bottom: 28px; }
+  .eyebrow { color: var(--accent); font-weight: 600; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+  h1 { font-size: 32px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -.01em; }
+  h2 { font-size: 22px; margin: 56px 0 14px; padding-top: 8px; border-top: 1px solid var(--line); scroll-margin-top: 20px; }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 17px; margin: 28px 0 10px; scroll-margin-top: 20px; }
+  p { margin: 10px 0; }
+  .lede { font-size: 17px; color: #3b3832; }
+  code, kbd {
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--code-bg); padding: 1px 6px; border-radius: 5px;
+  }
+  pre {
+    background: #26231f; color: #f2eee6; padding: 16px 18px; border-radius: var(--radius);
+    overflow-x: auto; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  pre code { background: none; padding: 0; color: inherit; }
+  .pre-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 14px 0 4px; }
+
+  .meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .meta span {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+    padding: 4px 12px; font-size: 13px; color: var(--muted);
+  }
+  .meta b { color: var(--ink); font-weight: 600; }
+
+  .callout {
+    border-left: 4px solid var(--accent); background: var(--accent-soft);
+    padding: 14px 18px; border-radius: 0 var(--radius) var(--radius) 0; margin: 18px 0;
+  }
+  .callout.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .callout.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .callout.info { border-color: var(--info); background: var(--info-soft); }
+  .callout strong:first-child { display: block; margin-bottom: 4px; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 16px 0; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px;
+  }
+  .card h4 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 4px 0; font-size: 14px; color: #3b3832; }
+  .card .k { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; margin-top: 10px; }
+
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; background: var(--panel); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; vertical-align: top; border-bottom: 1px solid var(--line); }
+  th { background: #f4f1eb; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+
+  .tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .tag.break { background: var(--bad-soft); color: var(--bad); }
+  .tag.add { background: var(--info-soft); color: var(--info); }
+  .tag.met { background: var(--ok-soft); color: var(--ok); }
+  .tag.na { background: #eee; color: var(--muted); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+
+  .pipeline { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 18px 0; }
+  .stage {
+    flex: 1 1 150px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 12px 14px; font-size: 13.5px;
+  }
+  .stage b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .stage.here { border: 2px solid var(--accent); background: var(--accent-soft); }
+  .stage.gate { border: 2px solid var(--bad); background: var(--bad-soft); }
+  .stage.gate b { color: var(--bad); }
+  .arrow { align-self: center; color: var(--muted); font-size: 18px; }
+
+  .decision { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin: 12px 0; }
+  .decision .head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+  .decision .id { font-weight: 700; color: var(--warn); font-size: 13px; }
+  .decision .rec { margin-top: 8px; padding: 10px 12px; background: var(--accent-soft); border-radius: 8px; font-size: 14px; }
+  .decision .opts { font-size: 14px; color: #3b3832; }
+  .decision p { margin: 6px 0; }
+
+  .filelist { font-size: 13.5px; }
+  .filelist td:first-child { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; white-space: nowrap; }
+
+  ul.checks { list-style: none; padding: 0; margin: 10px 0; }
+  ul.checks li { padding: 4px 0 4px 26px; position: relative; }
+  ul.checks li::before { content: "☐"; position: absolute; left: 0; color: var(--muted); }
+
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin: 12px 0; padding: 0 16px; }
+  details summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
+  details[open] summary { border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+
+  footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
+  }
+  @media print {
+    nav.toc { display: none; }
+    .layout { grid-template-columns: 1fr; }
+    details { border: none; }
+    details[open] summary { display: none; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc" aria-label="Contents">
+  <div class="brand">PRO-71 · Change report</div>
+  <div class="title">Structured outcomes &amp; recorded interactions in shared</div>
+  <a href="#summary">Summary</a>
+  <a href="#why">1. Why this exists</a>
+  <a href="#before">2. The contracts today</a>
+  <a href="#after">3. The contracts after PRO-71</a>
+  <a href="#pattern">4. The shared contract pattern</a>
+  <a href="#impact">5. Impact map — every touched file</a>
+  <a href="#data">6. Data &amp; persistence impact</a>
+  <a href="#security">7. Security &amp; redaction impact</a>
+  <a href="#downstream">8. What PRO-71 does not do</a>
+  <a href="#validation">9. Proposed validation rules</a>
+  <a href="#tests">10. Test plan</a>
+  <a href="#decisions">11. Open decisions</a>
+  <a href="#build">12. Build checklist</a>
+  <a href="#verify">13. Verification</a>
+</nav>
+
+<main>
+
+<header class="hero">
+  <div class="eyebrow">PRO-71 · Change &amp; impact report</div>
+  <h1>Structured expected-outcome and recorded-interaction contracts in shared</h1>
+  <p class="lede">PRO-71 replaces a prose expectation (<code>{id, description, evidenceKind}</code>) with a
+  machine-readable discriminated union the grader can assert against, and widens
+  <code>ObservedApiInteraction</code> so the egress gateway (PRO-72) has a shape to record into.
+  It is step 1 of the PRO-70 “real grading” epic and blocks both the recorder and the generic grader.</p>
+  <div class="meta">
+    <span><b>Issue</b> PRO-71 (parent PRO-70)</span>
+    <span><b>Blocks</b> PRO-72 egress recording · PRO-74 generic grader</span>
+    <span><b>Package</b> <code>packages/shared</code> (+ consumers)</span>
+    <span><b>DB schema</b> unchanged</span>
+    <span><b>Control plane</b> <code>apps/api</code> untouched</span>
+  </div>
+</header>
+
+<!-- ============ SUMMARY ============ -->
+<section id="summary">
+<h2>Summary</h2>
+<p>Today grading cannot verify that an agent actually succeeded against the target API. The production
+grader passes iff the agent process exits 0, and production <code>observedEvidence.apiInteractions</code>
+is hard-coded to <code>[]</code>. PRO-71 fixes the <em>vocabulary</em> both halves of real grading need:</p>
+
+<div class="cards">
+  <div class="card">
+    <h4>Expected side — what should happen</h4>
+    <p><code>TaskExpectedOutcome</code> becomes a union of three kinds: <code>api_interaction</code>
+    (method, path, expected status, optional body markers), <code>file</code> (workspace-relative
+    path, optional <code>contains</code>), and <code>agent_run</code> (precondition: exit 0).</p>
+    <p class="k">File · packages/shared/src/task/evaluation_task_definition.ts</p>
+  </div>
+  <div class="card">
+    <h4>Observed side — what actually happened</h4>
+    <p><code>ObservedApiInteraction</code> keeps <code>method / path / statusCode</code> and gains
+    optional <code>host</code>, <code>requestBody</code> / <code>responseBody</code> snippets, and
+    <code>durationMs</code>. Shape only — caps and redaction are the recorder’s job (PRO-72).</p>
+    <p class="k">File · packages/shared/src/evidence/evaluation_observed_evidence.ts</p>
+  </div>
+  <div class="card">
+    <h4>Contract discipline</h4>
+    <p>Every changed contract keeps the shared pattern: <code>validate*</code> returns field-level
+    issues, <code>is*</code> is the boolean guard, <code>normalize*</code> trims/uppercases/stably
+    orders, <code>serialize*</code> is <code>JSON.stringify(normalize(·))</code>. Round-trip must be
+    deterministic: normalize → serialize → parse = equal.</p>
+    <p class="k">Pattern · AGENTS.md “Shared contracts”</p>
+  </div>
+</div>
+
+<div class="callout warn">
+  <strong>One breaking change, deliberately accepted</strong>
+  The loose <code>evidenceKind: string</code> shape dies. There is <em>no</em> backwards-compatibility
+  branch (per the issue’s agent notes). The blast radius is contained: task definitions are <em>not</em>
+  persisted anywhere (see §6), so the break is a mechanical, compiler-enforced sweep of 9 files —
+  TypeScript finds every site. The observed-evidence extension, by contrast, is purely additive.
+</div>
+
+<div class="pipeline" aria-label="Where PRO-71 sits in the grading flow">
+  <div class="stage here"><b>PRO-71 · this issue</b>Contracts in <code>packages/shared</code>: expected-outcome union + wider observed interaction</div>
+  <div class="arrow">→</div>
+  <div class="stage"><b>PRO-72 · recorder</b>Egress gateway records target-API traffic into the new observed shape</div>
+  <div class="arrow">→</div>
+  <div class="stage"><b>PRO-73 · assembly</b>Orchestrator builds truthful evidence (today: <code>apiInteractions: []</code>)</div>
+  <div class="arrow">→</div>
+  <div class="stage"><b>PRO-74 · generic grader</b>Interprets each expected outcome against recorded evidence</div>
+  <div class="arrow">→</div>
+  <div class="stage"><b>PRO-75 · first vertical</b>Fixture API + real <code>core.create-resource</code> task</div>
+</div>
+</section>
+
+<!-- ============ WHY ============ -->
+<section id="why">
+<h2><span class="num">1</span>Why this exists</h2>
+<p>From the parent epic PRO-70 (“Real grading: structured outcomes, egress-recorded evidence, generic
+grader, real tasks”), verified against current code:</p>
+<table>
+  <tr><th style="width:38%">Today</th><th>Consequence</th></tr>
+  <tr>
+    <td><code>BuiltinHelloWorldGrader</code> passes iff <code>agentResult.status === "completed" &amp;&amp; exitCode === 0</code> (<code>apps/worker/src/catalog/builtin_hello_world_grader.ts:10-12</code>)</td>
+    <td>Nothing verifies the agent called the API correctly — or at all. “Did it exit 0” is the whole grade.</td>
+  </tr>
+  <tr>
+    <td>All 4 builtin tasks share one placeholder definition with a single prose outcome (<code>builtin_task_catalog.ts:37-43</code>)</td>
+    <td>Task authors cannot express “POST /v1/resources must return 201 with this marker in the body”.</td>
+  </tr>
+  <tr>
+    <td><code>buildObservedEvidence</code> fabricates evidence: <code>apiInteractions: []</code>, <code>dependencies: []</code>, commands synthesized from the exit code (<code>orchestrator.ts:833-866</code>)</td>
+    <td>Even if expectations were structured, there is no recorded traffic to assert against.</td>
+  </tr>
+  <tr>
+    <td><code>evidenceKind</code> is a free-form string, already drifting: shared fixtures say <code>"api_response"</code>, worker fixtures say <code>"api_interaction"</code>, catalog says <code>"agent_run"</code></td>
+    <td>The same concept has three spellings; a grader cannot switch on it reliably.</td>
+  </tr>
+</table>
+<p>PRO-71 is the foundation slice: it changes no runtime behavior (no recording, no grading logic),
+but it pins the two shapes that PRO-72 (recorder), PRO-73 (orchestrator assembly) and PRO-74 (generic
+grader) will all be written against. Getting the field names and validation rules right here is what
+makes the three downstream issues mechanical.</p>
+</section>
+
+<!-- ============ BEFORE ============ -->
+<section id="before">
+<h2><span class="num">2</span>The contracts today</h2>
+
+<h3>2.1 <code>TaskExpectedOutcome</code> — prose only</h3>
+<p><code>packages/shared/src/task/evaluation_task_definition.ts:8-12</code>:</p>
+<pre><code>export interface TaskExpectedOutcome {
+  id: string;
+  description: string;
+  evidenceKind: string;   // free-form: "api_response" | "api_interaction" | "agent_run" | anything
+}</code></pre>
+<p>Validation (lines 105-131) checks only that <code>id</code>, <code>description</code> and
+<code>evidenceKind</code> are non-empty strings. Normalization (lines 176-180) trims the three fields
+and emits exactly those three keys. A grader reading this learns <em>that</em> something should happen,
+never <em>what</em>.</p>
+
+<h3>2.2 <code>ObservedApiInteraction</code> — three fields, never populated</h3>
+<p><code>packages/shared/src/evidence/evaluation_observed_evidence.ts:32-36</code>:</p>
+<pre><code>export interface ObservedApiInteraction {
+  method: string;
+  path: string;
+  statusCode: number;
+}</code></pre>
+<p>Validation (lines 180-199) requires non-empty <code>method</code>/<code>path</code> and a finite
+<code>statusCode</code>. Normalization (lines 283-287) uppercases the method — the one normalization
+the issue explicitly says to keep. In production the array is always empty
+(<code>orchestrator.ts:862</code>); only test fixtures populate it.</p>
+
+<h3>2.3 The wider contract around them (unchanged)</h3>
+<p><code>EvaluationTaskDefinition</code> also carries <code>target</code>, <code>instructionsTemplate</code>
+(secret-placeholder scan, line 29), <code>setupCommands</code>, <code>testCommands</code>,
+<code>fixturePaths</code> (already validated as relative, non-traversing paths by
+<code>validateRelativeTaskPath</code>, lines 56-68 — PRO-71 reuses this for the <code>file</code> kind)
+and <code>graderIds</code>. <code>EvaluationObservedEvidence</code> also carries repository, runtime,
+dependencies, commands, sdkUsage and artifacts — none of these change.</p>
+</section>
+
+<!-- ============ AFTER ============ -->
+<section id="after">
+<h2><span class="num">3</span>The contracts after PRO-71</h2>
+<p>The shapes below are the issue’s scope with the concrete field proposals this report recommends.
+Field-name choices marked <span class="tag warn">decision</span> still need your sign-off (§11).</p>
+
+<h3>3.1 <code>TaskExpectedOutcome</code> — discriminated union by <code>kind</code></h3>
+<pre><code>export type TaskExpectedOutcome =
+  | ApiInteractionExpectedOutcome
+  | FileExpectedOutcome
+  | AgentRunExpectedOutcome;
+
+interface ApiInteractionExpectedOutcome {
+  id: string;
+  kind: "api_interaction";
+  description: string;
+  method: string;               // normalized to uppercase, like observed evidence
+  path: string;                 // e.g. "/v1/resources"
+  expectedStatusCode: number;   // DECISION D2: name + range
+  requestBodyContains?: string; // DECISION D3: marker assertions
+  responseBodyContains?: string;
+}
+
+interface FileExpectedOutcome {
+  id: string;
+  kind: "file";
+  description: string;
+  path: string;        // workspace-relative; absolute / ".." rejected (reuses validateRelativeTaskPath)
+  contains?: string;   // optional substring assertion (SDK usage, required files)
+}
+
+interface AgentRunExpectedOutcome {
+  id: string;
+  kind: "agent_run";
+  description: string;
+  // DECISION D4: fieldless (kind encodes exit 0) vs explicit expectedExitCode: 0
+}</code></pre>
+<p>Every variant keeps <code>id</code> + <code>description</code> (the issue requires it, and the
+generic grader in PRO-74 emits one <code>GraderEvidence</code> per outcome using both). The old
+<code>evidenceKind</code> field disappears; its values become the <code>kind</code> literals —
+note the five existing <code>"api_interaction"</code> fixtures and the catalog’s <code>"agent_run"</code>
+already use exactly these spellings. The one outlier, <code>"api_response"</code> in
+<code>valid_contracts.ts:66</code>, is rewritten to a full <code>api_interaction</code> outcome.</p>
+
+<h3>3.2 <code>ObservedApiInteraction</code> — additive extension</h3>
+<pre><code>export interface ObservedApiInteraction {
+  method: string;        // unchanged; still uppercased on normalize
+  path: string;          // unchanged
+  statusCode: number;    // unchanged
+  host?: string;         // NEW — which target-API host was called
+  requestBody?: string;  // NEW — capped snippet (recorder enforces cap + redaction)
+  responseBody?: string; // NEW — capped snippet
+  durationMs?: number;   // NEW — request duration (non-negative, like commands)
+}</code></pre>
+<p>All four additions are <strong>optional</strong>. Existing fixtures, the orchestrator’s
+<code>apiInteractions: []</code>, and every persisted attempt row stay valid untouched. The contract
+validates <em>shape only</em>: if a body is present it must be a string; neither length caps nor
+secret redaction live here (PRO-72’s recorder owns both, per the issue).</p>
+
+<h3>3.3 What a migrated fixture looks like</h3>
+<p>Before (<code>valid_contracts.ts:62-68</code>) → after:</p>
+<pre><code>// before
+expectedOutcomes: [
+  { id: "resource-created", description: "The API creates the requested resource.", evidenceKind: "api_response" },
+]
+
+// after
+expectedOutcomes: [
+  {
+    id: "resource-created",
+    kind: "api_interaction",
+    description: "The API creates the requested resource.",
+    method: "POST",
+    path: "/v1/resources",
+    expectedStatusCode: 201,
+  },
+]</code></pre>
+</section>
+
+<!-- ============ PATTERN ============ -->
+<section id="pattern">
+<h2><span class="num">4</span>The shared contract pattern PRO-71 must follow</h2>
+<p>Per AGENTS.md (“Shared contracts”), every contract ships four functions. PRO-71 touches two
+contracts that already have all four — so the work is extending each, not inventing new surface:</p>
+<table>
+  <tr><th>Function</th><th>Task definition today</th><th>Observed evidence today</th><th>PRO-71 change</th></tr>
+  <tr><td><code>validate*</code> → issues[]</td><td><code>validateEvaluationTaskDefinition</code> (:70)</td><td><code>validateEvaluationObservedEvidence</code> (:99)</td><td>Per-kind rules (§9); optional-field checks</td></tr>
+  <tr><td><code>is*</code> guard</td><td><code>isEvaluationTaskDefinition</code> (:152)</td><td><code>isEvaluationObservedEvidence</code> (:244)</td><td>None — delegates to validate</td></tr>
+  <tr><td><code>normalize*</code></td><td><code>normalizeEvaluationTaskDefinition</code> (:158)</td><td><code>normalizeEvaluationObservedEvidence</code> (:283-287 interaction map)</td><td>Rebuild per kind; uppercase method; conditional-spread optionals</td></tr>
+  <tr><td><code>serialize*</code></td><td><code>serializeEvaluationTaskDefinition</code> (:186)</td><td><code>serializeEvaluationObservedEvidence</code> (:300)</td><td>None — <code>JSON.stringify(normalize(·))</code></td></tr>
+</table>
+
+<div class="callout info">
+  <strong>Determinism is the sharp edge here</strong>
+  <code>serialize*</code> is <code>JSON.stringify</code> of the normalized object, and JSON key order
+  follows object-literal insertion order. The current normalize maps outcomes to a fixed
+  <code>{id, description, evidenceKind}</code> literal. After PRO-71 each kind must be <em>rebuilt
+  field-by-field in a canonical order</em> — never spread from the input — and optional fields must be
+  included only when present. The codebase already has this exact idiom:
+  <code>artifactDiagnostics</code> in observed-evidence normalize (:289-296) and <code>agentProfiles</code>
+  in the configuration snapshot. Round-trip test: <code>parse(serialize(x))</code> deep-equals
+  <code>normalize(x)</code>, and <code>serialize(x) === JSON.stringify(normalize(x))</code> (already
+  asserted in both test files).
+</div>
+
+<p>Validation style to preserve: unknown/invalid input <em>accumulates</em> <code>{field, message}</code>
+issues with dotted/bracketed paths (<code>expectedOutcomes[2].path</code>) instead of throwing;
+<code>normalize*</code> is the only function that throws (<code>TypeError</code> listing all issues).
+Validators ignore unknown extra fields and normalize drops them — that stays true; an
+<code>api_interaction</code> outcome carrying a stray <code>contains</code> field normalizes it away
+rather than failing.</p>
+</section>
+
+<!-- ============ IMPACT ============ -->
+<section id="impact">
+<h2><span class="num">5</span>Impact map — every touched file</h2>
+<p>Derived from a full-repo search for <code>evidenceKind</code> / <code>TaskExpectedOutcome</code> /
+<code>ObservedApiInteraction</code> (graphify query first, then grep; <code>graphify-out/</code> excluded).
+Exactly <strong>10 source files</strong> mention <code>evidenceKind</code>: the contract plus 9 consumers.
+Every consumer literal is typed <code>EvaluationTaskDefinition</code>, so removing the field is a
+compile error everywhere it matters — the sweep cannot be silently missed.</p>
+
+<h3>5.1 Breaking — must change in the same commit</h3>
+<table class="filelist">
+  <tr><th style="width:34%">File</th><th style="width:14%">Change</th><th>Detail</th></tr>
+  <tr>
+    <td>packages/shared/src/task/evaluation_task_definition.ts</td><td><span class="tag break">rewrite</span></td>
+    <td>The contract itself: union types (:8-12), per-kind validation (:105-131), per-kind normalize (:176-180).</td>
+  </tr>
+  <tr>
+    <td>packages/shared/src/task/evaluation_task_definition.test.ts</td><td><span class="tag break">extend</span></td>
+    <td>New per-kind valid/invalid fixtures + round-trip per kind (§10). Imports <code>validTaskDefinition</code>.</td>
+  </tr>
+  <tr>
+    <td>packages/shared/src/fixtures/valid_contracts.ts:62-68</td><td><span class="tag break">rewrite</span></td>
+    <td><code>evidenceKind: "api_response"</code> → full <code>api_interaction</code> outcome (method/path/status). Shared by shared tests.</td>
+  </tr>
+  <tr>
+    <td>apps/worker/src/catalog/builtin_task_catalog.ts:37-43</td><td><span class="tag break">rewrite</span></td>
+    <td><strong>Production code.</strong> All 4 builtin tasks currently emit one <code>agent_run</code> outcome → becomes <code>{kind: "agent_run"}</code>.</td>
+  </tr>
+  <tr>
+    <td>apps/worker/src/testing/hello_world_fixtures.ts:43-49</td><td><span class="tag break">rewrite</span></td>
+    <td>Hello-world fixture task → <code>agent_run</code> variant.</td>
+  </tr>
+  <tr>
+    <td>packages/graders/src/index.test.ts:50-56, :132</td><td><span class="tag break">rewrite</span></td>
+    <td>Typed fixture + the fixture grader reads <code>outcome.evidenceKind</code> → <code>outcome.kind</code> (used as <code>GraderEvidence.kind</code>).</td>
+  </tr>
+  <tr>
+    <td>apps/worker/src/static_evaluation_fixture.integration.test.ts:62-68, :167</td><td><span class="tag break">rewrite</span></td>
+    <td>Typed fixture + reads <code>expectedOutcome.evidenceKind</code>. Test grader already hard-codes <code>POST /v1/resources → 201</code> — the natural place to start asserting the structured fields.</td>
+  </tr>
+  <tr>
+    <td>apps/worker/src/credentialed_evaluation_fixture.integration.test.ts:72-78, :203</td><td><span class="tag break">rewrite</span></td>
+    <td>Same pattern as above.</td>
+  </tr>
+  <tr>
+    <td>apps/worker/src/run/specification.test.ts:94-96</td><td><span class="tag break">rewrite</span></td>
+    <td>Inline typed task definition.</td>
+  </tr>
+  <tr>
+    <td>apps/worker/src/run/orchestrator.test.ts:136-142</td><td><span class="tag break">rewrite</span></td>
+    <td>Inline typed task definition.</td>
+  </tr>
+  <tr>
+    <td>apps/worker/src/run/evidence_redaction.test.ts:126-132</td><td><span class="tag break">rewrite</span></td>
+    <td>Inline typed task definition.</td>
+  </tr>
+</table>
+
+<h3>5.2 Additive — extended, nothing breaks</h3>
+<table class="filelist">
+  <tr><th style="width:34%">File</th><th style="width:14%">Change</th><th>Detail</th></tr>
+  <tr>
+    <td>packages/shared/src/evidence/evaluation_observed_evidence.ts</td><td><span class="tag add">extend</span></td>
+    <td>Interface (:32-36), validation (:180-199), normalize (:283-287). Reuses existing <code>validateObservedDuration</code> (:88-97) for <code>durationMs</code>.</td>
+  </tr>
+  <tr>
+    <td>packages/shared/src/evidence/evaluation_observed_evidence.test.ts</td><td><span class="tag add">extend</span></td>
+    <td>New-field valid/invalid cases + absence-preservation on normalize (§10).</td>
+  </tr>
+  <tr>
+    <td>packages/shared/src/fixtures/valid_contracts.ts:41</td><td><span class="tag add">extend</span></td>
+    <td><code>validObservedEvidence.apiInteractions</code> gains the new optional fields so every shared consumer exercises them. (<code>method: "post"</code> lowercase stays — normalize uppercases.)</td>
+  </tr>
+  <tr>
+    <td>packages/shared/src/fixtures/immutable_pins.ts:162</td><td><span class="tag met">no change</span></td>
+    <td><code>observedOnlyFixture</code> interaction stays valid as-is (optionals absent).</td>
+  </tr>
+  <tr>
+    <td>packages/shared/src/status/evaluation_status.ts:228-317</td><td><span class="tag met">no change</span></td>
+    <td><code>validate/is/normalizeEvaluationRunAttemptResult</code> delegate to the observed-evidence functions — new fields are picked up automatically.</td>
+  </tr>
+  <tr>
+    <td>packages/graders/src/index.ts:119-133, :150, :170</td><td><span class="tag met">no change</span></td>
+    <td><code>mapResolvedInputsToGraderInput</code> validates + normalizes both contracts. Inherits new rules for free; only its test fixture changes (§5.1).</td>
+  </tr>
+  <tr>
+    <td>apps/worker/src/run/orchestrator.ts:862</td><td><span class="tag met">no change</span></td>
+    <td><code>buildObservedEvidence</code> still fabricates <code>apiInteractions: []</code> — filling it truthfully is PRO-73, not PRO-71.</td>
+  </tr>
+</table>
+
+<h3>5.3 Verified unaffected</h3>
+<table class="filelist">
+  <tr><th style="width:34%">Area</th><th style="width:14%">Verdict</th><th>Evidence</th></tr>
+  <tr><td>apps/api (control plane)</td><td><span class="tag na">untouched</span></td><td>Zero references to <code>EvaluationTaskDefinition</code> / <code>TaskExpectedOutcome</code> anywhere in <code>apps/api</code>.</td></tr>
+  <tr><td>Database schema &amp; migrations</td><td><span class="tag na">untouched</span></td><td>See §6 — neither contract is persisted in columnar form.</td></tr>
+  <tr><td>Dispatch worker &amp; queue contract</td><td><span class="tag na">untouched</span></td><td>Queue messages carry public IDs + <code>runInternalId</code>/<code>tenantId</code> only; no task definitions cross that boundary.</td></tr>
+  <tr><td>Configuration snapshot</td><td><span class="tag na">untouched</span></td><td><code>EvaluationTaskSnapshot</code> is <code>{key, definition pin, grader}</code> (<code>configuration_snapshot.ts:51-55</code>) — no outcomes inside.</td></tr>
+  <tr><td>Sandbox egress gateway</td><td><span class="tag na">untouched</span></td><td>Recording there is PRO-72; PRO-71 only defines the target shape.</td></tr>
+  <tr><td>UI / Inertia pages</td><td><span class="tag na">untouched</span></td><td>No screen renders expected outcomes or interactions today.</td></tr>
+</table>
+</section>
+
+<!-- ============ DATA ============ -->
+<section id="data">
+<h2><span class="num">6</span>Data &amp; persistence impact</h2>
+<p>The key question for a breaking contract change: <em>is the old shape stored anywhere?</em> Answer:
+<strong>no — for task definitions; yes-but-additively for observed evidence.</strong></p>
+
+<div class="cards">
+  <div class="card">
+    <h4>Task definitions are never persisted</h4>
+    <p>The Neon configuration snapshot stores only pins per task (<code>key</code>, definition pin,
+    grader pin). Full <code>EvaluationTaskDefinition</code> objects live in worker code (builtin
+    catalog, test fixtures) and are validated at run time by
+    <code>mapResolvedInputsToGraderInput</code>. There are no stored serialized definitions to migrate,
+    and no reader that must understand the old shape after deploy — worker and shared ship together.</p>
+    <p class="k">configuration_snapshot.ts:51-55 · graders/src/index.ts:119-125</p>
+  </div>
+  <div class="card">
+    <h4>Observed evidence is persisted as JSON</h4>
+    <p><code>completeAttempt</code> writes <code>JSON.stringify(result)</code> (the whole attempt
+    result, including <code>observedEvidence</code>) to Neon (<code>postgres_evaluation_run_repository.ts:572</code>).
+    Because the new interaction fields are optional, historical rows parse and validate unchanged;
+    new fields simply appear once PRO-72 records them. No migration, no backfill.</p>
+    <p class="k">postgres_evaluation_run_repository.ts:433, :572</p>
+  </div>
+</div>
+
+<table>
+  <tr><th></th><th><code>TaskExpectedOutcome</code></th><th><code>ObservedApiInteraction</code></th></tr>
+  <tr><td><strong>Change type</strong></td><td>Breaking (field removed, union introduced)</td><td>Additive (4 optional fields)</td></tr>
+  <tr><td><strong>Stored anywhere?</strong></td><td>No — code + fixtures only</td><td>Yes — attempt-result JSON in Neon</td></tr>
+  <tr><td><strong>Old data after deploy</strong></td><td>n/a — nothing stored</td><td>Still validates (optionals absent)</td></tr>
+  <tr><td><strong>Rollback safety</strong></td><td>Revert worker+shared together; catalog is code</td><td>Old code ignores unknown JSON fields? — <em>no:</em> old normalize/rebuild would drop them on read-back, but nothing reads interactions back yet</td></tr>
+  <tr><td><strong>Migration</strong></td><td colspan="2">None required for either contract</td></tr>
+</table>
+
+<div class="callout warn">
+  <strong>Size implication to note for PRO-72</strong>
+  Body snippets ride inside the attempt-result JSON. The contract imposes no length cap (by design —
+  shape only), so the recorder’s byte caps (PRO-72 acceptance criteria) are the only thing bounding
+  stored row size. That dependency is intentional but worth stating on the record here.
+</div>
+</section>
+
+<!-- ============ SECURITY ============ -->
+<section id="security">
+<h2><span class="num">7</span>Security &amp; redaction impact</h2>
+<p>The issue is explicit: <em>“Text bounds/redaction are enforced by the recorder; the contract
+validates shape only.”</em> PRO-71 therefore adds no caps and no redaction logic to
+<code>packages/shared</code>. But two existing mechanisms interact with the new fields, and one of
+them has a real gap:</p>
+
+<h3>7.1 <code>AttemptRedactor</code> — explicit field list, spread leak</h3>
+<p>Every persisted attempt passes through <code>AttemptRedactor.result()</code>
+(<code>apps/worker/src/run/attempt_redactor.ts:54-74</code>), which per AGENTS.md lists each field
+explicitly — generic walks over evidence are forbidden because identifiers and digests must stay exact.
+For interactions it currently does (<code>:99-102</code>):</p>
+<pre><code>apiInteractions: evidence.apiInteractions.map((interaction) =&gt; ({
+  ...interaction,
+  path: this.text(freeText(interaction.path)),
+}))</code></pre>
+<p>The spread means <code>host</code>, <code>requestBody</code> and <code>responseBody</code> would flow
+into Neon <strong>unredacted</strong> if PRO-72 populates them and nothing changes here. Bodies are free
+text (they can contain echoed credentials the agent sent), so under the repo’s redaction rules they
+belong behind <code>this.text(freeText(·))</code>. <code>host</code> is an identifier, like
+<code>method</code> — left exact. This is <strong>Decision D5</strong> (§11): the report recommends
+including the two-line redactor change + test in PRO-71 as defense-in-depth, even though the recorder
+(PRO-72) is the primary enforcement point.</p>
+
+<h3>7.2 What the contract itself must still refuse</h3>
+<ul>
+  <li><strong>Path traversal in <code>file</code> outcomes</strong> — absolute paths and <code>..</code>
+  segments fail validation (acceptance criterion). Reuses <code>validateRelativeTaskPath</code>, the
+  same rule already applied to <code>fixturePaths</code>.</li>
+  <li><strong>Secret placeholders</strong> — the existing <code>{{api_key}}</code>-style scan on
+  <code>instructionsTemplate</code> is unchanged; the new outcome fields are authored by the platform,
+  not customers, and body markers are expectations, not secrets. No new scan needed (note it, don’t scope-creep).</li>
+  <li><strong>No credential-shaped fields</strong> — nothing in either extended contract carries headers,
+  tokens or connection data; <code>host</code> is a hostname, not a URL with userinfo. The gateway-attached
+  credential header values must never be recorded — that invariant is PRO-72’s to enforce and test.</li>
+</ul>
+</section>
+
+<!-- ============ DOWNSTREAM ============ -->
+<section id="downstream">
+<h2><span class="num">8</span>What PRO-71 does <em>not</em> do</h2>
+<table>
+  <tr><th style="width:30%">Explicitly out of scope</th><th>Where it lands</th></tr>
+  <tr><td>Recording traffic at <code>SandboxEgressGateway</code> (sink choice, caps, clone-before-read)</td><td>PRO-72 — blocked by PRO-71</td></tr>
+  <tr><td>Truthful evidence assembly (<code>buildObservedEvidence</code> still returns <code>apiInteractions: []</code>)</td><td>PRO-73 — blocked by PRO-72</td></tr>
+  <tr><td>Interpreting outcomes → pass/partial/fail + failure taxonomy</td><td>PRO-74 — blocked by PRO-71. Its notes already plan to reuse <code>classifyAgentRunFailure</code> (<code>packages/graders/src/index.ts:95-99</code>) for the <code>agent_run</code> kind, and to emit one <code>GraderEvidence</code> per outcome — <code>kind</code> maps straight onto <code>GraderEvidence.kind</code>.</td></tr>
+  <tr><td>Real task definitions for the 4 builtin keys / fixture materialization</td><td>PRO-75+ — blocked by PRO-72 and PRO-74</td></tr>
+  <tr><td>Retiring <code>BuiltinHelloWorldGrader</code></td><td>PRO-75 epic step 7 — the hello-world grader ignores outcomes entirely, so it keeps working unchanged through PRO-71.</td></tr>
+  <tr><td>Text caps / truncation markers on bodies</td><td>PRO-72 recorder (contract = shape only)</td></tr>
+</table>
+<p>Net runtime effect of PRO-71 at merge: <strong>none</strong>. Same catalog outcomes (one
+<code>agent_run</code> per builtin task), same empty observed interactions, same hello-world grading.
+The change is vocabulary + validation, proven by tests. That is exactly what a foundation slice
+should look like — and it makes the downstream issues’ diffs reviewable.</p>
+</section>
+
+<!-- ============ VALIDATION ============ -->
+<section id="validation">
+<h2><span class="num">9</span>Proposed validation rules</h2>
+<p>Fieldful, accumulated issues; unknown <code>kind</code> reports once on <code>.kind</code> and skips
+kind-specific checks (no cascading noise), while <code>id</code>/<code>description</code> are always checked.</p>
+
+<table>
+  <tr><th style="width:26%">Field path</th><th style="width:30%">Rule</th><th>Reuse / precedent</th></tr>
+  <tr><td><code>expectedOutcomes</code></td><td>Non-empty array (unchanged)</td><td>Existing rule</td></tr>
+  <tr><td><code>…[i].id</code>, <code>…[i].description</code></td><td>Non-empty strings (unchanged)</td><td><code>validateTaskText</code></td></tr>
+  <tr><td><code>…[i].kind</code></td><td>Required; one of <code>api_interaction | file | agent_run</code></td><td>Enum-list precedent: <code>artifactDiagnosticReasons.includes(…)</code></td></tr>
+  <tr><td><code>api_interaction.method</code></td><td>Non-empty string</td><td><code>validateTaskText</code>; uppercased in normalize (mirrors observed)</td></tr>
+  <tr><td><code>api_interaction.path</code></td><td>Non-empty string</td><td><code>validateTaskText</code></td></tr>
+  <tr><td><code>api_interaction.expectedStatusCode</code></td><td>Finite number <span class="tag warn">D2</span> — recommend integer, 100–599</td><td>Stricter than observed <code>statusCode</code> (finite-only); expectations are platform-authored</td></tr>
+  <tr><td><code>api_interaction.requestBodyContains</code> / <code>responseBodyContains</code></td><td>If present: non-empty string <span class="tag warn">D3</span></td><td><code>validateTaskText</code> guarded by <code>!== undefined</code> (sdkUsage.version precedent)</td></tr>
+  <tr><td><code>file.path</code></td><td>Non-empty, relative, no leading <code>/</code>, no <code>..</code></td><td><code>validateRelativeTaskPath</code> — already used for <code>fixturePaths</code></td></tr>
+  <tr><td><code>file.contains</code></td><td>If present: non-empty string</td><td>As above</td></tr>
+  <tr><td><code>agent_run</code> (extra fields)</td><td>None required <span class="tag warn">D4</span></td><td>—</td></tr>
+  <tr><td><code>apiInteractions[i].host</code></td><td>If present: non-empty string; trimmed + lowercased in normalize <span class="tag warn">D6</span></td><td>Optional-field pattern</td></tr>
+  <tr><td><code>apiInteractions[i].requestBody / responseBody</code></td><td>If present: string <span class="tag warn">D7</span> (allow empty? trim?)</td><td>Type-check only — caps are PRO-72</td></tr>
+  <tr><td><code>apiInteractions[i].durationMs</code></td><td>If present: finite, non-negative</td><td><code>validateObservedDuration</code> — exists today</td></tr>
+</table>
+
+<details>
+  <summary>Worked invalid-input examples (acceptance criteria)</summary>
+  <table>
+    <tr><th>Input</th><th>Expected issue(s)</th></tr>
+    <tr><td><code>{id, description, evidenceKind: "api_interaction"}</code> (old shape)</td><td><code>expectedOutcomes[0].kind</code> — must be a supported kind (and the run fails <code>isEvaluationTaskDefinition</code>)</td></tr>
+    <tr><td><code>{kind: "file", path: "/etc/passwd"}</code></td><td><code>expectedOutcomes[0].path</code> — must be a relative path without parent traversal</td></tr>
+    <tr><td><code>{kind: "file", path: "../secrets.json"}</code></td><td>Same field/message</td></tr>
+    <tr><td><code>{kind: "api_interaction", method: "POST", path: "/v1/x"}</code> (no status)</td><td><code>expectedOutcomes[0].expectedStatusCode</code> — required-field issue</td></tr>
+    <tr><td><code>{kind: "unknown"}</code></td><td><code>expectedOutcomes[0].kind</code> — must be a supported kind; no cascading per-field issues</td></tr>
+    <tr><td><code>apiInteractions[0].durationMs: -5</code></td><td><code>apiInteractions[0].durationMs</code> — must not be negative</td></tr>
+  </table>
+</details>
+</section>
+
+<!-- ============ TESTS ============ -->
+<section id="tests">
+<h2><span class="num">10</span>Test plan</h2>
+<h3>10.1 <code>evaluation_task_definition.test.ts</code> (extend)</h3>
+<ul class="checks">
+  <li>Round-trip per kind: one fixture containing all three kinds (with and without optional fields) → <code>validate = []</code>, <code>is = true</code>, <code>JSON.parse(serialize(x))</code> deep-equals <code>normalize(x)</code>, <code>serialize(x) === JSON.stringify(normalize(x))</code></li>
+  <li>Method uppercasing: <code>method: "post"</code> normalizes to <code>"POST"</code>; key order stable regardless of input field order</li>
+  <li>Unknown kind → single <code>.kind</code> issue; missing <code>kind</code> → same; old <code>evidenceKind</code>-only shape invalid</li>
+  <li>Missing kind-required fields: <code>api_interaction</code> without <code>method</code>/<code>path</code>/<code>expectedStatusCode</code> → field-level issues; <code>file</code> without <code>path</code></li>
+  <li>Traversal: <code>file.path</code> of <code>"/abs/x.ts"</code>, <code>"../x.ts"</code>, <code>"a/../../x.ts"</code> all rejected with the relative-path message</li>
+  <li>Optional-field hygiene: absent optionals stay absent after normalize (no <code>undefined</code> keys — <code>toHaveProperty</code> negative assertion, mirroring the artifactDiagnostics test); present-but-empty <code>contains</code> rejected</li>
+  <li>Existing cases still pass: secret-placeholder scan, empty outcomes/graderIds, fixturePaths/graderIds sorting</li>
+</ul>
+
+<h3>10.2 <code>evaluation_observed_evidence.test.ts</code> (extend)</h3>
+<ul class="checks">
+  <li>Full interaction (host + bodies + durationMs) validates; normalize preserves values and uppercases method</li>
+  <li>Legacy 3-field interaction validates and normalizes to exactly 3 keys (absence preservation)</li>
+  <li>Invalid optionals: <code>host: ""</code>, <code>requestBody: 42</code>, <code>durationMs: -1</code> / <code>NaN</code> → field-level issues</li>
+  <li>Round-trip: <code>parse(serialize(x))</code> equals <code>normalize(x)</code> with optionals present and absent</li>
+  <li>Existing suites unaffected: artifactDiagnostics behavior, evidence ≠ target configuration</li>
+</ul>
+
+<h3>10.3 Consumer suites (update fixtures, expect green)</h3>
+<ul class="checks">
+  <li><code>packages/graders</code> — fixture + <code>outcome.kind</code> read; grader-input mapping still classifies invalid task/evidence correctly</li>
+  <li><code>apps/worker</code> — <code>orchestrator.test</code>, <code>specification.test</code>, <code>evidence_redaction.test</code>, static + credentialed fixture integration tests, builtin catalog test</li>
+  <li><span class="tag warn">D5</span> <code>attempt_redactor.test.ts</code> — if bodies are redacted in PRO-71: secret inside <code>requestBody</code>/<code>responseBody</code> → <code>[REDACTED]</code>; host untouched</li>
+</ul>
+</section>
+
+<!-- ============ DECISIONS ============ -->
+<section id="decisions">
+<h2><span class="num">11</span>Open decisions — need your call</h2>
+<p>None of these block writing the report; all of them block writing code cleanly. Recommendations are
+the report author’s; each is a one-line deviation from the ticket if you choose otherwise (per AGENTS.md,
+deviations get asked, not recorded as accepted).</p>
+
+<div class="decision">
+  <div class="head"><span class="id">D1</span><strong>Discriminant field name: <code>kind</code> vs keep <code>evidenceKind</code></strong></div>
+  <p class="opts">The ticket says “discriminated union by kind”. Renaming to <code>kind</code> aligns with
+  <code>GraderEvidence.kind</code> (<code>packages/graders/src/index.ts:32</code>) and with every test grader
+  that already copies the outcome’s kind string into evidence. Keeping <code>evidenceKind</code> as the
+  discriminant name would mean the union switches on a field whose name no longer matches the
+  <code>"file"</code> / <code>"agent_run"</code> values’ meaning.</p>
+  <div class="rec"><strong>Recommendation:</strong> rename to <code>kind</code>. Cost is zero extra — the
+  sweep is happening anyway, and both readers of the old field are in test graders that PRO-74 replaces.
+  <strong>Decided (2026-12-10):</strong> <code>kind</code>.</div>
+</div>
+
+<div class="decision">
+  <div class="head"><span class="id">D2</span><strong>Expected status field: name and strictness</strong></div>
+  <p class="opts"><code>expectedStatusCode</code> (self-describing on the expectation side; observed side
+  keeps <code>statusCode</code> as-is for back-compat) vs mirror-name <code>statusCode</code>. Strictness:
+  existing observed validation accepts any finite number; for a platform-authored expectation, integer
+  100–599 catches typos like <code>20</code> or <code>2010</code> at validation time.</p>
+  <div class="rec"><strong>Recommendation:</strong> <code>expectedStatusCode</code>, integer 100–599.</div>
+</div>
+
+<div class="decision">
+  <div class="head"><span class="id">D3</span><strong>Body assertions: <code>requestBodyContains</code> / <code>responseBodyContains</code> — string or string[]?</strong></div>
+  <p class="opts">The ticket’s example is a single <code>bodyContains</code> marker. One string per side
+  covers the fixture-API vertical (deterministic payloads, e.g. assert the created id/name round-trips).
+  An array generalizes but complicates PRO-74’s matching semantics (all-of? any-of?) and normalization.</p>
+  <div class="rec"><strong>Recommendation:</strong> single optional string per side, named
+  <code>requestBodyContains</code> / <code>responseBodyContains</code>. Widen later only when a task needs it.</div>
+</div>
+
+<div class="decision">
+  <div class="head"><span class="id">D4</span><strong><code>agent_run</code>: fieldless, or explicit <code>expectedExitCode: 0</code>?</strong></div>
+  <p class="opts">Fieldless: the kind <em>is</em> the expectation (“completed, exit 0”), mirroring how
+  <code>classifyAgentRunFailure</code> already encodes it. Explicit literal field: self-describing in
+  serialized JSON and in <code>GraderEvidence.expected</code>, at the cost of a field that can only ever
+  be <code>0</code> (or needs its own validation “must be 0”).</p>
+  <div class="rec"><strong>Recommendation:</strong> fieldless variant. PRO-74 maps it to
+  <code>{exitCode: 0}</code> expected evidence, exactly as the hello-world graders hard-code today.
+  <strong>Decided (2026-12-10):</strong> fieldless.</div>
+</div>
+
+<div class="decision">
+  <div class="head"><span class="id">D5</span><strong>Redact recorded bodies in <code>AttemptRedactor</code> within PRO-71?</strong></div>
+  <p class="opts">Ticket scope says redaction is enforced by the recorder (PRO-72). But the persisted
+  attempt passes through <code>AttemptRedactor</code>, whose interaction mapping spreads new fields
+  through unredacted (§7.1). Options: (a) redact <code>requestBody</code>/<code>responseBody</code> there
+  now (+2 lines, +1 test), or (b) explicitly defer and accept that between PRO-72/73 landing and a
+  redactor fix, bodies rely solely on recorder-side redaction.</p>
+  <div class="rec"><strong>Recommendation:</strong> (a). It honors the repo rule that
+  <code>AttemptRedactor.result()</code> lists each field explicitly, and it is the last line of defense
+  before Neon. <code>host</code> stays exact (identifier, not free text).
+  <strong>Decided (2026-12-10):</strong> option (a) — redact bodies in PRO-71.</div>
+</div>
+
+<div class="decision">
+  <div class="head"><span class="id">D6</span><strong>Observed <code>host</code> normalization</strong></div>
+  <p class="opts">Trim only, or trim + lowercase? Hostnames are case-insensitive; PRO-74 will compare
+  recorded host against the target API host. The egress provisionings already store lowercase hosts
+  (<code>orchestrator.ts:785</code> lowercases when matching).</p>
+  <div class="rec"><strong>Recommendation:</strong> trim + lowercase in normalize; validate non-empty when present.</div>
+</div>
+
+<div class="decision">
+  <div class="head"><span class="id">D7</span><strong>Observed body normalization: trim? allow empty string?</strong></div>
+  <p class="opts">Everything else in these contracts is trimmed. Bodies are content: a snippet’s leading
+  whitespace may be significant, and “empty body” (<code>""</code>) differs semantically from “not
+  recorded” (absent). But the recorder may also produce <code>""</code> for binary/failed reads, which
+  PRO-72 handles via diagnostics rather than text.</p>
+  <div class="rec"><strong>Recommendation:</strong> type-check only (must be a string if present), no trim,
+  empty string allowed. Recorder owns capping/truncation markers; the contract preserves bytes verbatim
+  so PRO-74’s <code>bodyContains</code> matching sees what the recorder recorded.</div>
+</div>
+</section>
+
+<!-- ============ BUILD ============ -->
+<section id="build">
+<h2><span class="num">12</span>Build checklist (implementation order)</h2>
+<ul class="checks">
+  <li><strong>Contract 1 — task definition:</strong> union types + per-kind validate in <code>evaluation_task_definition.ts</code>; per-kind normalize rebuild; keep <code>is*</code>/<code>serialize*</code> signatures</li>
+  <li><strong>Contract 2 — observed evidence:</strong> optional fields + validation + normalize in <code>evaluation_observed_evidence.ts</code> (reuse <code>validateObservedDuration</code>)</li>
+  <li><strong>Shared fixtures:</strong> rewrite <code>validTaskDefinition.expectedOutcomes</code>; extend <code>validObservedEvidence.apiInteractions[0]</code></li>
+  <li><strong>Shared tests:</strong> per-kind round-trips + invalid cases (§10.1, §10.2)</li>
+  <li><strong>Consumer sweep (compiler-guided):</strong> builtin catalog, hello-world fixtures, graders test, static + credentialed fixture tests, specification / orchestrator / evidence_redaction tests — <code>outcome.evidenceKind</code> reads become <code>outcome.kind</code></li>
+  <li><span class="tag warn">D5</span> <strong>Redactor:</strong> <code>attempt_redactor.ts</code> bodies → <code>this.text(freeText(·))</code> when present; extend <code>attempt_redactor.test.ts</code></li>
+  <li><strong>Verify:</strong> shared + graders + worker suites, root typecheck/lint (§13); <code>graphify update .</code></li>
+  <li><strong>Record:</strong> update PRO-71 in Linear (implemented / verified / residual risk); move status when you say so</li>
+</ul>
+<p>Estimated shape of the diff: ~120 lines in the two contract files (mostly validation), ~150 lines of
+new/updated tests, and ~10 small fixture rewrites. No new files, no new exports beyond the union member
+types (barrel already re-exports both modules wholesale — <code>packages/shared/src/index.ts:5,9</code> —
+so no index change needed).</p>
+</section>
+
+<!-- ============ VERIFY ============ -->
+<section id="verify">
+<h2><span class="num">13</span>Verification commands</h2>
+<pre><code># acceptance criteria, literally
+pnpm --filter @api-agent-inspector/shared test
+pnpm --filter @api-agent-inspector/shared typecheck
+pnpm --filter @api-agent-inspector/shared lint
+
+# consumers named in the ticket ("consumers updated in the same change")
+pnpm --filter @api-agent-inspector/graders test
+pnpm --filter @api-agent-inspector/worker test
+
+# root gates
+pnpm typecheck
+pnpm lint</code></pre>
+<p>Per AGENTS.md this is a contract change with no UI or runtime-flow surface, so the bar is:
+touched suites green + root typecheck/lint, with the round-trip and invalid-fixture tests as the
+evidence record on PRO-71. No screenshot loop, no sandbox drive — there is intentionally no new
+behavior to drive yet (recording is PRO-72, grading is PRO-74).</p>
+
+<div class="callout">
+  <strong>Residual risks after PRO-71 merges</strong>
+  <ul style="margin:4px 0 0; padding-left:18px;">
+    <li>Body snippets have no contract-level size bound — bounded only once PRO-72’s recorder ships its caps (§6).</li>
+    <li><code>AttemptRedactor</code> passes new fields through unredacted unless D5(a) is taken (§7.1).</li>
+    <li><code>file.contains</code> and body-marker matching semantics are defined by nobody until PRO-74 interprets them; PRO-71 only pins the shape.</li>
+    <li>Old-code rollback after PRO-72 starts recording: old normalize would silently drop the new interaction fields on any read-back path (none exists today).</li>
+  </ul>
+</div>
+</section>
+
+<footer>
+  PRO-71 change report · generated from a full read of both contracts, all 9 <code>evidenceKind</code> consumers,
+  the graders mapping layer, the attempt redactor, the orchestrator evidence builder, and the Neon persistence path ·
+  Companion to Linear PRO-71 (parent PRO-70; blocks PRO-72, PRO-74)
+</footer>
+
+</main>
+</div>
+</body>
+</html>

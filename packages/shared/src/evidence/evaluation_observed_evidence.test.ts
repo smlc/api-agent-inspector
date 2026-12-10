@@ -66,6 +66,125 @@ describe("evaluation observed evidence", () => {
     );
   });
 
+  it("accepts recorded interaction details and preserves them on normalize", () => {
+    const evidence = {
+      ...validObservedEvidence,
+      apiInteractions: [
+        {
+          method: "post",
+          path: "/v1/resources",
+          statusCode: 201,
+          host: " API.Example.COM ",
+          requestBody: ' {"name":"widget"} ',
+          responseBody: '{"id":"res_01"}',
+          durationMs: 42,
+        },
+      ],
+    };
+
+    expect(validateEvaluationObservedEvidence(evidence)).toEqual([]);
+
+    const normalized = normalizeEvaluationObservedEvidence(evidence);
+    expect(normalized.apiInteractions[0]).toEqual({
+      method: "POST",
+      path: "/v1/resources",
+      statusCode: 201,
+      host: "api.example.com",
+      requestBody: ' {"name":"widget"} ',
+      responseBody: '{"id":"res_01"}',
+      durationMs: 42,
+    });
+    expect(JSON.parse(serializeEvaluationObservedEvidence(evidence))).toEqual(
+      normalized,
+    );
+  });
+
+  it("keeps legacy three-field interactions unchanged on normalize", () => {
+    const evidence = {
+      ...validObservedEvidence,
+      apiInteractions: [
+        { method: "GET", path: "/v1/resources", statusCode: 200 },
+      ],
+    };
+
+    const normalized = normalizeEvaluationObservedEvidence(evidence);
+    expect(normalized.apiInteractions[0]).toEqual({
+      method: "GET",
+      path: "/v1/resources",
+      statusCode: 200,
+    });
+    expect(normalized.apiInteractions[0]).not.toHaveProperty("host");
+    expect(normalized.apiInteractions[0]).not.toHaveProperty("requestBody");
+    expect(normalized.apiInteractions[0]).not.toHaveProperty("durationMs");
+  });
+
+  it("rejects invalid recorded interaction details", () => {
+    const issues = validateEvaluationObservedEvidence({
+      ...validObservedEvidence,
+      apiInteractions: [
+        {
+          method: "GET",
+          path: "/v1/resources",
+          statusCode: 200,
+          host: "",
+          requestBody: 42,
+          responseBody: null,
+          durationMs: -1,
+        },
+      ],
+    });
+
+    expect(issues.map((issue) => issue.field)).toEqual(
+      expect.arrayContaining([
+        "apiInteractions[0].host",
+        "apiInteractions[0].requestBody",
+        "apiInteractions[0].responseBody",
+        "apiInteractions[0].durationMs",
+      ]),
+    );
+  });
+
+  it("rejects invalid interaction methods, status codes, and hosts", () => {
+    const issues = validateEvaluationObservedEvidence({
+      ...validObservedEvidence,
+      apiInteractions: [
+        {
+          method: "BAD METHOD",
+          path: "/v1/resources",
+          statusCode: 201.5,
+          host: "https://api.example.com",
+        },
+      ],
+    });
+
+    expect(issues).toEqual(
+      expect.arrayContaining([
+        {
+          field: "apiInteractions[0].method",
+          message: "must be a valid HTTP method token",
+        },
+        {
+          field: "apiInteractions[0].statusCode",
+          message: "must be an integer HTTP status code",
+        },
+        { field: "apiInteractions[0].host", message: "must be a valid host" },
+      ]),
+    );
+
+    for (const statusCode of [-1, 99, 600, "201"]) {
+      const statusIssues = validateEvaluationObservedEvidence({
+        ...validObservedEvidence,
+        apiInteractions: [
+          { method: "GET", path: "/v1/resources", statusCode },
+        ],
+      });
+      expect(statusIssues).toContainEqual({
+        field: "apiInteractions[0].statusCode",
+        message: "must be an integer HTTP status code",
+      });
+    }
+  });
+
   it("accepts the observed-only fixture as evidence but not as a target", () => {
     expect(validateEvaluationObservedEvidence(observedOnlyFixture)).toEqual([]);
     expect(validateEvaluationTargetConfiguration(observedOnlyFixture)).not.toEqual([]);

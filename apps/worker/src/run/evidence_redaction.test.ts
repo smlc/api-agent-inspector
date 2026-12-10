@@ -126,8 +126,11 @@ const taskDefinition: EvaluationTaskDefinition = {
   expectedOutcomes: [
     {
       id: "resource-created",
+      kind: "api_interaction",
       description: "creates a resource",
-      evidenceKind: "api_interaction",
+      method: "POST",
+      path: "/v1/resources",
+      expectedStatusCode: 201,
     },
   ],
   fixturePaths: ["server.go", "logo.png", "config.txt", "missing.txt"],

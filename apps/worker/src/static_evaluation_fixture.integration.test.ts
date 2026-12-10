@@ -62,8 +62,11 @@ const taskDefinition: EvaluationTaskDefinition = {
   expectedOutcomes: [
     {
       id: "resource-created",
+      kind: "api_interaction",
       description: "POST /v1/resources creates a resource and returns HTTP 201.",
-      evidenceKind: "api_interaction",
+      method: "POST",
+      path: "/v1/resources",
+      expectedStatusCode: 201,
     },
   ],
   fixturePaths: ["go.mod", "server.go", "server_test.go"],
@@ -135,11 +138,14 @@ class StaticResourceCreationGrader implements Grader {
     if (expectedOutcome === undefined) {
       throw new Error("Resource-created expected outcome is missing");
     }
+    if (expectedOutcome.kind !== "api_interaction") {
+      throw new Error("Resource-created expected outcome is not an API interaction");
+    }
 
     const interaction = input.observedEvidence.apiInteractions.find(
-      (item) => item.method === "POST" &&
-        item.path === "/v1/resources" &&
-        item.statusCode === 201,
+      (item) => item.method === expectedOutcome.method &&
+        item.path === expectedOutcome.path &&
+        item.statusCode === expectedOutcome.expectedStatusCode,
     );
     const passed = interaction !== undefined;
 
@@ -148,9 +154,9 @@ class StaticResourceCreationGrader implements Grader {
       status: passed ? "pass" : "fail",
       expected: {
         outcomeId: expectedOutcome.id,
-        method: "POST",
-        path: "/v1/resources",
-        statusCode: 201,
+        method: expectedOutcome.method,
+        path: expectedOutcome.path,
+        statusCode: expectedOutcome.expectedStatusCode,
       },
       observed: interaction
         ? {
@@ -164,8 +170,12 @@ class StaticResourceCreationGrader implements Grader {
       failureCategory: passed ? null : "api_dx",
       evidence: [
         {
-          kind: expectedOutcome.evidenceKind,
-          expected: { method: "POST", path: "/v1/resources", statusCode: 201 },
+          kind: expectedOutcome.kind,
+          expected: {
+            method: expectedOutcome.method,
+            path: expectedOutcome.path,
+            statusCode: expectedOutcome.expectedStatusCode,
+          },
           observed: interaction
             ? {
                 method: interaction.method,

@@ -33,6 +33,10 @@ export interface ObservedApiInteraction {
   method: string;
   path: string;
   statusCode: number;
+  host?: string;
+  requestBody?: string;
+  responseBody?: string;
+  durationMs?: number;
 }
 
 export const artifactDiagnosticReasons = [
@@ -93,6 +97,56 @@ function validateObservedDuration(
   validateObservedNumber(value, field, issues);
   if (typeof value === "number" && Number.isFinite(value) && value < 0) {
     issues.push({ field, message: "must not be negative" });
+  }
+}
+
+const httpMethodToken = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
+
+function validateObservedMethod(
+  value: unknown,
+  field: string,
+  issues: ObservedEvidenceValidationIssue[],
+) {
+  validateObservedText(value, field, issues);
+  if (
+    typeof value === "string" &&
+    value.trim() !== "" &&
+    !httpMethodToken.test(value.trim())
+  ) {
+    issues.push({ field, message: "must be a valid HTTP method token" });
+  }
+}
+
+function validateObservedStatusCode(
+  value: unknown,
+  field: string,
+  issues: ObservedEvidenceValidationIssue[],
+) {
+  if (
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value < 100 ||
+    value > 599
+  ) {
+    issues.push({ field, message: "must be an integer HTTP status code" });
+  }
+}
+
+const observedHostPattern =
+  /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*(?::\d{1,5})?$/i;
+
+function validateObservedHost(
+  value: unknown,
+  field: string,
+  issues: ObservedEvidenceValidationIssue[],
+) {
+  validateObservedText(value, field, issues);
+  if (
+    typeof value === "string" &&
+    value.trim() !== "" &&
+    !observedHostPattern.test(value.trim())
+  ) {
+    issues.push({ field, message: "must be a valid host" });
   }
 }
 
@@ -188,13 +242,41 @@ export function validateEvaluationObservedEvidence(
         });
         return;
       }
-      validateObservedText(interaction.method, `apiInteractions[${index}].method`, issues);
+      validateObservedMethod(interaction.method, `apiInteractions[${index}].method`, issues);
       validateObservedText(interaction.path, `apiInteractions[${index}].path`, issues);
-      validateObservedNumber(
+      validateObservedStatusCode(
         interaction.statusCode,
         `apiInteractions[${index}].statusCode`,
         issues,
       );
+      if (interaction.host !== undefined) {
+        validateObservedHost(interaction.host, `apiInteractions[${index}].host`, issues);
+      }
+      if (
+        interaction.requestBody !== undefined &&
+        typeof interaction.requestBody !== "string"
+      ) {
+        issues.push({
+          field: `apiInteractions[${index}].requestBody`,
+          message: "must be a string",
+        });
+      }
+      if (
+        interaction.responseBody !== undefined &&
+        typeof interaction.responseBody !== "string"
+      ) {
+        issues.push({
+          field: `apiInteractions[${index}].responseBody`,
+          message: "must be a string",
+        });
+      }
+      if (interaction.durationMs !== undefined) {
+        validateObservedDuration(
+          interaction.durationMs,
+          `apiInteractions[${index}].durationMs`,
+          issues,
+        );
+      }
     });
   }
 
@@ -284,6 +366,18 @@ export function normalizeEvaluationObservedEvidence(
       method: interaction.method.trim().toUpperCase(),
       path: interaction.path.trim(),
       statusCode: interaction.statusCode,
+      ...(interaction.host === undefined
+        ? {}
+        : { host: interaction.host.trim().toLowerCase() }),
+      ...(interaction.requestBody === undefined
+        ? {}
+        : { requestBody: interaction.requestBody }),
+      ...(interaction.responseBody === undefined
+        ? {}
+        : { responseBody: interaction.responseBody }),
+      ...(interaction.durationMs === undefined
+        ? {}
+        : { durationMs: interaction.durationMs }),
     })),
     artifacts: [...value.artifacts],
     ...(value.artifactDiagnostics === undefined
