@@ -119,7 +119,7 @@ describe("AttemptRedactor.result", () => {
     expect(result.evidence[0]?.observed).toEqual({ note: "[REDACTED]" });
     expect(result.evidence[0]?.expected).toEqual({ statusCode: 201 });
     expect(result.graderId).toBe("builtin.api-readiness");
-    expect(result.observedEvidence?.repository.snapshotDigest).toBe("pin-1");
+    expect(result.observedEvidence?.repository?.snapshotDigest).toBe("pin-1");
     expect(result.observedEvidence?.artifacts).toEqual([reference]);
     expect(result.evidence[0]?.artifacts).toEqual([reference]);
     expect(validateEvaluationRunAttemptResult(result)).toEqual([]);

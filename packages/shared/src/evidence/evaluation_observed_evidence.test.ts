@@ -8,17 +8,15 @@ import {
   isEvaluationTargetConfiguration,
   validateEvaluationTargetConfiguration,
 } from "../target/evaluation_target_configuration.js";
-import {
-  validObservedEvidence,
-} from "../fixtures/valid_contracts.js";
-import {
-  observedOnlyFixture,
-} from "../fixtures/immutable_pins.js";
+import { validObservedEvidence } from "../fixtures/valid_contracts.js";
+import { observedOnlyFixture } from "../fixtures/immutable_pins.js";
 import { describe, expect, it } from "vitest";
 
 describe("evaluation observed evidence", () => {
   it("validates observed evidence separately from target configuration", () => {
-    expect(validateEvaluationObservedEvidence(validObservedEvidence)).toEqual([]);
+    expect(validateEvaluationObservedEvidence(validObservedEvidence)).toEqual(
+      [],
+    );
     expect(isEvaluationObservedEvidence(validObservedEvidence)).toBe(true);
     expect(isEvaluationTargetConfiguration(validObservedEvidence)).toBe(false);
   });
@@ -53,10 +51,9 @@ describe("evaluation observed evidence", () => {
     };
     const normalized = normalizeEvaluationObservedEvidence(evidence);
 
-    expect(normalized.dependencies.map((dependency) => dependency.name)).toEqual([
-      "a-package",
-      "z-package",
-    ]);
+    expect(
+      normalized.dependencies.map((dependency) => dependency.name),
+    ).toEqual(["a-package", "z-package"]);
     expect(normalized.sdkUsage.map((usage) => usage.packageName)).toEqual([
       "a-sdk",
       "z-sdk",
@@ -174,9 +171,7 @@ describe("evaluation observed evidence", () => {
     for (const statusCode of [-1, 99, 600, "201"]) {
       const statusIssues = validateEvaluationObservedEvidence({
         ...validObservedEvidence,
-        apiInteractions: [
-          { method: "GET", path: "/v1/resources", statusCode },
-        ],
+        apiInteractions: [{ method: "GET", path: "/v1/resources", statusCode }],
       });
       expect(statusIssues).toContainEqual({
         field: "apiInteractions[0].statusCode",
@@ -185,11 +180,43 @@ describe("evaluation observed evidence", () => {
     }
   });
 
-  it("accepts the observed-only fixture as evidence but not as a target", () => {
-    expect(validateEvaluationObservedEvidence(observedOnlyFixture)).toEqual([]);
-    expect(validateEvaluationTargetConfiguration(observedOnlyFixture)).not.toEqual([]);
+  it("accepts evidence without repository or runtime observations", () => {
+    const unobserved = {
+      dependencies: validObservedEvidence.dependencies,
+      commands: validObservedEvidence.commands,
+      sdkUsage: validObservedEvidence.sdkUsage,
+      apiInteractions: validObservedEvidence.apiInteractions,
+      artifacts: validObservedEvidence.artifacts,
+    };
+    expect(validateEvaluationObservedEvidence(unobserved)).toEqual([]);
+    const normalized = normalizeEvaluationObservedEvidence(unobserved);
+    expect(normalized).not.toHaveProperty("repository");
+    expect(normalized).not.toHaveProperty("runtime");
+    expect(JSON.parse(serializeEvaluationObservedEvidence(unobserved))).toEqual(
+      normalized,
+    );
   });
 
+  it("rejects null repository and runtime", () => {
+    const issues = validateEvaluationObservedEvidence({
+      ...validObservedEvidence,
+      repository: null,
+      runtime: null,
+    });
+    expect(issues).toEqual(
+      expect.arrayContaining([
+        { field: "repository", message: "must be an object" },
+        { field: "runtime", message: "must be an object" },
+      ]),
+    );
+  });
+
+  it("accepts the observed-only fixture as evidence but not as a target", () => {
+    expect(validateEvaluationObservedEvidence(observedOnlyFixture)).toEqual([]);
+    expect(
+      validateEvaluationTargetConfiguration(observedOnlyFixture),
+    ).not.toEqual([]);
+  });
 });
 
 describe("artifact diagnostics", () => {
@@ -206,9 +233,9 @@ describe("artifact diagnostics", () => {
     };
 
     expect(validateEvaluationObservedEvidence(evidence)).toEqual([]);
-    expect(normalizeEvaluationObservedEvidence(evidence).artifactDiagnostics).toEqual(
-      evidence.artifactDiagnostics,
-    );
+    expect(
+      normalizeEvaluationObservedEvidence(evidence).artifactDiagnostics,
+    ).toEqual(evidence.artifactDiagnostics);
   });
 
   it("rejects unknown diagnostic reasons and missing paths", () => {
@@ -232,7 +259,9 @@ describe("artifact diagnostics", () => {
   it("rejects artifact references without a digest or redaction status", () => {
     const issues = validateEvaluationObservedEvidence({
       ...validObservedEvidence,
-      artifacts: [{ storage: "r2", key: "k", contentType: "text/plain", size: 1 }],
+      artifacts: [
+        { storage: "r2", key: "k", contentType: "text/plain", size: 1 },
+      ],
     });
 
     expect(issues.map((issue) => issue.field)).toEqual([

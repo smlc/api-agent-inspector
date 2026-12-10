@@ -34,6 +34,7 @@ import type {
   EvaluationRunFailureCategory,
   EvaluationTargetConfiguration,
   ObservedApiInteraction,
+  ObservedCommand,
 } from "@api-agent-inspector/shared";
 import { parseApiConnectionSandboxUrl } from "@api-agent-inspector/shared";
 import { Data, Effect, Exit, Schema } from "effect";
@@ -52,6 +53,7 @@ import { ApiConnectionCredentialProvider } from "../api_connection/api_connectio
 import {
   EnvironmentMaterializationError,
   materializeEnvironment,
+  type MaterializedSetupCommand,
 } from "../environment_materializer.js";
 import { AttemptRedactor, freeText } from "./attempt_redactor.js";
 import {
@@ -119,6 +121,8 @@ interface AttemptState {
   leaseLost: boolean;
   observedEvidence: EvaluationObservedEvidence | null;
   egressRecords: EgressRecordsDrain | null;
+  egressUnavailable: boolean;
+  setupCommands: ObservedCommand[];
 }
 
 type AttemptDeps = Omit<EvaluationRunOrchestratorDeps, "artifacts"> & {
@@ -151,6 +155,8 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
     leaseLost: false,
     observedEvidence: null,
     egressRecords: null,
+    egressUnavailable: false,
+    setupCommands: [],
   };
 
   const resolution = yield* resolveSpecification(deps, persistedRun);
@@ -513,7 +519,6 @@ const runAttempt = Effect.fnUntraced(function* (
             claim,
             environment,
             manifest,
-            target,
             redactor,
             attemptState,
           )
@@ -539,14 +544,28 @@ const runProvisionedAttempt = Effect.fnUntraced(function* (
   const { persistedRun } = claim;
   const { target, taskDefinition, manifest } = specification;
 
-  yield* stage(() =>
-    materializeEnvironment({
-      execution: deps.execution,
-      environment,
-      manifest,
-      redactText: (text) => redactor.text(freeText(text)),
-    }),
-  );
+  yield* stage(async () => {
+    try {
+      const materialization = await materializeEnvironment({
+        execution: deps.execution,
+        environment,
+        manifest,
+        redactText: (text) => redactor.text(freeText(text)),
+      });
+      attemptState.setupCommands = toObservedCommands(
+        materialization.setupCommands,
+      );
+      return materialization;
+    } catch (cause) {
+      const records = (
+        cause as { setupCommands?: readonly MaterializedSetupCommand[] }
+      ).setupCommands;
+      if (records !== undefined) {
+        attemptState.setupCommands = toObservedCommands(records);
+      }
+      throw cause;
+    }
+  });
 
   const preparedRun = yield* stage(() =>
     mapEnvironmentManifestToAgentRun({
@@ -588,7 +607,6 @@ const runProvisionedAttempt = Effect.fnUntraced(function* (
     claim,
     environment,
     manifest,
-    target,
     agentResult,
     redactor,
     attemptState,
@@ -651,6 +669,7 @@ const drainEgressRecords = Effect.fnUntraced(function* (
       ...runLogFields(claim.message),
       reason: "recorder_unavailable",
     });
+    attemptState.egressUnavailable = true;
     attemptState.egressRecords = emptyEgressDrain;
     return emptyEgressDrain;
   }
@@ -671,7 +690,6 @@ const collectObservedEvidence = Effect.fnUntraced(function* (
   claim: ClaimedEvaluationRun,
   environment: EnvironmentHandle,
   manifest: EnvironmentManifest,
-  target: EvaluationTargetConfiguration,
   agentResult: AgentRunResult,
   redactor: AttemptRedactor,
   attemptState: AttemptState,
@@ -714,14 +732,12 @@ const collectObservedEvidence = Effect.fnUntraced(function* (
   });
 
   return buildObservedEvidence({
-    target,
-    manifest,
-    agentResult,
+    commands: attemptState.setupCommands,
     apiInteractions,
     artifacts: collected.references,
     artifactDiagnostics: [
       ...collected.diagnostics,
-      ...egressDropDiagnostics(drain),
+      ...egressDiagnostics(drain, attemptState.egressUnavailable),
     ],
   });
 });
@@ -731,7 +747,6 @@ const collectFailureEvidence = Effect.fnUntraced(function* (
   claim: ClaimedEvaluationRun,
   environment: EnvironmentHandle,
   manifest: EnvironmentManifest,
-  target: EvaluationTargetConfiguration,
   redactor: AttemptRedactor,
   attemptState: AttemptState,
 ) {
@@ -758,18 +773,25 @@ const collectFailureEvidence = Effect.fnUntraced(function* (
   );
 
   if (collected === null) {
+    attemptState.observedEvidence = buildObservedEvidence({
+      commands: attemptState.setupCommands,
+      apiInteractions: splitEgressRecords(drain.records).apiInteractions,
+      artifacts: [],
+      artifactDiagnostics: [
+        { path: "artifacts", reason: "collection_failed" },
+        ...egressDiagnostics(drain, attemptState.egressUnavailable),
+      ],
+    });
     return;
   }
 
   attemptState.observedEvidence = buildObservedEvidence({
-    target,
-    manifest,
-    agentResult: null,
+    commands: attemptState.setupCommands,
     apiInteractions: splitEgressRecords(drain.records).apiInteractions,
     artifacts: collected.references,
     artifactDiagnostics: [
       ...collected.diagnostics,
-      ...egressDropDiagnostics(drain),
+      ...egressDiagnostics(drain, attemptState.egressUnavailable),
     ],
   });
 });
@@ -891,12 +913,23 @@ function workspaceArtifacts(
   };
 }
 
-function egressDropDiagnostics(
+function egressDiagnostics(
   drain: EgressRecordsDrain,
+  egressUnavailable: boolean,
 ): ArtifactDiagnostic[] {
-  return drain.droppedTargetApi > 0
+  return egressUnavailable || drain.droppedTargetApi > 0
     ? [{ path: "apiInteractions", reason: "collection_failed" }]
     : [];
+}
+
+function toObservedCommands(
+  records: readonly MaterializedSetupCommand[],
+): ObservedCommand[] {
+  return records.map((record) => ({
+    command: record.command,
+    exitCode: record.exitCode,
+    durationMs: record.durationMs,
+  }));
 }
 
 function egressLogArtifacts(
@@ -946,35 +979,15 @@ function agentLogArtifacts(agentResult: AgentRunResult): Artifact[] {
 }
 
 function buildObservedEvidence(input: {
-  target: EvaluationTargetConfiguration;
-  manifest: EnvironmentManifest;
-  agentResult: AgentRunResult | null;
+  commands: ObservedCommand[];
   apiInteractions: ObservedApiInteraction[];
   artifacts: ArtifactReference[];
   artifactDiagnostics: ArtifactDiagnostic[];
 }): EvaluationObservedEvidence {
-  const { target, manifest, agentResult } = input;
   return {
-    repository: { snapshotDigest: target.task.definition.immutableRef },
-    runtime: {
-      name: target.execution.runtime.displayValue,
-      version: target.execution.runtime.immutableRef,
-    },
     dependencies: [],
-    commands:
-      agentResult === null
-        ? []
-        : manifest.task.testCommands.map((command) => ({
-            command,
-            exitCode: agentResult.exitCode ?? 1,
-            durationMs: agentResult.durationMs,
-          })),
-    sdkUsage: [
-      {
-        packageName: target.sdk.packageName,
-        version: target.sdk.version.displayValue,
-      },
-    ],
+    commands: input.commands,
+    sdkUsage: [],
     apiInteractions: input.apiInteractions,
     artifacts: input.artifacts,
     artifactDiagnostics: input.artifactDiagnostics,

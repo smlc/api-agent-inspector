@@ -145,7 +145,8 @@ function gradeResourceOutcome(input: GraderInput): GraderResult {
         }
       : null,
     values: {
-      repositoryDigest: input.observedEvidence.repository.snapshotDigest,
+      repositoryDigest:
+        input.observedEvidence.repository?.snapshotDigest ?? null,
     },
     durationMs: 0,
     failureCategory: passed ? null : "api_dx",

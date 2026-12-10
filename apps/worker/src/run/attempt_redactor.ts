@@ -88,8 +88,10 @@ export class AttemptRedactor {
     evidence: EvaluationObservedEvidence,
   ): EvaluationObservedEvidence {
     return {
-      repository: evidence.repository,
-      runtime: evidence.runtime,
+      ...(evidence.repository === undefined
+        ? {}
+        : { repository: evidence.repository }),
+      ...(evidence.runtime === undefined ? {} : { runtime: evidence.runtime }),
       dependencies: evidence.dependencies,
       commands: evidence.commands.map((command) => ({
         ...command,

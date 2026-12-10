@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observed Evidence Assembly — data flow &amp; schema (PRO-73)</title>
+<style>
+  :root{
+    --bg:#f4f1ea; --paper:#fffdf8; --ink:#1d1a16; --muted:#6f675c;
+    --line:#ddd3c4; --observed:#1e7a4f; --observed-bg:#e3f2e9;
+    --transform:#2456a6; --transform-bg:#e6edf8;
+    --stored:#6d3bbf; --stored-bg:#efe7fb;
+    --removed:#b3261e; --removed-bg:#fbe7e5;
+    --warn:#9a6a00; --warn-bg:#fdf0d3;
+    --neutral:#57534e; --neutral-bg:#efeae2;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  header.hero{background:linear-gradient(135deg,#23201b,#3d352a);color:#f7f2e8;padding:44px 24px 34px}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+  header.hero .wrap{padding:0}
+  h1{margin:0 0 8px;font-size:34px;letter-spacing:-.02em}
+  h2{font-size:23px;margin:38px 0 10px;letter-spacing:-.01em}
+  h3{font-size:17px;margin:22px 0 8px}
+  p.lead{color:#d8cfc0;max-width:900px;margin:0}
+  .badges{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
+  .badge{font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid #6b6152;color:#e9e1d2;background:#2e2a24}
+  nav.toc{position:sticky;top:0;z-index:10;background:rgba(244,241,234,.94);backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);padding:10px 0}
+  nav.toc .wrap{display:flex;gap:16px;flex-wrap:wrap;padding:0 24px}
+  nav.toc a{color:var(--transform);text-decoration:none;font-size:14px;font-weight:600}
+  nav.toc a:hover{text-decoration:underline}
+  main{padding-bottom:60px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 22px;margin:14px 0;box-shadow:0 1px 3px rgba(60,45,20,.06)}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}
+  .chip{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;
+    padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer;user-select:none}
+  .chip .dot{width:10px;height:10px;border-radius:50%}
+  .chip.off{opacity:.45}
+  .hint{color:var(--muted);font-size:13.5px;margin:6px 0 0}
+  .diagram-scroll{overflow-x:auto}
+  svg.flow{min-width:1180px;width:100%;height:auto;display:block}
+  svg.flow .node{cursor:pointer}
+  svg.flow .node rect{transition:opacity .2s}
+  svg.flow .node.dim, svg.flow .edge.dim{opacity:.13}
+  svg.flow .node.sel rect{stroke-width:3}
+  table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+  th{background:#efe9dd;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#574f44}
+  tr:nth-child(even) td{background:#fbf8f1}
+  code{font:13.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#f0eadd;padding:1px 5px;border-radius:5px}
+  .pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+  .pill.observed{background:var(--observed-bg);color:var(--observed)}
+  .pill.transform{background:var(--transform-bg);color:var(--transform)}
+  .pill.stored{background:var(--stored-bg);color:var(--stored)}
+  .pill.removed{background:var(--removed-bg);color:var(--removed);text-decoration:line-through}
+  .pill.warn{background:var(--warn-bg);color:var(--warn)}
+  .pill.neutral{background:var(--neutral-bg);color:var(--neutral)}
+  .schema-tree{font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#211d18;color:#efe8da;
+    border-radius:var(--radius);padding:20px 24px;overflow-x:auto;white-space:pre;line-height:1.75}
+  .schema-tree .f{color:#9fd8bb}.schema-tree .t{color:#9db8e8}.schema-tree .o{color:#d8b4fe}
+  .schema-tree .gone{color:#f28b82;text-decoration:line-through}
+  .schema-tree .cm{color:#a89c88}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  .callout{border-left:5px solid var(--transform);background:var(--transform-bg);border-radius:0 10px 10px 0;
+    padding:12px 16px;margin:12px 0}
+  .callout.warn{border-color:var(--warn);background:var(--warn-bg)}
+  .callout.bad{border-color:var(--removed);background:var(--removed-bg)}
+  .callout p{margin:4px 0}
+  ul{margin:6px 0 6px 18px;padding:0}
+  li{margin:4px 0}
+  .refs{font-size:13.5px;color:var(--muted)}
+  .refs code{background:#ece5d5}
+  footer{color:var(--muted);font-size:13.5px;border-top:1px solid var(--line);padding:18px 0 30px}
+  .arrow-note{font-size:13px;color:var(--transform);font-weight:600}
+  .strike{text-decoration:line-through;color:var(--removed)}
+  /* numbered step flow (replaces old SVG diagram) */
+  .flowchart{display:flex;flex-direction:column;gap:2px;margin-top:10px}
+  .lane-tag{font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--transform);
+    background:var(--transform-bg);border-radius:8px 8px 0 0;padding:7px 12px;margin-top:16px}
+  .lane-tag span{font-weight:500;text-transform:none;letter-spacing:0;color:#5b6f92;margin-left:8px}
+  .lane-tag.warn-lane{color:var(--warn);background:var(--warn-bg)} .lane-tag.warn-lane span{color:#8a6d2f}
+  .lane-tag.stored-lane{color:var(--stored);background:var(--stored-bg)}
+  .frow{display:flex;align-items:stretch;gap:0;background:#fbf8f1;border:1px solid var(--line);border-top:none;
+    border-radius:0 0 10px 10px;padding:14px 10px 12px;overflow-x:auto}
+  .fstep{min-width:178px;flex:1 0 178px;background:#fff;border:2px solid var(--line);border-radius:12px;
+    padding:14px 12px 10px;position:relative;transition:opacity .2s}
+  .fstep h4{margin:2px 0 5px;font-size:14px;line-height:1.3}
+  .fstep p{margin:3px 0;font-size:12.5px;color:#4b443a}
+  .fstep p.sub{color:var(--muted);font-size:12px}
+  .fstep .num{position:absolute;top:-11px;left:12px;width:23px;height:23px;border-radius:50%;color:#fff;
+    font-size:12.5px;font-weight:800;display:flex;align-items:center;justify-content:center;background:var(--neutral)}
+  .fstep.observed{border-color:var(--observed)} .fstep.observed .num{background:var(--observed)}
+  .fstep.transform{border-color:var(--transform)} .fstep.transform .num{background:var(--transform)}
+  .fstep.stored{border-color:var(--stored)} .fstep.stored .num{background:var(--stored)}
+  .fstep.build{background:var(--observed-bg);border-width:3px;box-shadow:0 2px 10px rgba(30,122,79,.18)}
+  .fstep.dim{opacity:.14} .fstep.sel{outline:3px solid #e8a33d;outline-offset:2px}
+  .farrow{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:78px;flex:0 0 78px;
+    text-align:center;padding:0 3px}
+  .farrow .line{font-size:22px;line-height:1;color:#8a7c66}
+  .farrow .lbl{font-size:11px;font-weight:700;color:var(--transform);line-height:1.3;margin-top:4px}
+  .fnote{align-self:center;flex:1 0 200px;margin-left:10px;font-size:13px;color:var(--warn);background:var(--warn-bg);
+    border:1px dashed var(--warn);border-radius:10px;padding:10px 12px;min-width:200px}
+  .fdown{display:flex;align-items:center;gap:10px;margin:8px 0 0 26px;color:#7d7261;font-size:13px;font-weight:600}
+  .fdown .darrow{font-size:20px;color:#8a7c66;line-height:1}
+  .carry{margin:10px 0 0;border:2px dashed var(--transform);color:var(--transform);border-radius:10px;
+    padding:8px 14px;font-size:13px;font-weight:600;background:#f4f7fd}
+  .fstrip{border-radius:10px;padding:11px 14px;margin-top:12px;font-size:13.5px}
+  .fstrip.warn-strip{border:2px dashed var(--warn);color:#6e5200;background:var(--warn-bg)}
+  .fstrip.removed-strip{border:2px dashed var(--removed);color:var(--removed);background:var(--removed-bg)}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>How observed evidence is created</h1>
+    <p class="lead">Truthful assembly in the Evaluation Worker orchestrator: every field of
+      <code style="background:#3a342b;color:#efe8da">EvaluationObservedEvidence</code> is populated from what
+      <em>actually happened</em> — setup commands executed by the worker, and target-API traffic recorded at the
+      sandbox egress gateway — or left empty/omitted when nothing observed it. Nothing is copied from target pins.</p>
+    <div class="badges">
+      <span class="badge">PRO-73 · Truthful observed-evidence assembly</span>
+      <span class="badge">apps/worker/src/run/orchestrator.ts</span>
+      <span class="badge">packages/shared · evidence contract</span>
+      <span class="badge">PRO-72 egress recording · PRO-71 contracts</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#graph">Flow graph</a><a href="#schema">Evidence schema</a>
+  <a href="#sources">Field-by-field sources</a><a href="#transforms">Type transforms</a>
+  <a href="#failures">Failure &amp; unavailable matrix</a><a href="#constraints">Ordering &amp; safety constraints</a>
+</div></nav>
+
+<main class="wrap">
+
+<!-- ======================= FLOW GRAPH ======================= -->
+<h2 id="graph">1 · Data-flow graph</h2>
+<div class="card">
+  <div class="legend" id="legend">
+    <span class="chip" data-kind="observed"><span class="dot" style="background:var(--observed)"></span>Observed (real run)</span>
+    <span class="chip" data-kind="transform"><span class="dot" style="background:var(--transform)"></span>Transformed / derived</span>
+    <span class="chip" data-kind="stored"><span class="dot" style="background:var(--stored)"></span>Stored (Neon / R2)</span>
+    <span class="chip" data-kind="warn"><span class="dot" style="background:var(--warn)"></span>Failure path</span>
+    <span class="chip" data-kind="removed"><span class="dot" style="background:var(--removed)"></span>Removed fabrication</span>
+  </div>
+  <p class="hint">Read top → bottom, left → right. 14 numbered steps, one direction per row — no crossing arrows.
+    Legend chips dim a category; click a step to pin-highlight it.</p>
+  <div class="flowchart" id="flowchart">
+
+  <div class="lane-tag">Setup <span>worker prepares the sandbox</span></div>
+  <div class="frow">
+    <div class="fstep stored" data-kind="stored"><span class="num">1</span>
+      <h4>Neon: persisted run</h4><p>config snapshot · target pins</p><p class="sub">configured ≠ observed</p></div>
+    <div class="farrow"><span class="line">→</span><span class="lbl">claim</span></div>
+    <div class="fstep transform" data-kind="transform"><span class="num">2</span>
+      <h4>SpecificationResolver</h4><p>manifest + taskDefinition + target</p></div>
+    <div class="farrow"><span class="line">→</span><span class="lbl">manifest</span></div>
+    <div class="fstep transform" data-kind="transform"><span class="num">3</span>
+      <h4>execution.create()</h4><p>sandbox + egress gateway armed</p><p class="sub">recordedTargetHosts · network policy · limits</p></div>
+    <div class="farrow"><span class="line">→</span><span class="lbl">handle</span></div>
+    <div class="fstep observed" data-kind="observed"><span class="num">4</span>
+      <h4>materializeEnvironment()</h4><p>write files · exec <code>setupCommands[]</code></p><p class="sub">records real exit code + duration</p></div>
+    <div class="farrow"><span class="line">→</span><span class="lbl">records</span></div>
+    <div class="fstep transform" data-kind="transform"><span class="num">5</span>
+      <h4>AttemptState.setupCommands</h4><p>drop stdout/stderr</p><p class="sub">on failure, records ride on the thrown error</p></div>
+  </div>
+
+  <div class="fdown"><span class="darrow">↓</span><span>agent runs next — inside the sandbox</span></div>
+
+  <div class="lane-tag warn-lane">Agent run <span>inside sandbox</span></div>
+  <div class="frow">
+    <div class="fstep observed" data-kind="observed"><span class="num">6</span>
+      <h4>AgentHarness.run()</h4><p>agent works in the workspace</p><p class="sub">stdout/stderr → artifact logs (step 10)</p></div>
+    <div class="farrow"><span class="line">→</span><span class="lbl">HTTP calls</span></div>
+    <div class="fstep observed" data-kind="observed"><span class="num">7</span>
+      <h4>Egress gateway records</h4><p><code>EgressRecord{target_api | external}</code></p><p class="sub">capped: 500 target / 1000 external / 2 MiB</p></div>
+    <div class="fnote">Agent internal exec activity is <strong>not</strong> observable through <code>AgentRunResult</code> — it is never synthesized into evidence.</div>
+  </div>
+
+  <div class="fdown"><span class="darrow">↓</span><span><strong>grading phase — sandbox still alive</strong> (records are cleared on destroy, so drain first)</span></div>
+
+  <div class="lane-tag">Grading <span>worker reads back what actually happened</span></div>
+  <div class="frow">
+    <div class="fstep transform" data-kind="transform"><span class="num">8</span>
+      <h4>drainEgressRecords()</h4><p><code>readEgressRecords()</code> once, cached</p><p class="sub">unavailable → flag + <code>collection_failed</code></p></div>
+    <div class="farrow"><span class="line">→</span><span class="lbl">drain</span></div>
+    <div class="fstep transform" data-kind="transform"><span class="num">9</span>
+      <h4>splitEgressRecords()</h4><p>target_api → <code>apiInteractions</code></p><p class="sub">external → <code>logs/egress.json</code></p></div>
+    <div class="farrow"><span class="line">→</span><span class="lbl">refs</span></div>
+    <div class="fstep stored" data-kind="stored"><span class="num">10</span>
+      <h4>Collect artifacts → R2</h4><p>agent logs · egress.json · workspace files</p><p class="sub">lease-fenced sanitizing store</p></div>
+    <div class="farrow"><span class="line">→</span><span class="lbl">refs + diagnostics</span></div>
+    <div class="fstep observed build" data-kind="observed"><span class="num">11</span>
+      <h4>buildObservedEvidence()</h4><p>commands · apiInteractions · artifacts</p><p class="sub">dependencies/sdkUsage = [] · repository/runtime omitted</p></div>
+  </div>
+  <div class="carry">carried from step 5 → step 11: <code>AttemptState.setupCommands</code> &nbsp;·&nbsp; plus <code>egressUnavailable</code> flag from step 8</div>
+
+  <div class="fdown"><span class="darrow">↓</span><span>grade &amp; persist</span></div>
+
+  <div class="lane-tag stored-lane">Grade &amp; persist</div>
+  <div class="frow">
+    <div class="fstep transform" data-kind="transform"><span class="num">12</span>
+      <h4>Validate + normalize</h4><p>graders input mapping</p><p class="sub">invalid evidence → mapping error</p></div>
+    <div class="farrow"><span class="line">→</span><span class="lbl">GraderInput</span></div>
+    <div class="fstep transform" data-kind="transform"><span class="num">13</span>
+      <h4>grader.run()</h4><p>deterministic pass/fail</p></div>
+    <div class="farrow"><span class="line">→</span><span class="lbl">result</span></div>
+    <div class="fstep stored" data-kind="stored"><span class="num">14</span>
+      <h4>Redact + completeAttempt()</h4><p><code>AttemptRedactor</code> explicit fields</p><p class="sub">→ Neon attempt row → API / UI</p></div>
+  </div>
+
+  <div class="fstrip warn-strip"><strong>Failure path:</strong> any stage fails → <code>Effect.onExit</code> runs <code>collectFailureEvidence()</code> (time-boxed) → same steps 8–11 → evidence attached to the failed result. If that fails too: log <code>run.evidence.failure_collection_failed</code> + <code>observedEvidence: null</code>.</div>
+  <div class="fstrip removed-strip"><strong>✕ Removed in PRO-73:</strong> target pins no longer flow into evidence — <code>sdkUsage</code>, <code>repository</code>, <code>runtime</code>, and synthesized <code>commands</code> are gone.</div>
+
+</div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h3 style="margin-top:0">Success path (grading still inside sandbox)</h3>
+    <ol>
+      <li>Claim run → resolve specification from Neon snapshot.</li>
+      <li>Create sandbox with egress gateway armed for target hosts.</li>
+      <li>Materialize workspace; run setup commands; stash observed records.</li>
+      <li>Provision credentials (secrets registered with the redactor).</li>
+      <li>Run agent harness; traffic is recorded at the gateway.</li>
+      <li><strong>Transition to grading while sandbox is alive</strong> → drain + split egress, collect artifacts, build evidence.</li>
+      <li>Grade with validated/normalized evidence; redact; persist to Neon; destroy sandbox.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Failure path (same truthful assembly)</h3>
+    <ul>
+      <li>If any stage fails before evidence exists, <code>Effect.onExit</code> runs <code>collectFailureEvidence</code> (unless lease lost).</li>
+      <li>It drains egress (cached if already drained) and collects workspace artifacts under a time budget.</li>
+      <li>Result: <code>buildObservedEvidence</code> with the same real setup records + interactions, attached to the failed result as fallback evidence.</li>
+      <li>If even that collection fails: log <code>run.evidence.failure_collection_failed</code>, evidence stays <code>null</code>.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ======================= SCHEMA ======================= -->
+<h2 id="schema">2 · The evidence schema</h2>
+<div class="card">
+  <p><code>EvaluationObservedEvidence</code> — <code>packages/shared/src/evidence/evaluation_observed_evidence.ts</code>.
+  Optional fields mean “no observer exists yet” (omitted, never faked). Arrays are always present; empty = nothing observed.</p>
+  <div class="schema-tree">EvaluationObservedEvidence
+├─ <span class="o">repository?</span> : { <span class="f">snapshotDigest</span>: <span class="t">string</span> }        <span class="cm">// omitted — no digest observer</span>
+├─ <span class="o">runtime?</span>    : { <span class="f">name</span>: <span class="t">string</span>, <span class="f">version</span>: <span class="t">string</span> } <span class="cm">// omitted — no runtime observer</span>
+├─ <span class="f">dependencies</span>   : ObservedDependency[]       <span class="cm">// always [] today</span>
+├─ <span class="f">commands</span>       : ObservedCommand[]          <span class="cm">// ← worker setup execs (real)</span>
+│    └─ { <span class="f">command</span>, <span class="f">exitCode</span>, <span class="f">durationMs</span> }
+├─ <span class="f">sdkUsage</span>       : ObservedSdkUsage[]         <span class="cm">// always [] today</span>
+├─ <span class="f">apiInteractions</span>: ObservedApiInteraction[]   <span class="cm">// ← egress gateway (real)</span>
+│    └─ { <span class="f">method</span>, <span class="f">path</span>, <span class="f">statusCode</span>, host?, requestBody?, responseBody?, durationMs? }
+├─ <span class="f">artifacts</span>      : ArtifactReference[]        <span class="cm">// ← R2 refs from fenced store</span>
+│    └─ { <span class="f">storage:"r2"</span>, <span class="f">key</span>, <span class="f">contentType</span>, <span class="f">size</span>, <span class="f">sha256</span>, <span class="f">redaction</span> }
+└─ <span class="o">artifactDiagnostics?</span> : { <span class="f">path</span>, <span class="f">reason</span> }[]  <span class="cm">// collection_failed | binary_not_sanitizable | …</span>
+
+<span class="gone">✕ before PRO-73: repository/runtime/sdkUsage copied from target pins;</span>
+<span class="gone">✕ commands synthesized from manifest testCommands × agent exit code.</span></div>
+</div>
+
+<h2 id="sources">3 · Field-by-field: where each value comes from</h2>
+<div class="card">
+<table>
+  <tr><th>Field</th><th>Source (what actually happened)</th><th>Transform</th><th>When unobserved</th></tr>
+  <tr>
+    <td><code>commands[]</code></td>
+    <td><span class="pill observed">OBSERVED</span> <code>execution.exec()</code> results for each manifest <code>setupCommands[]</code> run by <code>materializeEnvironment</code> before the agent starts.</td>
+    <td><code>MaterializedSetupCommand → ObservedCommand</code>: keeps <code>command, exitCode, durationMs</code>; <strong>drops stdout/stderr</strong> (contract has no field; stderr already redacted for the error detail).</td>
+    <td><code>[]</code> if no setup commands ran. Agent's own exec activity is <strong>not</strong> observable via <code>AgentRunResult</code> and is never synthesized.</td>
+  </tr>
+  <tr>
+    <td><code>apiInteractions[]</code></td>
+    <td><span class="pill observed">OBSERVED</span> Egress gateway records classified <code>target_api</code> (host in <code>recordedTargetHosts</code> from API-connection provisionings), drained via <code>execution.readEgressRecords()</code> in the grading phase.</td>
+    <td><code>splitEgressRecords()</code> partitions by category; interactions pass through verbatim (method/path/status/host/bodies/duration). Caps enforced at record time.</td>
+    <td><code>[]</code> <strong>plus</strong> <code>collection_failed</code> diagnostic if the recorder was unavailable or target records were capped — never a bare empty list.</td>
+  </tr>
+  <tr>
+    <td><code>artifacts[]</code></td>
+    <td><span class="pill stored">STORED</span> Objects written through the lease-fenced artifact store: <code>logs/agent-stdout.log</code>, <code>logs/agent-stderr.log</code> (from <code>AgentRunResult</code>), <code>logs/egress.json</code> (external interactions + drop counts), and workspace files at <code>manifest.cleanup.artifactPaths</code>.</td>
+    <td>Sanitizing store redacts/refuses content; returns <code>ArtifactReference{storage, key, contentType, size, sha256, redaction}</code>.</td>
+    <td>Fewer refs + entries in <code>artifactDiagnostics</code> for anything refused/failed.</td>
+  </tr>
+  <tr>
+    <td><code>artifactDiagnostics[]</code></td>
+    <td><span class="pill transform">DERIVED</span> Collection outcomes: workspace sanitization refusals (<code>binary_not_sanitizable</code>, <code>invalid_utf8</code>, <code>encoded_secret_detected</code>, <code>collection_failed</code>) and egress gaps.</td>
+    <td>Capped target-api drops or unavailable recorder → <code>{path:"apiInteractions", reason:"collection_failed"}</code>.</td>
+    <td>Omitted when collection was clean (field is optional; normalize preserves absence).</td>
+  </tr>
+  <tr>
+    <td><code>repository</code> / <code>runtime</code></td>
+    <td><span class="pill neutral">UNOBSERVED</span> No observer computes a snapshot digest or probes the sandbox runtime today.</td>
+    <td>—</td>
+    <td><strong>Omitted</strong> (optional since PRO-73). Previously copied from <code>target.task.definition.immutableRef</code> / runtime pins — removed.</td>
+  </tr>
+  <tr>
+    <td><code>dependencies[]</code> · <code>sdkUsage[]</code></td>
+    <td><span class="pill neutral">UNOBSERVED</span> No package-manager/SDK observer exists.</td>
+    <td>—</td>
+    <td><code>[]</code>. Previously <code>sdkUsage</code> echoed the SDK pin — removed.</td>
+  </tr>
+</table>
+</div>
+
+<h2 id="transforms">4 · Intermediate types on the wire between components</h2>
+<div class="grid2">
+  <div class="card">
+    <h3 style="margin-top:0">Setup path</h3>
+    <table>
+      <tr><th>Type</th><th>Carries</th><th>Producer → consumer</th></tr>
+      <tr><td><code>MaterializedSetupCommand</code></td><td>command, exitCode, <strong>stdout, stderr (redacted)</strong>, durationMs</td><td><code>materializeEnvironment</code> → orchestrator <em>or</em> <code>EnvironmentMaterializationError.setupCommands</code></td></tr>
+      <tr><td><code>ObservedCommand</code></td><td>command, exitCode, durationMs</td><td><code>toObservedCommands()</code> → <code>AttemptState.setupCommands</code> → evidence</td></tr>
+      <tr><td><code>ExecutedCommand</code> style result</td><td>exitCode/stdout/stderr/durationMs</td><td><code>ExecutionEnvironment.exec()</code> (Sandbox DO / in-memory fake)</td></tr>
+    </table>
+    <p class="refs">Files: <code>apps/worker/src/environment_materializer.ts</code>, <code>packages/execution</code></p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Traffic path</h3>
+    <table>
+      <tr><th>Type</th><th>Carries</th><th>Producer → consumer</th></tr>
+      <tr><td><code>EgressRecord</code></td><td><code>category: target_api | external</code> + interaction</td><td>Sandbox egress gateway → <code>EgressRecordsDrain</code></td></tr>
+      <tr><td><code>EgressRecordsDrain</code></td><td>records[], droppedTargetApi, droppedExternal</td><td><code>readEgressRecords()</code> → cached in <code>AttemptState.egressRecords</code></td></tr>
+      <tr><td><code>ObservedApiInteraction</code></td><td>method, path, statusCode, host?, bodies?, durationMs?</td><td><code>splitEgressRecords()</code> → evidence <em>or</em> <code>logs/egress.json</code> artifact</td></tr>
+    </table>
+    <p class="refs">Files: <code>packages/execution</code> (port), <code>apps/worker/src/run/egress_recorder.ts</code> (caps/split), <code>adapters/cloudflare/sandbox_egress_*</code></p>
+  </div>
+</div>
+<div class="grid2">
+  <div class="card">
+    <h3 style="margin-top:0">Agent result — used, but not as evidence commands</h3>
+    <p><code>AgentRunResult{agentId, status, exitCode, stdout, stderr, durationMs}</code> flows to:</p>
+    <ul>
+      <li>grader input (context for deterministic graders),</li>
+      <li><code>logs/agent-stdout.log</code> / <code>agent-stderr.log</code> artifacts,</li>
+      <li>run logs (<code>run.harness.finished</code>).</li>
+    </ul>
+    <p>It does <strong>not</strong> fabricate <code>commands[]</code>: the harness's internal exec activity is not exposed through this type.</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Persisted result envelope</h3>
+    <p><code>EvaluationRunAttemptResult</code> = outcome/reason/failureCategory + grader fields + per-outcome <code>evidence[]</code> (expected vs observed, grader-side) + <code>observedEvidence</code> (this doc).</p>
+    <p>After redaction it is written by <code>completeAttempt()</code> to Neon Postgres (via Hyperdrive); the API reads it back for the UI. Grader-side <code>evidence[]</code> and run-level <code>observedEvidence</code> are different layers — the grader <em>consumes</em> the latter.</p>
+  </div>
+</div>
+
+<!-- ======================= FAILURES ======================= -->
+<h2 id="failures">5 · Failure &amp; unavailable matrix</h2>
+<div class="card">
+<table>
+  <tr><th>Scenario</th><th>commands</th><th>apiInteractions</th><th>Diagnostics / result</th></tr>
+  <tr>
+    <td>Happy path</td><td>Real setup records (exit + duration)</td>
+    <td>Real recorded target-API traffic</td>
+    <td>Clean; graded normally.</td>
+  </tr>
+  <tr>
+    <td>Setup command exits non-zero</td>
+    <td>Records up to &amp; including the failed command (carried on the thrown error)</td>
+    <td>Drained on failure path (usually none yet)</td>
+    <td><code>failed / environment / setup_command_failed</code>; agent never runs.</td>
+  </tr>
+  <tr>
+    <td>Harness throws / grader crashes</td><td>Real setup records</td><td>Drained on failure path</td>
+    <td>Evidence attached to the failed result; cleanup still runs.</td>
+  </tr>
+  <tr>
+    <td>Egress recorder unavailable</td><td>Real setup records</td>
+    <td><code>[]</code> <span class="pill warn">+ diagnostic</span></td>
+    <td><code>{path:"apiInteractions", reason:"collection_failed"}</code> + log <code>run.egress.diagnostics/recorder_unavailable</code>. Still grades.</td>
+  </tr>
+  <tr>
+    <td>Target-API records capped</td><td>Real setup records</td>
+    <td>First N records (≤500 target / ≤2 MiB total)</td>
+    <td>Same <code>collection_failed</code> diagnostic + drop counts in <code>logs/egress.json</code> + log <code>records_capped</code>.</td>
+  </tr>
+  <tr>
+    <td>Artifact persistence fails (grading)</td><td colspan="2">Evidence built from already-drained/cacheable data where possible</td>
+    <td><code>infrastructure / artifact_persistence_failed</code> stage failure path.</td>
+  </tr>
+  <tr>
+    <td>Failure-evidence collection itself fails</td><td colspan="2"><code>observedEvidence: null</code></td>
+    <td>Log <code>run.evidence.failure_collection_failed</code>; original failure result preserved.</td>
+  </tr>
+  <tr>
+    <td>Lease lost</td><td colspan="2">Failure-evidence collection skipped</td>
+    <td>No artifact writes after lease loss (fenced store refuses) — stale holder cannot overwrite newer attempt.</td>
+  </tr>
+</table>
+</div>
+
+<!-- ======================= CONSTRAINTS ======================= -->
+<h2 id="constraints">6 · Ordering &amp; safety constraints</h2>
+<div class="callout warn"><p><strong>Drain before destroy.</strong> Sandbox teardown clears egress records, so the drain must happen in the grading phase (or failure path) while the sandbox is alive — never after cleanup.</p></div>
+<div class="callout"><p><strong>Drain once, cache.</strong> <code>AttemptState.egressRecords</code> caches the first drain; success and failure collectors share it (second read would return empty).</p></div>
+<div class="callout"><p><strong>Lease-fenced writes.</strong> Artifact writes go through <code>leaseFencedArtifactStore</code>; finalizers also run on lease loss/timeout, so evidence writes are gated on holding the lease.</p></div>
+<div class="callout"><p><strong>Redaction is by explicit field list.</strong> <code>AttemptRedactor.result()</code> redacts only free-text fields (<code>commands[].command</code>, interaction path/bodies, diagnostic paths, explanations). Identifiers, digests, enums, and artifact keys stay exact — no generic object walk. Setup stdout/stderr are redacted at capture time.</p></div>
+<div class="callout bad"><p><strong>No pin echoing.</strong> Target pins/configure values (SDK package/version, runtime display value, task immutable ref, test commands) must never appear as observed values. If a field cannot be observed, it is empty/omitted — graders must treat absence as “unknown”, not as success or failure by itself.</p></div>
+
+<div class="card">
+  <h3 style="margin-top:0">Before → after (PRO-73)</h3>
+  <table>
+    <tr><th>Field</th><th>Before</th><th>After</th></tr>
+    <tr><td><code>commands</code></td><td class="strike">manifest testCommands × agent exitCode/duration</td><td>Real worker setup-command records only</td></tr>
+    <tr><td><code>sdkUsage</code></td><td class="strike">copied SDK pin</td><td><code>[]</code> until an observer exists</td></tr>
+    <tr><td><code>repository.snapshotDigest</code></td><td class="strike">task definition immutable ref</td><td>omitted (optional field)</td></tr>
+    <tr><td><code>runtime</code></td><td class="strike">runtime pin display/immutable values</td><td>omitted (optional field)</td></tr>
+    <tr><td><code>apiInteractions</code> when recorder down</td><td class="strike">bare <code>[]</code> (looks like “no calls”)</td><td><code>[]</code> + <code>collection_failed</code> diagnostic</td></tr>
+  </table>
+</div>
+
+<footer>
+  <p>Sources (current tree): <code>apps/worker/src/run/orchestrator.ts</code> (<code>buildObservedEvidence</code>, <code>collectObservedEvidence</code>, <code>collectFailureEvidence</code>, <code>drainEgressRecords</code>),
+  <code>apps/worker/src/environment_materializer.ts</code>, <code>apps/worker/src/run/egress_recorder.ts</code> (caps 500 target / 1000 external / 2 MiB / 4 KiB snippets),
+  <code>apps/worker/src/run/attempt_redactor.ts</code>, <code>apps/worker/src/run/artifact_collection.ts</code>,
+  <code>packages/shared/src/evidence/evaluation_observed_evidence.ts</code>, <code>packages/graders/src/index.ts</code> (validate+normalize), <code>packages/execution</code> (ports).</p>
+  <p>Generated for PRO-73. Self-contained HTML — no external assets.</p>
+</footer>
+
+</main>
+
+<script>
+(function(){
+  var steps = Array.prototype.slice.call(document.querySelectorAll('.fstep'));
+  steps.forEach(function(s){
+    s.addEventListener('click', function(){
+      var was = s.classList.contains('sel');
+      steps.forEach(function(o){ o.classList.remove('sel'); });
+      if (!was) s.classList.add('sel');
+    });
+  });
+  var chips = Array.prototype.slice.call(document.querySelectorAll('#legend .chip'));
+  chips.forEach(function(chip){
+    chip.addEventListener('click', function(){
+      var kind = chip.getAttribute('data-kind');
+      var off = chip.classList.toggle('off');
+      steps.forEach(function(s){
+        if (s.getAttribute('data-kind') === kind) s.classList.toggle('dim', off);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

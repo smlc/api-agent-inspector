@@ -46,7 +46,8 @@ export const artifactDiagnosticReasons = [
   "collection_failed",
 ] as const;
 
-export type ArtifactDiagnosticReason = (typeof artifactDiagnosticReasons)[number];
+export type ArtifactDiagnosticReason =
+  (typeof artifactDiagnosticReasons)[number];
 
 export interface ArtifactDiagnostic {
   path: string;
@@ -54,8 +55,8 @@ export interface ArtifactDiagnostic {
 }
 
 export interface EvaluationObservedEvidence {
-  repository: ObservedRepository;
-  runtime: ObservedRuntime;
+  repository?: ObservedRepository;
+  runtime?: ObservedRuntime;
   dependencies: ObservedDependency[];
   commands: ObservedCommand[];
   sdkUsage: ObservedSdkUsage[];
@@ -159,17 +160,25 @@ export function validateEvaluationObservedEvidence(
     return [{ field: "evidence", message: "must be an object" }];
   }
 
-  if (!isRecord(value.repository)) {
-    issues.push({ field: "repository", message: "must be an object" });
-  } else {
-    validateObservedText(value.repository.snapshotDigest, "repository.snapshotDigest", issues);
+  if (value.repository !== undefined) {
+    if (!isRecord(value.repository)) {
+      issues.push({ field: "repository", message: "must be an object" });
+    } else {
+      validateObservedText(
+        value.repository.snapshotDigest,
+        "repository.snapshotDigest",
+        issues,
+      );
+    }
   }
 
-  if (!isRecord(value.runtime)) {
-    issues.push({ field: "runtime", message: "must be an object" });
-  } else {
-    validateObservedText(value.runtime.name, "runtime.name", issues);
-    validateObservedText(value.runtime.version, "runtime.version", issues);
+  if (value.runtime !== undefined) {
+    if (!isRecord(value.runtime)) {
+      issues.push({ field: "runtime", message: "must be an object" });
+    } else {
+      validateObservedText(value.runtime.name, "runtime.name", issues);
+      validateObservedText(value.runtime.version, "runtime.version", issues);
+    }
   }
 
   if (!Array.isArray(value.dependencies)) {
@@ -183,7 +192,11 @@ export function validateEvaluationObservedEvidence(
         });
         return;
       }
-      validateObservedText(dependency.name, `dependencies[${index}].name`, issues);
+      validateObservedText(
+        dependency.name,
+        `dependencies[${index}].name`,
+        issues,
+      );
       validateObservedText(
         dependency.version,
         `dependencies[${index}].version`,
@@ -203,8 +216,16 @@ export function validateEvaluationObservedEvidence(
         });
         return;
       }
-      validateObservedText(command.command, `commands[${index}].command`, issues);
-      validateObservedNumber(command.exitCode, `commands[${index}].exitCode`, issues);
+      validateObservedText(
+        command.command,
+        `commands[${index}].command`,
+        issues,
+      );
+      validateObservedNumber(
+        command.exitCode,
+        `commands[${index}].exitCode`,
+        issues,
+      );
       validateObservedDuration(
         command.durationMs,
         `commands[${index}].durationMs`,
@@ -224,9 +245,17 @@ export function validateEvaluationObservedEvidence(
         });
         return;
       }
-      validateObservedText(usage.packageName, `sdkUsage[${index}].packageName`, issues);
+      validateObservedText(
+        usage.packageName,
+        `sdkUsage[${index}].packageName`,
+        issues,
+      );
       if (usage.version !== null) {
-        validateObservedText(usage.version, `sdkUsage[${index}].version`, issues);
+        validateObservedText(
+          usage.version,
+          `sdkUsage[${index}].version`,
+          issues,
+        );
       }
     });
   }
@@ -242,15 +271,27 @@ export function validateEvaluationObservedEvidence(
         });
         return;
       }
-      validateObservedMethod(interaction.method, `apiInteractions[${index}].method`, issues);
-      validateObservedText(interaction.path, `apiInteractions[${index}].path`, issues);
+      validateObservedMethod(
+        interaction.method,
+        `apiInteractions[${index}].method`,
+        issues,
+      );
+      validateObservedText(
+        interaction.path,
+        `apiInteractions[${index}].path`,
+        issues,
+      );
       validateObservedStatusCode(
         interaction.statusCode,
         `apiInteractions[${index}].statusCode`,
         issues,
       );
       if (interaction.host !== undefined) {
-        validateObservedHost(interaction.host, `apiInteractions[${index}].host`, issues);
+        validateObservedHost(
+          interaction.host,
+          `apiInteractions[${index}].host`,
+          issues,
+        );
       }
       if (
         interaction.requestBody !== undefined &&
@@ -284,13 +325,18 @@ export function validateEvaluationObservedEvidence(
     issues.push({ field: "artifacts", message: "must be an array" });
   } else {
     value.artifacts.forEach((artifact, index) => {
-      issues.push(...validateArtifactReference(artifact, `artifacts[${index}]`));
+      issues.push(
+        ...validateArtifactReference(artifact, `artifacts[${index}]`),
+      );
     });
   }
 
   if (value.artifactDiagnostics !== undefined) {
     if (!Array.isArray(value.artifactDiagnostics)) {
-      issues.push({ field: "artifactDiagnostics", message: "must be an array" });
+      issues.push({
+        field: "artifactDiagnostics",
+        message: "must be an array",
+      });
     } else {
       value.artifactDiagnostics.forEach((diagnostic, index) => {
         if (!isRecord(diagnostic)) {
@@ -340,11 +386,21 @@ export function normalizeEvaluationObservedEvidence(
   }
 
   return {
-    repository: { snapshotDigest: value.repository.snapshotDigest.trim() },
-    runtime: {
-      name: value.runtime.name.trim(),
-      version: value.runtime.version.trim(),
-    },
+    ...(value.repository === undefined
+      ? {}
+      : {
+          repository: {
+            snapshotDigest: value.repository.snapshotDigest.trim(),
+          },
+        }),
+    ...(value.runtime === undefined
+      ? {}
+      : {
+          runtime: {
+            name: value.runtime.name.trim(),
+            version: value.runtime.version.trim(),
+          },
+        }),
     dependencies: [...value.dependencies]
       .map((dependency) => ({
         name: dependency.name.trim(),
