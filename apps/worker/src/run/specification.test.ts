@@ -92,7 +92,14 @@ const taskDefinition: EvaluationTaskDefinition = {
   setupCommands: ["go mod download"],
   testCommands: ["go test ./..."],
   expectedOutcomes: [
-    { id: "resource-created", description: "creates a resource", evidenceKind: "api_interaction" },
+    {
+      id: "resource-created",
+      kind: "api_interaction",
+      description: "creates a resource",
+      method: "POST",
+      path: "/v1/resources",
+      expectedStatusCode: 201,
+    },
   ],
   fixturePaths: ["go.mod", "server.go"],
   graderIds: [graderId],

@@ -1,3 +1,5 @@
+import type { EvaluationTaskDefinition } from "../task/evaluation_task_definition.js";
+
 export const validPin = {
   displayValue: " Go 1.24 ",
   immutableRef: " docker.io/library/golang@sha256:abc123 ",
@@ -38,7 +40,17 @@ export const validObservedEvidence = {
   dependencies: [{ name: "acme-sdk", version: "4.2.0" }],
   commands: [{ command: "go test ./...", exitCode: 0, durationMs: 1200 }],
   sdkUsage: [{ packageName: "acme-sdk", version: "4.2.0" }],
-  apiInteractions: [{ method: "post", path: "/v1/resources", statusCode: 201 }],
+  apiInteractions: [
+    {
+      method: "post",
+      path: "/v1/resources",
+      statusCode: 201,
+      host: "api.example.com",
+      requestBody: '{"name":"widget"}',
+      responseBody: '{"id":"res_01"}',
+      durationMs: 42,
+    },
+  ],
   artifacts: [
     {
       storage: "r2" as const,
@@ -51,7 +63,7 @@ export const validObservedEvidence = {
   ],
 };
 
-export const validTaskDefinition = {
+export const validTaskDefinition: EvaluationTaskDefinition = {
   target: {
     key: "core.create-resource",
     definition: { ...validPin, displayValue: "core-create-resource-v1" },
@@ -62,8 +74,13 @@ export const validTaskDefinition = {
   expectedOutcomes: [
     {
       id: "resource-created",
+      kind: "api_interaction",
       description: "The API creates the requested resource.",
-      evidenceKind: "api_response",
+      method: "POST",
+      path: "/v1/resources",
+      expectedStatusCode: 201,
+      requestBodyContains: '"name"',
+      responseBodyContains: '"id"',
     },
   ],
   fixturePaths: ["fixtures/api.json"],

@@ -43,8 +43,8 @@ export const helloWorldTaskDefinition: EvaluationTaskDefinition = {
   expectedOutcomes: [
     {
       id: "hello-printed",
+      kind: "agent_run",
       description: "The agent runs inside the materialized workspace.",
-      evidenceKind: "agent_run",
     },
   ],
   fixturePaths: [],

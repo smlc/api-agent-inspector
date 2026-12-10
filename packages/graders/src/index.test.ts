@@ -50,8 +50,11 @@ const taskDefinition: EvaluationTaskDefinition = {
   expectedOutcomes: [
     {
       id: "resource-created",
+      kind: "api_interaction",
       description: "A resource is created through the API.",
-      evidenceKind: "api_interaction",
+      method: "POST",
+      path: "/v1/resources",
+      expectedStatusCode: 201,
     },
   ],
   fixturePaths: ["fixtures/api.json"],
@@ -112,15 +115,21 @@ function request(overrides: Partial<Record<string, unknown>> = {}) {
 
 function gradeResourceOutcome(input: GraderInput): GraderResult {
   const outcome = input.taskDefinition.expectedOutcomes[0];
+  if (outcome.kind !== "api_interaction") {
+    throw new Error("Resource-created expected outcome is not an API interaction");
+  }
   const interaction = input.observedEvidence.apiInteractions.find(
-    (item) => item.path === "/v1/resources" && item.statusCode === 201,
+    (item) =>
+      item.method === outcome.method &&
+      item.path === outcome.path &&
+      item.statusCode === outcome.expectedStatusCode,
   );
   const passed = interaction !== undefined;
 
   return {
     graderId: input.configuration.grader.id,
     status: passed ? "pass" : "fail",
-    expected: { outcome: outcome.id, statusCode: 201 },
+    expected: { outcome: outcome.id, statusCode: outcome.expectedStatusCode },
     observed: interaction
       ? { method: interaction.method, path: interaction.path, statusCode: interaction.statusCode }
       : null,
@@ -129,8 +138,11 @@ function gradeResourceOutcome(input: GraderInput): GraderResult {
     failureCategory: passed ? null : "api_dx",
     evidence: [
       {
-        kind: outcome.evidenceKind,
-        expected: { path: "/v1/resources", statusCode: 201 },
+        kind: outcome.kind,
+        expected: {
+          path: outcome.path,
+          statusCode: outcome.expectedStatusCode,
+        },
         observed: interaction
           ? { path: interaction.path, statusCode: interaction.statusCode }
           : null,

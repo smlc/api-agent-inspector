@@ -97,8 +97,19 @@ export class AttemptRedactor {
       })),
       sdkUsage: evidence.sdkUsage,
       apiInteractions: evidence.apiInteractions.map((interaction) => ({
-        ...interaction,
+        method: interaction.method,
         path: this.text(freeText(interaction.path)),
+        statusCode: interaction.statusCode,
+        ...(interaction.host === undefined ? {} : { host: interaction.host }),
+        ...(interaction.requestBody === undefined
+          ? {}
+          : { requestBody: this.text(freeText(interaction.requestBody)) }),
+        ...(interaction.responseBody === undefined
+          ? {}
+          : { responseBody: this.text(freeText(interaction.responseBody)) }),
+        ...(interaction.durationMs === undefined
+          ? {}
+          : { durationMs: interaction.durationMs }),
       })),
       artifacts: evidence.artifacts,
       ...(evidence.artifactDiagnostics === undefined
