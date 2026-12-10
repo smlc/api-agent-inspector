@@ -19,6 +19,7 @@ export class EnvironmentMaterializationError extends Error {
   constructor(
     readonly category: EnvironmentMaterializationErrorCategory,
     readonly detail: string | null = null,
+    readonly setupCommands: readonly MaterializedSetupCommand[] = [],
   ) {
     super(`Environment materialization failed: ${category}`);
     this.name = "EnvironmentMaterializationError";
@@ -100,6 +101,7 @@ export async function materializeEnvironment(
         `setupCommands[${index}] exited with ${result.exitCode}: ${
           firstLine(stderr) || firstLine(stdout) || "no output"
         }`,
+        [...setupCommands],
       );
     }
   }

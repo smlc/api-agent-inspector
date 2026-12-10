@@ -54,8 +54,8 @@ export interface ArtifactDiagnostic {
 }
 
 export interface EvaluationObservedEvidence {
-  repository: ObservedRepository;
-  runtime: ObservedRuntime;
+  repository?: ObservedRepository;
+  runtime?: ObservedRuntime;
   dependencies: ObservedDependency[];
   commands: ObservedCommand[];
   sdkUsage: ObservedSdkUsage[];
@@ -159,17 +159,21 @@ export function validateEvaluationObservedEvidence(
     return [{ field: "evidence", message: "must be an object" }];
   }
 
-  if (!isRecord(value.repository)) {
-    issues.push({ field: "repository", message: "must be an object" });
-  } else {
-    validateObservedText(value.repository.snapshotDigest, "repository.snapshotDigest", issues);
+  if (value.repository !== undefined) {
+    if (!isRecord(value.repository)) {
+      issues.push({ field: "repository", message: "must be an object" });
+    } else {
+      validateObservedText(value.repository.snapshotDigest, "repository.snapshotDigest", issues);
+    }
   }
 
-  if (!isRecord(value.runtime)) {
-    issues.push({ field: "runtime", message: "must be an object" });
-  } else {
-    validateObservedText(value.runtime.name, "runtime.name", issues);
-    validateObservedText(value.runtime.version, "runtime.version", issues);
+  if (value.runtime !== undefined) {
+    if (!isRecord(value.runtime)) {
+      issues.push({ field: "runtime", message: "must be an object" });
+    } else {
+      validateObservedText(value.runtime.name, "runtime.name", issues);
+      validateObservedText(value.runtime.version, "runtime.version", issues);
+    }
   }
 
   if (!Array.isArray(value.dependencies)) {
@@ -340,11 +344,17 @@ export function normalizeEvaluationObservedEvidence(
   }
 
   return {
-    repository: { snapshotDigest: value.repository.snapshotDigest.trim() },
-    runtime: {
-      name: value.runtime.name.trim(),
-      version: value.runtime.version.trim(),
-    },
+    ...(value.repository === undefined
+      ? {}
+      : { repository: { snapshotDigest: value.repository.snapshotDigest.trim() } }),
+    ...(value.runtime === undefined
+      ? {}
+      : {
+          runtime: {
+            name: value.runtime.name.trim(),
+            version: value.runtime.version.trim(),
+          },
+        }),
     dependencies: [...value.dependencies]
       .map((dependency) => ({
         name: dependency.name.trim(),

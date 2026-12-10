@@ -178,6 +178,16 @@ describe("materializeEnvironment", () => {
       "go mod tidy",
       "go build ./...",
     ]);
+    expect((error as EnvironmentMaterializationError).setupCommands).toEqual([
+      { command: "go mod tidy", exitCode: 0, stdout: "", stderr: "", durationMs: 1 },
+      {
+        command: "go build ./...",
+        exitCode: 1,
+        stdout: "",
+        stderr: "build failed token=[REDACTED]",
+        durationMs: 3,
+      },
+    ]);
   });
 
   it("never records the setup command text in the failure detail", async () => {

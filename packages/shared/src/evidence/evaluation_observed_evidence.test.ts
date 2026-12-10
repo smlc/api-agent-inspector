@@ -185,6 +185,23 @@ describe("evaluation observed evidence", () => {
     }
   });
 
+  it("accepts evidence without repository or runtime observations", () => {
+    const unobserved = {
+      dependencies: validObservedEvidence.dependencies,
+      commands: validObservedEvidence.commands,
+      sdkUsage: validObservedEvidence.sdkUsage,
+      apiInteractions: validObservedEvidence.apiInteractions,
+      artifacts: validObservedEvidence.artifacts,
+    };
+    expect(validateEvaluationObservedEvidence(unobserved)).toEqual([]);
+    const normalized = normalizeEvaluationObservedEvidence(unobserved);
+    expect(normalized).not.toHaveProperty("repository");
+    expect(normalized).not.toHaveProperty("runtime");
+    expect(JSON.parse(serializeEvaluationObservedEvidence(unobserved))).toEqual(
+      normalized,
+    );
+  });
+
   it("accepts the observed-only fixture as evidence but not as a target", () => {
     expect(validateEvaluationObservedEvidence(observedOnlyFixture)).toEqual([]);
     expect(validateEvaluationTargetConfiguration(observedOnlyFixture)).not.toEqual([]);
