@@ -51,6 +51,10 @@ class LocalExecutionEnvironment implements ExecutionEnvironment {
     return [];
   }
 
+  async readEgressRecords() {
+    return { records: [], droppedTargetApi: 0, droppedExternal: 0 };
+  }
+
   async destroy(): Promise<void> {}
 
   async exec(

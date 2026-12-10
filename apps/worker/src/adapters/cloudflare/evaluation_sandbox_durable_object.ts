@@ -1,6 +1,8 @@
 import type {
   Artifact,
   CreateEnvironmentInput,
+  EgressRecord,
+  EgressRecordsDrain,
   ExecOptions,
   ExecResult,
 } from "@api-agent-inspector/execution";
@@ -11,6 +13,7 @@ import type { CloudflareEvaluationWorkerEnvironment } from "./cloudflare_environ
 import { maxAttemptBudgetMs } from "../../run/execution_budget.js";
 import { SandboxCredentialStore } from "./sandbox_credential_store.js";
 import { SandboxEgress } from "./sandbox_egress.js";
+import { SandboxEgressRecordStore } from "./sandbox_egress_record_store.js";
 import {
   SandboxStartupPolicyStore,
   startupPolicyFrom,
@@ -31,6 +34,7 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
   private readonly files: Files;
   private readonly policies: SandboxStartupPolicyStore;
   private readonly credentials: SandboxCredentialStore;
+  private readonly egressRecords: SandboxEgressRecordStore;
   private readonly egress: SandboxEgress;
   private startPromise: Promise<void> | null = null;
 
@@ -46,8 +50,12 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
     this.files = new Files(this.container);
     this.policies = new SandboxStartupPolicyStore(ctx.storage);
     this.credentials = new SandboxCredentialStore(ctx.storage);
-    this.egress = new SandboxEgress(this.container, this.credentials, (props) =>
-      this.ctx.exports.SandboxEgressGateway({ props }),
+    this.egressRecords = new SandboxEgressRecordStore(ctx.storage);
+    this.egress = new SandboxEgress(
+      this.container,
+      this.credentials,
+      (props) => this.ctx.exports.SandboxEgressGateway({ props }),
+      ctx.id.toString(),
     );
     if (this.container.running) {
       void ctx.blockConcurrencyWhile(() =>
@@ -109,6 +117,16 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
     };
   }
 
+  async recordEgressInteraction(
+    record: EgressRecord,
+  ): Promise<"recorded" | "capped"> {
+    return this.egressRecords.append(record);
+  }
+
+  async drainEgressRecords(): Promise<EgressRecordsDrain> {
+    return this.egressRecords.drain();
+  }
+
   async collectArtifacts(paths: ReadonlyArray<string>): Promise<Artifact[]> {
     await this.ensureRunning();
     return Promise.all(
@@ -132,6 +150,7 @@ export class EvaluationSandboxDurableObject extends DurableObject<CloudflareEval
   private async teardown(): Promise<void> {
     await this.credentials.clear();
     await this.policies.clear();
+    await this.egressRecords.clear();
     this.egress.forgetCertificate();
     if (this.container.running) {
       await this.container.destroy();

@@ -1,6 +1,7 @@
 import type {
   Artifact,
   CreateEnvironmentInput,
+  EgressRecordsDrain,
   EnvironmentHandle,
   ExecOptions,
   ExecResult,
@@ -57,6 +58,12 @@ export class CloudflareExecutionEnvironment
     paths: ReadonlyArray<string>,
   ): Promise<Artifact[]> {
     return this.stub(environment).collectArtifacts(paths);
+  }
+
+  async readEgressRecords(
+    environment: EnvironmentHandle,
+  ): Promise<EgressRecordsDrain> {
+    return this.stub(environment).drainEgressRecords();
   }
 
   async destroy(environment: EnvironmentHandle): Promise<void> {

@@ -96,6 +96,11 @@ const execution = {
   readFile: async () => new Uint8Array(),
   exec: async () => ({ exitCode: 0, stdout: "", stderr: "", durationMs: 0 }),
   collectArtifacts: async () => [],
+  readEgressRecords: async () => ({
+    records: [],
+    droppedTargetApi: 0,
+    droppedExternal: 0,
+  }),
   destroy: async () => {},
 } satisfies ExecutionEnvironment;
 
@@ -116,7 +121,9 @@ function request(overrides: Partial<Record<string, unknown>> = {}) {
 function gradeResourceOutcome(input: GraderInput): GraderResult {
   const outcome = input.taskDefinition.expectedOutcomes[0];
   if (outcome.kind !== "api_interaction") {
-    throw new Error("Resource-created expected outcome is not an API interaction");
+    throw new Error(
+      "Resource-created expected outcome is not an API interaction",
+    );
   }
   const interaction = input.observedEvidence.apiInteractions.find(
     (item) =>
@@ -131,9 +138,15 @@ function gradeResourceOutcome(input: GraderInput): GraderResult {
     status: passed ? "pass" : "fail",
     expected: { outcome: outcome.id, statusCode: outcome.expectedStatusCode },
     observed: interaction
-      ? { method: interaction.method, path: interaction.path, statusCode: interaction.statusCode }
+      ? {
+          method: interaction.method,
+          path: interaction.path,
+          statusCode: interaction.statusCode,
+        }
       : null,
-    values: { repositoryDigest: input.observedEvidence.repository.snapshotDigest },
+    values: {
+      repositoryDigest: input.observedEvidence.repository.snapshotDigest,
+    },
     durationMs: 0,
     failureCategory: passed ? null : "api_dx",
     evidence: [
@@ -149,7 +162,9 @@ function gradeResourceOutcome(input: GraderInput): GraderResult {
         artifacts: input.observedEvidence.artifacts,
       },
     ],
-    explanation: passed ? outcome.description : "Expected API outcome was not observed",
+    explanation: passed
+      ? outcome.description
+      : "Expected API outcome was not observed",
   };
 }
 
@@ -168,7 +183,9 @@ describe("graders", () => {
       configuration: { api: { displayValue: "api-v1" } },
       taskDefinition: { expectedOutcomes: [{ id: "resource-created" }] },
       observedEvidence: {
-        apiInteractions: [{ method: "POST", path: "/v1/resources", statusCode: 201 }],
+        apiInteractions: [
+          { method: "POST", path: "/v1/resources", statusCode: 201 },
+        ],
       },
       agentResult,
       environment: { id: "environment-1" },
@@ -180,7 +197,10 @@ describe("graders", () => {
     const result = gradeResourceOutcome(input);
 
     expect(result.status).toBe("pass");
-    expect(result.expected).toEqual({ outcome: "resource-created", statusCode: 201 });
+    expect(result.expected).toEqual({
+      outcome: "resource-created",
+      statusCode: 201,
+    });
     expect(result.observed).toEqual({
       method: "POST",
       path: "/v1/resources",
@@ -226,10 +246,14 @@ describe("graders", () => {
 
     expect(() =>
       mapResolvedInputsToGraderInput({ ...request(), runId: " " }),
-    ).toThrowError(expect.objectContaining({ failureCategory: "infrastructure" }));
+    ).toThrowError(
+      expect.objectContaining({ failureCategory: "infrastructure" }),
+    );
 
     expect(classifyAgentRunFailure(agentResult)).toBeNull();
-    expect(classifyAgentRunFailure({ ...agentResult, exitCode: 1 })).toBe("agent");
+    expect(classifyAgentRunFailure({ ...agentResult, exitCode: 1 })).toBe(
+      "agent",
+    );
   });
 
   it("uses typed mapping errors with stable failure categories", () => {
@@ -237,7 +261,9 @@ describe("graders", () => {
       mapResolvedInputsToGraderInput({ ...request(), observedEvidence: {} });
     } catch (error) {
       expect(error).toBeInstanceOf(GraderInputMappingError);
-      expect((error as GraderInputMappingError).failureCategory).toBe("environment");
+      expect((error as GraderInputMappingError).failureCategory).toBe(
+        "environment",
+      );
       return;
     }
 

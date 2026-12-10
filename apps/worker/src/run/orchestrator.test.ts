@@ -1,4 +1,8 @@
-import type { AgentHarness, AgentRunResult } from "@api-agent-inspector/agents";
+import type {
+  AgentHarness,
+  AgentRunInput,
+  AgentRunResult,
+} from "@api-agent-inspector/agents";
 import type { Grader, GraderResult } from "@api-agent-inspector/graders";
 import type {
   EvaluationAgentId,
@@ -209,6 +213,44 @@ class FakeHarness implements AgentHarness {
     this.runs += 1;
     if (this.outcome instanceof Error) throw this.outcome;
     return this.outcome;
+  }
+}
+
+class EgressRecordingHarness implements AgentHarness {
+  constructor(
+    private readonly options: { fail?: boolean; dropTarget?: boolean } = {},
+  ) {}
+
+  async run(input: AgentRunInput): Promise<AgentRunResult> {
+    const execution = input.execution as InMemoryExecutionEnvironment;
+    execution.recordEgress({
+      category: "target_api",
+      interaction: {
+        method: "POST",
+        path: "/v1/items",
+        statusCode: 201,
+        host: "api.example.test",
+        requestBody: JSON.stringify({ name: "widget" }),
+        durationMs: 9,
+      },
+    });
+    execution.recordEgress({
+      category: "external",
+      interaction: {
+        method: "GET",
+        path: "/guide?topic=***",
+        statusCode: 200,
+        host: "docs.example.test",
+        durationMs: 4,
+      },
+    });
+    if (this.options.dropTarget === true) {
+      execution.droppedTargetApi = 2;
+    }
+    if (this.options.fail === true) {
+      throw new Error("harness down");
+    }
+    return completedAgentResult;
   }
 }
 
@@ -499,6 +541,130 @@ describe("EvaluationRunOrchestrator", () => {
     await execute(orchestrator, claim);
 
     expect(execution.allowInternet).toBe(true);
+  });
+
+  it("drains egress records into api interactions and the egress artifact", async () => {
+    const { artifacts, execution, orchestrator } = build({
+      harnesses: new Map<EvaluationAgentId, AgentHarness>([
+        ["codex", new EgressRecordingHarness()],
+      ]),
+    });
+    const claim = claimFor();
+    claim.persistedRun.configurationSnapshot = {
+      ...snapshot,
+      credentialProvisioning: snapshot.credentialProvisioning.map((entry) =>
+        entry.credentialRef === credentialRef
+          ? { ...entry, source: "api_connection" as const }
+          : entry,
+      ),
+    };
+
+    const executionOutcome = await execute(orchestrator, claim);
+
+    expect(execution.recordedTargetHosts).toEqual(["api.example.test"]);
+    expect(executionOutcome.result.observedEvidence?.apiInteractions).toEqual([
+      {
+        method: "POST",
+        path: "/v1/items",
+        statusCode: 201,
+        host: "api.example.test",
+        requestBody: JSON.stringify({ name: "widget" }),
+        durationMs: 9,
+      },
+    ]);
+    expect(artifacts.contentOf("logs/egress.json")).toContain(
+      "docs.example.test",
+    );
+    expect(artifacts.contentOf("logs/egress.json")).not.toContain(
+      "api.example.test",
+    );
+  });
+
+  it("surfaces capped target-api drops in evidence diagnostics and the egress artifact", async () => {
+    const { artifacts, orchestrator } = build({
+      harnesses: new Map<EvaluationAgentId, AgentHarness>([
+        ["codex", new EgressRecordingHarness({ dropTarget: true })],
+      ]),
+    });
+    const logs = captureRunSteps();
+
+    let executionOutcome;
+    try {
+      executionOutcome = await execute(orchestrator, claimFor());
+    } finally {
+      logs.restore();
+    }
+
+    expect(
+      executionOutcome.result.observedEvidence?.artifactDiagnostics,
+    ).toContainEqual({ path: "apiInteractions", reason: "collection_failed" });
+    expect(
+      JSON.parse(artifacts.contentOf("logs/egress.json") ?? "{}"),
+    ).toMatchObject({ droppedTargetApi: 2, droppedExternal: 0 });
+    expect(logs.steps()).toContainEqual(
+      expect.objectContaining({
+        message: "run.egress.diagnostics",
+        reason: "records_capped",
+        droppedTargetApi: 2,
+        droppedExternal: 0,
+      }),
+    );
+  });
+
+  it("keeps drained egress records when artifact persistence fails", async () => {
+    const { artifacts, orchestrator } = build({
+      harnesses: new Map<EvaluationAgentId, AgentHarness>([
+        ["codex", new EgressRecordingHarness()],
+      ]),
+    });
+    artifacts.failStore = new Error("r2 unavailable");
+
+    const executionOutcome = await execute(orchestrator, claimFor());
+
+    expect(executionOutcome.result.observedEvidence?.apiInteractions).toEqual([
+      expect.objectContaining({ path: "/v1/items", statusCode: 201 }),
+    ]);
+  });
+
+  it("drains egress records on the failure evidence path", async () => {
+    const { orchestrator } = build({
+      harnesses: new Map<EvaluationAgentId, AgentHarness>([
+        ["codex", new EgressRecordingHarness({ fail: true })],
+      ]),
+    });
+
+    const executionOutcome = await execute(orchestrator, claimFor());
+
+    expect(executionOutcome.result.observedEvidence?.apiInteractions).toEqual([
+      expect.objectContaining({ path: "/v1/items", statusCode: 201 }),
+    ]);
+  });
+
+  it("logs a diagnostic and still grades when egress records are unavailable", async () => {
+    const { execution, orchestrator } = build();
+    execution.failReadEgressRecords = true;
+    const logs = captureRunSteps();
+
+    let executionOutcome;
+    try {
+      executionOutcome = await execute(orchestrator, claimFor());
+    } finally {
+      logs.restore();
+    }
+
+    expect(executionOutcome.result.outcome).toBe("completed");
+    expect(executionOutcome.result.observedEvidence?.apiInteractions).toEqual(
+      [],
+    );
+    expect(logs.steps()).toContainEqual(
+      expect.objectContaining({
+        message: "run.egress.diagnostics",
+        evaluationId,
+        runId,
+        attempt: 1,
+        reason: "recorder_unavailable",
+      }),
+    );
   });
 
   it("materializes the workspace and runs setup commands before the agent", async () => {
@@ -916,7 +1082,10 @@ describe("EvaluationRunOrchestrator", () => {
     expect(execution.outboundInjections).toEqual(
       new Map([
         ["outbound_header:api.example.test:authorization", "synthetic-secret"],
-        ["outbound_header:api.openai.com:authorization", "agent-profile-secret"],
+        [
+          "outbound_header:api.openai.com:authorization",
+          "agent-profile-secret",
+        ],
       ]),
     );
     expect(execution.secrets.size).toBe(0);
@@ -992,7 +1161,10 @@ describe("EvaluationRunOrchestrator", () => {
           "outbound_header:api.openai.example.test:authorization",
           "openai-secret",
         ],
-        ["outbound_header:api.openai.com:authorization", "agent-profile-secret"],
+        [
+          "outbound_header:api.openai.com:authorization",
+          "agent-profile-secret",
+        ],
       ]),
     );
     expect(execution.secrets.size).toBe(0);
@@ -1248,7 +1420,10 @@ describe("EvaluationRunOrchestrator", () => {
           "outbound_header:api.example.test:x-workspace-id",
           "synthetic-workspace",
         ],
-        ["outbound_header:api.openai.com:authorization", "agent-profile-secret"],
+        [
+          "outbound_header:api.openai.com:authorization",
+          "agent-profile-secret",
+        ],
       ]),
     );
     expect(credentials.provisionedCredentialRefs).toEqual([

@@ -2,6 +2,8 @@ import { SandboxResourceLimitsError } from "@api-agent-inspector/execution";
 import type {
   Artifact,
   CreateEnvironmentInput,
+  EgressRecord,
+  EgressRecordsDrain,
   EnvironmentHandle,
   ExecOptions,
   ExecResult,
@@ -43,6 +45,11 @@ export class InMemoryExecutionEnvironment
   >();
   readonly outboundInjections = new Map<string, string>();
   outboundCredentialTargets: OutboundCredentialTarget[] = [];
+  recordedTargetHosts: string[] = [];
+  egressRecords: EgressRecord[] = [];
+  droppedTargetApi = 0;
+  droppedExternal = 0;
+  failReadEgressRecords = false;
   readonly writes: WriteRecording[] = [];
   readonly execs: ExecRecording[] = [];
   readonly reads: string[] = [];
@@ -89,6 +96,10 @@ export class InMemoryExecutionEnvironment
     this.allowedHosts = input.allowedHosts;
     this.resourceLimits = input.resourceLimits;
     this.outboundCredentialTargets = input.outboundCredentials ?? [];
+    this.recordedTargetHosts = input.recordedTargetHosts ?? [];
+    this.egressRecords = [];
+    this.droppedTargetApi = 0;
+    this.droppedExternal = 0;
     return { id: "in-memory-environment" };
   }
 
@@ -141,6 +152,25 @@ export class InMemoryExecutionEnvironment
       }
       return artifact;
     });
+  }
+
+  recordEgress(record: EgressRecord): void {
+    this.egressRecords.push(record);
+  }
+
+  async readEgressRecords(): Promise<EgressRecordsDrain> {
+    if (this.failReadEgressRecords) {
+      throw new Error("egress records unavailable");
+    }
+    const drain: EgressRecordsDrain = {
+      records: this.egressRecords,
+      droppedTargetApi: this.droppedTargetApi,
+      droppedExternal: this.droppedExternal,
+    };
+    this.egressRecords = [];
+    this.droppedTargetApi = 0;
+    this.droppedExternal = 0;
+    return drain;
   }
 
   async destroy(): Promise<void> {
