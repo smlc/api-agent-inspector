@@ -17,6 +17,43 @@ describe("evaluation configuration snapshot", () => {
     expect(isEvaluationConfigurationSnapshot(completeConfigurationSnapshot)).toBe(true);
   });
 
+  it("validates old snapshots with task grader pins and drops them on normalize", () => {
+    const legacySnapshot = {
+      ...completeConfigurationSnapshot,
+      tasks: [
+        {
+          ...completeConfigurationSnapshot.tasks[0],
+          grader: {
+            id: "builtin.api-readiness",
+            version: {
+              displayValue: "1.0.0",
+              immutableRef: "ref:1.0.0",
+              source: "control-plane",
+              owner: "platform",
+            },
+          },
+        },
+      ],
+    };
+
+    expect(validateEvaluationConfigurationSnapshot(legacySnapshot)).toEqual([]);
+    expect(isEvaluationConfigurationSnapshot(legacySnapshot)).toBe(true);
+
+    const normalized = normalizeEvaluationConfigurationSnapshot(
+      legacySnapshot as EvaluationConfigurationSnapshot,
+    );
+    expect(normalized.tasks[0]).toEqual({
+      key: completeConfigurationSnapshot.tasks[0].key,
+      definition: completeConfigurationSnapshot.tasks[0].definition,
+    });
+    expect(normalized.tasks[0]).not.toHaveProperty("grader");
+    expect(
+      JSON.parse(serializeEvaluationConfigurationSnapshot(
+        legacySnapshot as EvaluationConfigurationSnapshot,
+      )),
+    ).toEqual(normalized);
+  });
+
   it("normalizes and serializes the snapshot", () => {
     const snapshot: EvaluationConfigurationSnapshot = {
       ...completeConfigurationSnapshot,

@@ -114,11 +114,6 @@ export interface EvaluationRunAttemptResultValidationIssue {
   message: string;
 }
 
-const gradedOutcomes: ReadonlyArray<EvaluationRunAttemptOutcome> = [
-  "completed",
-  "failed",
-];
-
 function validateOptionalText(
   value: unknown,
   field: string,
@@ -242,17 +237,11 @@ export function validateEvaluationRunAttemptResult(
       outcome as EvaluationRunAttemptOutcome,
     );
   const hasGrader =
-    value.graderId !== null &&
-    value.graderStatus !== null &&
-    value.observedEvidence !== null;
+    value.graderId !== null && value.graderStatus !== null;
   const hasReason =
     typeof value.reason === "string" && value.reason.trim() !== "";
 
-  if (outcome === "completed" && !hasGrader) {
-    issues.push({
-      field: "graderId",
-      message: "is required for completed outcomes",
-    });
+  if (outcome === "completed" && value.observedEvidence === null) {
     issues.push({
       field: "observedEvidence",
       message: "is required for completed outcomes",
@@ -261,7 +250,7 @@ export function validateEvaluationRunAttemptResult(
 
   if (
     outcomeIsSupported &&
-    !gradedOutcomes.includes(outcome as EvaluationRunAttemptOutcome) &&
+    (outcome === "skipped" || outcome === "timed_out" || outcome === "cancelled") &&
     !hasReason
   ) {
     issues.push({

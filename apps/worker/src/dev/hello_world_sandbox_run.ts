@@ -1,5 +1,4 @@
 import type { AgentHarness } from "@api-agent-inspector/agents";
-import type { Grader } from "@api-agent-inspector/graders";
 import type {
   EvaluationAgentId,
   EvaluationRunAttemptResult,
@@ -19,11 +18,8 @@ import { FakeApiConnectionResolver } from "../testing/fake_api_connection_resolv
 import { FakeCredentialProvider } from "../testing/fake_credential_provider.js";
 import { InMemoryEvaluationRunRepository } from "../testing/in_memory_evaluation_run_repository.js";
 import {
-  HelloWorldGrader,
   HelloWorldHarness,
   helloWorldConfigurationSnapshot,
-  helloWorldGraderId,
-  helloWorldGraderPin,
   helloWorldTaskDefinition,
   helloWorldTaskKey,
 } from "../testing/hello_world_fixtures.js";
@@ -84,9 +80,6 @@ export async function runHelloWorldSandbox(
   const harnesses = new Map<EvaluationAgentId, AgentHarness>([
     ["codex", new HelloWorldHarness()],
   ]);
-  const graders = new Map<string, Grader>([
-    [helloWorldGraderId, new HelloWorldGrader()],
-  ]);
 
   const orchestrator = new EvaluationRunOrchestrator({
     repository,
@@ -96,10 +89,8 @@ export async function runHelloWorldSandbox(
     apiConnections: new FakeApiConnectionResolver(),
     artifacts: new R2ArtifactStore(env.EVIDENCE_BUCKET),
     harnesses,
-    graders,
     specificationResolver: new StaticEvaluationExecutionSpecificationResolver({
       taskCatalog: new Map([[helloWorldTaskKey, helloWorldTaskDefinition]]),
-      graderCatalog: new Map([[helloWorldGraderId, helloWorldGraderPin]]),
       availableAgentIds: harnesses,
     }),
   });

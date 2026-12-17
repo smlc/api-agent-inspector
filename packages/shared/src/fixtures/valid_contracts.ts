@@ -19,10 +19,6 @@ export const validTargetConfiguration = {
     key: "core.create-resource",
     definition: { ...validPin, displayValue: "core-create-resource-v1" },
   },
-  grader: {
-    id: "builtin.api-readiness",
-    version: { ...validPin, displayValue: "1.0.0" },
-  },
   execution: {
     runtime: { ...validPin, displayValue: "go1.24" },
     timeoutMs: 300000,
@@ -71,20 +67,7 @@ export const validTaskDefinition: EvaluationTaskDefinition = {
   instructionsTemplate: "Build the requested resource service for this scenario: {{scenario}}",
   setupCommands: ["go mod init example.com/app"],
   testCommands: ["go test ./..."],
-  expectedOutcomes: [
-    {
-      id: "resource-created",
-      kind: "api_interaction",
-      description: "The API creates the requested resource.",
-      method: "POST",
-      path: "/v1/resources",
-      expectedStatusCode: 201,
-      requestBodyContains: '"name"',
-      responseBodyContains: '"id"',
-    },
-  ],
   fixturePaths: ["fixtures/api.json"],
-  graderIds: ["builtin.api-readiness"],
 };
 
 export const validProviderModel = {

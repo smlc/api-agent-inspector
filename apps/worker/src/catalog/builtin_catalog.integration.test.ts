@@ -107,7 +107,7 @@ function buildClaim(): ClaimedEvaluationRun {
 }
 
 describe("builtin worker catalog (control-plane snapshot -> fake sandbox)", () => {
-  it("runs the real codex harness through the sandbox and grades the result", async () => {
+  it("runs the real codex harness through the sandbox and persists observed evidence", async () => {
     const catalog = createBuiltinWorkerCatalog();
     const claim = buildClaim();
     const repository = new InMemoryEvaluationRunRepository({
@@ -128,11 +128,9 @@ describe("builtin worker catalog (control-plane snapshot -> fake sandbox)", () =
       apiConnections: new FakeApiConnectionResolver(),
       artifacts: artifacts,
       harnesses: catalog.harnesses,
-      graders: catalog.graders,
       specificationResolver: new StaticEvaluationExecutionSpecificationResolver(
         {
           taskCatalog: catalog.taskCatalog,
-          graderCatalog: catalog.graderCatalog,
           availableAgentIds: catalog.harnesses,
         },
       ),
@@ -144,9 +142,14 @@ describe("builtin worker catalog (control-plane snapshot -> fake sandbox)", () =
     expect(result.cleanupFailures).toEqual([]);
     expect(result.result).toMatchObject({
       outcome: "completed",
+      reason: null,
       failureCategory: null,
-      graderStatus: "pass",
+      graderId: null,
+      graderStatus: null,
+      graderExplanation: null,
+      evidence: [],
     });
+    expect(result.result.observedEvidence).not.toBeNull();
     expect(repository.phases).toEqual(["provisioning", "running", "grading"]);
     expect(execution.commands).toEqual([
       expect.stringMatching(
@@ -161,10 +164,6 @@ describe("builtin worker catalog (control-plane snapshot -> fake sandbox)", () =
     expect(execution.destroyed).toBe(true);
     expect(execution.secrets.size).toBe(0);
 
-    const observed = result.result.evidence[0]?.observed as {
-      exitCode?: number;
-    };
-    expect(observed.exitCode).toBe(0);
     expect(artifacts.contentOf("logs/agent-stdout.log")).toContain(
       '"type":"turn.completed"',
     );
@@ -190,11 +189,9 @@ describe("builtin worker catalog (control-plane snapshot -> fake sandbox)", () =
       apiConnections: new FakeApiConnectionResolver(),
       artifacts: new RecordingArtifactStore(),
       harnesses: catalog.harnesses,
-      graders: catalog.graders,
       specificationResolver: new StaticEvaluationExecutionSpecificationResolver(
         {
           taskCatalog: catalog.taskCatalog,
-          graderCatalog: catalog.graderCatalog,
           availableAgentIds: catalog.harnesses,
         },
       ),
@@ -219,7 +216,7 @@ describe("builtin worker catalog (control-plane snapshot -> fake sandbox)", () =
     );
   });
 
-  it("registers the graders, harnesses, and task keys the control plane emits", () => {
+  it("registers the harnesses and task keys the control plane emits", () => {
     const catalog = createBuiltinWorkerCatalog();
 
     expect(catalog.harnesses.get("codex")).toBeInstanceOf(CodexAgentHarness);
@@ -229,10 +226,6 @@ describe("builtin worker catalog (control-plane snapshot -> fake sandbox)", () =
     expect(catalog.harnesses.get("opencode")).toBeInstanceOf(
       BuiltinHelloWorldHarness,
     );
-    expect([...catalog.graderCatalog.keys()]).toEqual([
-      "builtin.api-readiness",
-    ]);
-    expect([...catalog.graders.keys()]).toEqual(["builtin.api-readiness"]);
     expect([...catalog.harnesses.keys()]).toEqual([
       "codex",
       "claude-code",

@@ -33,7 +33,6 @@ export const validConfigurationSnapshot: EvaluationConfigurationSnapshot = {
     {
       key: "core.create-resource",
       definition: pin("core.create-resource-v1"),
-      grader: { id: "builtin.api-readiness", version: pin("1.0.0") },
     },
   ],
   credentialProvisioning: [

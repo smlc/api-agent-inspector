@@ -3,7 +3,6 @@ import type {
   AgentRunInput,
   AgentRunResult,
 } from "@api-agent-inspector/agents";
-import type { Grader, GraderResult } from "@api-agent-inspector/graders";
 import type {
   EvaluationAgentId,
   EvaluationConfigurationSnapshot,
@@ -40,7 +39,6 @@ const evaluationId = "eval_123456789012345";
 const runId = "run_123456789012345";
 const tenantId = "00000000-0000-4000-8000-000000000001";
 const taskKey = "core.create-resource";
-const graderId = "builtin.api-readiness";
 const credentialRef = "credref_run_123456789012345";
 
 function pin(displayValue: string): ImmutableVersionPin {
@@ -103,7 +101,6 @@ const snapshot: EvaluationConfigurationSnapshot = {
     {
       key: taskKey,
       definition: pin("core.create-resource-v1"),
-      grader: { id: graderId, version: pin("1.0.0") },
     },
   ],
   credentialProvisioning: [
@@ -137,18 +134,7 @@ const taskDefinition: EvaluationTaskDefinition = {
   instructionsTemplate: "Implement {{scenario}}",
   setupCommands: [],
   testCommands: ["go test ./..."],
-  expectedOutcomes: [
-    {
-      id: "resource-created",
-      kind: "api_interaction",
-      description: "creates a resource",
-      method: "POST",
-      path: "/v1/resources",
-      expectedStatusCode: 201,
-    },
-  ],
   fixturePaths: ["server.go"],
-  graderIds: [graderId],
 };
 
 const claimFor = (attempt = 1): ClaimedEvaluationRun => ({
@@ -183,28 +169,6 @@ const completedAgentResult: AgentRunResult = {
   stderr: "",
   durationMs: 5,
 };
-
-function graderResult(overrides: Partial<GraderResult> = {}): GraderResult {
-  return {
-    graderId,
-    status: "pass",
-    expected: { statusCode: 201 },
-    observed: { statusCode: 201 },
-    values: {},
-    durationMs: 1,
-    failureCategory: null,
-    evidence: [
-      {
-        kind: "api_interaction",
-        expected: { statusCode: 201 },
-        observed: { statusCode: 201 },
-        artifacts: [],
-      },
-    ],
-    explanation: "ok",
-    ...overrides,
-  };
-}
 
 class FakeHarness implements AgentHarness {
   runs = 0;
@@ -265,14 +229,6 @@ class EgressRecordingHarness implements AgentHarness {
   }
 }
 
-class FakeGrader implements Grader {
-  constructor(private readonly outcome: GraderResult | Error) {}
-  async run(): Promise<GraderResult> {
-    if (this.outcome instanceof Error) throw this.outcome;
-    return this.outcome;
-  }
-}
-
 interface Harness {
   repository: InMemoryEvaluationRunRepository;
   execution: InMemoryExecutionEnvironment;
@@ -322,7 +278,6 @@ function withExecutionTimeout(
 function build(
   options: {
     agentResult?: AgentRunResult | Error;
-    graderOutcome?: GraderResult | Error;
     failProvision?: boolean;
     credentialValues?: Record<string, string>;
     harnesses?: Map<EvaluationAgentId, AgentHarness>;
@@ -363,16 +318,12 @@ function build(
     apiConnections,
     artifacts,
     harnesses,
-    graders: new Map<string, Grader>([
-      [graderId, new FakeGrader(options.graderOutcome ?? graderResult())],
-    ]),
     specificationResolver:
       options.specificationResolver ??
       new StaticEvaluationExecutionSpecificationResolver({
         taskCatalog: new Map<string, EvaluationTaskDefinition>([
           [taskKey, options.taskDefinition ?? taskDefinition],
         ]),
-        graderCatalog: new Map([[graderId, pin("1.0.0")]]),
         availableAgentIds: harnesses,
       }),
     leaseDurationSeconds: options.leaseDurationSeconds,
@@ -395,7 +346,7 @@ const execute = (
   Effect.runPromise(orchestrator.execute(claim));
 
 describe("EvaluationRunOrchestrator", () => {
-  it("runs the full pipeline, persists the graded result, and cleans up", async () => {
+  it("runs the full pipeline, persists the ungraded result with observed evidence, and cleans up", async () => {
     const { repository, execution, credentials, orchestrator } = build();
 
     const executionOutcome = await execute(orchestrator, claimFor());
@@ -404,10 +355,21 @@ describe("EvaluationRunOrchestrator", () => {
     expect(executionOutcome.cleanupFailures).toEqual([]);
     expect(executionOutcome.result).toMatchObject({
       outcome: "completed",
-      graderId,
-      graderStatus: "pass",
+      reason: null,
       failureCategory: null,
+      graderId: null,
+      graderStatus: null,
+      graderExplanation: null,
+      durationMs: 5,
+      evidence: [],
     });
+    expect(executionOutcome.result.observedEvidence).toEqual(
+      expect.objectContaining({
+        apiInteractions: [],
+        commands: [],
+        artifacts: expect.any(Array),
+      }),
+    );
     expect(repository.phases).toEqual(["provisioning", "running", "grading"]);
     expect(credentials.provisionedCredentialRefs).toEqual([
       credentialRef,
@@ -456,13 +418,6 @@ describe("EvaluationRunOrchestrator", () => {
         evaluationId,
         runId,
         attempt: 1,
-      }),
-      expect.objectContaining({
-        message: "run.grading.finished",
-        evaluationId,
-        runId,
-        attempt: 1,
-        status: "pass",
       }),
       expect.objectContaining({
         message: "run.cleanup.finished",
@@ -667,7 +622,7 @@ describe("EvaluationRunOrchestrator", () => {
     ]);
   });
 
-  it("logs a diagnostic and still grades when egress records are unavailable", async () => {
+  it("logs a diagnostic and still persists observed evidence when egress records are unavailable", async () => {
     const { execution, orchestrator } = build({
       taskDefinition: {
         ...taskDefinition,
@@ -866,21 +821,31 @@ describe("EvaluationRunOrchestrator", () => {
     expect(credentials.revokedCredentialRefs).toHaveLength(0);
   });
 
-  it("classifies a failing grader as an agent-independent failure", async () => {
-    const { orchestrator } = build({
-      graderOutcome: graderResult({
-        status: "fail",
-        failureCategory: "api_dx",
-      }),
+  it("persists a failed agent result without grader fields", async () => {
+    const { repository, orchestrator } = build({
+      agentResult: {
+        ...completedAgentResult,
+        status: "failed",
+        exitCode: 1,
+        durationMs: 23,
+      },
     });
 
     const executionOutcome = await execute(orchestrator, claimFor());
 
+    expect(executionOutcome.persisted).toBe(true);
     expect(executionOutcome.result).toMatchObject({
       outcome: "failed",
-      failureCategory: "api_dx",
-      graderStatus: "fail",
+      reason: "agent_run_failed",
+      failureCategory: null,
+      graderId: null,
+      graderStatus: null,
+      graderExplanation: null,
+      durationMs: 23,
+      evidence: [],
     });
+    expect(executionOutcome.result.observedEvidence).not.toBeNull();
+    expect(repository.phases).toEqual(["provisioning", "running", "grading"]);
   });
 
   it("classifies a harness error as infrastructure and still cleans up", async () => {
@@ -897,23 +862,6 @@ describe("EvaluationRunOrchestrator", () => {
     });
     expect(execution.destroyed).toBe(true);
     expect(execution.secrets.size).toBe(0);
-    expect(credentials.revokedCredentialRefs).toHaveLength(1);
-  });
-
-  it("classifies a grader crash as infrastructure, keeps evidence, and still cleans up", async () => {
-    const { execution, credentials, orchestrator } = build({
-      graderOutcome: new Error("grader exploded"),
-    });
-
-    const executionOutcome = await execute(orchestrator, claimFor());
-
-    expect(executionOutcome.result).toMatchObject({
-      outcome: "failed",
-      reason: "execution_failed: grader exploded",
-      failureCategory: "infrastructure",
-    });
-    expect(executionOutcome.result.observedEvidence).not.toBeNull();
-    expect(execution.destroyed).toBe(true);
     expect(credentials.revokedCredentialRefs).toHaveLength(1);
   });
 
@@ -988,7 +936,7 @@ describe("EvaluationRunOrchestrator", () => {
     const { repository, orchestrator } = build({
       specificationResolver: {
         resolve: () => {
-          throw new EvaluationSpecificationError("grader_pin_mismatch");
+          throw new EvaluationSpecificationError("task_pin_mismatch");
         },
       },
     });
@@ -997,7 +945,7 @@ describe("EvaluationRunOrchestrator", () => {
 
     expect(executionOutcome.result).toMatchObject({
       outcome: "failed",
-      reason: "specification_grader_pin_mismatch",
+      reason: "specification_task_pin_mismatch",
       failureCategory: "configuration",
     });
     expect(repository.phases).toEqual([]);

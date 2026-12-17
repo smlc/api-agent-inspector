@@ -26,6 +26,18 @@ const observedEvidence = {
   ],
 };
 
+const ungradedResult: EvaluationRunAttemptResult = {
+  outcome: "completed",
+  reason: null,
+  failureCategory: null,
+  graderId: null,
+  graderStatus: null,
+  graderExplanation: null,
+  durationMs: 1500,
+  evidence: [],
+  observedEvidence,
+};
+
 const gradedResult: EvaluationRunAttemptResult = {
   outcome: "completed",
   reason: null,
@@ -58,24 +70,34 @@ const skippedResult: EvaluationRunAttemptResult = {
 };
 
 describe("EvaluationRunAttemptResult", () => {
-  it("accepts graded and non-graded terminal results", () => {
+  it("accepts ungraded, historical graded, and non-graded terminal results", () => {
+    expect(validateEvaluationRunAttemptResult(ungradedResult)).toEqual([]);
     expect(validateEvaluationRunAttemptResult(gradedResult)).toEqual([]);
     expect(validateEvaluationRunAttemptResult(skippedResult)).toEqual([]);
+    expect(isEvaluationRunAttemptResult(ungradedResult)).toBe(true);
     expect(isEvaluationRunAttemptResult(gradedResult)).toBe(true);
     expect(isEvaluationRunAttemptResult(skippedResult)).toBe(true);
   });
 
-  it("requires grader fields and observed evidence for graded outcomes", () => {
+  it("requires observed evidence for completed outcomes", () => {
     const issues = validateEvaluationRunAttemptResult({
-      ...gradedResult,
-      graderId: null,
-      graderStatus: null,
+      ...ungradedResult,
       observedEvidence: null,
     });
-    expect(issues.map((issue) => issue.field)).toEqual([
-      "graderId",
-      "observedEvidence",
+    expect(issues).toEqual([
+      {
+        field: "observedEvidence",
+        message: "is required for completed outcomes",
+      },
     ]);
+  });
+
+  it("requires observed evidence for historical graded completions", () => {
+    const issues = validateEvaluationRunAttemptResult({
+      ...gradedResult,
+      observedEvidence: null,
+    });
+    expect(issues.map((issue) => issue.field)).toEqual(["observedEvidence"]);
   });
 
   it("requires a reason for non-graded outcomes", () => {
@@ -87,6 +109,31 @@ describe("EvaluationRunAttemptResult", () => {
       {
         field: "reason",
         message: "is required for non-graded outcomes",
+      },
+    ]);
+  });
+
+  it("keeps historical graded failures readable and requires a reason for ungraded failures", () => {
+    expect(
+      validateEvaluationRunAttemptResult({
+        ...gradedResult,
+        outcome: "failed",
+        graderStatus: "fail",
+        graderExplanation: "Resource was not created",
+        reason: null,
+      }),
+    ).toEqual([]);
+
+    expect(
+      validateEvaluationRunAttemptResult({
+        ...ungradedResult,
+        outcome: "failed",
+        reason: null,
+      }),
+    ).toEqual([
+      {
+        field: "reason",
+        message: "is required when no graded result is present",
       },
     ]);
   });
@@ -103,14 +150,13 @@ describe("EvaluationRunAttemptResult", () => {
 
   it("rejects malformed artifact references", () => {
     const issues = validateEvaluationRunAttemptResult({
-      ...gradedResult,
+      ...ungradedResult,
       observedEvidence: null,
-      graderId: null,
-      graderStatus: null,
       evidence: [{ kind: "x", expected: null, observed: null, artifacts: [{}] }],
     });
     expect(issues.map((issue) => issue.field)).toEqual(
       expect.arrayContaining([
+        "observedEvidence",
         "evidence[0].artifacts[0].storage",
         "evidence[0].artifacts[0].key",
         "evidence[0].artifacts[0].contentType",
@@ -138,6 +184,26 @@ describe("EvaluationRunAttemptResult", () => {
     expect(serializeEvaluationRunAttemptResult(normalized)).toBe(
       JSON.stringify(normalized),
     );
+  });
+
+  it("preserves historical grader fields when normalizing old rows", () => {
+    const normalized = normalizeEvaluationRunAttemptResult({
+      ...gradedResult,
+      graderExplanation: "  Resource creation was observed  ",
+    });
+
+    expect(normalized.graderId).toBe("builtin.api-readiness");
+    expect(normalized.graderStatus).toBe("pass");
+    expect(normalized.graderExplanation).toBe("Resource creation was observed");
+  });
+
+  it("keeps ungraded results free of grader fields", () => {
+    const normalized = normalizeEvaluationRunAttemptResult(ungradedResult);
+
+    expect(normalized.graderId).toBeNull();
+    expect(normalized.graderStatus).toBeNull();
+    expect(normalized.graderExplanation).toBeNull();
+    expect(normalized.failureCategory).toBeNull();
   });
 
   it("throws when normalizing an invalid result", () => {

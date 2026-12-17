@@ -32,7 +32,6 @@ const target: EvaluationTargetConfiguration = {
   documentation: pin("docs"),
   sdk: { packageName: "acme-sdk", version: pin("sdk") },
   task: { key: "core.create-resource", definition: pin("task") },
-  grader: { id: "builtin.api-readiness", version: pin("grader") },
   execution: {
     runtime: pin("go1.24"),
     timeoutMs: 300000,

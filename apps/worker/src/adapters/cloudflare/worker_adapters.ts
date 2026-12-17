@@ -20,7 +20,7 @@ export const createCloudflareWorkerAdapters = (
   const repository = new PostgresEvaluationRunRepository(
     env.HYPERDRIVE.connectionString,
   );
-  const { taskCatalog, graderCatalog, harnesses, graders, credentials } =
+  const { taskCatalog, harnesses, credentials } =
     createBuiltinWorkerCatalog();
   const encryption = {
     key: env.AGENT_CREDENTIAL_ENCRYPTION_KEY,
@@ -44,10 +44,8 @@ export const createCloudflareWorkerAdapters = (
     apiConnections,
     artifacts: new R2ArtifactStore(env.EVIDENCE_BUCKET),
     harnesses,
-    graders,
     specificationResolver: new StaticEvaluationExecutionSpecificationResolver({
       taskCatalog,
-      graderCatalog,
       availableAgentIds: harnesses,
     }),
   });

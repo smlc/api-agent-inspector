@@ -40,7 +40,6 @@ const taskKeysByArea: Record<EvaluationAreaId, string[]> = {
   webhooks: ['webhooks.handle-event'],
 }
 
-const defaultGraderId = 'builtin.api-readiness'
 const agentProfileCredentialLifetimeMs = 365 * 24 * 60 * 60 * 1000
 
 function pin(displayValue: string): ImmutableVersionPin {
@@ -112,7 +111,6 @@ export default class CreateEvaluationService {
       const tasks: EvaluationTaskSnapshot[] = taskKeys.map((key) => ({
         key,
         definition: pin(`${key}-v1`),
-        grader: { id: defaultGraderId, version: pin('1.0.0') },
       }))
 
       const tenantId = TenantContext.getIdOrFail()

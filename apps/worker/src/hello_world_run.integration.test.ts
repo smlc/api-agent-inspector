@@ -14,11 +14,8 @@ import { InMemoryEvaluationRunRepository } from "./testing/in_memory_evaluation_
 import { InMemoryExecutionEnvironment } from "./testing/in_memory_execution_environment.js";
 import { RecordingArtifactStore } from "./testing/recording_artifact_store.js";
 import {
-  HelloWorldGrader,
   HelloWorldHarness,
   helloWorldConfigurationSnapshot,
-  helloWorldGraderId,
-  helloWorldGraderPin,
   helloWorldInstructions,
   helloWorldInstructionsPath,
   helloWorldTaskDefinition,
@@ -99,10 +96,8 @@ async function runHelloWorld() {
     apiConnections: new FakeApiConnectionResolver(),
     artifacts,
     harnesses,
-    graders: new Map([[helloWorldGraderId, new HelloWorldGrader()]]),
     specificationResolver: new StaticEvaluationExecutionSpecificationResolver({
       taskCatalog: new Map([[helloWorldTaskKey, helloWorldTaskDefinition]]),
-      graderCatalog: new Map([[helloWorldGraderId, helloWorldGraderPin]]),
       availableAgentIds: harnesses,
     }),
   });
@@ -122,7 +117,7 @@ async function runHelloWorld() {
 }
 
 describe("hello world run (executor -> orchestrator -> fake sandbox)", () => {
-  it("materializes the workspace, runs the hello harness, grades, and cleans up", async () => {
+  it("materializes the workspace, runs the hello harness, records observed evidence, and cleans up", async () => {
     const { outcomes, repository, execution, credentials, artifacts } =
       await runHelloWorld();
 
@@ -140,10 +135,13 @@ describe("hello world run (executor -> orchestrator -> fake sandbox)", () => {
     const [persisted] = repository.results;
     expect(persisted).toMatchObject({
       outcome: "completed",
+      reason: null,
       failureCategory: null,
-      graderStatus: "pass",
+      graderId: null,
+      graderStatus: null,
+      graderExplanation: null,
+      evidence: [],
     });
-    expect(persisted?.evidence[0]?.observed).toEqual({ exitCode: 0 });
     expect(persisted?.observedEvidence).not.toBeNull();
     expect(persisted?.observedEvidence?.artifacts).toEqual([
       expect.objectContaining({

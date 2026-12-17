@@ -15,7 +15,6 @@ const evaluationId = "eval_123456789012345";
 const runId = "run_123456789012345";
 const tenantId = "00000000-0000-4000-8000-000000000001";
 const taskKey = "core.create-resource";
-const graderId = "builtin.api-readiness";
 const credentialRef = "credref_run_123456789012345";
 
 function pin(displayValue: string, digest?: string): ImmutableVersionPin {
@@ -39,7 +38,6 @@ function rawPin(immutableRef: string, digest?: string): ImmutableVersionPin {
 }
 
 const taskPin = pin("core.create-resource-v1");
-const graderPin = pin("1.0.0");
 
 const snapshot: EvaluationConfigurationSnapshot = {
   apiId: "api_123456789012345",
@@ -61,9 +59,7 @@ const snapshot: EvaluationConfigurationSnapshot = {
       networkPolicy: { allowInternet: false, allowedHosts: ["api.example.test"] },
     },
   },
-  tasks: [
-    { key: taskKey, definition: taskPin, grader: { id: graderId, version: graderPin } },
-  ],
+  tasks: [{ key: taskKey, definition: taskPin }],
   credentialProvisioning: [
     {
       authMethod: "api_key",
@@ -91,18 +87,7 @@ const taskDefinition: EvaluationTaskDefinition = {
   instructionsTemplate: "Implement {{scenario}}",
   setupCommands: ["go mod download"],
   testCommands: ["go test ./..."],
-  expectedOutcomes: [
-    {
-      id: "resource-created",
-      kind: "api_interaction",
-      description: "creates a resource",
-      method: "POST",
-      path: "/v1/resources",
-      expectedStatusCode: 201,
-    },
-  ],
   fixturePaths: ["go.mod", "server.go"],
-  graderIds: [graderId],
 };
 
 const persistedRun = (
@@ -128,22 +113,18 @@ const withTaskSnapshot = (
 const catalog = (definition: EvaluationTaskDefinition = taskDefinition) =>
   new Map<string, EvaluationTaskDefinition>([[taskKey, definition]]);
 
-const graderCatalog = () => new Map<string, ImmutableVersionPin>([[graderId, graderPin]]);
-
 const agentIds = (...ids: EvaluationAgentId[]) => new Set(ids);
 
 const resolve = (
   run: PersistedEvaluationRun = persistedRun(),
   options: {
     catalog?: Map<string, EvaluationTaskDefinition>;
-    graderCatalog?: Map<string, ImmutableVersionPin>;
     agents?: Set<EvaluationAgentId>;
   } = {},
 ) =>
   resolveEvaluationExecutionSpecification({
     persistedRun: run,
     taskCatalog: options.catalog ?? catalog(),
-    graderCatalog: options.graderCatalog ?? graderCatalog(),
     availableAgentIds: options.agents ?? agentIds("codex"),
   });
 
@@ -176,7 +157,6 @@ describe("resolveEvaluationExecutionSpecification", () => {
 
     expect(specification.target).toMatchObject({
       task: { key: taskKey },
-      grader: { id: graderId },
       execution: { timeoutMs: 300000, networkPolicy: { allowInternet: false } },
     });
     expect(specification.taskDefinition).toEqual(taskDefinition);
@@ -319,7 +299,6 @@ describe("resolveEvaluationExecutionSpecification", () => {
             configurationSnapshot: withTaskSnapshot({
               key: taskKey,
               definition: rawPin("ref:snapshot"),
-              grader: { id: graderId, version: graderPin },
             }),
           }),
           {
@@ -341,7 +320,6 @@ describe("resolveEvaluationExecutionSpecification", () => {
             configurationSnapshot: withTaskSnapshot({
               key: taskKey,
               definition: rawPin("ref:same", `sha256:${"a".repeat(64)}`),
-              grader: { id: graderId, version: graderPin },
             }),
           }),
           {
@@ -363,7 +341,6 @@ describe("resolveEvaluationExecutionSpecification", () => {
             configurationSnapshot: withTaskSnapshot({
               key: taskKey,
               definition: rawPin("ref:same", `sha256:${"a".repeat(64)}`),
-              grader: { id: graderId, version: graderPin },
             }),
           }),
           {
@@ -385,8 +362,8 @@ describe("resolveEvaluationExecutionSpecification", () => {
             configurationSnapshot: {
               ...snapshot,
               tasks: [
-                { key: taskKey, definition: taskPin, grader: { id: graderId, version: graderPin } },
-                { key: taskKey, definition: taskPin, grader: { id: graderId, version: graderPin } },
+                { key: taskKey, definition: taskPin },
+                { key: taskKey, definition: taskPin },
               ],
             },
           }),
@@ -395,33 +372,22 @@ describe("resolveEvaluationExecutionSpecification", () => {
     ).toBe("ambiguous_task");
   });
 
-  it("fails when the pinned grader is not offered by the task definition", () => {
-    expect(
-      captureCategory(() =>
-        resolve(persistedRun(), {
-          catalog: catalog({ ...taskDefinition, graderIds: ["other.grader"] }),
-        }),
-      ),
-    ).toBe("grader_pin_mismatch");
-  });
+  it("resolves historical snapshots carrying grader pins without grader target fields", () => {
+    const snapshotWithGrader = {
+      ...snapshot,
+      tasks: [
+        {
+          key: taskKey,
+          definition: taskPin,
+          grader: { id: "builtin.api-readiness", version: pin("1.0.0") },
+        },
+      ],
+    } as unknown as EvaluationConfigurationSnapshot;
+    const specification = resolve(
+      persistedRun({ configurationSnapshot: snapshotWithGrader }),
+    );
 
-  it("fails when the pinned grader is not registered", () => {
-    expect(
-      captureCategory(() =>
-        resolve(persistedRun(), {
-          graderCatalog: new Map<string, ImmutableVersionPin>(),
-        }),
-      ),
-    ).toBe("unknown_grader");
-  });
-
-  it("fails when the registered grader version disagrees with the snapshot", () => {
-    expect(
-      captureCategory(() =>
-        resolve(persistedRun(), {
-          graderCatalog: new Map<string, ImmutableVersionPin>([[graderId, pin("2.0.0")]]),
-        }),
-      ),
-    ).toBe("grader_pin_mismatch");
+    expect(specification.target).not.toHaveProperty("grader");
+    expect(specification.taskDefinition).toEqual(taskDefinition);
   });
 });

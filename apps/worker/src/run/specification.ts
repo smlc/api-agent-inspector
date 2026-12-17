@@ -24,9 +24,7 @@ export type EvaluationSpecificationErrorCategory =
   | "unknown_harness"
   | "unknown_task"
   | "ambiguous_task"
-  | "task_pin_mismatch"
-  | "unknown_grader"
-  | "grader_pin_mismatch";
+  | "task_pin_mismatch";
 
 export class EvaluationSpecificationError extends Error {
   constructor(readonly category: EvaluationSpecificationErrorCategory) {
@@ -52,7 +50,6 @@ export interface AgentAvailability {
 export interface EvaluationExecutionSpecificationInput {
   persistedRun: PersistedEvaluationRun;
   taskCatalog: ReadonlyMap<string, EvaluationTaskDefinition>;
-  graderCatalog: ReadonlyMap<string, ImmutableVersionPin>;
   availableAgentIds: AgentAvailability;
 }
 
@@ -93,7 +90,7 @@ function pinsMatch(
 export function resolveEvaluationExecutionSpecification(
   input: EvaluationExecutionSpecificationInput,
 ): EvaluationExecutionSpecification {
-  const { persistedRun, taskCatalog, graderCatalog, availableAgentIds } = input;
+  const { availableAgentIds, persistedRun, taskCatalog } = input;
   const snapshot = persistedRun.configurationSnapshot;
 
   if (persistedRun.runTenantId !== persistedRun.evaluationTenantId) {
@@ -128,19 +125,6 @@ export function resolveEvaluationExecutionSpecification(
     throw new EvaluationSpecificationError("task_pin_mismatch");
   }
 
-  if (!taskDefinition.graderIds.includes(taskSnapshot.grader.id)) {
-    throw new EvaluationSpecificationError("grader_pin_mismatch");
-  }
-
-  const registeredGraderPin = graderCatalog.get(taskSnapshot.grader.id);
-  if (registeredGraderPin === undefined) {
-    throw new EvaluationSpecificationError("unknown_grader");
-  }
-
-  if (!pinsMatch(registeredGraderPin, taskSnapshot.grader.version)) {
-    throw new EvaluationSpecificationError("grader_pin_mismatch");
-  }
-
   if (!availableAgentIds.has(persistedRun.agentId)) {
     throw new EvaluationSpecificationError("unknown_harness");
   }
@@ -150,7 +134,6 @@ export function resolveEvaluationExecutionSpecification(
     documentation: snapshot.shared.documentation,
     sdk: snapshot.shared.sdk,
     task: { key: taskSnapshot.key, definition: taskSnapshot.definition },
-    grader: taskSnapshot.grader,
     execution: snapshot.shared.execution,
   };
 

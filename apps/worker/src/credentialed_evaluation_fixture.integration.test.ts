@@ -12,12 +12,6 @@ import type {
   EvaluationTaskDefinition,
   ImmutableVersionPin,
 } from "@api-agent-inspector/shared";
-import type {
-  Grader,
-  GraderInput,
-  GraderResult,
-} from "@api-agent-inspector/graders";
-import { mapResolvedInputsToGraderInput } from "@api-agent-inspector/graders";
 import { describe, expect, it } from "vitest";
 import {
   CredentialProvisioningError,
@@ -30,7 +24,6 @@ const evaluationId = "eval-credential-fixture";
 const runId = "run-credential-fixture";
 const tenantId = "tenant-credential-fixture";
 const taskKey = "core.create-resource";
-const graderId = "builtin.api-readiness";
 const credentialReference = "fake-credential-ref-1";
 const fakeSecret = "synthetic-fixture-bearer-token";
 const fixtureTime = new Date("2026-01-01T00:01:00.000Z");
@@ -52,7 +45,6 @@ const targetConfiguration: EvaluationTargetConfiguration = {
   documentation: pin("fake-api-docs-v1"),
   sdk: { packageName: "fake-api-client", version: pin("1.0.0") },
   task: { key: taskKey, definition: pin("create-resource-v1") },
-  grader: { id: graderId, version: pin("builtin-grader-v1") },
   execution: {
     runtime: pin("go1.24"),
     timeoutMs: 120000,
@@ -69,18 +61,7 @@ const taskDefinition: EvaluationTaskDefinition = {
   instructionsTemplate: "Create a resource through the authenticated API",
   setupCommands: [],
   testCommands: ["POST /v1/resources"],
-  expectedOutcomes: [
-    {
-      id: "resource-created",
-      kind: "api_interaction",
-      description: "An authenticated request creates a resource.",
-      method: "POST",
-      path: "/v1/resources",
-      expectedStatusCode: 201,
-    },
-  ],
   fixturePaths: ["go.mod", "server.go", "server_test.go"],
-  graderIds: [graderId],
 };
 
 const environmentManifest: EnvironmentManifest = {
@@ -178,57 +159,8 @@ class FakeAuthenticatedAgentHarness implements AgentHarness {
   }
 }
 
-class FakeAuthenticatedResourceGrader implements Grader {
-  async run(input: GraderInput): Promise<GraderResult> {
-    const expectedOutcome = input.taskDefinition.expectedOutcomes[0];
-    if (expectedOutcome.kind !== "api_interaction") {
-      throw new Error("Credentialed expected outcome is not an API interaction");
-    }
-    const interaction = input.observedEvidence.apiInteractions.find(
-      (item) =>
-        item.method === expectedOutcome.method &&
-        item.path === expectedOutcome.path &&
-        item.statusCode === expectedOutcome.expectedStatusCode,
-    );
-    const passed = interaction !== undefined;
-
-    return {
-      graderId: input.configuration.grader.id,
-      status: passed ? "pass" : "fail",
-      expected: {
-        outcomeId: expectedOutcome.id,
-        statusCode: expectedOutcome.expectedStatusCode,
-      },
-      observed: interaction
-        ? { path: interaction.path, statusCode: interaction.statusCode }
-        : null,
-      values: {
-        interactionCount: input.observedEvidence.apiInteractions.length,
-      },
-      durationMs: 0,
-      failureCategory: passed ? null : "api_dx",
-      evidence: [
-        {
-          kind: expectedOutcome.kind,
-          expected: {
-            path: expectedOutcome.path,
-            statusCode: expectedOutcome.expectedStatusCode,
-          },
-          observed: interaction
-            ? { path: interaction.path, statusCode: interaction.statusCode }
-            : null,
-          artifacts: input.observedEvidence.artifacts,
-        },
-      ],
-      explanation: passed
-        ? expectedOutcome.description
-        : "Credentialed request was not accepted",
-    };
-  }
-}
-
 describe("credentialed evaluation fixture with fake provider", () => {
-  it("injects a scoped synthetic credential, uses it, grades the result, and revokes it", async () => {
+  it("injects a scoped synthetic credential, uses it, records observed interactions, and revokes it", async () => {
     const { execution, apiInteractions, commandOutputs } =
       createCredentialedApi();
     const environment = await execution.create({
@@ -281,26 +213,12 @@ describe("credentialed evaluation fixture with fake provider", () => {
         apiInteractions: [...apiInteractions],
         artifacts: [],
       };
-      const graderInput = mapResolvedInputsToGraderInput({
-        evaluationId,
-        runId,
-        configuration: environmentManifest.target,
-        taskDefinition,
-        observedEvidence,
-        agentResult,
-        environment,
-        execution,
-      });
-      const graderResult = await new FakeAuthenticatedResourceGrader().run(
-        graderInput,
-      );
-      const persistedEvidenceSurface = JSON.stringify({
+      const observedEvidenceSurface = JSON.stringify({
         agentResult,
         observedEvidence,
-        graderInput: { ...graderInput, execution: "execution-port" },
-        graderResult,
       });
 
+      expect(taskDefinition.target).not.toHaveProperty("grader");
       expect(preparedRun.input.environmentVariables).toEqual({
         FAKE_API_BASE_URL: "https://fake-api.example.test",
       });
@@ -311,14 +229,14 @@ describe("credentialed evaluation fixture with fake provider", () => {
       expect(commandOutputs).toEqual([
         "resource created with status 201",
       ]);
+      expect(agentResult).toMatchObject({
+        status: "completed",
+        exitCode: 0,
+      });
       expect(observedEvidence.apiInteractions).toEqual([
         { method: "POST", path: "/v1/resources", statusCode: 201 },
       ]);
-      expect(graderResult).toMatchObject({
-        status: "pass",
-        failureCategory: null,
-      });
-      expect(persistedEvidenceSurface).not.toContain(fakeSecret);
+      expect(observedEvidenceSurface).not.toContain(fakeSecret);
       expect(provider.provisionedCredentialRefs).toEqual([credentialReference]);
       expect(execution.secrets.has(injectedTokenKey)).toBe(true);
     } finally {
