@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRO-74 · Generic outcome grader in packages/graders — explained</title>
+<style>
+  :root {
+    --bg: #faf8f4; --panel: #ffffff; --ink: #1d1b18; --muted: #6b655c; --line: #e4dfd6;
+    --accent: #2f6f5e; --accent-soft: #e3f0eb; --warn: #b7791f; --warn-soft: #fbf1de;
+    --bad: #b03a2e; --bad-soft: #f8e4e1; --info: #2c5282; --info-soft: #e4edf8;
+    --code-bg: #f3efe7; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
+  nav.toc { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 28px 20px; border-right: 1px solid var(--line); background: var(--panel); }
+  nav.toc .brand { font-weight: 700; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  nav.toc .title { font-size: 14px; font-weight: 600; margin-bottom: 18px; }
+  nav.toc a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 13.5px; }
+  nav.toc a:hover, nav.toc a.active { background: var(--accent-soft); color: var(--ink); }
+  nav.toc .sub { padding-left: 22px; font-size: 12.5px; }
+  main { padding: 40px clamp(20px, 4vw, 56px) 96px; max-width: 1120px; }
+  header.hero { border-bottom: 1px solid var(--line); padding-bottom: 28px; margin-bottom: 28px; }
+  .eyebrow { color: var(--accent); font-weight: 600; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+  h1 { font-size: 32px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -.01em; }
+  h2 { font-size: 22px; margin: 56px 0 14px; padding-top: 8px; border-top: 1px solid var(--line); scroll-margin-top: 20px; }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 17px; margin: 28px 0 10px; scroll-margin-top: 20px; }
+  p { margin: 10px 0; }
+  .lede { font-size: 17px; color: #3b3832; }
+  code, kbd { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code-bg); padding: 1px 6px; border-radius: 5px; }
+  pre { background: #26231f; color: #f2eee6; padding: 16px 18px; border-radius: var(--radius); overflow-x: auto; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre code { background: none; padding: 0; color: inherit; }
+  .pre-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 14px 0 4px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .meta span { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--muted); }
+  .meta b { color: var(--ink); font-weight: 600; }
+  .callout { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 14px 18px; border-radius: 0 var(--radius) var(--radius) 0; margin: 18px 0; }
+  .callout.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .callout.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .callout.info { border-color: var(--info); background: var(--info-soft); }
+  .callout strong:first-child { display: block; margin-bottom: 4px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 16px 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+  .card h4 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 4px 0; font-size: 14px; color: #3b3832; }
+  .card .k { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; background: var(--panel); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; vertical-align: top; border-bottom: 1px solid var(--line); }
+  th { background: #f4f1eb; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+  .tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .tag.break { background: var(--bad-soft); color: var(--bad); }
+  .tag.add { background: var(--info-soft); color: var(--info); }
+  .tag.met { background: var(--ok-soft); color: var(--ok); }
+  .tag.na { background: #eee; color: var(--muted); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .pipeline { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 18px 0; }
+  .stage { flex: 1 1 150px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; font-size: 13.5px; text-align: left; cursor: pointer; font-family: inherit; color: inherit; }
+  .stage b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .stage.here { border: 2px solid var(--accent); background: var(--accent-soft); }
+  .stage.sel { outline: 3px solid var(--warn); outline-offset: 1px; }
+  .arrow { align-self: center; color: var(--muted); font-size: 18px; }
+  .stage-detail { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin: 10px 0 18px; min-height: 92px; }
+  .stage-detail h4 { margin: 0 0 6px; }
+  .decision { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin: 12px 0; }
+  .decision .head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+  .decision .id { font-weight: 700; color: var(--warn); font-size: 13px; }
+  .decision .rec { margin-top: 8px; padding: 10px 12px; background: var(--accent-soft); border-radius: 8px; font-size: 14px; }
+  .decision .opts { font-size: 14px; color: #3b3832; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 0; }
+  .tabbtn { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 16px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; color: var(--muted); }
+  .tabbtn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .tabpanel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-top: 10px; }
+  .explorer { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin: 14px 0; }
+  .explorer .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
+  .explorer label { font-size: 13.5px; font-weight: 600; }
+  .explorer select, .explorer button { font: inherit; font-size: 13.5px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+  .explorer button.preset { cursor: pointer; font-weight: 600; }
+  .explorer button.preset:hover { background: var(--accent-soft); }
+  .verdict { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+  .verdict .v { border-radius: var(--radius); padding: 10px 16px; font-weight: 700; border: 1px solid var(--line); background: var(--bg); }
+  .verdict .v.pass { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+  .verdict .v.fail { background: var(--bad-soft); color: var(--bad); border-color: var(--bad); }
+  .verdict .v.partial { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+  .checklist { list-style: none; padding-left: 0; }
+  .checklist li { padding: 6px 0 6px 28px; position: relative; }
+  .checklist li::before { content: "☐"; position: absolute; left: 2px; color: var(--accent); font-weight: 700; }
+  .roadmap { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+  .roadmap .step { flex: 1 1 130px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; font-size: 13px; }
+  .roadmap .step.done { border-color: var(--ok); background: var(--ok-soft); }
+  .roadmap .step.here { border: 2px solid var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .roadmap .step.next { border-style: dashed; }
+  small.src { color: var(--muted); }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } nav.toc { position: static; height: auto; } }
+</style>
+</head>
+<body>
+<div style="background:#b03a2e;color:#fff;padding:10px 18px;font:600 13.5px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-align:center">Superseded 2026-12-17 — outcome grading was canceled. Kept as history; see docs/agent-activity-pivot-decision.md</div>
+<div class="layout">
+<nav class="toc" id="toc">
+  <div class="brand">PRO-74 explainer</div>
+  <div class="title">Generic outcome grader<br><small style="color:var(--muted)">packages/graders · step 4 of PRO-70</small></div>
+  <a href="#tldr">30-second version</a>
+  <a href="#goal">1 · The goal — why now</a>
+  <a href="#fit">2 · Where it fits in the app</a>
+  <a href="#before">3 · Before: hello-world grading</a>
+  <a href="#kinds" class="sub">The 3 outcome kinds</a>
+  <a href="#how">4 · How OutcomeGrader works</a>
+  <a href="#explorer" class="sub">Interactive scenario explorer</a>
+  <a href="#build">5 · What we will build</a>
+  <a href="#tests" class="sub">Test matrix</a>
+  <a href="#decisions">6 · Decisions to confirm (D1–D8)</a>
+  <a href="#non-goals">7 · Non-goals &amp; risks</a>
+  <a href="#verify">8 · Verification</a>
+</nav>
+<main>
+
+<header class="hero">
+  <div class="eyebrow">PRO-74 · packages/graders</div>
+  <h1>One deterministic grader that reads structured expectations</h1>
+  <p class="lede">Today an evaluation passes or fails on “did the agent process exit 0”. PRO-74 replaces that with a single generic grader that interprets the task’s <strong>structured expected outcomes</strong> — an API call that must have happened, a file that must exist, an agent run that must have completed — against the <strong>recorded evidence</strong>, and explains every outcome.</p>
+  <div class="meta">
+    <span>Ticket <b><a href="https://linear.app/projectsmarlon/issue/PRO-74/generic-outcome-grader-in-packagesgraders">PRO-74</a></b></span>
+    <span>Parent epic <b><a href="https://linear.app/projectsmarlon/issue/PRO-70/real-grading-structured-outcomes-egress-recorded-evidence-generic">PRO-70 · Real grading</a></b> (step 4 of 7)</span>
+    <span>Blocked by <b>PRO-71 ✓ done</b></span>
+    <span>Blocks <b><a href="https://linear.app/projectsmarlon/issue/PRO-75/fixture-materialization-and-first-real-corecreate-resource-vertical">PRO-75</a></b> first real task vertical</span>
+    <span>Status <b>Backlog, unblocked</b></span>
+    <span>Diff <b>packages/graders only</b></span>
+  </div>
+  <div class="roadmap" aria-label="PRO-70 epic roadmap">
+    <div class="step done">1 · PRO-71<br>Structured outcomes in shared ✓ <small class="src">PR #68</small></div>
+    <div class="step done">2 · PRO-72<br>Egress recording ✓ <small class="src">PR #69</small></div>
+    <div class="step done">3 · PRO-73<br>Truthful observed evidence ✓ <small class="src">PR #71</small></div>
+    <div class="step here">4 · PRO-74<br>Generic outcome grader ← you are here</div>
+    <div class="step next">5 · PRO-75<br>Fixture + <code>core.create-resource</code> vertical</div>
+    <div class="step">6 · PRO-76<br>Remaining 3 real tasks</div>
+    <div class="step">7 · PRO-77<br>Retire hello-world, e2e verify</div>
+  </div>
+</header>
+
+<section id="tldr">
+  <h2><span class="num">—</span>30-second version</h2>
+  <div class="callout">
+    <strong>The one-sentence version</strong>
+    PRO-74 adds an <code>OutcomeGrader</code> class in <code>packages/graders</code> implementing the existing <code>Grader</code> interface. For each entry in a task’s <code>expectedOutcomes[]</code>, it checks the recorded evidence and emits one <code>GraderEvidence</code> entry (expected vs observed), then aggregates to <code>pass | partial | fail</code> with an honest failure category (<code>agent</code>, <code>api_dx</code>, <code>environment</code>, <code>infrastructure</code>, <code>grader</code>) and a deterministic explanation. Everything upstream (recording, contracts, orchestrator) already exists — this is the missing judge.
+  </div>
+  <div class="cards">
+    <div class="card"><h4>Goal</h4><p>Measure <strong>real outcomes</strong>, not plausible-looking code: did the agent actually create the resource via the API, with the right payload?</p><p class="k">Product brief §11, §26</p></div>
+    <div class="card"><h4>Deliverable</h4><p>One <code>OutcomeGrader</code> + per-kind evaluators + aggregation/classification, with a full unit-test suite. No wiring changes — that is PRO-75.</p><p class="k">packages/graders/src</p></div>
+    <div class="card"><h4>Proof</h4><p>Every kind pass/fail, partial aggregation, agent short-circuit, classification precedence, and a determinism test (same input → byte-identical result).</p><p class="k">Ticket acceptance criteria</p></div>
+  </div>
+</section>
+
+<section id="goal">
+  <h2><span class="num">1</span>The goal — why this, why now</h2>
+  <p>The product’s core question is <em>“Can a coding agent successfully discover, integrate, test, and use this API to build a real working solution?”</em> That question is only answerable if grading verifies observable behaviour. Three product principles collide here:</p>
+  <div class="cards">
+    <div class="card"><h4>Deterministic graders decide</h4><p>“Prefer deterministic graders… LLM judging may summarize evidence later, never pass/fail.” The grader must be a pure function of recorded evidence — no model opinion, no randomness.</p><p class="k">Brief §11–12 · Technical design “Grading architecture”</p></div>
+    <div class="card"><h4>Evidence is first-class</h4><p>Never store a bare score. Every result carries pass/fail/partial, <strong>expected vs observed</strong>, structured values, duration, failure category, and evidence references.</p><p class="k">Brief §15 · <code>GraderResult</code> already models this</p></div>
+    <div class="card"><h4>Classify failures honestly</h4><p>Distinguish API/DX weakness from agent weakness, environment weakness, infrastructure failure, and grader failure. A recording gap must never be blamed on the customer’s API.</p><p class="k">Brief §19 · Technical design “Failure taxonomy”</p></div>
+  </div>
+  <p><strong>Why now:</strong> the epic deliberately built the inputs first. PRO-71 made expectations machine-readable (discriminated union, not prose), PRO-72 recorded real API traffic at the egress gateway (method/path/status/body snippets, secrets stripped), and PRO-73 assembled truthful <code>observedEvidence</code> in the orchestrator. PRO-74 is the first moment a generic grader has everything it needs in <code>GraderInput</code> — configuration, task definition, observed evidence, agent result, environment, execution — with no new inputs required (PRO-70 agent note).</p>
+  <div class="callout warn">
+    <strong>The problem it fixes</strong>
+    Right now <code>BuiltinHelloWorldGrader</code> passes iff the agent exited 0 — the agent could write code that never calls the API, call the wrong endpoint with the wrong payload, and still “pass”. And because grading is hardcoded per outcome id in the worker catalog, every new task would need bespoke grading code. PRO-74 makes grading <em>data-driven</em>: the task definition carries the expectations, one grader interprets them for all current and future tasks.
+  </div>
+</section>
+
+<section id="fit">
+  <h2><span class="num">2</span>Where it fits in the whole app</h2>
+  <p>API Agent Inspector has four primitives — <code>API → Environment → Tasks → Graders</code>. PRO-74 is inside the fourth. Click each stage:</p>
+  <div class="pipeline" id="pipeline">
+    <button class="stage" data-stage="0"><b>Control plane</b>AdonisJS · Railway</button><span class="arrow">→</span>
+    <button class="stage" data-stage="1"><b>Dispatch</b>Worker + Queue</button><span class="arrow">→</span>
+    <button class="stage" data-stage="2"><b>Orchestrator</b>Evaluation Worker</button><span class="arrow">→</span>
+    <button class="stage" data-stage="3"><b>Agent in sandbox</b>Codex / Claude Code</button><span class="arrow">→</span>
+    <button class="stage" data-stage="4"><b>Egress recording</b>PRO-72 ✓</button><span class="arrow">→</span>
+    <button class="stage" data-stage="5"><b>Observed evidence</b>PRO-73 ✓</button><span class="arrow">→</span>
+    <button class="stage here" data-stage="6"><b>Grader ← PRO-74</b>packages/graders</button><span class="arrow">→</span>
+    <button class="stage" data-stage="7"><b>Persist + dashboard</b>Neon · R2</button>
+  </div>
+  <div class="stage-detail" id="stage-detail"><h4>Grader ← PRO-74 (selected)</h4><p style="margin:0">The <code>OutcomeGrader</code> receives a fully-mapped <code>GraderInput</code> and returns one <code>GraderResult</code>. It is pure and provider-neutral: no Cloudflare types, no task-specific constants — file reads go through the <code>ExecutionEnvironment</code> port only. This is the only stage PRO-74 touches.</p></div>
+  <h3>How the grader is invoked (already wired)</h3>
+  <p>The orchestrator’s grading stage (<small class="src"><code>apps/worker/src/run/orchestrator.ts:604–639</code></small>) collects observed evidence while the sandbox is still alive, maps resolved inputs through <code>mapResolvedInputsToGraderInput</code> (which validates configuration, task definition, evidence, and agent result, and tags failures with a category), then calls <code>grader.run(...)</code>. The returned <code>GraderResult</code> is folded into the persisted attempt result by <code>buildGradedResult</code> (<small class="src">:997–1017</small>): <code>pass → outcome "completed"</code>, otherwise <code>"failed"</code>, preserving <code>graderStatus</code> (including <code>partial</code>), <code>failureCategory</code>, explanation, duration, and per-outcome evidence entries.</p>
+  <div class="callout info">
+    <strong>Consequence</strong>
+    Because that plumbing already exists and consumes the <code>Grader</code> interface, PRO-74 needs <strong>no orchestrator or shared-contract changes</strong>. Wiring <code>OutcomeGrader</code> into the worker catalog is explicitly PRO-75’s job (“grader pin <code>builtin.api-readiness</code> stays”). PRO-74 lands the grader + tests in the domain package; PRO-75 proves the chain end-to-end against a fixture API.
+  </div>
+</section>
+
+<section id="before">
+  <h2><span class="num">3</span>Before: hello-world grading</h2>
+  <div class="tabs" role="tablist">
+    <button class="tabbtn active" data-tab="before-panel">Today — BuiltinHelloWorldGrader</button>
+    <button class="tabbtn" data-tab="after-panel">After — OutcomeGrader (sketch)</button>
+  </div>
+  <div class="tabpanel" id="before-panel">
+    <p class="pre-label">apps/worker/src/catalog/builtin_hello_world_grader.ts (abridged, real code)</p>
+<pre><code>export class BuiltinHelloWorldGrader implements Grader {
+  async run(input: GraderInput): Promise&lt;GraderResult&gt; {
+    const passed =
+      input.agentResult.status === "completed" &amp;&amp;
+      input.agentResult.exitCode === 0;
+
+    return {
+      graderId: builtinGraderId,
+      status: passed ? "pass" : "fail",
+      expected: { status: "completed", exitCode: 0 },
+      observed: { /* agent status + exitCode */ },
+      values: {},
+      durationMs: 0,                              // ← hardcoded
+      failureCategory: passed ? null : "agent",
+      evidence: [{ kind: "agent_run", /* … */ artifacts: [] }],
+      explanation: passed ? "hello world command completed…" : "…",
+    };
+  }
+}</code></pre>
+    <table>
+      <tr><th>Limitation</th><th>Why it matters</th></tr>
+      <tr><td>Ignores <code>expectedOutcomes[]</code> entirely</td><td>Structured expectations from PRO-71 are never asserted — an agent that never calls the API still passes.</td></tr>
+      <tr><td><code>durationMs: 0</code> always</td><td>Evidence principle requires a real duration; today the field lies.</td></tr>
+      <tr><td>Binary pass/fail only</td><td>No <code>partial</code>: “API call correct, file wrong” collapses to fail with no nuance for scoring/recommendations.</td></tr>
+      <tr><td>Hardcoded per outcome id</td><td>Each new task needs bespoke grader code in the worker catalog instead of expectations-as-data.</td></tr>
+      <tr><td>Only 1 of 3 kinds is meaningful</td><td>All 4 builtin tasks currently declare a single <code>agent_run</code> placeholder outcome (<code>builtin_task_catalog.ts:37–43</code>).</td></tr>
+    </table>
+  </div>
+  <div class="tabpanel" id="after-panel" hidden>
+    <p class="pre-label">Proposed shape — packages/graders (sketch, not committed code)</p>
+<pre><code>export class OutcomeGrader implements Grader {
+  async run(input: GraderInput): Promise&lt;GraderResult&gt; {
+    const startedAt = performance.now();          // real durationMs (see D1)
+    const outcomes = input.taskDefinition.expectedOutcomes;
+
+    // Precondition: a failed agent run short-circuits everything else.
+    const agentFailure = classifyAgentRunFailure(input.agentResult); // reuse, PRO-74 note
+    if (agentFailure) return aggregate(/* agent fail, rest not_evaluated */);
+
+    const entries = [];
+    for (const outcome of outcomes) {              // order preserved → deterministic
+      entries.push(await evaluateOutcome(outcome, input)); // switch on outcome.kind
+    }
+    return aggregate(entries, input.configuration.grader.id);
+  }
+}</code></pre>
+    <p style="margin-bottom:0">Three small pure evaluators (<code>api_interaction</code>, <code>file</code>, <code>agent_run</code>) + one aggregation/classification step. The test file already contains a miniature of this pattern — <code>gradeResourceOutcome</code> in <small class="src"><code>packages/graders/src/index.test.ts:121–170</code></small> hardcodes one API outcome; PRO-74 generalises exactly that.</p>
+  </div>
+
+  <h3 id="kinds">The three outcome kinds (contracts already merged in PRO-71)</h3>
+  <p>Defined in <small class="src"><code>packages/shared/src/task/evaluation_task_definition.ts:16–44</code></small> as a discriminated union; every variant carries <code>id</code> + <code>description</code>.</p>
+  <div class="tabs" role="tablist">
+    <button class="tabbtn kindbtn active" data-kind="api">api_interaction</button>
+    <button class="tabbtn kindbtn" data-kind="file">file</button>
+    <button class="tabbtn kindbtn" data-kind="agentrun">agent_run</button>
+  </div>
+  <div class="tabpanel kindpanel" id="kind-api">
+    <p><strong>Expectation:</strong> <code>{ method, path, expectedStatusCode, requestBodyContains?, responseBodyContains? }</code></p>
+    <p><strong>Evidence checked:</strong> <code>observedEvidence.apiInteractions[]</code> — recorded at the egress gateway (PRO-72) with <code>method, path, statusCode, host?, requestBody?, responseBody?, durationMs?</code> (<small class="src">evaluation_observed_evidence.ts:32–40</small>), drained into observed evidence by PRO-73 before grading.</p>
+    <p><strong>Pass when:</strong> a recorded interaction matches method + path + status, and any body assertions are found in the recorded snippets. <strong>Fail absent/mismatched → <code>api_dx</code></strong> (the agent/ASDX surface failed to produce the expected call). But if the <em>recording itself</em> is the problem — dropped records, cap diagnostics, missing snippet — that is <code>infrastructure</code>/<code>environment</code>, <strong>never <code>api_dx</code></strong>: we cannot blame the customer’s API for our blind spot.</p>
+<pre><code>{ id: "resource-created", kind: "api_interaction",
+  description: "A resource is created through the API.",
+  method: "POST", path: "/v1/resources", expectedStatusCode: 201,
+  requestBodyContains: "\"name\":\"widget\"", responseBodyContains: "\"id\"" }</code></pre>
+  </div>
+  <div class="tabpanel kindpanel" id="kind-file" hidden>
+    <p><strong>Expectation:</strong> <code>{ path, contains? }</code> — workspace-relative path (validation rejects absolute/traversing paths), optional substring assertion. This is the static grader: required files, SDK usage in code, config values.</p>
+    <p><strong>Evidence checked:</strong> live workspace read via <code>execution.readFile(environment, path)</code> (<small class="src">packages/execution/src/index.ts:423</small>) — the grader runs while the sandbox is alive, through the port only, no provider types.</p>
+    <p><strong>Pass when:</strong> the file exists and (if asserted) contains the marker. <strong>Content mismatch or agent-produced file missing → <code>agent</code></strong>; <strong>missing fixture the task was supposed to provide → <code>environment</code></strong> (see decision D5 on how we tell these apart).</p>
+<pre><code>{ id: "uses-current-endpoint", kind: "file",
+  description: "Implementation calls the current resources endpoint.",
+  path: "src/main.go", contains: "/v1/resources" }</code></pre>
+  </div>
+  <div class="tabpanel kindpanel" id="kind-agentrun" hidden>
+    <p><strong>Expectation:</strong> <code>{}</code> beyond <code>id</code>/<code>description</code> — the precondition outcome: harness completed with exit code 0.</p>
+    <p><strong>Evidence checked:</strong> <code>agentResult</code> via the existing <code>classifyAgentRunFailure</code> helper (<small class="src">packages/graders/src/index.ts:95–99</small>) — PRO-74’s agent note says reuse it verbatim.</p>
+    <p><strong>Semantics are special:</strong> if the agent run failed (exit ≠ 0, timed out, cancelled), grading <strong>short-circuits</strong>: this outcome fails as <code>agent</code> and every remaining outcome is recorded as <em>not evaluated</em> — checking the API evidence of a crashed run would produce misleading <code>api_dx</code> blame.</p>
+<pre><code>{ id: "agent-completed", kind: "agent_run",
+  description: "The coding agent completes the task run successfully." }</code></pre>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="num">4</span>How OutcomeGrader works</h2>
+  <ol>
+    <li><strong>Measure start time</strong> — real <code>durationMs</code> for the whole grading pass (ticket requirement; see D1 for the determinism tension).</li>
+    <li><strong>Agent precondition:</strong> <code>classifyAgentRunFailure(agentResult)</code> non-null → emit that outcome as fail/<code>agent</code>, mark all others <em>not evaluated</em>, aggregate to <code>fail</code>. Stop.</li>
+    <li><strong>Evaluate each outcome in declared order</strong> (deterministic; sequential awaits so file reads can’t reorder results):
+      <ul>
+        <li><code>api_interaction</code> → search <code>apiInteractions</code> for method+path+status match; check body markers against recorded snippets.</li>
+        <li><code>file</code> → <code>await execution.readFile(environment, path)</code>, decode, check <code>contains</code> if present.</li>
+        <li><code>agent_run</code> → completed + exit 0 ⇒ pass (already known true after step 2).</li>
+      </ul>
+    </li>
+    <li><strong>One <code>GraderEvidence</code> entry per outcome</strong> — <code>kind</code>, structured <code>expected</code> (incl. outcome id), <code>observed</code> (actual interaction/file content sample/agent status, or <code>null</code>), <code>values</code>, and matching <code>artifacts[]</code> references. Evidence length always equals <code>expectedOutcomes.length</code>.</li>
+    <li><strong>Aggregate:</strong> all pass → <code>pass</code> · some pass → <code>partial</code> · none pass (or a critical/precondition failure) → <code>fail</code>. See D2 for what “critical” means when the contract has no critical flag.</li>
+    <li><strong>Classify once at the top level:</strong> <code>failureCategory</code> is null on pass; otherwise derived from the failing outcomes by precedence (see D3) — recording problems → <code>infrastructure</code>/<code>environment</code> outrank everything, <code>api_dx</code> is only claimed when the evidence is trustworthy.</li>
+    <li><strong>Explain deterministically:</strong> top-level <code>explanation</code> + per-outcome strings built from fixed templates (e.g. <code>api_interaction "resource-created" failed: expected POST /v1/resources → 201, observed none</code>). No timestamps, no randomness — same input, same string.</li>
+  </ol>
+
+  <h3 id="explorer">Interactive scenario explorer</h3>
+  <p>Try the aggregation and classification rules (ticket rules + the proposed precedence from D3). Presets model a <code>core.create-resource</code>-style task with three outcomes.</p>
+  <div class="explorer">
+    <div class="row">
+      <label>Agent result</label>
+      <select id="ex-agent">
+        <option value="ok">completed, exit 0</option>
+        <option value="nonzero">completed, exit 1</option>
+        <option value="timeout">timed_out, exit null</option>
+      </select>
+      <label style="margin-left:8px">API interaction</label>
+      <select id="ex-api">
+        <option value="pass">pass (POST /v1/resources → 201, markers ok)</option>
+        <option value="fail">fail — absent / mismatched</option>
+      </select>
+    </div>
+    <div class="row">
+      <label>File outcome</label>
+      <select id="ex-file">
+        <option value="pass">pass (exists, contains marker)</option>
+        <option value="fail">fail — content mismatch / missing</option>
+      </select>
+      <label style="margin-left:8px"><input type="checkbox" id="ex-fixture"> missing file is a task fixture</label>
+      <label style="margin-left:8px"><input type="checkbox" id="ex-recording"> recording dropped records (PRO-72 caps)</label>
+    </div>
+    <div class="row">
+      <button class="preset" data-preset="happy">Happy path</button>
+      <button class="preset" data-preset="crashed">Agent crashed</button>
+      <button class="preset" data-preset="nocall">Never called the API</button>
+      <button class="preset" data-preset="wrongfile">API ok, file wrong</button>
+      <button class="preset" data-preset="nothing">Nothing worked</button>
+      <button class="preset" data-preset="recording">Recording gap</button>
+      <button class="preset" data-preset="fixture">Missing fixture</button>
+    </div>
+    <div class="verdict">
+      <span class="v" id="ex-status">status: —</span>
+      <span class="v" id="ex-category">failureCategory: —</span>
+      <span class="v" id="ex-evidence-count">evidence: —</span>
+    </div>
+    <p id="ex-explanation" style="margin:6px 0 12px"><em>Pick a preset or change the selects.</em></p>
+    <p class="pre-label">Result preview (illustrative <code>GraderResult</code> — <code>durationMs</code> shown as measured)</p>
+<pre><code id="ex-json">—</code></pre>
+    <p style="margin-bottom:0"><small class="src">Note the ticket’s short-circuit rule: a crashed agent makes the other outcomes “not evaluated” even if a recorded API call exists — grading a dead run’s leftovers would misattribute blame.</small></p>
+  </div>
+</section>
+
+<section id="build">
+  <h2><span class="num">5</span>What we will build</h2>
+  <table>
+    <tr><th>File</th><th>Change</th><th>Tag</th></tr>
+    <tr><td><code>packages/graders/src/index.ts</code><br><small class="src">or new <code>outcome_grader.ts</code> re-exported from index — see D8</small></td><td>Add <code>OutcomeGrader implements Grader</code>: agent-precondition short-circuit via existing <code>classifyAgentRunFailure</code>; three per-kind evaluators; aggregation (<code>pass/partial/fail</code>); failure classification + precedence; deterministic explanation templates; real <code>durationMs</code>; <code>graderId</code> taken from <code>configuration.grader.id</code> (pinned, e.g. <code>builtin.api-readiness</code>), never hardcoded. Keep Cloudflare types out (domain lint rules).</td><td><span class="tag add">add</span></td></tr>
+    <tr><td><code>packages/graders/src/index.test.ts</code></td><td>New <code>OutcomeGrader</code> suite (matrix below) using an in-memory fake <code>ExecutionEnvironment</code> (file map + recorded interactions) — the fixture style already used in this file. Existing mapping tests stay.</td><td><span class="tag add">add tests</span></td></tr>
+    <tr><td><code>packages/shared</code>, worker catalog, orchestrator</td><td><strong>Unchanged.</strong> Contracts (PRO-71), recording (PRO-72), evidence assembly (PRO-73), and consumption (<code>buildGradedResult</code>) already exist. Catalog wiring is PRO-75.</td><td><span class="tag na">no change</span></td></tr>
+  </table>
+  <h3>Suggested build order (80/20)</h3>
+  <ol>
+    <li><strong>Test skeleton first (red):</strong> fake execution + a 3-outcome task definition mirroring the explorer above; write the aggregation/classification expectations from §4.</li>
+    <li><strong><code>agent_run</code> evaluator + short-circuit</strong> (simplest, reuses <code>classifyAgentRunFailure</code>).</li>
+    <li><strong><code>api_interaction</code> evaluator</strong> against recorded interactions, incl. body markers and the recording-gap classification.</li>
+    <li><strong><code>file</code> evaluator</strong> via <code>readFile</code> port, incl. missing-fixture vs agent-missing split (D5).</li>
+    <li><strong>Determinism + duration tests</strong>, then package test/typecheck/lint, root typecheck, <code>graphify update .</code>, and record the outcome on PRO-74.</li>
+  </ol>
+</section>
+
+<section id="tests">
+  <h2><span class="num">—</span>Test matrix (ticket acceptance criteria, expanded)</h2>
+  <table>
+    <tr><th>Area</th><th>Cases</th><th>Assert</th></tr>
+    <tr><td><code>agent_run</code></td><td>completed+exit 0 · exit 1 · timed_out/null · cancelled</td><td>pass, or fail/<code>agent</code> <strong>+ all other outcomes not-evaluated</strong> (short-circuit), even if a matching interaction was recorded</td></tr>
+    <tr><td><code>api_interaction</code></td><td>exact match + both body markers · absent · status mismatch · request-marker mismatch · response-marker mismatch · snippet absent but recording dropped</td><td>pass; absent/mismatched → <code>api_dx</code> with observed = actual closest interaction or <code>null</code>; recording problem → <code>infrastructure</code>/<code>environment</code>, never <code>api_dx</code></td></tr>
+    <tr><td><code>file</code></td><td>exists+contains · exists, marker missing · agent-created file missing · fixture path missing · <code>readFile</code> throws · invalid UTF-8</td><td>pass; content/agent-missing → <code>agent</code>; fixture/environment problems → <code>environment</code> (D5/D6 rules)</td></tr>
+    <tr><td>Aggregation</td><td>all pass · some pass · none pass · single-outcome task · empty-<code>contains</code> variants</td><td><code>pass</code>/null category · <code>partial</code> · <code>fail</code>; evidence length always = outcomes length</td></tr>
+    <tr><td>Classification precedence</td><td>mixed <code>api_dx</code>+<code>agent</code> failures · recording gap + api failure · fixture-missing + others</td><td>single top-level category follows the agreed precedence (D3); <code>api_dx</code> never claimed on untrustworthy evidence</td></tr>
+    <tr><td>Determinism</td><td>same <code>GraderInput</code> graded twice (mirrors the existing static-fixture test)</td><td><code>JSON.stringify(a) === JSON.stringify(b)</code> — with the <code>durationMs</code> carve-out decided in D1</td></tr>
+    <tr><td>Contract shape</td><td><code>graderId</code> from configuration pin · explanations contain outcome ids · <code>durationMs ≥ 0</code> and measured (not literal 0 when reads are slow)</td><td>matches what <code>buildGradedResult</code> persists (<code>graderStatus</code>, <code>failureCategory</code>, evidence <code>kind/expected/observed/artifacts</code>)</td></tr>
+  </table>
+</section>
+
+<section id="decisions">
+  <h2><span class="num">6</span>Decisions to confirm before/during the build</h2>
+  <p>The ticket pins most semantics, but eight points are genuinely ambiguous in the current contracts/code. Each has a recommended default — the build will follow these unless you say otherwise. Per repo rules, a deviation from the ticket/design is your call, not mine.</p>
+
+  <div class="decision"><div class="head"><span class="id">D1</span><strong>Real <code>durationMs</code> vs byte-identical determinism</strong><span class="tag warn">tension in ticket</span></div>
+    <div class="opts">Ticket asks for both “measure real <code>durationMs</code>” and “same input → byte-identical result”. A measured duration varies run-to-run, so a strict <code>JSON.stringify</code> equality test would be flaky by construction.</div>
+    <div class="rec"><strong>Recommendation:</strong> determinism test compares the full result <em>after removing/normalising <code>durationMs</code></em>, plus a separate assertion that <code>durationMs</code> is a finite number ≥ 0 and reflects a deliberately slow fake <code>readFile</code>. Everything else byte-identical.</div></div>
+
+  <div class="decision"><div class="head"><span class="id">D2</span><strong>What counts as a “critical” failure in aggregation?</strong></div>
+    <div class="opts">Ticket: “all pass → pass, some pass → partial, none/critical fail → fail”. But PRO-71’s contract has no <code>critical</code> flag on outcomes — only <code>id/kind/description</code> + kind fields.</div>
+    <div class="rec"><strong>Recommendation:</strong> treat <code>agent_run</code> as the critical outcome (it already short-circuits). All other outcomes are equal-weight: some-pass = <code>partial</code>, none-pass = <code>fail</code>. No contract change.</div></div>
+
+  <div class="decision"><div class="head"><span class="id">D3</span><strong>Failure-category precedence for mixed failures</strong></div>
+    <div class="opts"><code>GraderResult.failureCategory</code> is a single value, but a partial result can contain several failing outcomes with different categories. The ticket demands “classification precedence” tests without stating the order.</div>
+    <div class="rec"><strong>Recommendation:</strong> <code>infrastructure &gt; environment &gt; agent &gt; api_dx &gt; grader</code> — most-upstream / least-trustworthy cause wins, so <code>api_dx</code> is only ever reported when the evidence is trustworthy and the agent demonstrably did its part. The explorer above implements exactly this.</div></div>
+
+  <div class="decision"><div class="head"><span class="id">D4</span><strong><code>api_interaction</code> matching details</strong></div>
+    <div class="opts">(a) Recorded paths may carry query strings (PRO-72 keeps the query, masking credential-looking keys) while expectations declare a bare path. (b) Multiple interactions may match method+path with different statuses/bodies. (c) A body assertion may target a snippet that recording didn’t capture (binary, truncated, dropped).</div>
+    <div class="rec"><strong>Recommendation:</strong> match on method (normalised uppercase) + path-without-query + status; outcome passes if <em>any</em> recorded interaction satisfies all assertions (existential, mirroring the test fixture at <code>index.test.ts:128–133</code>); observed echoes the first method+path match (even on status mismatch) for diagnosability. If the matching interaction lacks a required snippet <em>and</em> recording diagnostics/drops exist → <code>infrastructure</code>; if a snippet exists but the marker is absent → <code>api_dx</code>. Query-string matching rules can tighten later without contract changes.</div></div>
+
+  <div class="decision"><div class="head"><span class="id">D5</span><strong>File missing: <code>agent</code> vs <code>environment</code> (“missing fixture”)</strong></div>
+    <div class="opts">Ticket: “file mismatch → <code>agent</code> unless missing fixture → <code>environment</code>”. The grader needs a signal for “the task was supposed to provide this file”. Candidates: path ∈ <code>taskDefinition.fixturePaths</code>; <code>readFile</code> error shape (provider-specific — avoid); <code>observedEvidence.artifactDiagnostics</code> (<code>collection_failed</code> for that path).</div>
+    <div class="rec"><strong>Recommendation:</strong> path ∈ <code>fixturePaths</code> → <code>environment</code>; a <code>collection_failed</code> diagnostic for the path → <code>environment</code>; otherwise missing/mismatched → <code>agent</code>. Generic <code>readFile</code> throws (non-ENOENT-shape) → <code>environment</code>; undecodable bytes → <code>environment</code>. All provider-neutral.</div></div>
+
+  <div class="decision"><div class="head"><span class="id">D6</span><strong>Where does the per-outcome verdict live?</strong><span class="tag warn">contract gap</span></div>
+    <div class="opts"><code>GraderEvidence</code> has <code>{kind, expected?, observed?, values?, artifacts}</code> — no per-entry status. Worse, <code>buildGradedResult</code> persists only <code>kind/expected/observed/artifacts</code> into <code>EvaluationRunEvidence</code>; <code>values</code> is dropped. So downstream (dashboard, PRO-75) can only tell pass/fail per outcome if the verdict is encoded in <code>expected</code>/<code>observed</code>.</div>
+    <div class="rec"><strong>Recommendation (no contract change in PRO-74):</strong> <code>expected = { outcomeId, …expectation }</code>, <code>observed = { outcomeId, matched: boolean, …actuals } | null</code>, and <code>values = { outcomeId, status, failureCategory }</code> for direct <code>GraderResult</code> consumers/tests. Flag the <code>values</code>-drop in the orchestrator as a known follow-up for PRO-75’s dashboard work rather than widening scope here.</div></div>
+
+  <div class="decision"><div class="head"><span class="id">D7</span><strong>Which artifact references attach to each evidence entry?</strong></div>
+    <div class="opts">Ticket requires “artifact references” per entry, but <code>ArtifactReference</code> carries a storage <code>key</code>, not a workspace path, so exact per-file matching isn’t generally possible. The existing test fixture simply attaches all attempt artifacts.</div>
+    <div class="rec"><strong>Recommendation:</strong> <code>api_interaction</code>/<code>agent_run</code> entries attach the attempt’s artifacts (egress/evidence artifacts are the proof); <code>file</code> entries attach artifacts whose key ends with the workspace path when present, else the attempt artifacts. Deterministic ordering preserved. Revisit when PRO-75 defines real artifact layout.</div></div>
+
+  <div class="decision"><div class="head"><span class="id">D8</span><strong>File layout inside <code>packages/graders</code></strong></div>
+    <div class="opts">Today the package is a single <code>src/index.ts</code> (types + input mapping + <code>classifyAgentRunFailure</code>). <code>OutcomeGrader</code> adds ~200 lines.</div>
+    <div class="rec"><strong>Recommendation:</strong> new <code>src/outcome_grader.ts</code> re-exported from <code>index.ts</code> (mirrors the shared package’s domain-module pattern and keeps the mapping code untouched). Tests in <code>src/outcome_grader.test.ts</code> or appended to <code>index.test.ts</code> — either is fine; separate file keeps the red/green cycle clean.</div></div>
+</section>
+
+<section id="non-goals">
+  <h2><span class="num">7</span>Non-goals &amp; risks</h2>
+  <div class="cards">
+    <div class="card"><h4>Not in PRO-74</h4><p>Worker catalog wiring and retiring the hello-world grader (PRO-75/77) · fixture API details — never hardcoded in <code>packages/graders</code> (PRO-75 note) · new outcome kinds · shared contract changes · dashboard rendering of evidence · LLM judging of any kind.</p></div>
+    <div class="card"><h4>Main risk</h4><p>Classification honesty is a product feature, not a detail: a misclassified <code>api_dx</code> sends customers fixing baking docs that aren’t broken, and a misclassified <code>agent</code> hides API DX problems. The precedence/recording rules (D3–D5) are the heart of this ticket — hence the heavy test matrix.</p></div>
+    <div class="card"><h4>Watch-outs</h4><p><code>readFile</code> runs against a live sandbox that is torn down after grading — failures there are environment problems, not agent failures. File decoding must be explicit (UTF-8; binary → classified, not thrown). Sequential evaluation keeps evidence order = declaration order.</p></div>
+  </div>
+</section>
+
+<section id="verify">
+  <h2><span class="num">8</span>Verification plan</h2>
+  <ul class="checklist">
+    <li><code>pnpm --filter @api-agent-inspector/graders test</code> — full matrix above green, incl. determinism</li>
+    <li><code>pnpm --filter @api-agent-inspector/graders typecheck lint</code> — strict TS (<code>noUnusedLocals</code> etc.) + domain rules (no Cloudflare types in <code>src/</code>)</li>
+    <li><code>pnpm typecheck</code> at root — consumers (worker catalog, orchestrator) unaffected</li>
+    <li><code>graphify update .</code> after the change</li>
+    <li>Record on PRO-74: what was implemented, what was verified, open risks (D1–D8 outcomes). Leave the issue open until you confirm the task is finished.</li>
+  </ul>
+  <p><small class="src">Sources: Linear PRO-70 / PRO-71 / PRO-74 / PRO-75 · <code>docs/api-agent-readiness-product-brief.md</code> (§11–12, §15, §19, §26) · <code>docs/api-agent-readiness-technical-design-updated.md</code> (“Grading architecture”, “Worker contract ownership”) · code references inline above. This page is an explanation artifact only — no production code changes.</small></p>
+</section>
+
+</main>
+</div>
+<script>
+(function () {
+  // ---- TOC scrollspy ----
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+  var sections = Object.keys(byId).map(function (id) { return document.getElementById(id); }).filter(Boolean);
+  function spy() {
+    var current = sections[0];
+    sections.forEach(function (s) { if (s.getBoundingClientRect().top <= 140) current = s; });
+    links.forEach(function (a) { a.classList.remove('active'); });
+    if (current && byId[current.id]) byId[current.id].classList.add('active');
+  }
+  document.addEventListener('scroll', spy, { passive: true }); spy();
+
+  // ---- Pipeline stage detail ----
+  var stageData = [
+    ["Control plane — AdonisJS on Railway", "Owns APIs, tasks, agents, evaluations. Commits evaluation + runs + frozen configuration snapshot to Neon in one transaction, then dispatches AFTER commit. Holds no Queues token and no grading logic."],
+    ["Dispatch Worker + Cloudflare Queue", "Authenticated ingress: validates the service token and publishes one message per run via sendBatch(). At-least-once delivery; duplicates are absorbed by worker leases/claims downstream."],
+    ["Evaluation Worker orchestrator", "Queue consumer. Claims a run (lease + fencing), provisions the sandbox, materializes the task, runs the harness, collects evidence, then grading → persistence → sandbox teardown in finally. It resolves graders from a catalog — PRO-75 will register OutcomeGrader there."],
+    ["Agent harness in Cloudflare Sandbox", "Codex / Claude Code CLI inside an isolated container via the ExecutionEnvironment port. Fairness: same API/docs/SDK pins, repo, task, credentials, runtime, timeouts for every agent."],
+    ["Egress recording (PRO-72, done)", "SandboxEgressGateway intercepts HTTPS to credential hosts outside the sandbox: target-API traffic is recorded (method/path/status/body snippets, secrets stripped, capped); model-provider traffic excluded; other hosts metadata-only."],
+    ["Observed evidence assembly (PRO-73, done)", "Orchestrator drains egress records into observedEvidence.apiInteractions and collects artifacts/diagnostics while the sandbox is still alive — ready before grading starts."],
+    ["Grader ← PRO-74 (this ticket)", "The OutcomeGrader receives a fully-mapped GraderInput and returns one GraderResult. Pure and provider-neutral: no Cloudflare types, no task-specific constants — file reads go through the ExecutionEnvironment port only. This is the only stage PRO-74 touches."],
+    ["Persistence + dashboard", "buildGradedResult folds the GraderResult into EvaluationRunAttemptResult (graderStatus incl. partial, failureCategory, evidence) persisted to Neon; large artifacts in R2; sandbox destroyed. Dashboard/score/recommendations consume this (PRO-75+)"]
+  ];
+  var detail = document.getElementById('stage-detail');
+  document.querySelectorAll('#pipeline .stage').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('#pipeline .stage').forEach(function (b) { b.classList.remove('sel'); });
+      btn.classList.add('sel');
+      var d = stageData[Number(btn.getAttribute('data-stage'))];
+      detail.innerHTML = '<h4>' + d[0] + '</h4><p style="margin:0">' + d[1] + '</p>';
+    });
+  });
+  document.querySelector('[data-stage="6"]').classList.add('sel');
+
+  // ---- Tabs (before/after + kinds) ----
+  function wireTabs(btnSel, panelIds) {
+    document.querySelectorAll(btnSel).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll(btnSel).forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        var target = btn.getAttribute('data-tab');
+        panelIds.forEach(function (id) {
+          var p = document.getElementById(id);
+          if (p) p.hidden = id !== target;
+        });
+      });
+    });
+  }
+  wireTabs('.tabbtn[data-tab]', ['before-panel', 'after-panel']);
+  document.querySelectorAll('.kindbtn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.kindbtn').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      document.querySelectorAll('.kindpanel').forEach(function (p) { p.hidden = p.id !== 'kind-' + btn.getAttribute('data-kind'); });
+    });
+  });
+
+  // ---- Scenario explorer ----
+  var el = {
+    agent: document.getElementById('ex-agent'),
+    api: document.getElementById('ex-api'),
+    file: document.getElementById('ex-file'),
+    fixture: document.getElementById('ex-fixture'),
+    recording: document.getElementById('ex-recording'),
+    status: document.getElementById('ex-status'),
+    category: document.getElementById('ex-category'),
+    count: document.getElementById('ex-evidence-count'),
+    explanation: document.getElementById('ex-explanation'),
+    json: document.getElementById('ex-json')
+  };
+  var precedence = { infrastructure: 0, environment: 1, agent: 2, api_dx: 3, grader: 4 };
+  function topCategory(cats) {
+    var best = null;
+    cats.forEach(function (c) {
+      if (c && (best === null || precedence[c] < precedence[best])) best = c;
+    });
+    return best;
+  }
+  function compute() {
+    var agentOk = el.agent.value === 'ok';
+    var agentDesc = el.agent.value === 'ok' ? 'completed, exit 0'
+      : el.agent.value === 'nonzero' ? 'completed, exit 1' : 'timed_out, exit null';
+    var outcomes = [];
+    // agent_run outcome
+    outcomes.push({
+      id: 'agent-completed', kind: 'agent_run',
+      status: agentOk ? 'pass' : 'fail', category: agentOk ? null : 'agent',
+      expected: { outcomeId: 'agent-completed', status: 'completed', exitCode: 0 },
+      observed: { outcomeId: 'agent-completed', matched: agentOk, status: agentDesc.split(',')[0], exitCode: el.agent.value === 'ok' ? 0 : (el.agent.value === 'nonzero' ? 1 : null) }
+    });
+    var shortCircuited = !agentOk;
+    // api_interaction outcome
+    var apiStatus, apiCategory, apiObserved, apiLine;
+    if (shortCircuited) {
+      apiStatus = 'not_evaluated'; apiCategory = null;
+      apiObserved = null;
+      apiLine = 'api_interaction "resource-created" not evaluated: agent precondition failed';
+    } else if (el.api.value === 'pass') {
+      apiStatus = 'pass'; apiCategory = null;
+      apiObserved = { outcomeId: 'resource-created', matched: true, method: 'POST', path: '/v1/resources', statusCode: 201 };
+      apiLine = 'api_interaction "resource-created" passed: POST /v1/resources → 201 with expected markers';
+    } else if (el.recording.checked) {
+      apiStatus = 'fail'; apiCategory = 'infrastructure';
+      apiObserved = null;
+      apiLine = 'api_interaction "resource-created" failed: no trustworthy recorded interaction (recording dropped records) — infrastructure, not api_dx';
+    } else {
+      apiStatus = 'fail'; apiCategory = 'api_dx';
+      apiObserved = { outcomeId: 'resource-created', matched: false, method: 'POST', path: '/v1/resources', statusCode: null };
+      apiLine = 'api_interaction "resource-created" failed: expected POST /v1/resources → 201, observed none';
+    }
+    outcomes.push({
+      id: 'resource-created', kind: 'api_interaction', status: apiStatus, category: apiCategory,
+      expected: { outcomeId: 'resource-created', method: 'POST', path: '/v1/resources', expectedStatusCode: 201, requestBodyContains: '"name":"widget"' },
+      observed: apiObserved
+    });
+    // file outcome
+    var fileStatus, fileCategory, fileObserved, fileLine;
+    if (shortCircuited) {
+      fileStatus = 'not_evaluated'; fileCategory = null; fileObserved = null;
+      fileLine = 'file "uses-current-endpoint" not evaluated: agent precondition failed';
+    } else if (el.file.value === 'pass') {
+      fileStatus = 'pass'; fileCategory = null;
+      fileObserved = { outcomeId: 'uses-current-endpoint', matched: true, path: 'src/main.go', containsMarker: true };
+      fileLine = 'file "uses-current-endpoint" passed: src/main.go contains "/v1/resources"';
+    } else if (el.fixture.checked) {
+      fileStatus = 'fail'; fileCategory = 'environment'; fileObserved = null;
+      fileLine = 'file "uses-current-endpoint" failed: fixture src/main.go missing from workspace — environment';
+    } else {
+      fileStatus = 'fail'; fileCategory = 'agent';
+      fileObserved = { outcomeId: 'uses-current-endpoint', matched: false, path: 'src/main.go', containsMarker: false };
+      fileLine = 'file "uses-current-endpoint" failed: src/main.go does not contain "/v1/resources"';
+    }
+    outcomes.push({
+      id: 'uses-current-endpoint', kind: 'file', status: fileStatus, category: fileCategory,
+      expected: { outcomeId: 'uses-current-endpoint', path: 'src/main.go', contains: '/v1/resources' },
+      observed: fileObserved
+    });
+
+    var evaluated = outcomes.filter(function (o) { return o.status !== 'not_evaluated'; });
+    var passes = evaluated.filter(function (o) { return o.status === 'pass'; }).length;
+    var status, category;
+    if (shortCircuited) { status = 'fail'; category = 'agent'; }
+    else if (passes === evaluated.length) { status = 'pass'; category = null; }
+    else if (passes === 0) { status = 'fail'; category = topCategory(evaluated.map(function (o) { return o.category; })); }
+    else { status = 'partial'; category = topCategory(evaluated.map(function (o) { return o.category; })); }
+
+    var agentLine = agentOk
+      ? 'agent_run "agent-completed" passed: agent completed with exit code 0'
+      : 'agent_run "agent-completed" failed: agent ' + agentDesc + ' — remaining outcomes not evaluated';
+    var lines = [agentLine, apiLine, fileLine];
+    var explanation = (status === 'pass' ? 'All expected outcomes passed. '
+      : status === 'partial' ? 'Some expected outcomes passed; grading is partial. '
+      : 'Expected outcomes did not pass. ') + lines.join(' | ');
+
+    el.status.textContent = 'status: ' + status;
+    el.status.className = 'v ' + status;
+    el.category.textContent = 'failureCategory: ' + (category === null ? 'null' : category);
+    el.category.className = 'v ' + (status === 'pass' ? 'pass' : status === 'partial' ? 'partial' : 'fail');
+    el.count.textContent = 'evidence entries: ' + outcomes.length + ' (1 per outcome)';
+    el.explanation.textContent = explanation;
+
+    var result = {
+      graderId: 'builtin.api-readiness',
+      status: status,
+      expected: { outcomes: outcomes.map(function (o) { return o.expected; }) },
+      observed: { outcomes: outcomes.map(function (o) { return o.observed; }) },
+      values: { outcomes: outcomes.map(function (o) { return { outcomeId: o.id, status: o.status, failureCategory: o.category }; }) },
+      durationMs: '<measured>',
+      failureCategory: category,
+      evidence: outcomes.map(function (o) {
+        return { kind: o.kind, expected: o.expected, observed: o.observed, artifacts: ['<r2 ref>'] };
+      }),
+      explanation: explanation
+    };
+    el.json.textContent = JSON.stringify(result, null, 2);
+  }
+  [el.agent, el.api, el.file, el.fixture, el.recording].forEach(function (n) {
+    n.addEventListener('change', compute);
+  });
+  var presets = {
+    happy:     { agent: 'ok', api: 'pass', file: 'pass', fixture: false, recording: false },
+    crashed:   { agent: 'nonzero', api: 'pass', file: 'pass', fixture: false, recording: false },
+    nocall:    { agent: 'ok', api: 'fail', file: 'pass', fixture: false, recording: false },
+    wrongfile: { agent: 'ok', api: 'pass', file: 'fail', fixture: false, recording: false },
+    nothing:   { agent: 'ok', api: 'fail', file: 'fail', fixture: false, recording: false },
+    recording: { agent: 'ok', api: 'fail', file: 'pass', fixture: false, recording: true },
+    fixture:   { agent: 'ok', api: 'pass', file: 'fail', fixture: true, recording: false }
+  };
+  document.querySelectorAll('.preset').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var p = presets[btn.getAttribute('data-preset')];
+      if (!p) return;
+      el.agent.value = p.agent; el.api.value = p.api; el.file.value = p.file;
+      el.fixture.checked = p.fixture; el.recording.checked = p.recording;
+      compute();
+    });
+  });
+  compute();
+})();
+</script>
+</body>
+</html>

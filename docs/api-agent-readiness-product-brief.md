@@ -1,5 +1,7 @@
 # API Agent Readiness — Product Brief
 
+> **Direction changed 2026-12-17 — observation-first.** The product no longer asserts expected outcomes or grades runs pass/fail; it presents recorded evidence of what the agent did. Sections 11–12 (graders), 16–17 (score), 19 (failure taxonomy), and 32 (MVP success criteria) are superseded. See [`docs/agent-activity-pivot-decision.md`](./agent-activity-pivot-decision.md).
+
 ## 1. What we are building
 
 We are building a product that helps **API and platform companies measure how usable their APIs are for autonomous coding agents**.
@@ -395,6 +397,8 @@ This lets us see not only whether an agent succeeds, but **where its ability bre
 
 # 11. Primitive #4 — Graders
 
+> **Superseded 2026-12-17** — outcome grading is canceled; the product presents recorded agent activity. See [`docs/agent-activity-pivot-decision.md`](./agent-activity-pivot-decision.md).
+
 The `Grader` primitive determines whether the agent actually succeeded.
 
 This is one of the most important parts of the system.
@@ -670,6 +674,8 @@ Evidence makes the score explainable and defensible.
 
 # 16. Agent Readiness Score
 
+> **Superseded 2026-12-17** — no score is produced; runs carry execution outcomes only. See [`docs/agent-activity-pivot-decision.md`](./agent-activity-pivot-decision.md).
+
 The product should summarize results into an easy-to-understand score.
 
 Example:
@@ -791,6 +797,8 @@ Recommendation:
 ---
 
 # 19. Failure taxonomy
+
+> **Superseded 2026-12-17** — failures are not classified, because there is no expected outcome to fail against. See [`docs/agent-activity-pivot-decision.md`](./agent-activity-pivot-decision.md).
 
 Over time, the system should maintain a standardized taxonomy of agent failures.
 
@@ -1359,6 +1367,8 @@ These are deliberately left open for product/technical design work.
 ---
 
 # 32. MVP success criteria
+
+> **Superseded 2026-12-17** — criteria 4–7 (succeeded/failed, evidence per result, score, recommendations) no longer apply. See [`docs/agent-activity-pivot-decision.md`](./agent-activity-pivot-decision.md).
 
 The MVP is successful if an API company can:
 
