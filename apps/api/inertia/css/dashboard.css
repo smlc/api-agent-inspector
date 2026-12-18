@@ -2555,6 +2555,7 @@ button.overlay:hover {
   background: var(--color-silver);
 }
 
+.evals-run--completed,
 .evals-run--passed {
   background: var(--color-vivid-green);
 }

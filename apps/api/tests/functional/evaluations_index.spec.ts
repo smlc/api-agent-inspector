@@ -142,12 +142,83 @@ test.group('Evaluations index', (group) => {
       { label: 'Core', outcome: 'passed' },
       { label: 'SDK', outcome: 'partial' },
     ])
-    assert.equal(codex.passed, 1)
+    assert.equal(codex.completed, 1)
     assert.deepEqual(claude.tasks, [
       { label: 'Core', outcome: 'failed' },
       { label: 'SDK', outcome: 'failed' },
     ])
-    assert.equal(claude.passed, 0)
+    assert.equal(claude.completed, 0)
+  })
+
+  test('maps ungraded completed attempts to a neutral execution outcome', async ({
+    client,
+    assert,
+  }) => {
+    const { user, tenant, run } = await createTenantWithUser()
+
+    await run(async () => {
+      const api = await Api.create({ name: 'Acme Payments', docsUrl: 'https://docs.acme.com' })
+      await connectApi(api)
+      const { evaluation } = await new CreateEvaluationService(() => true).handle(
+        input(api.publicId, { agentIds: ['codex'], areaIds: ['core', 'sdk'] }),
+        user.id
+      )
+      const runs = await EvaluationRun.query().where('evaluationId', evaluation.id)
+      const format = Evaluation.query().client!.dialect.dateTimeFormat
+      const now = DateTime.now().toFormat(format)
+
+      const recordAttempt = async (
+        runId: number,
+        outcome: string,
+        result: Record<string, unknown>
+      ) => {
+        await db.table('evaluation_run_attempts').insert({
+          evaluation_run_id: runId,
+          attempt: 1,
+          status: outcome,
+          tenant_id: tenant.id,
+          created_at: now,
+        })
+        const [{ id }] = await db
+          .from('evaluation_run_attempts')
+          .where('evaluation_run_id', runId)
+          .where('attempt', 1)
+          .select('id')
+        await db.table('evaluation_run_results').insert({
+          evaluation_run_attempt_id: id,
+          outcome,
+          result: JSON.stringify({ outcome, ...result }),
+          evidence_references: '[]',
+          tenant_id: tenant.id,
+          created_at: now,
+        })
+      }
+
+      const coreRun = runs.find((item) => item.taskKey.startsWith('core'))!
+      const sdkRun = runs.find((item) => item.taskKey.startsWith('sdk'))!
+      await recordAttempt(coreRun.id, 'completed', {
+        reason: null,
+        failureCategory: null,
+        graderId: null,
+        graderStatus: null,
+        graderExplanation: null,
+      })
+      await recordAttempt(sdkRun.id, 'failed', { reason: 'agent_run_failed' })
+      await db.from('evaluations').where('id', evaluation.id).update({ status: 'completed' })
+    })
+
+    const response = await client.get('/dashboard/evaluations').loginAs(user)
+
+    response.assertStatus(200)
+    const [row] = pagePayload(response.text()).props.evaluations
+    assert.sameMembers(row.runs, ['completed', 'failed'])
+    assert.lengthOf(row.agents!, 1)
+    const agent = row.agents![0]
+    assert.deepEqual(agent.tasks, [
+      { label: 'Core', outcome: 'completed' },
+      { label: 'SDK', outcome: 'failed' },
+    ])
+    assert.equal(agent.completed, 1)
   })
 
   test('scopes the list to the current tenant', async ({ client, assert }) => {

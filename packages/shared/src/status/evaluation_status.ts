@@ -236,8 +236,7 @@ export function validateEvaluationRunAttemptResult(
     evaluationRunAttemptOutcomes.includes(
       outcome as EvaluationRunAttemptOutcome,
     );
-  const hasGrader =
-    value.graderId !== null && value.graderStatus !== null;
+  const hasGrader = value.graderId !== null && value.graderStatus !== null;
   const hasReason =
     typeof value.reason === "string" && value.reason.trim() !== "";
 
@@ -250,7 +249,9 @@ export function validateEvaluationRunAttemptResult(
 
   if (
     outcomeIsSupported &&
-    (outcome === "skipped" || outcome === "timed_out" || outcome === "cancelled") &&
+    (outcome === "skipped" ||
+      outcome === "timed_out" ||
+      outcome === "cancelled") &&
     !hasReason
   ) {
     issues.push({
