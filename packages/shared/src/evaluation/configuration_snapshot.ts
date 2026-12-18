@@ -20,15 +20,12 @@ import {
 import type { ImmutableVersionPin } from "../pins/immutable_version_pin.js";
 import {
   normalizeExecutionPolicyTarget,
-  normalizeGraderTargetPin,
   normalizeSdkTargetPin,
   validateExecutionPolicyTarget,
-  validateGraderTargetPin,
   validateSdkTargetPin,
 } from "../target/evaluation_target_configuration.js";
 import type {
   ExecutionPolicyTarget,
-  GraderTargetPin,
   SdkTargetPin,
 } from "../target/evaluation_target_configuration.js";
 import {
@@ -51,7 +48,6 @@ export interface EvaluationSharedPins {
 export interface EvaluationTaskSnapshot {
   key: string;
   definition: ImmutableVersionPin;
-  grader: GraderTargetPin;
 }
 
 export interface AgentProfileRunSettings {
@@ -300,7 +296,6 @@ export function validateEvaluationConfigurationSnapshot(
         seenKeys.add(task.key.trim());
       }
       addPinIssues(issues, `${prefix}.definition`, task.definition);
-      issues.push(...prefixIssues(validateGraderTargetPin(task.grader), prefix));
     });
   }
 
@@ -370,7 +365,6 @@ export function normalizeEvaluationConfigurationSnapshot(
     tasks: value.tasks.map((task) => ({
       key: task.key.trim(),
       definition: normalizeImmutableVersionPin(task.definition),
-      grader: normalizeGraderTargetPin(task.grader),
     })),
     credentialProvisioning: value.credentialProvisioning.map(
       normalizeEvaluationCredentialProvisioning,

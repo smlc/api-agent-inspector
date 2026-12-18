@@ -4,7 +4,7 @@ import { router } from '@inertiajs/react'
 import type { JSONDataTypes } from '@adonisjs/core/types/transformers'
 import { Icon } from '~/layouts/dashboard'
 
-type RunOutcome = 'passed' | 'failed' | 'partial' | 'running' | 'queued' | 'not_run'
+type RunOutcome = 'completed' | 'passed' | 'failed' | 'partial' | 'running' | 'queued' | 'not_run'
 type EvaluationStatus = 'queued' | 'running' | 'completed' | 'failed' | 'timed_out' | 'cancelled'
 type EvaluationTab = 'running' | 'completed' | 'failed' | 'cancelled'
 type Tab = 'all' | EvaluationTab
@@ -17,7 +17,7 @@ type ApiOption = {
 type AgentDetail = {
   id: string
   name: string
-  passed: number
+  completed: number
   total: number
   tasks: { label: string; outcome: RunOutcome }[]
 }
@@ -63,6 +63,7 @@ const legend: { status: EvaluationStatus; label: string }[] = [
 ]
 
 const runLabels: Record<RunOutcome, string> = {
+  completed: 'Completed',
   passed: 'Passed',
   failed: 'Failed',
   partial: 'Partial',
@@ -407,7 +408,7 @@ function FlowMap({ api, evaluations }: { api: ApiOption; evaluations: Evaluation
             <span className="evals-agent-head">
               <b>{agent.name}</b>
               <span>
-                {agent.passed} of {agent.total} passed
+                {agent.completed} of {agent.total} completed
               </span>
             </span>
             <span className="evals-agent-chips">

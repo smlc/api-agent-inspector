@@ -1,10 +1,5 @@
 import type { AgentHarness, AgentRunResult } from "@api-agent-inspector/agents";
 import type {
-  Grader,
-  GraderInput,
-  GraderResult,
-} from "@api-agent-inspector/graders";
-import type {
   EvaluationAgentId,
   EvaluationConfigurationSnapshot,
   EvaluationCredentialProvisioning,
@@ -29,7 +24,6 @@ const tenantId = "00000000-0000-4000-8000-000000000001";
 const evaluationId = "eval_123456789012345";
 const runId = "run_123456789012345";
 const taskKey = "core.create-resource";
-const graderId = "builtin.api-readiness";
 const connectionRef = "apiconn:api_123456789012345:v1";
 const profileRef = "credref-agent-profile";
 const scope = { tenantId, evaluationId, runId };
@@ -108,7 +102,6 @@ const snapshot: EvaluationConfigurationSnapshot = {
     {
       key: taskKey,
       definition: pin("core.create-resource-v1"),
-      grader: { id: graderId, version: pin("1.0.0") },
     },
   ],
   credentialProvisioning: [
@@ -123,18 +116,7 @@ const taskDefinition: EvaluationTaskDefinition = {
   instructionsTemplate: "Implement {{scenario}}",
   setupCommands: [],
   testCommands: ["go test ./..."],
-  expectedOutcomes: [
-    {
-      id: "resource-created",
-      kind: "api_interaction",
-      description: "creates a resource",
-      method: "POST",
-      path: "/v1/resources",
-      expectedStatusCode: 201,
-    },
-  ],
   fixturePaths: ["server.go", "logo.png", "config.txt", "missing.txt"],
-  graderIds: [graderId],
 };
 
 const connection: ResolvedApiConnection = {
@@ -179,29 +161,6 @@ class EchoingHarness implements AgentHarness {
   async run(): Promise<AgentRunResult> {
     if (this.outcome instanceof Error) throw this.outcome;
     return this.outcome;
-  }
-}
-
-class EchoingGrader implements Grader {
-  async run(input: GraderInput): Promise<GraderResult> {
-    return {
-      graderId,
-      status: "pass",
-      expected: { exitCode: 0 },
-      observed: { exitCode: input.agentResult.exitCode },
-      values: {},
-      durationMs: 1,
-      failureCategory: null,
-      evidence: [
-        {
-          kind: "api_interaction",
-          expected: { exitCode: 0 },
-          observed: { stdout: input.agentResult.stdout },
-          artifacts: [],
-        },
-      ],
-      explanation: `grader saw ${workspaceSecret}`,
-    };
   }
 }
 
@@ -263,10 +222,8 @@ function setup(options: { agent: AgentRunResult | Error; failStore?: Error }) {
     apiConnections: new FakeApiConnectionResolver(connection),
     artifacts,
     harnesses,
-    graders: new Map([[graderId, new EchoingGrader()]]),
     specificationResolver: new StaticEvaluationExecutionSpecificationResolver({
       taskCatalog: new Map([[taskKey, taskDefinition]]),
-      graderCatalog: new Map([[graderId, pin("1.0.0")]]),
       availableAgentIds: harnesses,
     }),
   });
@@ -302,9 +259,13 @@ describe("evidence redaction across persisted surfaces", () => {
     }
 
     const persisted = repository.results[0];
-    expect(persisted?.evidence[0]?.observed).toMatchObject({
-      stdout: expect.stringContaining("[REDACTED]"),
+    expect(persisted).toMatchObject({
+      graderId: null,
+      graderStatus: null,
+      graderExplanation: null,
+      evidence: [],
     });
+    expect(persisted?.observedEvidence).not.toBeNull();
     expect(artifacts.contentOf("logs/agent-stdout.log")).toContain(
       "[REDACTED]",
     );

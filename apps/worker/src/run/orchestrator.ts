@@ -18,11 +18,6 @@ import {
   SandboxResourceLimitsError,
   assertSandboxResourceRequest,
 } from "@api-agent-inspector/execution";
-import type { Grader, GraderResult } from "@api-agent-inspector/graders";
-import {
-  GraderInputMappingError,
-  mapResolvedInputsToGraderInput,
-} from "@api-agent-inspector/graders";
 import type {
   ArtifactDiagnostic,
   ArtifactReference,
@@ -91,7 +86,6 @@ export interface EvaluationRunOrchestratorDeps {
   apiConnections: Pick<ApiConnectionResolver, "resolve">;
   artifacts: ArtifactStore;
   harnesses: ReadonlyMap<EvaluationAgentId, AgentHarness>;
-  graders: ReadonlyMap<string, Grader>;
   specificationResolver: EvaluationExecutionSpecificationResolver;
   leaseDurationSeconds?: number;
 }
@@ -177,15 +171,6 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
       claim,
       redactor,
       failureResult("configuration", "specification_unknown_harness"),
-    );
-  }
-  const grader = deps.graders.get(target.grader.id);
-  if (grader === undefined) {
-    return yield* persistAttempt(
-      deps,
-      claim,
-      redactor,
-      failureResult("configuration", "specification_unknown_grader"),
     );
   }
 
@@ -277,7 +262,6 @@ const executeClaim = Effect.fn("EvaluationRunOrchestrator.execute")(function* (
         claim,
         { target, taskDefinition, manifest },
         harness,
-        grader,
         apiConnection.connection,
         cleanupFailures,
         redactor,
@@ -449,14 +433,13 @@ const runAttempt = Effect.fnUntraced(function* (
   claim: ClaimedEvaluationRun,
   specification: AttemptSpecification,
   harness: AgentHarness,
-  grader: Grader,
   apiConnection: ResolvedApiConnection,
   cleanupFailures: string[],
   redactor: AttemptRedactor,
   attemptState: AttemptState,
 ) {
   const { persistedRun } = claim;
-  const { target, taskDefinition, manifest } = specification;
+  const { target, manifest } = specification;
   const scope = {
     tenantId: persistedRun.runTenantId,
     evaluationId: persistedRun.evaluationId,
@@ -499,10 +482,9 @@ const runAttempt = Effect.fnUntraced(function* (
   return yield* runProvisionedAttempt(
     deps,
     claim,
-    { target, taskDefinition, manifest },
+    specification,
     environment,
     harness,
-    grader,
     credentials,
     credentialProvisionings,
     scope,
@@ -533,7 +515,6 @@ const runProvisionedAttempt = Effect.fnUntraced(function* (
   specification: AttemptSpecification,
   environment: EnvironmentHandle,
   harness: AgentHarness,
-  grader: Grader,
   credentials: EvaluationCredentialProvider,
   credentialProvisionings: EvaluationCredentialProvisioning[],
   scope: { tenantId: string; evaluationId: string; runId: string },
@@ -541,8 +522,7 @@ const runProvisionedAttempt = Effect.fnUntraced(function* (
   redactor: AttemptRedactor,
   attemptState: AttemptState,
 ) {
-  const { persistedRun } = claim;
-  const { target, taskDefinition, manifest } = specification;
+  const { manifest } = specification;
 
   yield* stage(async () => {
     try {
@@ -613,30 +593,7 @@ const runProvisionedAttempt = Effect.fnUntraced(function* (
   );
   attemptState.observedEvidence = observedEvidence;
 
-  const graderResult = yield* stage(
-    () =>
-      grader.run(
-        mapResolvedInputsToGraderInput({
-          evaluationId: persistedRun.evaluationId,
-          runId: persistedRun.runId,
-          configuration: target,
-          taskDefinition,
-          observedEvidence,
-          agentResult,
-          environment,
-          execution: deps.execution,
-        }),
-      ),
-    observedEvidence,
-  );
-  yield* Effect.logInfo("run.grading.finished", {
-    ...runLogFields(claim.message),
-    status: graderResult.status,
-    failureCategory: graderResult.failureCategory,
-    durationMs: graderResult.durationMs,
-  });
-
-  return buildGradedResult(graderResult, observedEvidence);
+  return buildAttemptResult(agentResult, observedEvidence);
 });
 
 const readEgressRecordsOrNull = (
@@ -994,24 +951,22 @@ function buildObservedEvidence(input: {
   } satisfies EvaluationObservedEvidence;
 }
 
-function buildGradedResult(
-  graderResult: GraderResult,
+function buildAttemptResult(
+  agentResult: AgentRunResult,
   observedEvidence: EvaluationObservedEvidence,
 ): EvaluationRunAttemptResult {
   return {
-    outcome: graderResult.status === "pass" ? "completed" : "failed",
-    reason: null,
-    failureCategory: graderResult.failureCategory,
-    graderId: graderResult.graderId,
-    graderStatus: graderResult.status,
-    graderExplanation: graderResult.explanation,
-    durationMs: graderResult.durationMs,
-    evidence: graderResult.evidence.map((entry) => ({
-      kind: entry.kind,
-      expected: entry.expected ?? null,
-      observed: entry.observed ?? null,
-      artifacts: [...entry.artifacts],
-    })),
+    outcome: agentResult.status,
+    reason:
+      agentResult.status === "completed"
+        ? null
+        : `agent_run_${agentResult.status}`,
+    failureCategory: null,
+    graderId: null,
+    graderStatus: null,
+    graderExplanation: null,
+    durationMs: agentResult.durationMs,
+    evidence: [],
     observedEvidence,
   };
 }
@@ -1093,14 +1048,6 @@ function summarizeStageError(cause: unknown): {
     return {
       failureCategory: "infrastructure",
       reason: cause.category,
-      detail: null,
-    };
-  }
-
-  if (cause instanceof GraderInputMappingError) {
-    return {
-      failureCategory: "grader",
-      reason: `grader_${cause.failureCategory}`,
       detail: null,
     };
   }

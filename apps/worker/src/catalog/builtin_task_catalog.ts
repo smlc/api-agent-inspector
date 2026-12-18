@@ -3,15 +3,6 @@ import type {
   ImmutableVersionPin,
 } from "@api-agent-inspector/shared";
 
-export const builtinGraderId = "builtin.api-readiness";
-
-export const builtinGraderPin: ImmutableVersionPin = {
-  displayValue: "1.0.0",
-  immutableRef: "ref:1.0.0",
-  source: "builtin",
-  owner: "platform",
-};
-
 export const builtinTaskKeys = [
   "core.create-resource",
   "sdk.install-and-use",
@@ -34,15 +25,7 @@ function taskDefinition(key: string): EvaluationTaskDefinition {
     instructionsTemplate: "Placeholder sandbox task for scenario: {{scenario}}",
     setupCommands: [],
     testCommands: [],
-    expectedOutcomes: [
-      {
-        id: "sandbox-hello-world",
-        kind: "agent_run",
-        description: "The sandbox runs the placeholder hello-world command.",
-      },
-    ],
     fixturePaths: [],
-    graderIds: [builtinGraderId],
   };
 }
 

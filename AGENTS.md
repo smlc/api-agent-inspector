@@ -17,7 +17,9 @@ Run these four steps in order for every task.
 
 **API Agent Inspector** measures whether autonomous coding agents (Codex, Claude Code, etc.) can discover, integrate, test, and use an API to build a real working solution. It is an **API developer-experience and agent-readiness testing platform**, not a generic coding-agent benchmark.
 
-**Status: implemented and running.** Accounts, APIs, evaluations, dispatch, the dispatch and evaluation Workers, sandbox lifecycle, and run orchestration have all landed, along with real `ExecutionEnvironment` / `AgentHarness` / `Grader` interfaces and Cloudflare adapters. `Grader` still has no concrete implementation, and real agent execution inside the sandbox is the next layer. Build on the existing code and the documented interfaces — the packages are not stubs.
+**Status: implemented and running.** Accounts, APIs, evaluations, dispatch, the dispatch and evaluation Workers, sandbox lifecycle, and run orchestration have all landed, along with real `ExecutionEnvironment` and `AgentHarness` interfaces and Cloudflare adapters. Egress recording (PRO-72) and truthful observed-evidence assembly (PRO-73) are in place. Build on the existing code and the documented interfaces — the packages are not stubs.
+
+**Direction (2026-12-17): observation-first.** Outcome grading and expected-outcome authoring are canceled (PRO-74, PRO-75, PRO-76, PRO-77). The product presents recorded evidence of what the agent did — target-API interactions, commands, files, and research hosts — with no pass/fail verdict, score, failure taxonomy, or recommendations. The `Grader` interfaces and `expectedOutcomes` are dead code awaiting removal, not a foundation to build on. See `docs/agent-activity-pivot-decision.md`.
 
 ## Commands
 

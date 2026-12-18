@@ -18,7 +18,6 @@
     "@api-agent-inspector/agents": "workspace:*",
     "@api-agent-inspector/credential-crypto": "workspace:*",
     "@api-agent-inspector/execution": "workspace:*",
-    "@api-agent-inspector/graders": "workspace:*",
     "@api-agent-inspector/shared": "workspace:*",
     "@cloudflare/sandbox": "1.0.3",
     "effect": "4.1.4",

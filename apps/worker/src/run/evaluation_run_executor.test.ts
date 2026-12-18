@@ -43,9 +43,9 @@ const completedResult: EvaluationRunAttemptResult = {
   outcome: "completed",
   reason: null,
   failureCategory: null,
-  graderId: "builtin.api-readiness",
-  graderStatus: "pass",
-  graderExplanation: "Resource creation observed",
+  graderId: null,
+  graderStatus: null,
+  graderExplanation: null,
   durationMs: 10,
   evidence: [],
   observedEvidence: {

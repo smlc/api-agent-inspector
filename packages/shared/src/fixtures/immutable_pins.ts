@@ -29,10 +29,6 @@ export const completeTargetConfiguration: EvaluationTargetConfiguration = {
     key: "core.create-resource",
     definition: pin("core-create-resource-v1", "task:core.create-resource:v1"),
   },
-  grader: {
-    id: "builtin.api-readiness",
-    version: pin("1.0.0", "grader:builtin.api-readiness:1.0.0"),
-  },
   execution: {
     runtime: pin("go1.24", "runtime:go1.24"),
     timeoutMs: 300000,
@@ -67,7 +63,6 @@ export const completeConfigurationSnapshot: EvaluationConfigurationSnapshot = {
     {
       key: completeTargetConfiguration.task.key,
       definition: completeTargetConfiguration.task.definition,
-      grader: completeTargetConfiguration.grader,
     },
   ],
   credentialProvisioning: [validCredentialProvisioning],
@@ -197,14 +192,6 @@ export const invalidTargetFixtures: ReadonlyArray<{
       task: { ...completeTargetConfiguration.task, definition: undefined },
     },
     expectedField: "task.definition.displayValue",
-  },
-  {
-    name: "missing grader ID",
-    value: {
-      ...completeTargetConfiguration,
-      grader: { ...completeTargetConfiguration.grader, id: "" },
-    },
-    expectedField: "grader.id",
   },
   {
     name: "invalid execution policy",

@@ -8,7 +8,8 @@ import { TenantContext } from '#services/tenant_context'
 
 export const evaluationListLimit = 50
 
-export type RunOutcome = 'passed' | 'failed' | 'partial' | 'running' | 'queued' | 'not_run'
+export type RunOutcome =
+  'completed' | 'passed' | 'failed' | 'partial' | 'running' | 'queued' | 'not_run'
 export type EvaluationDisplayStatus =
   'queued' | 'running' | 'completed' | 'failed' | 'timed_out' | 'cancelled'
 export type EvaluationTab = 'running' | 'completed' | 'failed' | 'cancelled'
@@ -21,7 +22,7 @@ export type AgentTaskOutcome = {
 export type AgentDetail = {
   id: string
   name: string
-  passed: number
+  completed: number
   total: number
   tasks: AgentTaskOutcome[]
 }
@@ -93,6 +94,7 @@ function runOutcome(run: EvaluationRun, attempt: LatestAttempt | undefined): Run
     if (result.graderStatus === 'pass') return 'passed'
     if (result.graderStatus === 'partial') return 'partial'
     if (result.graderStatus === 'fail') return 'failed'
+    if (result.outcome === 'completed') return 'completed'
     if (result.outcome === 'failed' || result.outcome === 'timed_out') return 'failed'
     return 'not_run'
   }
@@ -198,7 +200,8 @@ export default class ListEvaluationsService {
       return {
         id: agentId,
         name: agentNames[agentId] ?? agentId,
-        passed: tasks.filter((task) => task.outcome === 'passed').length,
+        completed: tasks.filter((task) => task.outcome === 'passed' || task.outcome === 'completed')
+          .length,
         total: tasks.length,
         tasks,
       }

@@ -4,18 +4,12 @@ import type {
   AgentRunResult,
 } from "@api-agent-inspector/agents";
 import type {
-  Grader,
-  GraderInput,
-  GraderResult,
-} from "@api-agent-inspector/graders";
-import type {
   EvaluationConfigurationSnapshot,
   EvaluationTaskDefinition,
   ImmutableVersionPin,
 } from "@api-agent-inspector/shared";
 
 export const helloWorldTaskKey = "core.hello-world";
-export const helloWorldGraderId = "builtin.hello-world";
 export const helloWorldScenario = "print a greeting";
 export const helloWorldInstructionsPath = "/workspace/TASK.md";
 export const helloWorldInstructions =
@@ -33,22 +27,13 @@ function pin(displayValue: string): ImmutableVersionPin {
 }
 
 const taskDefinitionPin = pin("core.hello-world-v1");
-export const helloWorldGraderPin = pin("1.0.0");
 
 export const helloWorldTaskDefinition: EvaluationTaskDefinition = {
   target: { key: helloWorldTaskKey, definition: taskDefinitionPin },
   instructionsTemplate: "Hello world task for scenario: {{scenario}}",
   setupCommands: [helloWorldSetupCommand],
   testCommands: [],
-  expectedOutcomes: [
-    {
-      id: "hello-printed",
-      kind: "agent_run",
-      description: "The agent runs inside the materialized workspace.",
-    },
-  ],
   fixturePaths: [],
-  graderIds: [helloWorldGraderId],
 };
 
 export const helloWorldConfigurationSnapshot: EvaluationConfigurationSnapshot =
@@ -79,7 +64,6 @@ export const helloWorldConfigurationSnapshot: EvaluationConfigurationSnapshot =
       {
         key: helloWorldTaskKey,
         definition: taskDefinitionPin,
-        grader: { id: helloWorldGraderId, version: helloWorldGraderPin },
       },
     ],
     credentialProvisioning: [],
@@ -106,40 +90,6 @@ export class HelloWorldHarness implements AgentHarness {
       stdout: `${instructions}\n${result.stdout}`,
       stderr: result.stderr,
       durationMs: result.durationMs,
-    };
-  }
-}
-
-export class HelloWorldGrader implements Grader {
-  async run(input: GraderInput): Promise<GraderResult> {
-    const passed =
-      input.agentResult.status === "completed" &&
-      input.agentResult.exitCode === 0;
-
-    return {
-      graderId: input.configuration.grader.id,
-      status: passed ? "pass" : "fail",
-      expected: { status: "completed", exitCode: 0 },
-      observed: {
-        status: input.agentResult.status,
-        exitCode: input.agentResult.exitCode,
-      },
-      values: {},
-      durationMs: 0,
-      failureCategory: passed ? null : "agent",
-      evidence: [
-        {
-          kind: "agent_run",
-          expected: { exitCode: 0 },
-          observed: {
-            exitCode: input.agentResult.exitCode,
-          },
-          artifacts: [],
-        },
-      ],
-      explanation: passed
-        ? "hello world command completed in the materialized workspace"
-        : "hello world command did not complete",
     };
   }
 }

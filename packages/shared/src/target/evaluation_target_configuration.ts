@@ -15,11 +15,6 @@ export interface TaskTargetPin {
   definition: ImmutableVersionPin;
 }
 
-export interface GraderTargetPin {
-  id: string;
-  version: ImmutableVersionPin;
-}
-
 export interface ExecutionPolicyTarget {
   runtime: ImmutableVersionPin;
   timeoutMs: number;
@@ -39,7 +34,6 @@ export interface EvaluationTargetConfiguration {
   documentation: ImmutableVersionPin;
   sdk: SdkTargetPin;
   task: TaskTargetPin;
-  grader: GraderTargetPin;
   execution: ExecutionPolicyTarget;
 }
 
@@ -111,21 +105,6 @@ export function validateTaskTargetPin(
 
   validateIdentifier(value.key, "task.key", issues);
   addPinIssues(issues, "task.definition", value.definition);
-
-  return issues;
-}
-
-export function validateGraderTargetPin(
-  value: unknown,
-): TargetConfigurationValidationIssue[] {
-  const issues: TargetConfigurationValidationIssue[] = [];
-
-  if (!isRecord(value)) {
-    return [{ field: "grader", message: "must be an object" }];
-  }
-
-  validateIdentifier(value.id, "grader.id", issues);
-  addPinIssues(issues, "grader.version", value.version);
 
   return issues;
 }
@@ -217,7 +196,6 @@ export function validateEvaluationTargetConfiguration(
   addPinIssues(issues, "documentation", value.documentation);
   issues.push(...validateSdkTargetPin(value.sdk));
   issues.push(...validateTaskTargetPin(value.task));
-  issues.push(...validateGraderTargetPin(value.grader));
   issues.push(...validateExecutionPolicyTarget(value.execution));
 
   return issues;
@@ -240,15 +218,6 @@ export function normalizeTaskTargetPin(value: TaskTargetPin): TaskTargetPin {
   return {
     key: value.key.trim(),
     definition: normalizeImmutableVersionPin(value.definition),
-  };
-}
-
-export function normalizeGraderTargetPin(
-  value: GraderTargetPin,
-): GraderTargetPin {
-  return {
-    id: value.id.trim(),
-    version: normalizeImmutableVersionPin(value.version),
   };
 }
 
@@ -287,7 +256,6 @@ export function normalizeEvaluationTargetConfiguration(
     documentation: normalizeImmutableVersionPin(value.documentation),
     sdk: normalizeSdkTargetPin(value.sdk),
     task: normalizeTaskTargetPin(value.task),
-    grader: normalizeGraderTargetPin(value.grader),
     execution: normalizeExecutionPolicyTarget(value.execution),
   };
 }

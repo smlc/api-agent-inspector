@@ -11,15 +11,12 @@ import type {
   EvaluationTaskDefinition,
   ImmutableVersionPin,
 } from "@api-agent-inspector/shared";
-import type { Grader, GraderInput, GraderResult } from "@api-agent-inspector/graders";
-import { mapResolvedInputsToGraderInput } from "@api-agent-inspector/graders";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath, URL as NodeURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { InMemoryExecutionEnvironment } from "./testing/in_memory_execution_environment.js";
 
 const taskKey = "core.create-resource";
-const graderId = "builtin.api-readiness";
 const fixtureRepositoryPath = new NodeURL(
   "./fixtures/credential-free-resource-api/",
   import.meta.url,
@@ -42,7 +39,6 @@ const targetConfiguration: EvaluationTargetConfiguration = {
   documentation: pin("resource-api-docs-v1"),
   sdk: { packageName: "resource-api-client", version: pin("1.0.0") },
   task: { key: taskKey, definition: pin("create-resource-v1") },
-  grader: { id: graderId, version: pin("builtin-grader-v1") },
   execution: {
     runtime: pin("go1.24"),
     timeoutMs: 120000,
@@ -59,18 +55,7 @@ const taskDefinition: EvaluationTaskDefinition = {
   instructionsTemplate: "Build a Go handler for this scenario: {{scenario}}",
   setupCommands: [],
   testCommands: ["go test ./..."],
-  expectedOutcomes: [
-    {
-      id: "resource-created",
-      kind: "api_interaction",
-      description: "POST /v1/resources creates a resource and returns HTTP 201.",
-      method: "POST",
-      path: "/v1/resources",
-      expectedStatusCode: 201,
-    },
-  ],
   fixturePaths: ["go.mod", "server.go", "server_test.go"],
-  graderIds: [graderId],
 };
 
 const environmentManifest: EnvironmentManifest = {
@@ -126,69 +111,6 @@ class StaticFixtureAgentHarness implements AgentHarness {
       stdout,
       stderr,
       durationMs: 12,
-    };
-  }
-}
-
-class StaticResourceCreationGrader implements Grader {
-  async run(input: GraderInput): Promise<GraderResult> {
-    const expectedOutcome = input.taskDefinition.expectedOutcomes.find(
-      (outcome) => outcome.id === "resource-created",
-    );
-    if (expectedOutcome === undefined) {
-      throw new Error("Resource-created expected outcome is missing");
-    }
-    if (expectedOutcome.kind !== "api_interaction") {
-      throw new Error("Resource-created expected outcome is not an API interaction");
-    }
-
-    const interaction = input.observedEvidence.apiInteractions.find(
-      (item) => item.method === expectedOutcome.method &&
-        item.path === expectedOutcome.path &&
-        item.statusCode === expectedOutcome.expectedStatusCode,
-    );
-    const passed = interaction !== undefined;
-
-    return {
-      graderId: input.configuration.grader.id,
-      status: passed ? "pass" : "fail",
-      expected: {
-        outcomeId: expectedOutcome.id,
-        method: expectedOutcome.method,
-        path: expectedOutcome.path,
-        statusCode: expectedOutcome.expectedStatusCode,
-      },
-      observed: interaction
-        ? {
-            method: interaction.method,
-            path: interaction.path,
-            statusCode: interaction.statusCode,
-          }
-        : null,
-      values: { commandCount: input.observedEvidence.commands.length },
-      durationMs: 0,
-      failureCategory: passed ? null : "api_dx",
-      evidence: [
-        {
-          kind: expectedOutcome.kind,
-          expected: {
-            method: expectedOutcome.method,
-            path: expectedOutcome.path,
-            statusCode: expectedOutcome.expectedStatusCode,
-          },
-          observed: interaction
-            ? {
-                method: interaction.method,
-                path: interaction.path,
-                statusCode: interaction.statusCode,
-              }
-            : null,
-          artifacts: input.observedEvidence.artifacts,
-        },
-      ],
-      explanation: passed
-        ? expectedOutcome.description
-        : "No successful resource creation interaction was observed",
     };
   }
 }
@@ -263,26 +185,29 @@ async function runStaticEvaluation() {
       : [],
     artifacts: [],
   };
-  const graderInput = mapResolvedInputsToGraderInput({
-    evaluationId: "eval-static-1",
-    runId: "run-static-1",
-    configuration: environmentManifest.target,
-    taskDefinition: resolvedTask,
-    observedEvidence,
-    agentResult,
-    environment,
+  return {
+    agentInput: input,
+    credentialInjectionPlans,
     execution,
-  });
-  const result = await new StaticResourceCreationGrader().run(graderInput);
-
-  return { result, agentInput: input, credentialInjectionPlans, execution };
+    agentResult,
+    observedEvidence,
+    taskDefinition: resolvedTask,
+  };
 }
 
 describe("credential-free static evaluation fixture", () => {
-  it("connects task resolution, environment, harness, observed evidence, and grader", async () => {
-    const { result, agentInput, credentialInjectionPlans, execution } =
-      await runStaticEvaluation();
+  it("connects task resolution, environment, harness, and observed evidence", async () => {
+    const {
+      agentInput,
+      credentialInjectionPlans,
+      execution,
+      agentResult,
+      observedEvidence,
+      taskDefinition: resolvedTask,
+    } = await runStaticEvaluation();
 
+    expect(resolvedTask).toEqual(taskDefinition);
+    expect(resolvedTask.target).not.toHaveProperty("grader");
     expect(agentInput).toMatchObject({
       taskKey,
       instructions: "Create a resource through POST /v1/resources",
@@ -291,28 +216,29 @@ describe("credential-free static evaluation fixture", () => {
     });
     expect(credentialInjectionPlans).toEqual([]);
     expect(execution.commands).toEqual(["go test ./..."]);
-    expect(result).toMatchObject({
-      graderId,
-      status: "pass",
-      failureCategory: null,
-      expected: {
-        outcomeId: "resource-created",
-        method: "POST",
-        path: "/v1/resources",
-        statusCode: 201,
-      },
-      observed: {
-        method: "POST",
-        path: "/v1/resources",
-        statusCode: 201,
-      },
+    expect(agentResult).toMatchObject({
+      status: "completed",
+      exitCode: 0,
+      durationMs: 12,
+    });
+    expect(observedEvidence).toMatchObject({
+      repository: { snapshotDigest: "sha256:credential-free-repository" },
+      runtime: { name: "go", version: "1.24" },
+      dependencies: [],
+      commands: [{ command: "go test ./...", exitCode: 0, durationMs: 12 }],
+      sdkUsage: [],
+      apiInteractions: [
+        { method: "POST", path: "/v1/resources", statusCode: 201 },
+      ],
+      artifacts: [],
     });
   });
 
-  it("produces the same grader output for the same fixture input", async () => {
+  it("produces the same observed fixture result for the same input", async () => {
     const first = await runStaticEvaluation();
     const second = await runStaticEvaluation();
 
-    expect(first.result).toEqual(second.result);
+    expect(first.agentResult).toEqual(second.agentResult);
+    expect(first.observedEvidence).toEqual(second.observedEvidence);
   });
 });

@@ -1,5 +1,7 @@
 # API Agent Readiness Platform — Technical Design
 
+> **Direction changed 2026-12-17 — observation-first.** Grading, scoring, failure taxonomy, and the recommendations engine are out of scope; the product presents recorded agent activity. Sections marked "Superseded" below are kept as history. See [`docs/agent-activity-pivot-decision.md`](./agent-activity-pivot-decision.md).
+
 ## Purpose
 
 A TypeScript-based platform that measures whether autonomous coding agents can discover, integrate, test, and use an API to build a real working solution. It produces scores, evidence, failure classifications, and API/DX recommendations.
@@ -539,6 +541,8 @@ Secure them with service-to-service authentication, evaluation-scoped authorizat
 
 ## Grading architecture
 
+> **Superseded 2026-12-17** — no grader runs; the orchestrator finalizes evidence and records an execution outcome. See [`docs/agent-activity-pivot-decision.md`](./agent-activity-pivot-decision.md).
+
 ```ts
 export interface Grader {
   run(input: GraderInput): Promise<GraderResult>;
@@ -584,6 +588,8 @@ Evaluation Run
 Evidence should be immutable after collection, timestamped, linked to one run, redacted, and stored in object storage when large.
 
 ## Failure taxonomy
+
+> **Superseded 2026-12-17** — no failure classification without expected outcomes. See [`docs/agent-activity-pivot-decision.md`](./agent-activity-pivot-decision.md).
 
 ```text
 Documentation
@@ -639,6 +645,8 @@ Always distinguish API/DX weakness from agent weakness, environment weakness, in
 
 ## Scoring
 
+> **Superseded 2026-12-17** — no score is produced. See [`docs/agent-activity-pivot-decision.md`](./agent-activity-pivot-decision.md).
+
 Expose an Agent Readiness Score, but keep the exact formula configurable/TBD initially.
 
 Potential dimensions:
@@ -654,6 +662,8 @@ Potential dimensions:
 The score must be based on actual task outcomes, task difficulty, grader results, partial-success rules, and evaluation validity. Do not present an invalid score when infrastructure failures prevent a fair evaluation.
 
 ## Recommendations engine
+
+> **Superseded 2026-12-17** — recommendations depended on classified failures. See [`docs/agent-activity-pivot-decision.md`](./agent-activity-pivot-decision.md).
 
 Start with rule-based recommendations derived from repeated evidence.
 
@@ -816,4 +826,6 @@ CI integration, API/docs/SDK change triggers, scheduled evaluations, public badg
 
 ## Final technical definition
 
-> A TypeScript-based control plane that orchestrates reproducible coding-agent evaluations in isolated execution environments, runs deterministic outcome-based graders, stores evidence, and turns agent failures into actionable API developer-experience improvements.
+> A TypeScript-based control plane that orchestrates reproducible coding-agent evaluations in isolated execution environments, records what the agent did, stores evidence, and presents it to the API provider.
+
+> **Superseded 2026-12-17** — the previous wording ("runs deterministic outcome-based graders") no longer applies. See [`docs/agent-activity-pivot-decision.md`](./agent-activity-pivot-decision.md).

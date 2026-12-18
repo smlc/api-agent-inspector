@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expected-outcome authoring UX · GPT-6 Luna vs Haiku 5.5 — synthesis</title>
+<style>
+  :root {
+    --bg: #faf8f4; --panel: #ffffff; --ink: #1d1b18; --muted: #6b655c; --line: #e4dfd6;
+    --accent: #2f6f5e; --accent-soft: #e3f0eb; --warn: #b7791f; --warn-soft: #fbf1de;
+    --bad: #b03a2e; --bad-soft: #f8e4e1; --info: #2c5282; --info-soft: #e4edf8;
+    --code-bg: #f3efe7; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
+  nav.toc { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 28px 20px; border-right: 1px solid var(--line); background: var(--panel); }
+  nav.toc .brand { font-weight: 700; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  nav.toc .title { font-size: 14px; font-weight: 600; margin-bottom: 18px; }
+  nav.toc a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 13.5px; }
+  nav.toc a:hover, nav.toc a.active { background: var(--accent-soft); color: var(--ink); }
+  nav.toc .sub { padding-left: 22px; font-size: 12.5px; }
+  main { padding: 40px clamp(20px, 4vw, 56px) 96px; max-width: 1120px; }
+  header.hero { border-bottom: 1px solid var(--line); padding-bottom: 28px; margin-bottom: 28px; }
+  .eyebrow { color: var(--accent); font-weight: 600; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+  h1 { font-size: 32px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -.01em; }
+  h2 { font-size: 22px; margin: 56px 0 14px; padding-top: 8px; border-top: 1px solid var(--line); scroll-margin-top: 20px; }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 17px; margin: 28px 0 10px; scroll-margin-top: 20px; }
+  p { margin: 10px 0; }
+  .lede { font-size: 17px; color: #3b3832; }
+  code, kbd { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code-bg); padding: 1px 6px; border-radius: 5px; }
+  pre { background: #26231f; color: #f2eee6; padding: 16px 18px; border-radius: var(--radius); overflow-x: auto; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre code { background: none; padding: 0; color: inherit; }
+  .pre-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 14px 0 4px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .meta span { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--muted); }
+  .meta b { color: var(--ink); font-weight: 600; }
+  .callout { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 14px 18px; border-radius: 0 var(--radius) var(--radius) 0; margin: 18px 0; }
+  .callout.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .callout.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .callout.info { border-color: var(--info); background: var(--info-soft); }
+  .callout strong:first-child { display: block; margin-bottom: 4px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 16px 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+  .card h4 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 4px 0; font-size: 14px; color: #3b3832; }
+  .card .k { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; background: var(--panel); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; vertical-align: top; border-bottom: 1px solid var(--line); }
+  th { background: #f4f1eb; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+  .tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .tag.break { background: var(--bad-soft); color: var(--bad); }
+  .tag.add { background: var(--info-soft); color: var(--info); }
+  .tag.met { background: var(--ok-soft); color: var(--ok); }
+  .tag.na { background: #eee; color: var(--muted); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 0; }
+  .tabbtn { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 16px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; color: var(--muted); }
+  .tabbtn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .tabpanel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-top: 10px; }
+  .decision { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin: 12px 0; }
+  .decision .head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+  .decision .id { font-weight: 700; color: var(--warn); font-size: 13px; }
+  .decision .rec { margin-top: 8px; padding: 10px 12px; background: var(--accent-soft); border-radius: 8px; font-size: 14px; }
+  .decision .opts { font-size: 14px; color: #3b3832; }
+  .checklist { list-style: none; padding-left: 0; }
+  .checklist li { padding: 6px 0 6px 28px; position: relative; }
+  .checklist li::before { content: "☐"; position: absolute; left: 2px; color: var(--accent); font-weight: 700; }
+  /* Mock product UI */
+  .mock { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin: 16px 0; box-shadow: 0 2px 14px rgba(29,27,24,.06); }
+  .mock-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); background: #fcfbf8; }
+  .mock-head .crumb { font-size: 12.5px; color: var(--muted); }
+  .mock-head .t { font-weight: 700; font-size: 16px; }
+  .chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn); }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+  .btn { display: inline-block; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font-size: 13px; font-weight: 600; }
+  .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .mock-body { display: grid; grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); }
+  @media (max-width: 880px) { .mock-body { grid-template-columns: 1fr; } }
+  .mock-main { padding: 16px 18px; border-right: 1px solid var(--line); }
+  .mock-side { padding: 16px 18px; background: #fcfbf8; }
+  .gate { border: 2px solid var(--accent); background: var(--accent-soft); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
+  .gate .glabel { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--accent); }
+  .rowline { display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 8px; background: #fff; }
+  .rowline .n { font-weight: 700; color: var(--muted); min-width: 18px; }
+  .rowline .kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--info); }
+  .rowline .sent { font-size: 13.5px; color: #3b3832; }
+  .rowline .oid { font-family: ui-monospace, monospace; font-size: 12px; color: var(--muted); }
+  .checkrow { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
+  .checkrow:last-child { border-bottom: none; }
+  .mark { font-weight: 800; min-width: 18px; text-align: center; }
+  .mark.ok { color: var(--ok); } .mark.bad { color: var(--bad); } .mark.skip { color: var(--muted); }
+  small.src { color: var(--muted); }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } nav.toc { position: static; height: auto; } }
+</style>
+</head>
+<body>
+<div style="background:#b03a2e;color:#fff;padding:10px 18px;font:600 13.5px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-align:center">Superseded 2026-12-17 — expected-outcome authoring was canceled. Kept as history; see docs/agent-activity-pivot-decision.md</div>
+<div class="layout">
+<nav class="toc" id="toc">
+  <div class="brand">UX synthesis</div>
+  <div class="title">Creating expected outcomes<br><small style="color:var(--muted)">GPT-6 Luna vs Haiku 5.5</small></div>
+  <a href="#tldr">30-second version</a>
+  <a href="#blocker">1 · The blocker both found*</a>
+  <a href="#concepts">2 · The two concepts</a>
+  <a href="#compare" class="sub">Head-to-head</a>
+  <a href="#mock" class="sub">Synthesis mock-up</a>
+  <a href="#recommendation">3 · Recommendation</a>
+  <a href="#mvp" class="sub">MVP slice</a>
+  <a href="#decisions">4 · Decisions (merged)</a>
+  <a href="#next">5 · Suggested Linear tickets</a>
+</nav>
+<main>
+
+<header class="hero">
+  <div class="eyebrow">Design exploration · read-only concepts, no code changed</div>
+  <h1>How should our users create expected outcomes?</h1>
+  <p class="lede">Two models designed independently, from the same brief and the same contract. GPT-6 Luna designed the <strong>product and mental model</strong> (“Outcome Studio”); Haiku 5.5 designed the <strong>screens, fields, and microcopy</strong> (“Outcome Ledger”). They agree on more than they disagree on — and Haiku surfaced a feasibility blocker that has to be solved before any editor ships.</p>
+  <div class="meta">
+    <span>Models <b>opencode-go/gpt-6-luna</b> · <b>opencode-go/claude-haiku-5-5</b></span>
+    <span>Contract <b>PRO-71</b> (<code>expectedOutcomes[]</code>, 3 kinds)</span>
+    <span>Consumer <b>PRO-74</b> OutcomeGrader (in progress)</span>
+    <span>*Blocker found by <b>Haiku</b></span>
+  </div>
+</header>
+
+<section id="tldr">
+  <h2><span class="num">—</span>30-second version</h2>
+  <div class="callout">
+    <strong>The synthesis in one paragraph</strong>
+    Put an <strong>Outcome Ledger</strong> (Haiku: sentence-rows, pinned GATE row, inline editors, exact validation copy) inside the <strong>Outcome Studio workspace</strong> (GPT-6: API → Tasks IA, OpenAPI/recorded suggestions that fill drafts with provenance, “instructions vs checks” teaching, preview-as-trust). Ship draft→publish versioning with platform tasks read-only-but-duplicable. <strong>But first:</strong> user-authored definitions need a persistence + worker-loading path that doesn't exist yet — authoring UI alone would produce tasks that fail closed at run time.
+  </div>
+  <div class="cards">
+    <div class="card"><h4>Where they agree</h4><p>API-centered Tasks IA · <code>agent_run</code> as a gate, never an ordinary row · outcomes describe observable results, not grader internals · <code>id</code> auto-generated, hidden · suggestions never silently decide · preview must not invent a different grader · draft/publish with pinning.</p></div>
+    <div class="card"><h4>Where they differ</h4><p>GPT-6: side-panel editors, OpenAPI-first suggestions, preview in MVP. Haiku: inline-expanding ledger rows, recording-first “Check” tab deferred to phase 2, publish-dialog change summary, keyboard reorder spec, duplicate-platform-task as the authoring entry point.</p></div>
+    <div class="card"><h4>The catch</h4><p>Worker resolves task bodies from a <strong>code catalog</strong> by key and fails closed on mismatch/unknown. Persisted user definitions have no loading path today. This is an architecture ticket, not a form ticket.</p></div>
+  </div>
+</section>
+
+<section id="blocker">
+  <h2><span class="num">1</span>The blocker: authoring ≠ executing (Haiku §0.1)</h2>
+  <p>Haiku's most valuable contribution wasn't a screen — it was re-reading the run path and noting that <strong>the editor is the easy part</strong>:</p>
+  <ul>
+    <li>The worker resolves a task <em>body</em> from the in-code catalog (<code>builtin_task_catalog.ts</code>) by key at claim time, verifying the pin against the frozen snapshot (<code>specification.ts:118–133</code>). Unknown/mismatched → fail closed before the sandbox starts.</li>
+    <li>The control plane stores only the pin (<code>{key, definition pin, grader pin}</code>), never the body. So a user-authored outcome set saved through a new UI has <strong>nowhere for the worker to load it from</strong> — evaluations would fail closed until a persistence path exists.</li>
+  </ul>
+  <div class="callout warn">
+    <strong>Implication</strong>
+    Sequence matters: <strong>(a)</strong> persisted, tenant-scoped task definitions + versions in Neon, <strong>(b)</strong> worker loads bodies by (key, pin) from the DB with the same fail-closed verification, <strong>(c)</strong> only then an authoring UI whose Publish actually means something. Building (c) first ships a demo that breaks at run time. (Platform tasks remain code-catalog entries and can keep resolving exactly as today.)
+  </div>
+  <p>Haiku also flagged a subtler classification risk both models agree on: <strong>authoring errors</strong>. If a user writes “expect 201” and their API correctly returns 200, the failure today would be recorded as <code>api_dx</code> — blaming the customer's API for a wrong expectation. The contract has no “authoring error” category; that decision belongs with PRO-74's classification work (see D5 below).</p>
+</section>
+
+<section id="concepts">
+  <h2><span class="num">2</span>The two concepts</h2>
+  <div class="tabs" role="tablist">
+    <button class="tabbtn active" data-concept="gpt">GPT-6 Luna · Outcome Studio</button>
+    <button class="tabbtn" data-concept="haiku">Haiku 5.5 · Outcome Ledger</button>
+    <button class="tabbtn" data-concept="both">Side-by-side</button>
+  </div>
+
+  <div class="tabpanel concept-panel" id="panel-gpt">
+    <p><strong>Pitch:</strong> “Outcome Studio turns a task's acceptance criteria into visible, deterministic checks — so API teams can see exactly what the grader will look for before they run an evaluation.”</p>
+    <h3 style="margin-top:18px">Mental model</h3>
+    <p>The user is an API DX engineer / DevRel lead / platform PM who lives in <strong>Postman, OpenAPI, and acceptance criteria</strong> — not “grader configuration”. Every check is phrased as an observable result (“a <code>POST</code> to this endpoint returned 201”), and the screen teaches the one distinction users must learn: <em>instructions tell the agent what to do; outcomes define how the platform checks it.</em></p>
+    <h3>Flow</h3>
+    <ol>
+      <li>API detail → <strong>Tasks tab</strong> → create/open task (blank or template: <em>Create a resource / Use the SDK / Handle an error / Handle a webhook</em> — templates seed suggestions, they add no grader behaviour).</li>
+      <li>Task context header (API, environment, instructions, version), then the outcome list in evaluation order.</li>
+      <li><strong>Add outcome</strong> → kind picker (API interaction / File / Agent completes) → focused <strong>side panel</strong> with only that kind's fields, values suggested <em>with provenance</em>.</li>
+      <li><strong>Preview the check</strong>: expected check beside a sample if one exists; explicit “preview, not a real evaluation” labelling; honest empty state (“Preview needs an example request or response”).</li>
+      <li><strong>Save draft / Publish version</strong>; evaluation setup shows which version will be pinned.</li>
+    </ol>
+<pre><code>Acme Payments / Tasks / Create task
+Create a payment        API: Acme Payments · Sandbox      Draft
+
+Expected outcomes
+  1  Agent completes       Harness exits successfully
+  2  API interaction      POST /v2/payments · expects 201
+  3  File                 src/routes/payments.ts exists
+[ + Add outcome ]                        [ Preview checks ]</code></pre>
+    <h3>Per-kind creation (GPT's mapping)</h3>
+    <table>
+      <tr><th>Kind</th><th>Fields &amp; sources</th></tr>
+      <tr><td><code>api_interaction</code><br>“A request reached the API”</td><td><code>method</code>/<code>path</code> from an <strong>OpenAPI operation</strong> or typed (path relative to base URL, never a full URL); <code>expectedStatusCode</code> suggested from documented responses — a recorded status may be offered but must be confirmed when it differs; <code>requestBodyContains</code>/<code>responseBodyContains</code> typed/pasted/from a recording, labelled <strong>literal text, not JSON assertions</strong>.</td></tr>
+      <tr><td><code>file</code><br>“A file exists, may contain text”</td><td><code>path</code> picked from known repo paths when possible, else typed; <code>contains</code> optional — blank means existence-only, and the UI says so.</td></tr>
+      <tr><td><code>agent_run</code><br>“The agent finished”</td><td>Description only, sensible default; placed first; copy explains downstream checks are <em>not run</em>, not failed. Whether mandatory/unique: open question.</td></tr>
+    </table>
+    <p><strong>Trust rules:</strong> suggestions fill drafts, never silently decide — a recording shows what one agent <em>did</em>, not what <em>should</em> happen; body markers absent from a chosen sample warn (“This marker does not appear in the selected sample”); evidence-quality problems are never <code>api_dx</code>; authors never assign failure categories.</p>
+    <p class="k" style="font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:.05em;font-weight:600">Later phases</p>
+    <p>Recorded-snippet suggestions with provenance + redaction/truncation warnings · richer simulation · version comparison/rollback · more expressive checks only after literal matching proves useful.</p>
+  </div>
+
+  <div class="tabpanel concept-panel" id="panel-haiku" hidden>
+    <p><strong>Pitch:</strong> “Each expected outcome is a row that reads as a sentence and shows the exact evidence the grader will check, with the agent run pinned at the top as the gate.”</p>
+    <h3 style="margin-top:18px">Screen inventory (9 screens)</h3>
+    <p>Tasks list split into <em>Platform tasks (read-only)</em> vs <em>Your tasks</em> · task editor overview · empty ledger (three kind cards) · add-kind popover · <strong>inline-expanding row editor</strong> (not a modal — neighbours/order stay visible) · “Check against a recording” side panel · publish/version header chip + dialog · duplicate-task dialog · read-only platform task view. Inline expansion is a deliberate choice: rows are a sequence users read and reorder; a modal hides the order.</p>
+<pre><code>acme.create-customer   [v2 · unpublished changes]   [Discard] [Publish as v3]
+Outcomes — 4 total · 1 gate · 2 checks · 1 file · Checked top to bottom.
+┌─ GATE ─────────────────────────────────────────────────────────────┐
+│ ▣ Agent run   The agent finishes and exits with code 0.   [Edit]    │
+│   If this fails, the outcomes below are not evaluated.             │
+└────────────────────────────────────────────────────────────────────┘
+ ⠿ 1  API call   create-customer-call                        [⋯]
+      POST /v1/customers → 201 · request includes "email"
+ ⠿ 2  File       reads-key-from-env                          [⋯]
+      src/create-customer.ts · contains process.env.ACME_API_KEY
+ ⠿ 3  API call   customer-appears-in-list                    [⋯]
+      GET /v1/customers → 200 · response includes "object":"list"
+                                                   [ + Add outcome ]</code></pre>
+    <h3>Field spec highlights (exact copy included)</h3>
+    <table>
+      <tr><th>Kind</th><th>Key specs</th></tr>
+      <tr><td>Common</td><td><code>kind</code> immutable after creation (delete+recreate to change); <code>id</code> auto-slugged from description, shown under “Advanced”, <strong>locked after publishing</strong>; <code>description</code> labelled “What should happen”, helper “Shown in evidence. Describe the outcome, not the code.” Duplicate-ID and empty-ID error copy specified verbatim.</td></tr>
+      <tr><td><code>api_interaction</code></td><td>Method select (7 verbs, stored uppercase); path monospace with perviolation errors (“Remove the scheme and host. Only the path is checked.”); status preset combobox defaulting 201-for-POST; body fields collapsed until used, helper “Matched exactly, including spaces and quotes. Copy from a recording to be exact.”</td></tr>
+      <tr><td><code>file</code></td><td>Relative-path errors per violation class; secret guard helper: “Use a variable name or a code pattern, never a secret value. Secret values can't be checked or stored here.”</td></tr>
+      <tr><td><code>agent_run</code></td><td>The GATE panel: full-width, bordered, non-draggable, always first. Deleting it is allowed but warns (“Without a gate, checks run even if the agent exits with an error”) — pending PRO-74 confirmation.</td></tr>
+    </table>
+    <h3>Interaction details GPT-6 didn't spec</h3>
+    <ul>
+      <li><strong>Reorder:</strong> drag handle + full keyboard pattern (Space pick-up/drop, ↑/↓, Esc cancel, live-region announcements) + Move up/down menu buttons.</li>
+      <li><strong>Delete:</strong> immediate + 8-second undo toast, no confirm dialog.</li>
+      <li><strong>Publish dialog</strong> with change summary: “+ Added … ~ Changed: expected status 200 → 201 ↕ Reordered … — 12 past evaluations keep checking v2.” Reordering counts as a version.</li>
+      <li><strong>Check tab:</strong> re-reads a recorded run (never calls the API live), must call the <em>same grader code path</em> or preview and grader will disagree; markers picked from recordings copy exact text so typos can't reach a saved outcome.</li>
+      <li><strong>States:</strong> save-as-draft allows zero outcomes; publish requires ≥1 valid outcome; marker-not-in-body is a warning (typing) vs block (picked from a now-changed recording); concurrent-edit, publish-failure-with-draft-kept, skeleton/error loading states all specified.</li>
+    </ul>
+    <p><strong>Haiku's MVP:</strong> duplicate platform task → edit outcomes → publish version, three kinds with inline validation, keyboard reorder, gate pinning, undo-delete, read-only platform tasks, publish change-summary. Check-tab, marker picker, OpenAPI import, templates: phase 2.</p>
+  </div>
+
+  <div class="tabpanel concept-panel" id="panel-both" hidden>
+    <table>
+      <tr><th>Dimension</th><th>GPT-6 Luna — Outcome Studio</th><th>Haiku 5.5 — Outcome Ledger</th></tr>
+      <tr><td>Mental model</td><td>Postman/OpenAPI/acceptance criteria; “observable result” language; instructions-vs-checks teaching</td><td>The ledger itself: each row <em>is</em> a sentence stating the check; environment = evidence list</td></tr>
+      <tr><td>IA home</td><td>API detail → Tasks tab → task → Expected outcomes; global Tasks list secondary</td><td>Sidebar Tasks + API Tasks tab; platform vs your tasks split on the list</td></tr>
+      <tr><td>Editor pattern</td><td>Focused side panel per kind</td><td>Inline-expanding row (order stays visible) — <strong>Haiku wins for reorder-heavy editing</strong></td></tr>
+      <tr><td>Gate treatment</td><td>First row, copy explains “not run”</td><td>Dedicated GATE panel, non-draggable, dashed placeholder when absent — <strong>stronger</strong></td></tr>
+      <tr><td>Where values come from</td><td><strong>OpenAPI-first</strong> suggestions + recordings, provenance + confirm</td><td>Recording-first (marker picker, Check tab); OpenAPI deferred</td></tr>
+      <tr><td>Preview</td><td>In MVP: static “what will be checked” + sample highlights</td><td>Phase 2, but correctly insists it must reuse the real grader code path</td></tr>
+      <tr><td>Versioning</td><td>Draft → publish new version; pinned version shown at evaluation setup</td><td>Same, plus publish-dialog change summary, ID locking, reorder = new version</td></tr>
+      <tr><td>Platform tasks</td><td>Templates seed new tasks</td><td>Read-only + <strong>Duplicate to customise</strong> as <em>the</em> authoring entry point</td></tr>
+      <tr><td>Validation/microcopy</td><td>Principles + a few strings</td><td>Full field-by-field spec with verbatim error/helper copy — <strong>Haiku wins, ship-ready</strong></td></tr>
+      <tr><td>Feasibility</td><td>Assumes authoring exists</td><td><strong>Found the blocker:</strong> no persistence/loading path for user definitions yet</td></tr>
+      <tr><td>Accessibility/states</td><td>Not addressed</td><td>Keyboard reorder, live regions, skeleton/error/concurrent-edit states specified</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="mock">
+  <h2><span class="num">—</span>The synthesis, drawn</h2>
+  <p>Haiku's ledger inside GPT-6's workspace, with the Check panel on the right (using the real grader path, phase 2) and GPT-6's static preview semantics in the MVP:</p>
+  <div class="mock" aria-label="Mock-up of the recommended outcome editor">
+    <div class="mock-head">
+      <div>
+        <div class="crumb">Acme Payments · Tasks · <span style="font-family:ui-monospace,monospace">acme.create-customer</span></div>
+        <div class="t">Create a customer <span class="chip">v2 · unpublished changes</span></div>
+      </div>
+      <div><span class="btn">Discard</span> <span class="btn primary">Publish as v3</span></div>
+    </div>
+    <div class="mock-body">
+      <div class="mock-main">
+        <p style="margin:0 0 10px"><strong>Expected outcomes</strong> <small class="src">4 total · 1 gate · 2 checks · 1 file — checked top to bottom. Instructions tell the agent what to do; outcomes define how we check the result.</small></p>
+        <div class="gate">
+          <div class="glabel">GATE — AGENT RUN</div>
+          <div>The agent finishes and exits with code 0.</div>
+          <small class="src">If this fails, the outcomes below are <b>not evaluated</b> — they are not API or file failures.</small>
+        </div>
+        <div class="rowline"><span class="n">1</span><div><div><span class="kind">API call</span> · <span class="oid">create-customer-call</span></div><div class="sent"><code>POST /v1/customers</code> → 201 · request includes <code>"email"</code></div></div></div>
+        <div class="rowline"><span class="n">2</span><div><div><span class="kind">File</span> · <span class="oid">reads-key-from-env</span></div><div class="sent"><code>src/create-customer.ts</code> · contains <code>process.env.ACME_API_KEY</code></div></div></div>
+        <div class="rowline"><span class="n">3</span><div><div><span class="kind">API call</span> · <span class="oid">customer-appears-in-list</span></div><div class="sent"><code>GET /v1/customers</code> → 200 · response includes <code>"object":"list"</code></div></div></div>
+        <p style="margin:10px 0 0;text-align:right"><span class="btn">+ Add outcome</span></p>
+      </div>
+      <div class="mock-side">
+        <p style="margin:0 0 6px"><strong>Check against a recording</strong></p>
+        <small class="src">run 0412 · Codex · nothing is sent to your API. Preview reuses the grader — it can still disagree with a future run.</small>
+        <div class="checkrow"><span class="mark ok">✓</span><div><code>run-exits-0</code><br><small class="src">Exit code 0.</small></div></div>
+        <div class="checkrow"><span class="mark ok">✓</span><div><code>create-customer-call</code><br><small class="src">POST /v1/customers → 201. Request includes “email”.</small></div></div>
+        <div class="checkrow"><span class="mark bad">✗</span><div><code>reads-key-from-env</code><br><small class="src">src/create-customer.ts does not contain the marker.</small></div></div>
+        <div class="checkrow"><span class="mark skip">⊘</span><div><code>customer-appears-in-list</code><br><small class="src">Not evaluated: the agent run is the gate and failed.</small></div></div>
+      </div>
+    </div>
+  </div>
+  <p><small class="src">Illustrative mock-up built for this doc — not a screenshot of the product and not a commitment to the visual design (which must go through the design-system skill when built).</small></p>
+</section>
+
+<section id="recommendation">
+  <h2><span class="num">3</span>Recommendation: the hybrid</h2>
+  <div class="cards">
+    <div class="card"><h4>Take from GPT-6</h4><p>API → Tasks IA · instructions-vs-checks teaching copy · Postman/OpenAPI phrasing · provenance-and-confirm for every suggestion · static preview semantics (“not run ≠ failed”, “preview needs an example”) · templates as <em>starting suggestions</em> for new tasks.</p></div>
+    <div class="card"><h4>Take from Haiku</h4><p>Ledger rows-as-sentences · pinned GATE panel · inline expansion over modals · verbatim field/error/microcopy spec · keyboard reorder + undo-delete · publish-dialog change summary · duplicate-platform-task entry point · full state inventory.</p></div>
+    <div class="card"><h4>Neither alone</h4><p>OpenAPI suggestions (GPT phase 2) vs recording Check tab (Haiku phase 2) — sequence recording-check first: it reuses PRO-72/73 evidence that already exists and doubles as the marker picker. OpenAPI import follows once path-parameter semantics are decided.</p></div>
+  </div>
+  <h3 id="mvp">MVP slice (in dependency order)</h3>
+  <ol>
+    <li><strong>Persistence prerequisite:</strong> tenant-scoped task definitions + versions; worker loads by (key, pin) with existing fail-closed verification; platform catalog untouched.</li>
+    <li><strong>Ledger editor:</strong> duplicate-or-create, three kinds with Haiku's field spec + validation copy, gate pinned, draft/publish (publish requires ≥1 valid outcome; draft may be empty), read-only platform tasks.</li>
+    <li><strong>Static preview:</strong> “what the grader will check” per outcome (GPT semantics) — no recording needed.</li>
+    <li><strong>Then:</strong> Check-against-recording via the real grader path + marker picker from recordings (exact-text copy) · OpenAPI suggestions with provenance · version-diff history.</li>
+  </ol>
+</section>
+
+<section id="decisions">
+  <h2><span class="num">4</span>Decisions to confirm (merged D-list)</h2>
+  <div class="decision"><div class="head"><span class="id">D0</span><strong>Persistence &amp; worker loading for user definitions</strong><span class="tag break">blocker</span></div>
+    <div class="opts">Haiku §0.1. Where do bodies live (Neon, tenant-scoped), how does the worker fetch by (key, pin), and what happens to runs when a definition was deleted between queueing and claim?</div>
+    <div class="rec"><strong>Recommendation:</strong> its own architecture ticket before any editor work; mirror the snapshot/pin discipline already used for evaluations.</div></div>
+  <div class="decision"><div class="head"><span class="id">D1</span><strong>agent_run: mandatory? unique? position-independent?</strong></div>
+    <div class="opts">GPT-6: recommend-first, maybe defaulted. Haiku: at most one, pinned first as presentation, deletable with warning — all pending PRO-74 semantics.</div>
+    <div class="rec"><strong>Recommendation:</strong> at most one, always evaluated first regardless of list position (presentation pin in UI), optional in contract. Settles with PRO-74's short-circuit rule — decide there, UI follows.</div></div>
+  <div class="decision"><div class="head"><span class="id">D2</span><strong>Pass/partial/fail aggregation must be explicit before launch</strong></div>
+    <div class="opts">GPT-6: “the UI must not invent a formula.” It is PRO-74's D2/D3 (critical = agent_run precondition; precedence list). Preview copy depends on it.</div>
+    <div class="rec"><strong>Recommendation:</strong> resolve inside PRO-74; UI copy (“Some checks passed and some did not”) encodes whatever lands.</div></div>
+  <div class="decision"><div class="head"><span class="id">D3</span><strong>Body-marker matching semantics</strong></div>
+    <div class="opts">Haiku assumed exact substring, case-sensitive, whitespace-preserved. PRO-74 D4/D6 still to confirm; UI helper text must state the rule (“Matched exactly, including spaces and quotes”).</div>
+    <div class="rec"><strong>Recommendation:</strong> adopt Haiku's assumed rule and state it in the UI; revisit only with evidence from real authoring.</div></div>
+  <div class="decision"><div class="head"><span class="id">D4</span><strong>Path matching: exact only, or templates (<code>/v1/customers/{id}</code>)?</strong></div>
+    <div class="opts">Contract stores a plain path string; neither model could tell users templates work. Recorded paths may carry queries/ids. This caps what users can express (e.g. “GET customer by id”).</div>
+    <div class="rec"><strong>Recommendation:</strong> exact path-without-query for MVP (matches PRO-74 proposal); treat templates as a deliberate contract/grader extension later, with UI copy that never implies support it doesn't have.</div></div>
+  <div class="decision"><div class="head"><span class="id">D5</span><strong>Authoring errors must not become <code>api_dx</code></strong><span class="tag warn">new, from Haiku</span></div>
+    <div class="opts">User declares 201, API correctly returns 200 → today's taxonomy records an API/DX failure caused by our own expectation. No category exists for “expectation likely wrong”.</div>
+    <div class="rec"><strong>Recommendation:</strong> decide in PRO-74 classification work (e.g. surface “expectation vs documented/OpenAPI status mismatch” as authoring guidance in the editor, and avoid <code>api_dx</code> when the observed interaction is internally consistent). Do not let the editor assign categories.</div></div>
+  <div class="decision"><div class="head"><span class="id">D6</span><strong>Tenancy &amp; sharing of user tasks</strong></div>
+    <div class="opts">Per-tenant? Per-API? Shared library? Haiku raised it; neither concept answers it. Platform tasks are global/read-only in both.</div>
+    <div class="rec"><strong>Recommendation:</strong> tenant-scoped, attached to an API (consistent with the API → Tasks IA); revisit sharing after MVP usage.</div></div>
+  <div class="decision"><div class="head"><span class="id">D7</span><strong>Error colour conflict in the design system</strong></div>
+    <div class="opts">Haiku: DESIGN.md says Signal Red is never for text/surfaces, but existing <code>apis.css</code> already uses red for error text/borders.</div>
+    <div class="rec"><strong>Recommendation:</strong> match existing code, raise the conflict as a design-system fix — don't mint a third error colour inside this feature.</div></div>
+</section>
+
+<section id="next">
+  <h2><span class="num">5</span>Suggested Linear tickets (not created)</h2>
+  <ul class="checklist">
+    <li><strong>Persisted user task definitions + worker loading</strong> — the D0 prerequisite: tenant-scoped definitions/versions in Neon, worker resolves body by (key, pin) fail-closed, platform catalog unchanged.</li>
+    <li><strong>Outcome Ledger editor MVP</strong> — duplicate-or-create, 3 kinds with the agreed field/validation spec, gate pinning, draft/publish, read-only platform tasks, static preview.</li>
+    <li><strong>Check against a recording + marker picker</strong> — reuses the PRO-74 grader code path verbatim; exact-text marker copy from recorded bodies.</li>
+    <li><strong>OpenAPI-derived suggestions</strong> — method/path/status drafts with provenance-and-confirm; depends on D4 (path templates).</li>
+    <li><strong>Prototype validation</strong> (throwaway, no backend): Haiku's static S2 ledger + GPT's API Tasks → add interaction → preview flow, tested with 3–5 people who have written an API integration. Success criterion both models converge on: <em>a non-grader-expert can author a correct outcome list unaided, and can explain failed vs not-evaluated vs no-reliable-evidence.</em></li>
+  </ul>
+  <p><small class="src">Inputs: GPT-6 Luna session <code>ses_d85b3975bffem4Q3qD4vv4x6o4</code> (“Outcome Studio”) and Claude Haiku 5.5 session <code>ses_d85b39750ffexKiVMha2oNpYgy</code> (“Outcome Ledger”), both read-only design explorations grounded in the product brief, technical design, PRO-71 contract, builtin catalog, UI spec, and design system. No Linear tickets were created and no code was changed for this exploration.</small></p>
+</section>
+
+</main>
+</div>
+<script>
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+  var sections = Object.keys(byId).map(function (id) { return document.getElementById(id); }).filter(Boolean);
+  function spy() {
+    var current = sections[0];
+    sections.forEach(function (s) { if (s.getBoundingClientRect().top <= 140) current = s; });
+    links.forEach(function (a) { a.classList.remove('active'); });
+    if (current && byId[current.id]) byId[current.id].classList.add('active');
+  }
+  document.addEventListener('scroll', spy, { passive: true }); spy();
+
+  var panels = ['panel-gpt', 'panel-haiku', 'panel-both'];
+  document.querySelectorAll('.tabbtn[data-concept]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.tabbtn[data-concept]').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      var target = 'panel-' + btn.getAttribute('data-concept');
+      panels.forEach(function (id) {
+        var p = document.getElementById(id);
+        if (p) p.hidden = id !== target;
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
