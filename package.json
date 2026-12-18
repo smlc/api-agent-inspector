@@ -15,14 +15,14 @@
     "format": "prettier --write \"**/*.{ts,tsx,md,json}\""
   },
   "devDependencies": {
-    "effect": "4.1.4",
-    "portless": "^0.18.1",
-    "prettier": "^3.10.1",
-    "turbo": "^2.11.13",
+    "effect": "4.2.1",
+    "portless": "^0.19.0",
+    "prettier": "^3.10.3",
+    "turbo": "^2.11.15",
     "typescript": "~6.0.3"
   },
   "dependencies": {
-    "@neon/config": "^1.14.5",
+    "@neon/config": "^1.15.0",
     "@neon/env": "^1.6.15"
   }
 }
